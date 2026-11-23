@@ -45,3 +45,6 @@ public/bw_*.html
 /get*
 
 
+
+# graphify local knowledge graph (rebuilt by git hooks)
+graphify-out/

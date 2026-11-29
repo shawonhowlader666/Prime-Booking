@@ -1,6 +1,6 @@
 /**
- * Agoda Booking Flow Interactive Logic
- * Supports 1:1 Agoda behavior:
+ * Pb Booking Flow Interactive Logic
+ * Supports 1:1 Pb behavior:
  * - Real-time countdown timer
  * - Multi-step booking & payment flow
  * - Interactive form validation

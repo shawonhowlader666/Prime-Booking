@@ -39,7 +39,7 @@ class SearchController extends Controller
         // Delegate ALL work to the service — controller stays thin
         $searchResults = $this->searchService->searchHotels($params);
 
-        // ─── Agoda-Style Infinite Scroll AJAX Endpoint ───────────────────────
+        // ─── Pb-Style Infinite Scroll AJAX Endpoint ───────────────────────
         if ($request->boolean('ajax_scroll') || $request->wantsJson() || $request->header('X-Infinite-Scroll') === 'true') {
             $merged = $searchResults['merged_results'] ?? [];
             $paginator = $searchResults['paginator'] ?? null;

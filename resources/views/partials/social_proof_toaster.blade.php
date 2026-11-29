@@ -1,4 +1,4 @@
-<!-- Agoda-Style Live Social Proof & High-Conversion Booking Toaster (Bottom-Left Float) -->
+<!-- Pb-Style Live Social Proof & High-Conversion Booking Toaster (Bottom-Left Float) -->
 <style>
     body.modal-open #social-proof-toast {
         display: none !important;

@@ -1,0 +1,136 @@
+@extends('layouts.admin')
+@section('title', 'Listing options | PRIME BOOKING Admin')
+
+@section('head')
+    <link rel="stylesheet" href="{{ asset('css/listing-form.css') }}?v={{ @filemtime(public_path('css/listing-form.css')) }}">
+@endsection
+
+@php
+    use App\Models\CatalogOption as Opt;
+    $meta = Opt::GROUPS[$group];
+    $others = $options->pluck('label', 'id');
+    $isGallery = $group === Opt::GALLERY_CATEGORY;
+@endphp
+
+@section('content')
+<div class="lf px-3 px-md-4 py-4">
+    <div class="lf-head">
+        <div>
+            <h1>Listing options</h1>
+            <div class="lf-sub">The lists admins and vendors pick from in the hotel and room forms. A value typed in a form that is not here yet is added automatically — once.</div>
+        </div>
+    </div>
+
+    @if(session('success'))<div class="alert alert-success py-2">{{ session('success') }}</div>@endif
+    @if(session('error'))<div class="alert alert-danger py-2">{{ session('error') }}</div>@endif
+    @if($errors->any())<div class="alert alert-danger py-2">{{ implode(' ', $errors->all()) }}</div>@endif
+
+    <div class="lf-layout">
+        <nav class="lf-nav" aria-label="Lists">
+            @foreach(Opt::GROUPS as $key => $g)
+                <a href="{{ route('admin.catalog.index', ['group' => $key]) }}" class="{{ $key === $group ? 'active' : '' }} d-flex justify-content-between">
+                    <span>{{ $g['label'] }}</span><span class="text-muted">{{ $counts[$key] ?? 0 }}</span>
+                </a>
+            @endforeach
+        </nav>
+
+        <div>
+            {{-- Phone: list switcher --}}
+            <form method="GET" class="d-lg-none mb-3">
+                <select name="group" class="form-select" onchange="this.form.submit()" aria-label="List">
+                    @foreach(Opt::GROUPS as $key => $g)
+                        <option value="{{ $key }}" @selected($key === $group)>{{ $g['label'] }} ({{ $counts[$key] ?? 0 }})</option>
+                    @endforeach
+                </select>
+            </form>
+
+            <section class="lf-card">
+                <h2><i class="fa-solid fa-list"></i> {{ $meta['label'] }}</h2>
+                <p class="lf-card-help">{{ $meta['help'] }} {{ $meta['vendor'] ? 'Vendors can add to this list from their forms.' : 'Only admins add to this list.' }}</p>
+
+                <form method="POST" action="{{ route('admin.catalog.store') }}" class="row g-2 align-items-end mb-3">
+                    @csrf
+                    <input type="hidden" name="group" value="{{ $group }}">
+                    <div class="col-md-6">
+                        <label class="form-label" for="new_label">New option</label>
+                        <input id="new_label" name="label" class="form-control" maxlength="120" required placeholder="Name exactly as guests should read it">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="new_icon">Icon<span class="opt">optional, e.g. fa-wifi</span></label>
+                        <input id="new_icon" name="icon" class="form-control" maxlength="60" pattern="fa-[a-z0-9-]+">
+                    </div>
+                    <div class="col-md-3"><button class="btn btn-primary w-100">Add</button></div>
+                </form>
+
+                @if($options->isEmpty())
+                    <p class="text-muted mb-0">Nothing on this list yet.</p>
+                @else
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0" style="font-size:13px">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="min-width:220px">Name</th>
+                                @if($isGallery)<th>Key</th>@endif
+                                <th style="width:120px">Icon</th>
+                                <th style="width:90px">Order</th>
+                                <th style="width:90px">Used by</th>
+                                <th style="width:110px">Shown</th>
+                                <th style="width:230px">Merge into</th>
+                                <th style="width:70px"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach($options as $o)
+                            @php $used = $usage[$o->id] ?? 0; $formId = 'opt' . $o->id; @endphp
+                            <tr class="{{ $o->is_active ? '' : 'table-secondary' }}">
+                                <td>
+                                    <form id="{{ $formId }}" method="POST" action="{{ route('admin.catalog.update', $o->id) }}">@csrf @method('PUT')</form>
+                                    <input form="{{ $formId }}" name="label" value="{{ $o->label }}" class="form-control form-control-sm" maxlength="120" required aria-label="Name">
+                                    @if($o->creator)<div class="form-text">added by {{ $o->creator->name }}{{ $o->creator->role === 'vendor' ? ' (vendor)' : '' }}</div>@endif
+                                </td>
+                                @if($isGallery)<td><code>{{ $o->slug }}</code></td>@endif
+                                <td><input form="{{ $formId }}" name="icon" value="{{ $o->icon }}" class="form-control form-control-sm" maxlength="60" pattern="fa-[a-z0-9-]+" aria-label="Icon"></td>
+                                <td><input form="{{ $formId }}" type="number" name="sort_order" value="{{ $o->sort_order }}" min="0" class="form-control form-control-sm" aria-label="Order"></td>
+                                <td>{{ $used }} {{ $used === 1 ? 'listing' : 'listings' }}</td>
+                                <td>
+                                    <input form="{{ $formId }}" type="hidden" name="is_active" value="0">
+                                    <div class="form-check form-switch m-0">
+                                        <input form="{{ $formId }}" class="form-check-input" type="checkbox" name="is_active" value="1" @checked($o->is_active) aria-label="Offered in forms">
+                                    </div>
+                                    <button form="{{ $formId }}" class="btn btn-sm btn-outline-primary mt-1 py-0">Save</button>
+                                </td>
+                                <td>
+                                    @if(!$o->isBuiltInGalleryTab() && $others->count() > 1)
+                                        <form method="POST" action="{{ route('admin.catalog.merge', $o->id) }}" class="d-flex gap-1" onsubmit="return confirm('Replace &quot;{{ addslashes($o->label) }}&quot; with the chosen option on every listing, then delete it?')">
+                                            @csrf
+                                            <select name="into" class="form-select form-select-sm" required aria-label="Merge into">
+                                                <option value="">Choose…</option>
+                                                @foreach($others as $id => $lbl)
+                                                    @continue($id === $o->id)
+                                                    <option value="{{ $id }}">{{ $lbl }}</option>
+                                                @endforeach
+                                            </select>
+                                            <button class="btn btn-sm btn-outline-secondary py-0">Merge</button>
+                                        </form>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if(!$o->isBuiltInGalleryTab() && $used === 0)
+                                        <form method="POST" action="{{ route('admin.catalog.destroy', $o->id) }}" onsubmit="return confirm('Delete this option?')">
+                                            @csrf @method('DELETE')
+                                            <button class="btn btn-sm btn-outline-danger py-0" aria-label="Delete {{ $o->label }}"><i class="fa-solid fa-trash"></i></button>
+                                        </form>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <p class="form-text mt-2 mb-0">Renaming changes the value on every listing that uses it. Hidden options are no longer offered in forms but stay on listings. Options in use cannot be deleted — merge them instead.</p>
+                @endif
+            </section>
+        </div>
+    </div>
+</div>
+@endsection

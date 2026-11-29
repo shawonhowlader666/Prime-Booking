@@ -13,7 +13,7 @@
 @endphp
 
 <style>
-/* Agoda 1:1 My Trips Styling */
+/* Pb 1:1 My Trips Styling */
 .trips-main-wrapper {
     background-color: #f7f9fa;
     min-height: 88vh;
@@ -66,12 +66,12 @@
 <div class="trips-main-wrapper">
     <div class="trips-container">
         
-        {{-- Exact 1:1 Agoda Heading --}}
+        {{-- Exact 1:1 Pb Heading --}}
         <h1 class="fw-bold mb-4" style="font-size: 32px; color: #1e293b; letter-spacing: -0.6px;">
             My trips
         </h1>
 
-        {{-- Exact Agoda Top Pill Bar: "🧳 All bookings >" --}}
+        {{-- Exact Pb Top Pill Bar: "🧳 All bookings >" --}}
         <a href="{{ route('booking.history') }}" class="all-bookings-pill">
             <div class="d-flex align-items-center gap-2">
                 <i class="fa-solid fa-suitcase text-secondary" style="font-size: 15px;"></i>
@@ -126,7 +126,7 @@
                 @endforeach
             </div>
         @else
-            {{-- ── 1:1 AGODA AUTHENTIC EMPTY STATE (Exact Match with Screenshot) ── --}}
+            {{-- ── 1:1 PB AUTHENTIC EMPTY STATE (Exact Match with Screenshot) ── --}}
             <div class="text-center py-4">
                 
                 {{-- Vector Art: Floating Heart, Search Card, Luggage & Yellow Traveling Mascot --}}
@@ -178,7 +178,7 @@
                             <rect x="2" y="26" width="24" height="4" rx="2" fill="#92400e" />
                         </g>
 
-                        {{-- Agoda Yellow Traveling Mascot --}}
+                        {{-- Pb Yellow Traveling Mascot --}}
                         <g transform="translate(162, 100)">
                             {{-- Legs --}}
                             <line x1="18" y1="52" x2="16" y2="68" stroke="#475569" stroke-width="3" stroke-linecap="round" />
@@ -218,17 +218,17 @@
                     </svg>
                 </div>
 
-                {{-- Exact Agoda Heading --}}
+                {{-- Exact Pb Heading --}}
                 <h3 class="fw-bold mb-2" style="font-size: 21px; color: #2d2d2d; letter-spacing: -0.2px;">
                     No bookings, no trips!
                 </h3>
 
-                {{-- Exact Agoda Subheading --}}
+                {{-- Exact Pb Subheading --}}
                 <p class="text-secondary mb-4" style="font-size: 14.5px; color: #737373 !important; max-width: 540px; margin-left: auto; margin-right: auto; line-height: 1.5;">
                     Once you make any booking we'll create a trip here, so you can build and manage your itinerary.
                 </p>
 
-                {{-- Agoda Authentic Pill Button: "Explore" --}}
+                {{-- Pb Authentic Pill Button: "Explore" --}}
                 <div>
                     <a href="{{ route('search.index') }}" class="btn text-white fw-bold shadow-sm"
                        style="background-color: #2067e1; border-radius: 28px; padding: 10px 42px; font-size: 15px; border: none; transition: transform 0.15s ease, background-color 0.15s ease;"

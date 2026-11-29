@@ -447,7 +447,7 @@ class AccountingDeepIntegrityTest extends TestCase
     }
 
     /**
-     * 12. Test Agoda-Style Room Upsell Upgrade Matrix.
+     * 12. Test Pb-Style Room Upsell Upgrade Matrix.
      */
     public function test_room_upsell_service_upgrade_matrix(): void
     {

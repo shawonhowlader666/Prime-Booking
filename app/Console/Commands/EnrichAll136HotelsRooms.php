@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 class EnrichAll136HotelsRooms extends Command
 {
     protected $signature = 'hotels:enrich-rooms {--hotel= : Specific hotel ID or slug}';
-    protected $description = 'Enrich, deduplicate and ensure authentic Agoda-style differentiation for all 136 hotels rooms';
+    protected $description = 'Enrich, deduplicate and ensure authentic Pb-style differentiation for all 136 hotels rooms';
 
     public function handle(): int
     {
@@ -72,7 +72,7 @@ class EnrichAll136HotelsRooms extends Command
             $rooms = $property->rooms->values();
             $basePrice = (float)($property->price_per_night ?: 4500);
 
-            // 2. Enrich each room with distinct, authentic Agoda attributes
+            // 2. Enrich each room with distinct, authentic Pb attributes
             foreach ($rooms as $idx => $room) {
                 $name = $room->name;
                 $nameLower = strtolower($name);

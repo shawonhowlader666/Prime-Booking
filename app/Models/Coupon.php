@@ -77,6 +77,26 @@ class Coupon extends Model
         return $coupon;
     }
 
+    /**
+     * The coupon advertised on the search page banner: the one the admin picked
+     * (Settings → Booking), or else the best advertisable site-wide coupon.
+     * Null when nothing can honestly be advertised.
+     */
+    public static function bannerOffer(): ?self
+    {
+        $picked = trim((string) SiteSetting::get('search_banner_coupon_code', ''));
+        if ($picked !== '') {
+            return static::advertisable($picked);
+        }
+
+        return static::where('status', 'active')
+            ->whereNull('property_id')->whereNull('vendor_id')
+            ->orderByRaw("CASE WHEN LOWER(type) IN ('percentage','percent') THEN 0 ELSE 1 END")
+            ->orderByDesc('amount')
+            ->get()
+            ->first(fn (self $c) => static::advertisable($c->code) !== null);
+    }
+
     /** "10%" or "৳500" for display. */
     public function getDisplayAmountAttribute(): string
     {

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Log;
  * ICalSyncService
  * ───────────────
  * Handles RFC 5545 iCalendar (.ics) exports & imports for Room Inventory
- * Synchronizes availability with Airbnb, Booking.com, Agoda, and Expedia.
+ * Synchronizes availability with Airbnb, Booking.com, Pb, and Expedia.
  */
 class ICalSyncService
 {
@@ -94,7 +94,7 @@ class ICalSyncService
     }
 
     /**
-     * Import external iCal feed (from Airbnb/Booking.com/Agoda) and block dates.
+     * Import external iCal feed (from Airbnb/Booking.com/Pb) and block dates.
      */
     public function importExternalIcs(Room $room, string $icsUrl): array
     {

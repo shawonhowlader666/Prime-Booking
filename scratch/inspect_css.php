@@ -1,9 +1,9 @@
 <?php
-$files = glob('public/css/agoda/*.css');
+$files = glob('public/css/pb/*.css');
 foreach ($files as $file) {
     $content = file_get_contents($file);
     echo "=== File: $file ===\n";
-    $terms = ['hotel-item-box', 'PropertyCard', 'map-static-placeholder', 'FilterPlaceholder', 'container-agoda'];
+    $terms = ['hotel-item-box', 'PropertyCard', 'map-static-placeholder', 'FilterPlaceholder', 'container-pb'];
     foreach ($terms as $t) {
         $pos = strpos($content, $t);
         if ($pos !== false) {

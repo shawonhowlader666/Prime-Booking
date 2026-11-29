@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="18px" height="20px" viewBox="0 0 18 20" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>vip-gold</title>
+    <defs>
+        <polygon id="path-1" points="0 0 18 0 18 20 0 20"></polygon>
+        <linearGradient x1="-1.11022302e-14%" y1="50%" x2="100%" y2="50%" id="linearGradient-3">
+            <stop stop-color="#8B94B1" offset="0%"></stop>
+            <stop stop-color="#38435A" offset="100%"></stop>
+        </linearGradient>
+        <polygon id="path-4" points="0 0 18 0 18 20 0 20"></polygon>
+    </defs>
+    <g id="Page-1" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="vip-gold">
+            <g id="Clipped">
+                <mask id="mask-2" fill="white">
+                    <use xlink:href="#path-1"></use>
+                </mask>
+                <g id="a"></g>
+                <polygon id="Path" fill="url(#linearGradient-3)" mask="url(#mask-2)" points="11.184277 -6 22.51 -6 22.51 21 2.51 21"></polygon>
+            </g>
+            <g id="Clipped">
+                <mask id="mask-5" fill="white">
+                    <use xlink:href="#path-4"></use>
+                </mask>
+                <g id="a"></g>
+                <polygon id="Path" fill="#5A6783" mask="url(#mask-5)" points="8.387 0 12.511 0 4.124 20 0 20"></polygon>
+            </g>
+        </g>
+    </g>
+</svg>

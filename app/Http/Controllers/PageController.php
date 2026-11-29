@@ -33,7 +33,7 @@ class PageController extends Controller
     // ─────────────────────────────────────────────────────────────────────
     public function index(Request $request)
     {
-        // Top-Tier HTTP Edge & Browser Caching Strategy (Agoda / Airbnb standard)
+        // Top-Tier HTTP Edge & Browser Caching Strategy (Pb / Airbnb standard)
         if (!headers_sent()) {
             if (Auth::check()) {
                 header('Cache-Control: private, no-cache, no-store, must-revalidate');

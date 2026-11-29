@@ -126,65 +126,11 @@ class Property extends Model
 
     protected static function booted(): void
     {
-        // City coordinate dictionary for Bangladesh
-        $cityGeoPoints = [
-            'dhaka'         => [23.8103, 90.4125],
-            'chattogram'    => [22.3569, 91.7832],
-            'chittagong'    => [22.3569, 91.7832],
-            "cox's bazar"   => [21.4272, 91.9782],
-            'sylhet'        => [24.8949, 91.8687],
-            'khulna'        => [22.8456, 89.5403],
-            'rajshahi'      => [24.3745, 88.6042],
-            'barishal'      => [22.7010, 90.3535],
-            'barisal'       => [22.7010, 90.3535],
-            'rangpur'       => [25.7439, 89.2752],
-            'mymensingh'    => [24.7471, 90.4203],
-            'sreemangal'    => [24.3065, 91.7296],
-            'sajek'         => [23.3820, 92.2938],
-            'sajek valley'  => [23.3820, 92.2938],
-            'kuakata'       => [21.8167, 90.1167],
-            'bandarban'     => [22.1953, 92.2184],
-            'gazipur'       => [23.9999, 90.4203],
-            'narayanganj'   => [23.6238, 90.5000],
-            'cumilla'       => [23.4607, 91.1809],
-            'comilla'       => [23.4607, 91.1809],
-            'bogura'        => [24.8465, 89.3777],
-            'bogra'         => [24.8465, 89.3777],
-        ];
-
-        // Auto-generate URL-safe slug & auto-resolve GPS coordinates on create
-        static::creating(function (self $property) use ($cityGeoPoints): void {
+        // Only the slug is generated. Coordinates, prices and every other detail are
+        // entered by the admin or vendor; nothing is guessed from the city name.
+        static::creating(function (self $property): void {
             if (empty($property->slug)) {
                 $property->slug = static::generateUniqueSlug($property->name);
-            }
-            if (empty($property->latitude) || empty($property->longitude) || (float)$property->latitude === 0.0) {
-                $cKey = strtolower(trim((string)($property->city ?? '')));
-                if (isset($cityGeoPoints[$cKey])) {
-                    $property->latitude = $cityGeoPoints[$cKey][0];
-                    $property->longitude = $cityGeoPoints[$cKey][1];
-                } else {
-                    foreach ($cityGeoPoints as $name => $pt) {
-                        if ($cKey && str_contains($cKey, $name)) {
-                            $property->latitude = $pt[0];
-                            $property->longitude = $pt[1];
-                            break;
-                        }
-                    }
-                }
-            }
-        });
-
-        // Regenerate slug only if name changed AND auto-resolve coordinates if missing
-        static::updating(function (self $property) use ($cityGeoPoints): void {
-            if ($property->isDirty('name') && ! $property->isDirty('slug')) {
-                $property->slug = static::generateUniqueSlug($property->name);
-            }
-            if (empty($property->latitude) || empty($property->longitude) || (float)$property->latitude === 0.0) {
-                $cKey = strtolower(trim((string)($property->city ?? '')));
-                if (isset($cityGeoPoints[$cKey])) {
-                    $property->latitude = $cityGeoPoints[$cKey][0];
-                    $property->longitude = $cityGeoPoints[$cKey][1];
-                }
             }
         });
 
@@ -195,6 +141,14 @@ class Property extends Model
         static::deleted(function (): void {
             \Illuminate\Support\Facades\Cache::flush();
         });
+    }
+
+    /** Lowest nightly price among active rooms, or null when no room is on sale (the listing is not bookable). */
+    public function cheapestRoomPrice(): ?float
+    {
+        $min = $this->rooms()->where('status', 'active')->where('price_per_night', '>', 0)->min('price_per_night');
+
+        return $min === null ? null : (float) $min;
     }
 
     /** Generate a unique slug by appending a random suffix to avoid collisions. */
@@ -350,7 +304,7 @@ class Property extends Model
     /** Numeric rating accessor fallback to rating_score. */
     public function getRatingAttribute(): float
     {
-        return (float) ($this->rating_score ?? 4.8);
+        return (float) ($this->rating_score ?? 0);
     }
 
     /** Returns true if the property has a current discount. */
@@ -650,94 +604,14 @@ class Property extends Model
         ));
     }
 
-    /** Back-compat for the API resource: nearby places in the old {name, distance, icon} shape. */
+    /** Back-compat for the API resource: nearby places in the old {name, distance, icon} shape (admin-entered only). */
     public function getNearbyLandmarksListAttribute(): array
     {
-        if (!empty($this->nearby_list)) {
-            return array_map(fn ($p) => [
-                'name'     => $p['name'],
-                'distance' => $p['distance'],
-                'icon'     => $p['icon'],
-            ], $this->nearby_list);
-        }
-
-        $city = trim((string)($this->city ?: ($this->location?->name ?? 'Dhaka')));
-        $cLower = strtolower($city);
-
-        $citySpots = [
-            'chittagong' => [
-                ['name' => 'Chandanpura Mosque', 'distance' => '470 m', 'icon' => 'fa-building-columns'],
-                ['name' => 'Wali Khan Mosque', 'distance' => '490 m', 'icon' => 'fa-building-columns'],
-                ['name' => 'Baatighar Bookshop', 'distance' => '950 m', 'icon' => 'fa-bag-shopping'],
-                ['name' => 'Chittagong Commonwealth War Cemetery', 'distance' => '1.2 km', 'icon' => 'fa-location-dot'],
-                ['name' => 'AnderKilla Shahi Jame Mosque', 'distance' => '1.4 km', 'icon' => 'fa-building-columns'],
-            ],
-            'dhaka' => [
-                ['name' => 'Lalbagh Fort', 'distance' => '450 m', 'icon' => 'fa-building-columns'],
-                ['name' => 'Ahsan Manzil Museum', 'distance' => '620 m', 'icon' => 'fa-landmark'],
-                ['name' => 'Gulshan 2 Circle Market', 'distance' => '850 m', 'icon' => 'fa-bag-shopping'],
-                ['name' => 'Dhaka Airport Terminal', 'distance' => '1.5 km', 'icon' => 'fa-plane'],
-                ['name' => 'Hatirjheel Scenic Promenade', 'distance' => '1.8 km', 'icon' => 'fa-location-dot'],
-            ],
-            'cox\'s bazar' => [
-                ['name' => 'Laboni Beach Point', 'distance' => '320 m', 'icon' => 'fa-umbrella-beach'],
-                ['name' => 'Sugandha Beach Market', 'distance' => '480 m', 'icon' => 'fa-bag-shopping'],
-                ['name' => 'Kolatoli Beach Walkway', 'distance' => '750 m', 'icon' => 'fa-location-dot'],
-                ['name' => 'Inani Beach Coral Shore', 'distance' => '1.6 km', 'icon' => 'fa-location-dot'],
-                ['name' => 'Himchari Waterfall & National Park', 'distance' => '2.1 km', 'icon' => 'fa-tree'],
-            ],
-            'sylhet' => [
-                ['name' => 'Hazrat Shah Jalal Mazar', 'distance' => '400 m', 'icon' => 'fa-building-columns'],
-                ['name' => 'Keane Bridge Landmark', 'distance' => '650 m', 'icon' => 'fa-location-dot'],
-                ['name' => 'Zindabazar Commercial Center', 'distance' => '800 m', 'icon' => 'fa-bag-shopping'],
-                ['name' => 'Lakkatura Tea Garden', 'distance' => '1.3 km', 'icon' => 'fa-tree'],
-                ['name' => 'Sylhet Railway Station', 'distance' => '1.7 km', 'icon' => 'fa-train'],
-            ],
-            'sundarban' => [
-                ['name' => 'Khulna Launch Ghat Terminal', 'distance' => '350 m', 'icon' => 'fa-ship'],
-                ['name' => 'Mongla Port Gate', 'distance' => '500 m', 'icon' => 'fa-location-dot'],
-                ['name' => 'Sundarbans Eco Tour Point', 'distance' => '850 m', 'icon' => 'fa-tree'],
-                ['name' => 'Karamjal Wildlife Breeding Center', 'distance' => '1.2 km', 'icon' => 'fa-tree'],
-                ['name' => 'Harbaria Eco Walkway', 'distance' => '1.5 km', 'icon' => 'fa-location-dot'],
-            ],
-            'khulna' => [
-                ['name' => 'Khulna Railway Station', 'distance' => '420 m', 'icon' => 'fa-train'],
-                ['name' => 'Shibbari More Commercial Hub', 'distance' => '580 m', 'icon' => 'fa-bag-shopping'],
-                ['name' => 'Rupsha River Bridge Walk', 'distance' => '900 m', 'icon' => 'fa-location-dot'],
-                ['name' => 'Gollamari Memorial Monument', 'distance' => '1.1 km', 'icon' => 'fa-landmark'],
-                ['name' => 'Khulna Launch Ghat', 'distance' => '1.4 km', 'icon' => 'fa-ship'],
-            ],
-        ];
-
-        // 1. Check direct city match
-        foreach ($citySpots as $cKey => $spots) {
-            if (str_contains($cLower, $cKey) || str_contains($cKey, $cLower)) {
-                return $spots;
-            }
-        }
-
-        // 2. If vendor set a custom landmark string in DB
-        if (!empty($this->nearest_landmark)) {
-            $parts = explode('•', $this->nearest_landmark);
-            $list = [];
-            foreach ($parts as $idx => $p) {
-                $trimmed = trim($p);
-                if (!empty($trimmed)) {
-                    $dist = ($idx === 0) ? '350 m' : (($idx + 1) * 300 . ' m');
-                    $list[] = ['name' => $trimmed, 'distance' => $dist, 'icon' => 'fa-location-dot'];
-                }
-            }
-            if (count($list) >= 3) return array_slice($list, 0, 5);
-        }
-
-        // 3. Authentic Default City Generation (Always 5 full spots)
-        return [
-            ['name' => "{$city} Jame Mosque & Center", 'distance' => '450 m', 'icon' => 'fa-building-columns'],
-            ['name' => "{$city} Central Bazaar & Market", 'distance' => '520 m', 'icon' => 'fa-bag-shopping'],
-            ['name' => "{$city} Main Bus & Transit Terminal", 'distance' => '890 m', 'icon' => 'fa-bus'],
-            ['name' => "{$city} Municipal Park & Walkway", 'distance' => '1.2 km', 'icon' => 'fa-tree'],
-            ['name' => "{$city} Railway & Express Station", 'distance' => '1.5 km', 'icon' => 'fa-train'],
-        ];
+        return array_map(fn ($p) => [
+            'name'     => $p['name'],
+            'distance' => $p['distance'],
+            'icon'     => $p['icon'],
+        ], $this->nearby_list);
     }
 
     /**
@@ -781,109 +655,40 @@ class Property extends Model
                 }
             }
 
-            if (empty($scores)) {
-                $base = (float)($this->rating_score ?: 8.7);
-                return [
-                    'cleanliness'              => round(min(10.0, max(7.0, $base + 0.1)), 1),
-                    'service'                  => round(min(10.0, max(7.0, $base + 0.2)), 1),
-                    'facilities'               => round(min(10.0, max(7.0, $base - 0.1)), 1),
-                    'location'                 => round(min(10.0, max(7.0, (float)($this->location_score ?: ($base + 0.3)))), 1),
-                    'value'                    => round(min(10.0, max(7.0, $base + 0.1)), 1),
-                    'room_comfort_and_quality' => round(min(10.0, max(7.0, $base)), 1),
-                ];
-            }
-
+            // No guest has rated a category yet: there are no category scores to show.
             return $scores;
         });
     }
 
     /**
-     * Algorithmic Proximity & Travel Time Breakdown (Walking vs Driving)
-     * Average walking speed = 80 m/min (4.8 km/h). Average driving speed = 24 km/h (2.5 min/km).
+     * Travel time to the admin-entered nearby places that have a distance.
+     * Walking at 80 m/min up to 1.2 km, otherwise driving at 24 km/h (2.5 min/km).
      *
-     * @return array<int, array{category: string, icon: string, name: string, distance: string, time_est: string, mode: string}>
+     * @return list<array{category: string, icon: string, name: string, distance: string, time_est: string, mode: string}>
      */
     public function getProximityBreakdownAttribute(): array
     {
-        $city = $this->city ?: ($this->location?->name ?? 'City');
-        $landmark = $this->nearest_landmark ?: "{$city} Point";
+        $out = [];
+        foreach ($this->nearby_list as $p) {
+            if ($p['distance_km'] === null) {
+                continue;
+            }
+            $walk = $p['distance_km'] <= 1.2;
+            $mins = max(1, (int) round($walk ? $p['distance_km'] * 1000 / 80 : $p['distance_km'] * 2.5));
+            $out[] = [
+                'category' => $p['category'],
+                'icon'     => 'fa-solid ' . $p['icon'] . ' text-primary',
+                'name'     => $p['name'],
+                'distance' => $p['distance'],
+                'time_est' => $mins . ' ' . ($mins === 1 ? 'min' : 'mins') . ($walk ? ' walk' : ' drive'),
+                'mode'     => $walk ? 'walking' : 'driving',
+            ];
+        }
 
-        return [
-            [
-                'category' => 'Top Landmark & Spot',
-                'icon'     => 'fa-solid fa-umbrella-beach text-primary',
-                'name'     => $landmark,
-                'distance' => '250 m',
-                'time_est' => '3 mins walk',
-                'mode'     => 'walking',
-            ],
-            [
-                'category' => 'Local Dining & Cafes',
-                'icon'     => 'fa-solid fa-utensils text-danger',
-                'name'     => "{$city} Traditional Dining Quarter",
-                'distance' => '400 m',
-                'time_est' => '5 mins walk',
-                'mode'     => 'walking',
-            ],
-            [
-                'category' => 'Transit & Transport Hub',
-                'icon'     => 'fa-solid fa-bus text-warning',
-                'name'     => "{$city} Central Bus Terminal",
-                'distance' => '1.5 km',
-                'time_est' => '4 mins drive',
-                'mode'     => 'driving',
-            ],
-            [
-                'category' => 'Airport & Long Distance Terminal',
-                'icon'     => 'fa-solid fa-plane-departure text-info',
-                'name'     => "{$city} Domestic / Regional Airport",
-                'distance' => '3.8 km',
-                'time_est' => '9 mins drive',
-                'mode'     => 'driving',
-            ],
-        ];
+        return array_slice($out, 0, 4);
     }
 
-    /**
-     * Algorithmic Structured AI Highlights
-     * @return array<string, array{title: string, desc: string, count: int}>
-     */
-    public function getAiHighlightsAttribute(): array
-    {
-        $city = $this->city ?: ($this->location?->name ?? 'Local');
-        return [
-            'location'    => [
-                'title' => 'Location',
-                'desc'  => "Close-to-key spots: repeated mentions of proximity to {$city} transport, metro transit, and top local dining.",
-                'count' => 12,
-            ],
-            'host'        => [
-                'title' => 'Host & Hospitality',
-                'desc'  => "Friendly, helpful staff provide travel advice and create a welcoming, approachable atmosphere.",
-                'count' => 10,
-            ],
-            'cleanliness' => [
-                'title' => 'Room Cleanliness',
-                'desc'  => "Clean and hygienic rooms and common areas, with several guests praising overall cleanliness.",
-                'count' => 5,
-            ],
-            'airport'     => [
-                'title' => 'Airport Access',
-                'desc'  => "Convenient for airport arrivals and departures, highly recommended for short and long stays.",
-                'count' => 5,
-            ],
-            'value'       => [
-                'title' => 'Value for Money',
-                'desc'  => "Good value for money and reasonable pricing noted by multiple guests with fair cost.",
-                'count' => 5,
-            ],
-            'atmosphere'  => [
-                'title' => 'Overall Atmosphere',
-                'desc'  => "Serene, welcoming atmosphere and a 'home away from home' feeling throughout the stay.",
-                'count' => 4,
-            ],
-        ];
-    }
+
 
 
 
@@ -903,7 +708,7 @@ class Property extends Model
     }
 
     /**
-     * Senior Engineering Architecture: Dynamic Agoda-Parity Photo & Video Categorization.
+     * Senior Engineering Architecture: Dynamic Pb-Parity Photo & Video Categorization.
      * Centralized on Property model to guarantee consistency across all views, APIs, and exports.
      * Supports structured objects with admin categories as well as smart URL analysis.
      *
@@ -921,62 +726,20 @@ class Property extends Model
             $this->load('rooms');
         }
 
-        $galleryCategorized = [
-            'all' => [],
-            'videos' => [],
-            'rooms' => [],
-            'property_views' => [],
-            'facilities' => [],
-            'dining' => [],
-            'other' => []
-        ];
+        // Tab key => label from the admin "Photo categories" list ("Other" last).
+        $tabLabels = app(\App\Services\Catalog\CatalogService::class)->galleryCategories();
 
-        // Known Agoda Official Reference Hash Mapping for 1:1 fidelity
-        static $agodaExactKnown = [
-            '21bef18b431666282591149e1326e572' => ['cat' => 'property_views', 'title' => 'Property Overview'],
-            '07a1d3f26600701b3b431098dd055aac' => ['cat' => 'rooms', 'title' => 'Premium Sea View Room with Balcony - Bed'],
-            '5de1187043514f04153dcf587313200d' => ['cat' => 'property_views', 'title' => 'Lobby & Reception'],
-            '9b71b27d08ae8c6b327c2d4832adbeaa' => ['cat' => 'dining', 'title' => 'Main Restaurant'],
-            'c5b8ae5a5f0f7054a39ebfa9b8b139c6' => ['cat' => 'facilities', 'title' => 'Swimming Pool (Kids Zone)'],
-            '7278c33bd0c8d0cb7ad57eaed289f5ec' => ['cat' => 'property_views', 'title' => 'Grand Lobby'],
-            '270e8269879c84c76e3d28a45f1b5bd2' => ['cat' => 'property_views', 'title' => 'Lobby Seating Area'],
-            '411e4cab527613cf6e28cacfb39dab74' => ['cat' => 'property_views', 'title' => 'Reception Counter'],
-            '2de4ebb36b408f86918f5e81304c03da' => ['cat' => 'rooms', 'title' => 'Premium Sea View Room with Balcony - Bedroom'],
-            'acc44b623e08340b64c455e732c34ce7' => ['cat' => 'facilities', 'title' => 'Swimming Pool & Sun Deck'],
-            '17a908047ae640e3efe883287e6497ec' => ['cat' => 'dining', 'title' => 'Buffet Restaurant'],
-            'c178cee8278e28c4c9226ebf5017504e' => ['cat' => 'rooms', 'title' => 'Premium Hill View Room - Bedroom'],
-            '7612a7616aec54d5dd7253588ecc99ed' => ['cat' => 'dining', 'title' => 'Fine Dining Restaurant'],
-            'df189b1633eacb6eed2c62c1f2862734' => ['cat' => 'dining', 'title' => 'Signature Restaurant'],
-            '4d30d8a9d63035bb5e687b1e612536e0' => ['cat' => 'rooms', 'title' => 'Premium Hill View Room - Bed'],
-            '29c14869c6721f2d7dcf09c90334ef55' => ['cat' => 'facilities', 'title' => 'Grand Ballroom'],
-            'a06fcf617a4d1c712c6b82355d27fcee' => ['cat' => 'facilities', 'title' => 'Ballroom & Event Space'],
-            '54fed98f0c11375d662e83a155636dbe' => ['cat' => 'rooms', 'title' => 'Deluxe Room with Sea View and Balcony - Bedroom'],
-            'c2c491f022058b9b1fc60bf5dbcea767' => ['cat' => 'rooms', 'title' => 'Deluxe Room with Sea View and Balcony - Bed'],
-            '6987d7cce7b66affd4337a21b03d1cab' => ['cat' => 'facilities', 'title' => 'Meeting & Conference Room'],
-            '725131ecb8bac4c1ffdd2fff538dc042' => ['cat' => 'rooms', 'title' => 'Superior Twin Room - Bed'],
-            'ae3d8028c06e0ef5b74efae290359a16' => ['cat' => 'facilities', 'title' => 'Banquet Hall'],
-            '83a7875332c8d95a863d2b97e578983b' => ['cat' => 'facilities', 'title' => 'Outdoor Swimming Pool'],
-            'c6632eba881cee171d2c3385b94ae196' => ['cat' => 'rooms', 'title' => 'Standard Double Room without Balcony - Bed'],
-            '12ac54170545a6d8c7f909997e83ead4' => ['cat' => 'facilities', 'title' => 'Convention Hall'],
-            '01c3bba4c90d67df39fe5327c2e560d4' => ['cat' => 'property_views', 'title' => 'Main Lobby Lounge'],
-            '7ebeddc54859ebb624e72337f1ae3024' => ['cat' => 'rooms', 'title' => 'Deluxe King Room with Bathtub - Bedroom'],
-            '7754ec377e160a24ba90ab32c78e342d' => ['cat' => 'facilities', 'title' => 'Conference Hall'],
-            '0cad363b9f2083e6970d02059d079db4' => ['cat' => 'facilities', 'title' => 'Hotel Facilities'],
-            'ef9dedf2975d6322eb1deb47b5d7ba65' => ['cat' => 'rooms', 'title' => 'Superior Double Room with Mountain View and Balcony - Bedroom'],
-            'da00bf361d6b44d58cdcb282ce060f87' => ['cat' => 'dining', 'title' => 'Coffee Shop & Cafe'],
-            'c5f7aa10c63c7f06fc85983c13d49e9b' => ['cat' => 'facilities', 'title' => 'Gym & Fitness Center'],
-            'f669da1d5d3e212a4a0d96147f052a0e' => ['cat' => 'rooms', 'title' => 'Deluxe King Room with Bathtub - Bedroom'],
-            '552ef8f28f9fc32151c110acd6508206' => ['cat' => 'facilities', 'title' => 'Rooftop Swimming Pool'],
-            '2116862a43e18e5c25faaf061b399971' => ['cat' => 'facilities', 'title' => 'Business Center'],
-            '72f89a0711920b1c402bb5bda9b8e708' => ['cat' => 'rooms', 'title' => 'Superior Twin Room - Bedroom'],
-            'aaaa6720cb5d2dcda37d65f9e2f258e2' => ['cat' => 'facilities', 'title' => 'Landscaped Garden'],
-            'dd4414182f9159d65df6ddc680c4ebf4' => ['cat' => 'rooms', 'title' => 'Superior Double Room with Mountain View and Balcony'],
-        ];
+        $galleryCategorized = ['all' => [], 'videos' => []];
+        foreach (array_keys($tabLabels) as $tabKey) {
+            $galleryCategorized[$tabKey] = [];
+        }
 
         // 1. Official Video Tour
+        // The listing's own uploaded video only. A Google Drive share page cannot play in a <video> tag,
+        // so such links are skipped until the file is uploaded through admin/vendor.
         $propVideo = $this->video_url ?? ($this->video ?? null);
-        if (empty($propVideo) || str_contains($propVideo, 'agoda.net') || str_contains($propVideo, 'drive.google.com')) {
-            $propVideo = '/storage/branding/Prime_booking_brand_intro_20261007105650.mp4';
+        if (is_string($propVideo) && str_contains($propVideo, 'drive.google.com')) {
+            $propVideo = null;
         }
         if (!empty($propVideo)) {
             $firstImg = !empty($this->primary_image) ? media_url($this->primary_image) : asset('images/logo.png');
@@ -1007,7 +770,7 @@ class Property extends Model
                     $galleryCategorized['rooms'][] = [
                         'url' => $cleanRImg,
                         'title' => $r->name,
-                        'category' => 'Rooms',
+                        'category' => $tabLabels['rooms'],
                         'cat_key' => 'rooms',
                         'room_id' => (string)$r->id,
                         'room_name' => $r->name,
@@ -1046,63 +809,35 @@ class Property extends Model
             if (isset($seenUrls[$cleanGUrl])) continue;
             $seenUrls[$cleanGUrl] = true;
 
-            // Priority A: Category assigned by Admin in Admin Panel
+            // Priority A: Category assigned by admin/vendor (a key of the "Photo categories" list)
             if (is_array($gItem) && !empty($gItem['category'])) {
-                $catKey = $gItem['category'];
-                $catLabel = match($catKey) {
-                    'rooms' => 'Rooms',
-                    'facilities' => 'Facilities',
-                    'dining' => 'Dining',
-                    'other' => 'Other',
-                    default => 'Property views'
-                };
+                $catKey = isset($tabLabels[$gItem['category']]) ? $gItem['category'] : 'property_views';
+                $catLabel = $tabLabels[$catKey];
                 $title = !empty($gItem['title']) ? $gItem['title'] : ($this->name . ' - ' . $catLabel);
             } else {
-                // Priority B: Check known Agoda reference hash
-                $matched = null;
-                foreach ($agodaExactKnown as $hash => $info) {
-                    if (str_contains($gUrl, $hash)) {
-                        $matched = $info;
-                        break;
-                    }
-                }
-
-                if ($matched) {
-                    $catKey = $matched['cat'];
-                    $title = $matched['title'];
-                    $catLabel = match($catKey) {
-                        'rooms' => 'Rooms',
-                        'property_views' => 'Property views',
-                        'facilities' => 'Facilities',
-                        'dining' => 'Dining',
-                        'other' => 'Other',
-                        default => 'Property views'
-                    };
+                // Priority C: Smart semantic keyword detection from URL / filename
+                $urlLower = strtolower($gUrl);
+                if (preg_match('/(restaurant|dining|cafe|buffet|breakfast|food|bar|coffee|kitchen|cocktail|menu)/i', $urlLower)) {
+                    $catKey = 'dining';
+                    $catLabel = 'Dining';
+                    $title = $this->name . ' - Restaurant & Dining';
+                } elseif (preg_match('/(pool|swimming|gym|fitness|spa|lobby|reception|lounge|hall|conference|meeting|garden|play|wellness|sauna|ballroom|elevator|parking|rooftop)/i', $urlLower)) {
+                    $catKey = 'facilities';
+                    $catLabel = 'Facilities';
+                    $title = $this->name . ' - Facilities';
+                } elseif (preg_match('/(room|bed|suite|deluxe|superior|standard|twin|king|bedroom)/i', $urlLower)) {
+                    $catKey = 'rooms';
+                    $catLabel = 'Rooms';
+                    $title = $this->name . ' - Guest Room';
+                } elseif (preg_match('/(view|balcony|sea|hill|exterior|building|facade|drone|outside|entrance|patio|aerial|beach|ocean|sunset|landscape|front)/i', $urlLower)) {
+                    $catKey = 'property_views';
+                    $catLabel = 'Property views';
+                    $title = $this->name . ' - Property View';
                 } else {
-                    // Priority C: Smart semantic keyword detection from URL / filename
-                    $urlLower = strtolower($gUrl);
-                    if (preg_match('/(restaurant|dining|cafe|buffet|breakfast|food|bar|coffee|kitchen|cocktail|menu)/i', $urlLower)) {
-                        $catKey = 'dining';
-                        $catLabel = 'Dining';
-                        $title = $this->name . ' - Restaurant & Dining';
-                    } elseif (preg_match('/(pool|swimming|gym|fitness|spa|lobby|reception|lounge|hall|conference|meeting|garden|play|wellness|sauna|ballroom|elevator|parking|rooftop)/i', $urlLower)) {
-                        $catKey = 'facilities';
-                        $catLabel = 'Facilities';
-                        $title = $this->name . ' - Facilities';
-                    } elseif (preg_match('/(room|bed|suite|deluxe|superior|standard|twin|king|bedroom)/i', $urlLower)) {
-                        $catKey = 'rooms';
-                        $catLabel = 'Rooms';
-                        $title = $this->name . ' - Guest Room';
-                    } elseif (preg_match('/(view|balcony|sea|hill|exterior|building|facade|drone|outside|entrance|patio|aerial|beach|ocean|sunset|landscape|front)/i', $urlLower)) {
-                        $catKey = 'property_views';
-                        $catLabel = 'Property views';
-                        $title = $this->name . ' - Property View';
-                    } else {
-                        // Priority D: Balanced classification into other
-                        $catKey = 'other';
-                        $catLabel = 'Other';
-                        $title = $this->name . ' - Gallery Photo';
-                    }
+                    // Priority D: Balanced classification into other
+                    $catKey = 'other';
+                    $catLabel = 'Other';
+                    $title = $this->name . ' - Gallery Photo';
                 }
             }
 
@@ -1119,26 +854,15 @@ class Property extends Model
             ];
         }
 
-        // Fallback for rooms if empty
-        if (empty($galleryCategorized['rooms'])) {
-            $galleryCategorized['rooms'][] = [
-                'url' => $this->image_url,
-                'title' => $this->name . ' - Guest Room',
-                'category' => 'Rooms',
-                'cat_key' => 'rooms',
-                'type' => 'image'
-            ];
-        }
-
-        // Merge all into 'all' matching Agoda's canonical sequence
+        // "All": property views, rooms, then every other tab in list order ("Other" last), videos at the end.
+        $order = array_unique(array_merge(['property_views', 'rooms'], array_keys($tabLabels)));
         $galleryCategorized['all'] = array_merge(
-            $galleryCategorized['property_views'],
-            $galleryCategorized['rooms'],
-            $galleryCategorized['facilities'],
-            $galleryCategorized['dining'],
-            $galleryCategorized['other'],
-            $galleryCategorized['videos']
+            ...array_map(fn ($k) => $galleryCategorized[$k] ?? [], $order),
+            ...[$galleryCategorized['videos']]
         );
+
+        // Tabs after "Video", "Rooms" and "Property views", in list order, with their labels.
+        $galleryCategorized['labels'] = $tabLabels;
 
         return $galleryCategorized;
     }

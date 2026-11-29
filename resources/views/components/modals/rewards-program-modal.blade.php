@@ -1,9 +1,9 @@
-{{-- ── 1:1 EXACT AGODA "Select your rewards program" MODAL (Bangladeshi & Prime Booking Localized) ── --}}
+{{-- ── 1:1 EXACT PB "Select your rewards program" MODAL (Bangladeshi & Prime Booking Localized) ── --}}
 <div class="modal fade rewards-program-modal-backdrop" id="selectRewardsProgramModal" tabindex="-1" aria-labelledby="selectRewardsProgramModalLabel" aria-hidden="true" data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-centered modal-lg" style="max-width: 790px;">
         <div class="modal-content border-0 rewards-modal-content position-relative">
             
-            {{-- Agoda Top-Right Close Button (Large crisp ✕) --}}
+            {{-- Pb Top-Right Close Button (Large crisp ✕) --}}
             <button type="button" class="rewards-modal-close-btn" data-bs-dismiss="modal" aria-label="Close" id="closeRewardsModalBtn">
                 &times;
             </button>
@@ -18,7 +18,7 @@
                         Link your rewards program to earn miles/points when making bookings on Prime Booking.
                     </p>
                     
-                    {{-- 1:1 Agoda Signature Search Input with Blue Focus Border --}}
+                    {{-- 1:1 Pb Signature Search Input with Blue Focus Border --}}
                     <div class="rewards-search-box-wrap">
                         <input type="text" 
                                id="rewardsProgramSearchInput" 
@@ -49,7 +49,7 @@
                              data-code="prime_rewards" 
                              data-name="Prime Rewards Club" 
                              data-category="prime" 
-                             data-rate="1 Pt = ৳10 Discount" 
+                             data-rate="1 Pt = ৳{{ rtrim(rtrim(number_format(app(\App\Services\RewardPointService::class)->getPointValueInBdt(), 2), '0'), '.') }} Discount" 
                              data-placeholder="Enter your Prime Booking registered phone / email"
                              data-type="Official Club">
                             <div class="rewards-card-logo bg-gradient-prime">
@@ -59,7 +59,7 @@
                             </div>
                             <div class="rewards-card-meta">
                                 <span class="rewards-card-name">Prime Rewards Club</span>
-                                <span class="rewards-card-sub text-amber-600">Prime Exclusive (1 Pt = ৳10)</span>
+                                <span class="rewards-card-sub text-amber-600">Prime Exclusive (1 Pt = ৳{{ rtrim(rtrim(number_format(app(\App\Services\RewardPointService::class)->getPointValueInBdt(), 2), '0'), '.') }})</span>
                             </div>
                         </div>
 
@@ -416,7 +416,7 @@
                             </div>
                         </div>
 
-                        {{-- ── 19. AIR CHINA (As in Agoda Screenshot) ── --}}
+                        {{-- ── 19. AIR CHINA (As in Pb Screenshot) ── --}}
                         <div class="rewards-card-item" 
                              data-code="air_china" 
                              data-name="Air China" 
@@ -437,7 +437,7 @@
                             </div>
                         </div>
 
-                        {{-- ── 20. KOREAN AIR SKYPASS (As in Agoda Screenshot) ── --}}
+                        {{-- ── 20. KOREAN AIR SKYPASS (As in Pb Screenshot) ── --}}
                         <div class="rewards-card-item" 
                              data-code="korean_air" 
                              data-name="Korean Air SKYPASS" 
@@ -458,7 +458,7 @@
                             </div>
                         </div>
 
-                        {{-- ── 21. D POINT (As in Agoda Screenshot) ── --}}
+                        {{-- ── 21. D POINT (As in Pb Screenshot) ── --}}
                         <div class="rewards-card-item" 
                              data-code="d_point" 
                              data-name="d Point" 
@@ -781,7 +781,7 @@
 </div>
 
 <style>
-/* ── 1:1 EXACT AGODA REWARDS MODAL STYLING ── */
+/* ── 1:1 EXACT PB REWARDS MODAL STYLING ── */
 .rewards-program-modal-backdrop .modal-backdrop {
     background-color: rgba(15, 23, 42, 0.75);
     backdrop-filter: blur(4px);
@@ -796,7 +796,7 @@
     position: relative;
 }
 
-/* Agoda White Close Cross (Positioned at top right) */
+/* Pb White Close Cross (Positioned at top right) */
 .rewards-modal-close-btn {
     position: absolute;
     top: 18px;
@@ -837,7 +837,7 @@
     line-height: 1.45;
 }
 
-/* 1:1 Agoda Signature Blue Search Box */
+/* 1:1 Pb Signature Blue Search Box */
 .rewards-search-box-wrap {
     position: relative;
     width: 100%;
@@ -916,7 +916,7 @@
     padding-right: 4px;
     margin-top: 14px;
 }
-/* Agoda Scrollbar */
+/* Pb Scrollbar */
 .rewards-cards-container::-webkit-scrollbar {
     width: 6px;
 }
@@ -948,7 +948,7 @@
     }
 }
 
-/* Individual Card (1:1 Agoda Screenshot Fidelity) */
+/* Individual Card (1:1 Pb Screenshot Fidelity) */
 .rewards-card-item {
     background: #ffffff;
     border: 1px solid #e2e8f0;

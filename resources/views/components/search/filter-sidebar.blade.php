@@ -11,29 +11,29 @@
     -moz-appearance: textfield !important;
 }
 </style>
-{{-- Agoda-Exact Filter Sidebar Component (100% 1:1 Parity with Agoda Screenshot) --}}
+{{-- Pb-Exact Filter Sidebar Component (100% 1:1 Parity with Pb Screenshot) --}}
 <style>
-    /* Agoda Custom Checkbox Styling */
-    .agoda-filter-group {
+    /* Pb Custom Checkbox Styling */
+    .pb-filter-group {
         margin-bottom: 20px;
         padding-bottom: 18px;
         border-bottom: 1px solid #e5e7eb;
     }
-    .agoda-filter-title {
+    .pb-filter-title {
         font-size: 14px;
         font-weight: 700;
         color: #2a2a2e;
         margin-bottom: 10px;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    .agoda-check-row {
+    .pb-check-row {
         display: flex;
         align-items: center;
         margin-bottom: 8px;
         cursor: pointer;
         user-select: none;
     }
-    .agoda-check-row input[type="checkbox"] {
+    .pb-check-row input[type="checkbox"] {
         appearance: none;
         -webkit-appearance: none;
         width: 18px;
@@ -50,11 +50,11 @@
         justify-content: center;
         transition: all 0.15s ease;
     }
-    .agoda-check-row input[type="checkbox"]:checked {
+    .pb-check-row input[type="checkbox"]:checked {
         background-color: #2067e1;
         border-color: #2067e1;
     }
-    .agoda-check-row input[type="checkbox"]:checked::after {
+    .pb-check-row input[type="checkbox"]:checked::after {
         content: "";
         width: 5px;
         height: 9px;
@@ -64,7 +64,7 @@
         position: absolute;
         top: 2px;
     }
-    .agoda-check-label {
+    .pb-check-label {
         font-size: 13.5px;
         color: #2a2a2e;
         line-height: 1.3;
@@ -76,7 +76,7 @@
         justify-content: space-between;
         width: 100%;
     }
-    .agoda-check-count {
+    .pb-check-count {
         color: #737373;
         font-size: 12.5px;
         margin-left: 4px;
@@ -86,9 +86,13 @@
 
 {{-- The search page is a standalone (non-Bootstrap) layout, so the few utilities this sidebar needs are defined here. --}}
 <style>
-    .pb-filter { background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden; margin-bottom: 24px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    /* The sticky sidebar column is a flex box that squeezes this card to the column height. The card keeps that
+       original size; the filter list scrolls inside it (scrollbar hidden) so no filter is cut off. */
+    .pb-filter { display: flex; flex-direction: column; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden; margin-bottom: 24px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     .pb-filter .d-none { display: none !important; }
-    .pb-filter-body { padding: 16px; }
+    .pb-filter-body { padding: 16px; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+    .pb-filter-body::-webkit-scrollbar { display: none; }
+    .pb-filter > :not(.pb-filter-body) { flex-shrink: 0; }
     .pb-map-card { position: relative; display: block; width: 100%; height: 125px; padding: 0; border: 0; border-bottom: 1px solid #e5e7eb; background: #fff; cursor: pointer; text-align: center; overflow: hidden; }
     .pb-map-card img { width: 100%; height: 85px; object-fit: cover; display: block; }
     .pb-map-card .pb-map-pin { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); pointer-events: none; filter: drop-shadow(0 2px 4px rgba(0,0,0,.3)); }
@@ -107,8 +111,8 @@
 <div class="pb-filter" id="filterSidebarRoot">
 
     {{-- 1. Map entry card: opens the map of the hotels on this page --}}
-    <button type="button" class="pb-map-card agoda-map-trigger-card" onclick="if (window.openAgodaMapModal) openAgodaMapModal();" title="Search on map" aria-label="Search on map">
-        <img src="{{ asset('images/agoda/bkg-map-entry.svg') }}" alt="">
+    <button type="button" class="pb-map-card pb-map-trigger-card" onclick="if (window.openPbMapModal) openPbMapModal();" title="Search on map" aria-label="Search on map">
+        <img src="{{ asset('images/pb/bkg-map-entry.svg') }}" alt="">
         <svg class="pb-map-pin" width="26" height="34" viewBox="0 0 24 32" aria-hidden="true"><path fill="#e03126" d="M12 0C5.4 0 0 5.3 0 11.9 0 20.8 12 32 12 32s12-11.2 12-20.1C24 5.3 18.6 0 12 0z"/><circle cx="12" cy="12" r="4.5" fill="#fff"/></svg>
         <span class="pb-map-label">SEARCH ON MAP</span>
     </button>
@@ -142,7 +146,7 @@
             @endif
 
             {{-- 2. Text search: hotel name, area or address --}}
-            <div class="agoda-filter-group" style="padding-bottom: 14px; margin-bottom: 16px;">
+            <div class="pb-filter-group" style="padding-bottom: 14px; margin-bottom: 16px;">
                 <div class="pb-text-search">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#687176" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
                     <input type="search" name="q" id="outerSearchTextInput" value="{{ request('q') }}" maxlength="100" placeholder="Text search" aria-label="Search by hotel name or area"
@@ -159,9 +163,9 @@
                 $selectedUpazila  = (string) request('upazila', '');
                 $hasGeo = $selectedDivision !== '' || $selectedDistrict !== '' || $selectedUpazila !== '';
             @endphp
-            <div class="agoda-filter-group" id="locationFilterWidget" style="padding-bottom: 10px; margin-bottom: 16px;">
+            <div class="pb-filter-group" id="locationFilterWidget" style="padding-bottom: 10px; margin-bottom: 16px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                    <span class="agoda-filter-title" style="margin: 0;">Location / Area</span>
+                    <span class="pb-filter-title" style="margin: 0;">Location / Area</span>
                     <button type="button" id="resetLocationBtn" class="pb-link {{ $hasGeo ? '' : 'd-none' }}">Reset</button>
                 </div>
 
@@ -191,7 +195,7 @@
                 </div>
             </div>
 
-            {{-- 3. Budget Range Box (100% Exact Agoda Floating MIN / MAX Parity) --}}
+            {{-- 3. Budget Range Box (100% Exact Pb Floating MIN / MAX Parity) --}}
             @php
                 $dbMinPrice = (int)($priceRange['min'] ?? 500);
                 $dbMaxPrice = (int)($priceRange['max'] ?? 50000);
@@ -201,8 +205,8 @@
                 $selMax = (int)request('max_price', $dbMaxPrice);
                 $currencyCode = session('currency', 'BDT');
             @endphp
-            <div class="agoda-filter-group" id="PriceFilterRange">
-                <div class="agoda-filter-title" style="font-size: 14px; font-weight: 700; color: #2a2a2e; margin-bottom: 14px;">Your budget (per night)</div>
+            <div class="pb-filter-group" id="PriceFilterRange">
+                <div class="pb-filter-title" style="font-size: 14px; font-weight: 700; color: #2a2a2e; margin-bottom: 14px;">Your budget (per night)</div>
                 
                 <div style="display: flex; flex-direction: column; gap: 12px;">
                     {{-- MIN Box with Floating Label --}}
@@ -234,6 +238,7 @@
             @php
                 $resultsList = $searchResults['merged_results'] ?? [];
                 $gRatings     = (array) request('guest_rating', []);
+                $lRatings     = array_map('floatval', (array) request('location_rating', []));
                 $sRatings     = (array) request('star_rating', []);
                 $pTypes       = (array) request('property_type', []);
                 $selAmenities = (array) request('amenities', []);
@@ -272,72 +277,72 @@
                 $destCity = !empty(trim($destination ?? '')) ? trim($destination) : 'Destination';
             @endphp
 
-            {{-- 6. Section: Popular filters for {Destination} (Exact Agoda Image 2 Parity) --}}
-            <div class="agoda-filter-group">
-                <div class="agoda-filter-title">Popular filters for {{ $destCity }}</div>
+            {{-- 6. Section: Popular filters for {Destination} (Exact Pb Image 2 Parity) --}}
+            <div class="pb-filter-group">
+                <div class="pb-filter-title">Popular filters for {{ $destCity }}</div>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="amenities[]" value="Family/child friendly" @checked(in_array('Family/child friendly', $selAmenities)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Family/child friendly</span>
+                    <span class="pb-check-label">Family/child friendly</span>
                 </label>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="amenities[]" value="Non-smoking" @checked(in_array('Non-smoking', $selAmenities)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Non-smoking</span>
+                    <span class="pb-check-label">Non-smoking</span>
                 </label>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="amenities[]" value="Pets allowed" @checked(in_array('Pets allowed', $selAmenities)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Pets allowed</span>
+                    <span class="pb-check-label">Pets allowed</span>
                 </label>
 
-                <label class="agoda-check-row">
-                    <input type="checkbox" name="guest_rating[]" value="7" @checked(in_array(7, $gRatings)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Location: 7+ Very good</span>
+                <label class="pb-check-row">
+                    <input type="checkbox" name="location_rating[]" value="7" @checked(in_array(7, $lRatings)) onchange="triggerSidebarSubmit()">
+                    <span class="pb-check-label">Location: 7+ Very good</span>
                 </label>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="area[]" value="{{ $destCity }}" @checked(in_array($destCity, $selAreas)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">{{ $destCity }}</span>
+                    <span class="pb-check-label">{{ $destCity }}</span>
                 </label>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="free_cancel" value="1" @checked(request('free_cancel')) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Free cancellation</span>
+                    <span class="pb-check-label">Free cancellation</span>
                 </label>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="amenities[]" value="Breakfast included" @checked(in_array('Breakfast included', $selAmenities)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Breakfast included</span>
+                    <span class="pb-check-label">Breakfast included</span>
                 </label>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="amenities[]" value="Swimming pool" @checked(in_array('Swimming pool', $selAmenities)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Swimming pool <span class="agoda-check-count">({{ $getAmenityCount('pool') }})</span></span>
+                    <span class="pb-check-label">Swimming pool <span class="pb-check-count">({{ $getAmenityCount('pool') }})</span></span>
                 </label>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="amenities[]" value="Free WiFi" @checked(in_array('Free WiFi', $selAmenities)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Free Wi-Fi <span class="agoda-check-count">({{ $getAmenityCount('wifi') }})</span></span>
+                    <span class="pb-check-label">Free Wi-Fi <span class="pb-check-count">({{ $getAmenityCount('wifi') }})</span></span>
                 </label>
 
-                <label class="agoda-check-row">
-                    <input type="checkbox" name="guest_rating[]" value="9" @checked(in_array(9, $gRatings)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Location: 9+ Exceptional</span>
+                <label class="pb-check-row">
+                    <input type="checkbox" name="location_rating[]" value="9" @checked(in_array(9, $lRatings)) onchange="triggerSidebarSubmit()">
+                    <span class="pb-check-label">Location: 9+ Exceptional</span>
                 </label>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="guest_rating[]" value="7" @checked(in_array(7, $gRatings)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Guest rating: 7+ Very good</span>
+                    <span class="pb-check-label">Guest rating: 7+ Very good</span>
                 </label>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="amenities[]" value="Balcony/terrace" @checked(in_array('Balcony/terrace', $selAmenities)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Balcony/terrace</span>
+                    <span class="pb-check-label">Balcony/terrace</span>
                 </label>
             </div>
 
-            {{-- 5. Section: Neighborhood / Area Selection (Exact Agoda Parity) --}}
+            {{-- 5. Section: Neighborhood / Area Selection (Exact Pb Parity) --}}
             @php
                 $displayAreas = $popularAreas ?? [];
                 if (empty($displayAreas)) {
@@ -350,8 +355,8 @@
                 }
             @endphp
             @if(!empty($displayAreas) && count($displayAreas) > 0)
-            <div class="agoda-filter-group">
-                <div class="agoda-filter-title">Neighborhood</div>
+            <div class="pb-filter-group">
+                <div class="pb-filter-title">Neighborhood</div>
                 @foreach($displayAreas as $areaName)
                     @php
                         $cleanAreaName = trim(preg_replace('/\(.*?\)|\d+\.?\d*\s*(km|m)\b/i', '', $areaName));
@@ -361,46 +366,46 @@
                         })->count();
                         $isChecked = in_array($cleanAreaName, $selAreas) || in_array($areaName, $selAreas) || (request('q') === $cleanAreaName);
                     @endphp
-                    <label class="agoda-check-row">
+                    <label class="pb-check-row">
                         <input type="checkbox" name="area[]" value="{{ $cleanAreaName }}" @checked($isChecked) onchange="triggerSidebarSubmit()">
-                        <span class="agoda-check-label">{{ $cleanAreaName }} <span class="agoda-check-count">({{ $areaCount ?: 1 }})</span></span>
+                        <span class="pb-check-label">{{ $cleanAreaName }} <span class="pb-check-count">({{ $areaCount }})</span></span>
                     </label>
                 @endforeach
             </div>
             @endif
 
-            {{-- 7. Section: Property type (Exact Agoda Inline Counts) --}}
-            <div class="agoda-filter-group">
-                <div class="agoda-filter-title">Property type</div>
+            {{-- 7. Section: Property type (Exact Pb Inline Counts) --}}
+            <div class="pb-filter-group">
+                <div class="pb-filter-title">Property type</div>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="property_type[]" value="hotel" @checked(in_array('hotel', $pTypes)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Hotel <span class="agoda-check-count">({{ $getTypeCount('hotel') }})</span></span>
+                    <span class="pb-check-label">Hotel <span class="pb-check-count">({{ $getTypeCount('hotel') }})</span></span>
                 </label>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="property_type[]" value="resort" @checked(in_array('resort', $pTypes)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Resort <span class="agoda-check-count">({{ $getTypeCount('resort') }})</span></span>
+                    <span class="pb-check-label">Resort <span class="pb-check-count">({{ $getTypeCount('resort') }})</span></span>
                 </label>
 
                 @if($getTypeCount('apartment') > 0)
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="property_type[]" value="apartment" @checked(in_array('apartment', $pTypes)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Apartment <span class="agoda-check-count">({{ $getTypeCount('apartment') }})</span></span>
+                    <span class="pb-check-label">Apartment <span class="pb-check-count">({{ $getTypeCount('apartment') }})</span></span>
                 </label>
                 @endif
 
                 @if($getTypeCount('villa') > 0)
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="property_type[]" value="villa" @checked(in_array('villa', $pTypes)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Villa <span class="agoda-check-count">({{ $getTypeCount('villa') }})</span></span>
+                    <span class="pb-check-label">Villa <span class="pb-check-count">({{ $getTypeCount('villa') }})</span></span>
                 </label>
                 @endif
             </div>
 
-            {{-- 8. Section: Star rating (Exact Agoda 5, 4, 3, 2, 1 Stars) --}}
-            <div class="agoda-filter-group">
-                <div class="agoda-filter-title">Star rating</div>
+            {{-- 8. Section: Star rating (Exact Pb 5, 4, 3, 2, 1 Stars) --}}
+            <div class="pb-filter-group">
+                <div class="pb-filter-title">Star rating</div>
 
                 @foreach([
                     5 => ['label' => '5 stars', 'stars' => '★★★★★'],
@@ -410,58 +415,58 @@
                     1 => ['label' => '1 star',  'stars' => '★'],
                 ] as $starVal => $starInfo)
                 @php $sCount = $getStarCount($starVal); @endphp
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="star_rating[]" value="{{ $starVal }}" @checked(in_array($starVal, $sRatings)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">
+                    <span class="pb-check-label">
                         <span><span style="color: #ffb200; font-size: 12px; margin-right: 2px;">{{ $starInfo['stars'] }}</span> {{ $starInfo['label'] }}</span>
-                        <span class="agoda-check-count">({{ $sCount }})</span>
+                        <span class="pb-check-count">({{ $sCount }})</span>
                     </span>
                 </label>
                 @endforeach
             </div>
 
             {{-- 9. Section: Facilities --}}
-            <div class="agoda-filter-group">
-                <div class="agoda-filter-title">Facilities</div>
+            <div class="pb-filter-group">
+                <div class="pb-filter-title">Facilities</div>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="amenities[]" value="Swimming pool" @checked(in_array('Swimming pool', $selAmenities)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Swimming pool <span class="agoda-check-count">({{ $getAmenityCount('pool') }})</span></span>
+                    <span class="pb-check-label">Swimming pool <span class="pb-check-count">({{ $getAmenityCount('pool') }})</span></span>
                 </label>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="amenities[]" value="Free WiFi" @checked(in_array('Free WiFi', $selAmenities)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Wi-Fi [free] <span class="agoda-check-count">({{ $getAmenityCount('wifi') }})</span></span>
+                    <span class="pb-check-label">Wi-Fi [free] <span class="pb-check-count">({{ $getAmenityCount('wifi') }})</span></span>
                 </label>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="amenities[]" value="Free Parking" @checked(in_array('Free Parking', $selAmenities)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Car park <span class="agoda-check-count">({{ $getAmenityCount('parking') }})</span></span>
+                    <span class="pb-check-label">Car park <span class="pb-check-count">({{ $getAmenityCount('parking') }})</span></span>
                 </label>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="amenities[]" value="Airport transfer" @checked(in_array('Airport transfer', $selAmenities)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Airport transfer <span class="agoda-check-count">({{ $getAmenityCount('airport') }})</span></span>
+                    <span class="pb-check-label">Airport transfer <span class="pb-check-count">({{ $getAmenityCount('airport') }})</span></span>
                 </label>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="amenities[]" value="Gym" @checked(in_array('Gym', $selAmenities)) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Fitness center <span class="agoda-check-count">({{ $getAmenityCount('gym') }})</span></span>
+                    <span class="pb-check-label">Fitness center <span class="pb-check-count">({{ $getAmenityCount('gym') }})</span></span>
                 </label>
             </div>
 
             {{-- 10. Section: Payment options --}}
-            <div class="agoda-filter-group" style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;">
-                <div class="agoda-filter-title">Payment options</div>
+            <div class="pb-filter-group" style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;">
+                <div class="pb-filter-title">Payment options</div>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="pay_later" value="1" @checked(request('pay_later')) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Book without a credit card</span>
+                    <span class="pb-check-label">Book without a credit card</span>
                 </label>
 
-                <label class="agoda-check-row">
+                <label class="pb-check-row">
                     <input type="checkbox" name="pay_at_hotel" value="1" @checked(request('pay_at_hotel')) onchange="triggerSidebarSubmit()">
-                    <span class="agoda-check-label">Pay at the hotel</span>
+                    <span class="pb-check-label">Pay at the hotel</span>
                 </label>
             </div>
         </form>

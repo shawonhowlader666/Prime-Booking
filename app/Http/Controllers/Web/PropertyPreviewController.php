@@ -18,7 +18,7 @@ use Illuminate\View\View;
 /**
  * Class PropertyPreviewController
  *
- * Provides live Agoda-grade preview of any property listing (active, pending, inactive, or rejected)
+ * Provides live Pb-grade preview of any property listing (active, pending, inactive, or rejected)
  * to authenticated Admins and Property Owners (Vendors).
  */
 class PropertyPreviewController extends Controller

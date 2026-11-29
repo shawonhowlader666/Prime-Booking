@@ -26,6 +26,10 @@ class SettingsController extends Controller
             'support_phone'             => SiteSetting::get('support_phone', '01756000111'),
             'support_email'             => SiteSetting::get('support_email', 'primebooking.bd@gmail.com'),
             'support_address'           => SiteSetting::get('support_address', 'Gulshan-2, Dhaka-1212, Bangladesh'),
+            'company_legal_name'        => SiteSetting::get('company_legal_name', 'Prime Booking Ltd.'),
+            'company_founded_year'      => SiteSetting::get('company_founded_year', '2006'),
+            'company_trade_license'     => SiteSetting::get('company_trade_license', '19/515'),
+            'company_city'              => SiteSetting::get('company_city', 'Khulna, Bangladesh'),
             'maintenance_mode'          => SiteSetting::get('maintenance_mode', '0'),
             'new_registrations'         => SiteSetting::get('new_registrations', '1'),
 
@@ -36,6 +40,8 @@ class SettingsController extends Controller
             'max_booking_nights'        => SiteSetting::get('max_booking_nights', '60'),
             'max_guests_per_booking'    => SiteSetting::get('max_guests_per_booking', '8'),
             'cancellation_free_hours'   => SiteSetting::get('cancellation_free_hours', '24'),
+            'allow_pay_at_hotel'        => SiteSetting::get('allow_pay_at_hotel', '1'),
+            'search_banner_coupon_code' => SiteSetting::get('search_banner_coupon_code', ''),
 
             // VIP Tiers
             'vip_silver_threshold'     => SiteSetting::get('vip_silver_threshold', '2'),
@@ -109,7 +115,12 @@ class SettingsController extends Controller
             'sms_template_payment_paid'     => SiteSetting::get('sms_template_payment_paid', "Dear {guest_name}, payment received for Booking #{booking_ref}. Status: PAID. Thank you!"),
         ];
 
-        return view('admin.settings', compact('user', 'siteSettings'));
+        // Site-wide coupons the search-page banner may advertise (not tied to one hotel or vendor).
+        $bannerCoupons = \App\Models\Coupon::where('status', 'active')
+            ->whereNull('property_id')->whereNull('vendor_id')
+            ->orderBy('code')->get();
+
+        return view('admin.settings', compact('user', 'siteSettings', 'bannerCoupons'));
     }
 
     public function update(Request $request)
@@ -157,8 +168,9 @@ class SettingsController extends Controller
         // 2. All SiteSettings text keys
         $keys = [
             'site_name', 'site_tagline', 'primary_color', 'support_phone', 'support_email', 'support_address',
+            'company_legal_name', 'company_founded_year', 'company_trade_license', 'company_city',
             'platform_commission', 'tax_rate', 'min_booking_nights', 'max_booking_nights',
-            'max_guests_per_booking', 'cancellation_free_hours',
+            'max_guests_per_booking', 'cancellation_free_hours', 'search_banner_coupon_code',
             'vip_silver_threshold', 'vip_gold_threshold', 'vip_platinum_threshold', 'vip_diamond_threshold',
             'vip_silver_discount', 'vip_gold_discount', 'vip_platinum_discount', 'vip_diamond_discount',
             'bkash_app_key', 'bkash_app_secret', 'bkash_username', 'bkash_password',
@@ -192,6 +204,7 @@ class SettingsController extends Controller
         // Boolean Toggles
         SiteSetting::set('maintenance_mode', $request->has('maintenance_mode') ? '1' : '0');
         SiteSetting::set('new_registrations', $request->has('new_registrations') ? '1' : '0');
+        SiteSetting::set('allow_pay_at_hotel', $request->has('allow_pay_at_hotel') ? '1' : '0');
         SiteSetting::set('payment_bkash_enabled', $request->has('enable_bkash') ? '1' : '0');
         SiteSetting::set('payment_nagad_enabled', $request->has('enable_nagad') ? '1' : '0');
         SiteSetting::set('payment_card_enabled', $request->has('enable_card') ? '1' : '0');

@@ -43,12 +43,12 @@
     gap: 8px;
 }
 
-/* ─── Exact Agoda Official Bouncing Dots ─── */
+/* ─── Exact Pb Official Bouncing Dots ─── */
 .prime-dot {
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    animation: agodaOfficialBounce 1.2s infinite ease-in-out both;
+    animation: pbOfficialBounce 1.2s infinite ease-in-out both;
     transform: translateZ(0);
     -webkit-transform: translateZ(0);
 }
@@ -61,7 +61,7 @@
 .prime-dot-6 { background: #ea580c; animation-delay: -0.08s; } /* Orange */
 .prime-dot-7 { background: #dc2626; animation-delay: 0.00s; }  /* Red */
 
-@keyframes agodaOfficialBounce {
+@keyframes pbOfficialBounce {
     0%, 80%, 100% {
         transform: translateY(0) scale(0.9);
         opacity: 0.75;

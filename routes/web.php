@@ -162,7 +162,7 @@ Route::get('/search', [SearchController::class, 'index'])->name('search.index');
 Route::get('/hotels', [SearchController::class, 'index'])->name('hotels.index');
 
 
-// High-Priority SEO Destination Landing Pages (Agoda & GoZayaan 1:1 Parity)
+// High-Priority SEO Destination Landing Pages (Pb & GoZayaan 1:1 Parity)
 Route::get('/hotels-in-{destination}', function (string $destination, \App\Http\Requests\Web\SearchRequest $request, SearchController $controller) {
     $cleanDest = str_replace(['-', '_'], ' ', ucwords($destination));
     $normalizer = new \App\Services\Search\LocationNormalizerService();
@@ -286,7 +286,7 @@ Route::get('/product/{slug?}', function (\Illuminate\Http\Request $request, $slu
     return redirect()->route('booking.form', ['propertyId' => $propertyId] + $request->only(['room_id', 'check_in', 'check_out', 'guests', 'rooms']));
 })->where('slug', '.*');
 
-// Public High-Speed VIP & Rewards Loyalty API Endpoints (Agoda Enterprise API Parity)
+// Public High-Speed VIP & Rewards Loyalty API Endpoints (Pb Enterprise API Parity)
 Route::prefix('api/v1')->name('api.v1.')->group(function () {
     Route::get('/vip/status', function (\App\Services\VIPLoyaltyService $vipService) {
         $user = auth()->user();
@@ -610,6 +610,17 @@ Route::post('/api/activate-rewards', function (\Illuminate\Http\Request $request
     return response()->json(['active' => true, 'code' => $coupon->code, 'amount' => $coupon->display_amount]);
 })->middleware('throttle:20,1')->name('rewards.activate');
 
+// Search page "Activate coupon" banner: keeps the advertised coupon in the session so checkout
+// applies it. The coupon is re-validated here and again at checkout.
+Route::post('/api/search-coupon/activate', function (\Illuminate\Http\Request $request) {
+    $coupon = \App\Models\Coupon::bannerOffer();
+    if (!$coupon) {
+        return response()->json(['active' => false, 'message' => 'This offer is not available right now.'], 410);
+    }
+    $request->session()->put('active_promo_code', $coupon->code);
+    return response()->json(['active' => true, 'code' => $coupon->code, 'amount' => $coupon->display_amount]);
+})->middleware('throttle:20,1')->name('search-coupon.activate');
+
 // Wishlist & Favorites Routes
 Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
 Route::get('/my-wishlist', [WishlistController::class, 'index'])->name('wishlist');
@@ -792,7 +803,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
     Route::resource('deals', DealController::class);
     Route::post('/deals/{id}/toggle', [DealController::class, 'toggleStatus'])->name('deals.toggle');
     Route::resource('cms', CmsContentController::class);
-    Route::resource('amenities', AmenityController::class)->only(['index', 'store', 'destroy']);
 
     // Travel Blog CMS
     Route::get('/blog',                  [\App\Http\Controllers\Admin\Content\AdminBlogController::class, 'index'])->name('blog.index');
@@ -842,11 +852,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
     Route::post('/vip/settings', [\App\Http\Controllers\Admin\VIPLoyaltyController::class, 'updateSettings'])->name('vip.settings.update');
     Route::get('/vip/members', [\App\Http\Controllers\Admin\VIPLoyaltyController::class, 'members'])->name('vip.members');
 
-    // Amenities Catalog
-    Route::get('/amenities', [AmenityController::class, 'index'])->name('amenities.index');
-    Route::post('/amenities', [AmenityController::class, 'store'])->name('amenities.store');
-    Route::put('/amenities/{amenity}', [AmenityController::class, 'update'])->name('amenities.update');
-    Route::delete('/amenities/{amenity}', [AmenityController::class, 'destroy'])->name('amenities.destroy');
+    // Listing options: the reusable lists behind the hotel and room forms (amenities, room names, bed types ...)
+    Route::get('/listing-options', [\App\Http\Controllers\Admin\CatalogOptionController::class, 'index'])->name('catalog.index');
+    Route::post('/listing-options', [\App\Http\Controllers\Admin\CatalogOptionController::class, 'store'])->name('catalog.store');
+    Route::put('/listing-options/{option}', [\App\Http\Controllers\Admin\CatalogOptionController::class, 'update'])->whereNumber('option')->name('catalog.update');
+    Route::post('/listing-options/{option}/merge', [\App\Http\Controllers\Admin\CatalogOptionController::class, 'merge'])->whereNumber('option')->name('catalog.merge');
+    Route::delete('/listing-options/{option}', [\App\Http\Controllers\Admin\CatalogOptionController::class, 'destroy'])->whereNumber('option')->name('catalog.destroy');
+    Route::redirect('/amenities', '/admin/listing-options?group=property_amenity')->name('amenities.index');
 
     // Guest Inquiries & Support Messages
     Route::get('/inquiries', [InquiryManagementController::class, 'index'])->name('inquiries.index');
@@ -881,10 +893,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
     Route::post('/transfers/{id}/toggle', [App\Http\Controllers\Admin\AdminTransferController::class, 'toggleStatus'])->name('transfers.toggle');
     Route::delete('/transfers/{id}', [App\Http\Controllers\Admin\AdminTransferController::class, 'destroy'])->name('transfers.destroy');
 
-
-    // OTA Hotel Data Importer Tool
-    Route::get('/import-hotels', [App\Http\Controllers\Admin\HotelImportController::class, 'index'])->name('import-hotels.index');
-    Route::post('/import-hotels', [App\Http\Controllers\Admin\HotelImportController::class, 'store'])->name('import-hotels.store');
 
     // Activity Log & Audit Trail (All Admins can view; Super Admin can purge)
     Route::get('/activity-log', [ActivityLogController::class, 'index'])->name('activity.index');
@@ -983,6 +991,7 @@ Route::prefix('vendor')->name('vendor.')->middleware(['auth', 'role:vendor,admin
 
     // ── Vendor Room CRUD ───────────────────────────────────────
     Route::get('/properties/{propertyId}/rooms',                      [App\Http\Controllers\Vendor\VendorRoomController::class, 'index'])->name('rooms.index');
+    Route::get('/properties/{propertyId}/rooms/create',               [App\Http\Controllers\Vendor\VendorRoomController::class, 'create'])->name('rooms.create');
     Route::post('/properties/{propertyId}/rooms',                     [App\Http\Controllers\Vendor\VendorRoomController::class, 'store'])->name('rooms.store');
     Route::get('/properties/{propertyId}/rooms/{roomId}/edit',        [App\Http\Controllers\Vendor\VendorRoomController::class, 'edit'])->name('rooms.edit');
     Route::put('/properties/{propertyId}/rooms/{roomId}',             [App\Http\Controllers\Vendor\VendorRoomController::class, 'update'])->name('rooms.update');
@@ -1077,7 +1086,7 @@ Route::prefix('vendor')->name('vendor.')->middleware(['auth', 'role:vendor,admin
 });
 
 
-// Agoda 1:1 Booking & Checkout Flow Routes
+// Pb 1:1 Booking & Checkout Flow Routes
 Route::get('/checkout', [BookingFlowController::class, 'index'])->name('checkout.index');
 Route::post('/checkout/process', [BookingFlowController::class, 'process'])->middleware('throttle:20,1,web-l1065')->name('checkout.process');
 Route::get('/checkout/confirmation/{reference}', [BookingFlowController::class, 'confirmation'])->name('checkout.confirmation');
@@ -1208,15 +1217,15 @@ Route::get('/storage/{path}', function (string $path) {
     ]);
 })->where('path', '.*')->name('storage.serve');
 
-// ── Payments and Subscriptions Routes (1:1 Agoda Subscription Parity) ──
+// ── Payments and Subscriptions Routes (1:1 Pb Subscription Parity) ──
 Route::get('/account/subscription', [PageController::class, 'subscriptions'])->name('subscriptions');
 Route::get('/subscriptions', [PageController::class, 'subscriptions'])->name('subscriptions.alias');
 
-// ── Rewards & Cashback Routes (1:1 Agoda/Genius Rewards Parity) ──
+// ── Rewards & Cashback Routes (1:1 Pb/Genius Rewards Parity) ──
 Route::get('/rewards', [PageController::class, 'cashback'])->name('rewards');
 Route::get('/account/rewards', [PageController::class, 'cashback'])->name('account.rewards');
 
-// ── PointsMAX Programs Routes (1:1 Agoda PointsMAX Parity) ──
+// ── PointsMAX Programs Routes (1:1 Pb PointsMAX Parity) ──
 Route::get('/account/pointsmax', [PageController::class, 'pointsmax'])->name('account.pointsmax');
 Route::get('/pointsmax/programs', function () {
     $user = auth()->user();

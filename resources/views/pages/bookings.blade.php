@@ -37,7 +37,7 @@
     <div style="max-width: 1240px; margin: 0 auto; padding: 0 15px;">
         <div class="row g-4">
             
-            <!-- Left White Sidebar Navigation (1:1 Exact Match of Agoda Live) -->
+            <!-- Left White Sidebar Navigation (1:1 Exact Match of Pb Live) -->
             <div class="col-lg-3 col-md-4" style="max-width: 260px;">
                 <div class="bg-white border shadow-sm" style="border-color: #cbd5e1 !important; border-radius: 20px !important; padding: 20px 14px 28px 14px;">
                     <div class="d-flex flex-column" style="gap: 4px;">
@@ -98,7 +98,7 @@
                             <span>{{ __('Reviews') }}</span>
                         </a>
 
-                        <!-- PrimeVIP / AgodaVIP -->
+                        <!-- PrimeVIP / PbVIP -->
                         <a href="{{ route('vip') }}" class="text-decoration-none d-flex align-items-center text-dark fw-bold" style="padding: 11px 16px; border-radius: 12px; gap: 14px; font-size: 14px;">
                             <div style="width: 24px; display: flex; justify-content: center; align-items: center; flex-shrink: 0;">
                                 <span class="bg-dark text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 20px; height: 20px; font-size: 10px;"><i class="fa-solid fa-star"></i></span>
@@ -106,7 +106,7 @@
                             <span>PrimeVIP</span>
                         </a>
 
-                        <!-- PrimeCash / AgodaCash -->
+                        <!-- PrimeCash / PbCash -->
                         <a href="{{ route('cashback') }}" class="text-decoration-none d-flex align-items-center text-dark fw-bold" style="padding: 11px 16px; border-radius: 12px; gap: 14px; font-size: 14px;">
                             <div style="width: 24px; display: flex; justify-content: center; align-items: center; flex-shrink: 0;">
                                 <span class="bg-dark text-white fw-bold rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 20px; height: 20px; font-size: 11px;">a</span>
@@ -210,7 +210,7 @@
                             </div>
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            <button type="button" class="btn btn-outline-primary rounded-pill px-3 py-1 fw-bold" style="font-size: 12.5px; border-color: #2067e1; color: #2067e1;" data-bs-toggle="modal" data-bs-target="#agodaAuthModal">
+                            <button type="button" class="btn btn-outline-primary rounded-pill px-3 py-1 fw-bold" style="font-size: 12.5px; border-color: #2067e1; color: #2067e1;" data-bs-toggle="modal" data-bs-target="#pbAuthModal">
                                 Add Phone number
                             </button>
                             <button type="button" class="btn-close ms-2" onclick="this.closest('.card').remove()"></button>

@@ -19,35 +19,44 @@ class SiteSetting extends Model
 
     protected $casts = ['is_public' => 'boolean'];
 
+    /** Per-application memo. Keyed by the app instance so long-lived processes (queue workers, tests) never serve stale values. */
     private static array $cache = [];
+    private static ?int $cacheOwner = null;
+
+    private static function memo(): array
+    {
+        $owner = spl_object_id(app());
+        if (self::$cacheOwner !== $owner) {
+            self::$cache = [];
+            self::$cacheOwner = $owner;
+        }
+        return self::$cache;
+    }
 
     // ─── Static Helpers ───────────────────────────────────────────────────
 
     public static function get(string $key, mixed $default = null): mixed
     {
-        // In-memory cache within request
-        if (isset(self::$cache[$key])) {
-            return self::$cache[$key];
+        $memo = self::memo();
+        if (array_key_exists($key, $memo)) {
+            return $memo[$key] ?? $default;
         }
 
-        // Redis cache — 30 min
-        $value = Cache::remember("site_setting:{$key}", 1800, function () use ($key) {
-            return static::where('key', $key)->value('value');
+        // One cached row per key (value + type) — 30 min.
+        $row = Cache::remember("site_setting:v2:{$key}", 1800, function () use ($key) {
+            $setting = static::where('key', $key)->first(['value', 'type']);
+            return $setting ? ['value' => $setting->value, 'type' => $setting->type] : ['value' => null, 'type' => null];
         });
 
-        if ($value === null) return $default;
-
-        // Cast to proper type
-        $setting = static::where('key', $key)->first();
-        $result  = match ($setting?->type ?? 'text') {
-            'number'  => (float) $value,
-            'boolean' => (bool)  (int) $value,
-            'json'    => json_decode($value, true),
-            default   => $value,
+        $result = $row['value'] === null ? null : match ($row['type'] ?? 'text') {
+            'number'  => (float) $row['value'],
+            'boolean' => (bool)  (int) $row['value'],
+            'json'    => json_decode($row['value'], true),
+            default   => $row['value'],
         };
 
         self::$cache[$key] = $result;
-        return $result;
+        return $result ?? $default;
     }
 
     public static function set(string $key, mixed $value): void
@@ -66,6 +75,8 @@ class SiteSetting extends Model
         }
         // Invalidate cache
         Cache::forget("site_setting:{$key}");
+        Cache::forget("site_setting:v2:{$key}");
+        self::memo();
         unset(self::$cache[$key]);
     }
 

@@ -1,6 +1,6 @@
 {{-- 
 ========================================================================================
- Prime Booking: Pixel-Perfect Agoda 1:1 Floating Marketing & App Cards
+ Prime Booking: Pixel-Perfect Pb 1:1 Floating Marketing & App Cards
  Bottom-Anchored Morphing Pill/Circle • Non-Jumping • Confetti & Live Session Handshake
 ========================================================================================
 --}}
@@ -221,7 +221,7 @@
     display: none !important;
 }
 
-/* Downward Pointer Arrow matching Agoda screenshot */
+/* Downward Pointer Arrow matching Pb screenshot */
 .pb-card-bottom-app::after {
     content: '';
     position: absolute;

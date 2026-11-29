@@ -3,7 +3,7 @@
  Prime Booking Online Travel Platform
  Architect & Lead Software Engineer: Shawon Howlader (Software Engineer)
  Contact / Support Hotline: +880 1606-352642
- Tech Stack: Laravel 11, PHP 8.3+, MySQL, Bootstrap 5, Agoda Design System
+ Tech Stack: Laravel 11, PHP 8.3+, MySQL, Bootstrap 5, Pb Design System
 ========================================================================
 -->
 <!DOCTYPE html>
@@ -19,7 +19,7 @@
 
     <!-- Comprehensive SEO Meta Tags (Bilingual English & Bangla for BD Market) -->
     <meta name="description"
-        content="@yield('meta_description', 'Book 2,000+ hotels, resorts, Sundarbans ship cruises, Tanguar Haor luxury houseboats, flights & transfers across Bangladesh at guaranteed lowest prices. Coxs Bazar, Sajek, Sylhet, Sundarban & Tanguar Haor booking. কক্সবাজার, সাজেক, সুন্দরবন শিপ ও টাঙ্গুয়ার হাওর হাউসবোট বুকিং।')">
+        content="@yield('meta_description', \App\Models\SiteSetting::get('seo_meta_description', 'Book hotels, resorts, ship cruises, houseboats and transfers across Bangladesh.'))">
     <meta name="keywords"
         content="@yield('meta_keywords', 'hotel booking bangladesh, online hotel booking bd, cheap hotels coxs bazar, sajek valley resort, sundarban cruise booking, sundarbans ship booking, tanguar haor houseboat, tanguar haor luxury houseboat, sylhet hotel booking, dhaka 5 star hotel, air ticket booking bangladesh, হোটেল বুকিং বাংলাদেশ, সুন্দরবন শিপ বুকিং, টাঙ্গুয়ার হাওর হাউসবোট, কক্সবাজার হোটেল, সাজেক রিসোর্ট, প্রাইম বুকিং')">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
@@ -116,18 +116,18 @@
         crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
-    <!-- Agoda Official Design System Stylesheets (Cached for Speed) -->
-    <link rel="stylesheet" href="{{ asset('css/agoda/agoda-critical.css') }}?v=20261012">
-    <link rel="stylesheet" href="{{ asset('css/agoda/search-bundle.css') }}?v=20261012">
-    <link rel="stylesheet" href="{{ asset('css/agoda/3596-bundle.css') }}?v=20261012">
-    <link rel="stylesheet" href="{{ asset('css/agoda-style.css') }}?v=20261023_agoda_blue_banner_v4">
+    <!-- Pb Official Design System Stylesheets (Cached for Speed) -->
+    <link rel="stylesheet" href="{{ asset('css/pb/pb-critical.css') }}?v=20261012">
+    <link rel="stylesheet" href="{{ asset('css/pb/search-bundle.css') }}?v=20261012">
+    <link rel="stylesheet" href="{{ asset('css/pb/3596-bundle.css') }}?v=20261012">
+    <link rel="stylesheet" href="{{ asset('css/pb-style.css') }}?v=20261023_pb_blue_banner_v4">
 
     <style>
         :root {
-            --agoda-blue: #2067e1;
-            --agoda-navy: #002d72;
-            --agoda-red: #ff567d;
-            --agoda-font: 'Barlow', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --pb-blue: #2067e1;
+            --pb-navy: #002d72;
+            --pb-red: #ff567d;
+            --pb-font: 'Barlow', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
 
         /* ── Ultra-Smooth 60/120 FPS Scrolling & Hardware Acceleration ── */
@@ -189,11 +189,11 @@
         }
 
         /* ── Virtual Viewport Content-Visibility (Insanely fast scrolling on 1000+ hotel items) ── */
-        .agoda-hotel-card,
-        .agoda-room-listing-card,
+        .pb-hotel-card,
+        .pb-room-listing-card,
         .verified-review-card,
         .property-listing-card,
-        .agoda-room-card {
+        .pb-room-card {
             content-visibility: auto;
             contain-intrinsic-size: auto 340px;
             transform: translateZ(0);
@@ -291,7 +291,7 @@
         .ms-1\.5, .ms-1-5 { margin-left: 6px !important; }
         .ms-2\.5, .ms-2-5 { margin-left: 10px !important; }
 
-        /* Agoda System Icon Spacing Safety */
+        /* Pb System Icon Spacing Safety */
         .abb64-inline-flex {
             display: inline-flex !important;
             align-items: center !important;
@@ -326,10 +326,10 @@
     @yield('head')
 
 <body class="@yield('body_class', '')">
-    {{-- Global Agoda 1:1 Fast 7-Color Dots Loading Overlay --}}
+    {{-- Global Pb 1:1 Fast 7-Color Dots Loading Overlay --}}
     @include('components.search.loading-skeleton-modal')
 
-    <!-- Master Header Navigation (Starts directly at top, exactly like Agoda.com) -->
+    <!-- Master Header Navigation (Starts directly at top, exactly like Prime Booking) -->
     @include('components.layout.header', ['active' => $activePage ?? 'home'])
 
     <!-- Master Flash Alerts with Auto-Dismiss -->
@@ -362,26 +362,26 @@
     <!-- Master Footer -->
     @include('components.layout.footer')
 
-    <!-- Agoda Sign In / Register Modal -->
+    <!-- Pb Sign In / Register Modal -->
     @include('components.auth-modal')
 
     <!-- Google One Tap Sign In Card Widget (Guest Mode) -->
     @include('components.google-one-tap')
 
-    <!-- Agoda / Honey Exact 1:1 Floating Rewards & QR App Popups (Homepage) -->
+    <!-- Pb / Honey Exact 1:1 Floating Rewards & QR App Popups (Homepage) -->
     @if(request()->routeIs('home') || ($activePage ?? '') === 'home')
         @include('components.floating-marketing-widgets')
     @endif
 
-    <!-- Agoda Native App Bottom Dock Navigation (Mobile Only) -->
+    <!-- Pb Native App Bottom Dock Navigation (Mobile Only) -->
     @include('components.layout.mobile-bottom-nav')
 
-    <!-- Agoda Recently Viewed Properties Floating Dock & Drawer -->
+    <!-- Pb Recently Viewed Properties Floating Dock & Drawer -->
     @if(!request()->routeIs('search.*') && !request()->routeIs('hotel.*') && !request()->routeIs('hotels.*') && !request()->routeIs('seo.city.*') && !request()->routeIs('booking.*'))
         @include('components.recently-viewed-drawer')
     @endif
 
-    {{-- Mobile PWA Install Floating Prompt (Agoda 1:1 Parity) --}}
+    {{-- Mobile PWA Install Floating Prompt (Pb 1:1 Parity) --}}
     @if(!request()->routeIs('hotel.*') && !request()->routeIs('hotels.*') && !request()->routeIs('booking.*'))
     <div id="pwaInstallBanner"
         style="display: none; position: fixed; bottom: 75px; left: 16px; right: 16px; z-index: 99999; background: #0f172a; color: #fff; padding: 12px 16px; border-radius: 16px; box-shadow: 0 12px 36px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15);">

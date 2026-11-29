@@ -37,7 +37,7 @@
 
 <div class="py-4" style="max-width: 1240px; margin: 0 auto; padding-left: 15px; padding-right: 15px;">
 
-    {{-- Filter Category Pills (Agoda style) --}}
+    {{-- Filter Category Pills (Pb style) --}}
     <div class="d-flex align-items-center gap-2 mb-4 overflow-auto pb-2" style="white-space: nowrap;">
         <button class="btn btn-primary btn-sm rounded-pill px-3 fw-bold" style="background-color: #2067e1;">All Packages</button>
         <button class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold bg-white text-dark border">Popular Trips</button>

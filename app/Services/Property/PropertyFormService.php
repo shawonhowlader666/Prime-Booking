@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Property;
 
+use App\Models\CatalogOption;
 use App\Models\Property;
+use App\Services\Catalog\CatalogService;
 use App\Services\Media\MediaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -17,13 +19,24 @@ use Illuminate\Validation\Rule;
  * What a vendor may never write: ratings, review counts, badges, commission,
  * featured flag, owner and publication status. Those are either earned from
  * real guest reviews or decided by the platform.
+ *
+ * Every value that comes from an option list (amenities, languages, pet policy,
+ * photo categories, badges) is passed through the CatalogService, so it is
+ * stored in the list's spelling and never twice.
  */
 class PropertyFormService
 {
-    public const GALLERY_CATEGORIES = ['property_views', 'rooms', 'facilities', 'dining', 'other'];
-    public const TYPES = ['hotel', 'resort', 'apartment', 'homestay', 'houseboat', 'villa', 'guesthouse', 'hostel'];
-    public const STATUSES = ['active', 'published', 'inactive', 'pending', 'rejected'];
+    public const TYPES = [
+        'hotel' => 'Hotel', 'resort' => 'Resort', 'apartment' => 'Serviced apartment', 'homestay' => 'Homestay',
+        'guesthouse' => 'Guest house', 'villa' => 'Villa', 'cottage' => 'Cottage', 'hostel' => 'Hostel',
+        'houseboat' => 'Houseboat / Cruise ship',
+    ];
+    public const STATUSES = [
+        'active' => 'Live — bookable on the website', 'inactive' => 'Offline — hidden from guests',
+        'pending' => 'Waiting for review', 'rejected' => 'Changes requested',
+    ];
     private const MAX_GALLERY_ITEMS = 120;
+    private const MAX_NEARBY = 30;
 
     /** Optional text columns: an empty input clears the value. */
     private const NULLABLE_TEXT = [
@@ -31,10 +44,17 @@ class PropertyFormService
         'house_rules', 'cancellation_policy', 'feature_snippet',
     ];
 
+    public function __construct(private readonly CatalogService $catalog)
+    {
+    }
+
     public function rules(bool $isAdmin, ?Property $property = null): array
     {
+        $image = 'image|mimes:jpeg,png,jpg,webp,avif|max:10240';
+        $time  = ['required', 'string', 'regex:/^([01]?\d|2[0-3]):[0-5]\d$/'];
+
         $rules = [
-            'name'              => 'required|string|min:3|max:255',
+            'name'              => ['required', 'string', 'min:3', 'max:255', $this->uniqueListingRule($property)],
             'type'              => ['required', 'string', 'max:50'],
             'city'              => 'required|string|max:120',
             'star_rating'       => 'required|integer|min:1|max:5',
@@ -44,12 +64,17 @@ class PropertyFormService
             'description'       => 'required|string|min:20|max:20000',
             'nearest_landmark'  => 'nullable|string|max:255',
             'nearby_places_text' => 'nullable|string|max:10000',
+            'nearby_places'     => 'nullable|array|max:' . self::MAX_NEARBY,
+            'nearby_places.*.name'     => 'nullable|string|max:150',
+            'nearby_places.*.distance' => 'nullable|numeric|min:0|max:20000',
+            'nearby_places.*.unit'     => ['nullable', Rule::in(['km', 'm'])],
+            'nearby_places.*.category' => ['nullable', Rule::in(array_keys(Property::NEARBY_CATEGORIES))],
             'latitude'          => 'nullable|numeric|between:-90,90',
             'longitude'         => 'nullable|numeric|between:-180,180',
             'map_embed_url'     => 'nullable|string|max:2000',
             'postal_code'       => 'nullable|string|max:20',
-            'checkin_time'      => 'nullable|string|max:20',
-            'checkout_time'     => 'nullable|string|max:20',
+            'checkin_time'      => $time,
+            'checkout_time'     => $time,
             'contact_phone'     => 'nullable|string|max:50',
             'contact_email'     => 'nullable|email|max:100',
             'house_rules'       => 'nullable|string|max:10000',
@@ -59,37 +84,55 @@ class PropertyFormService
             'total_rooms_count' => 'nullable|integer|min:0|max:100000',
             'year_built'        => 'nullable|integer|min:1800|max:' . ((int) date('Y') + 2),
             'languages_spoken'  => 'nullable|array|max:30',
-            'languages_spoken.*' => 'string|max:60',
-            'pets_policy'       => 'nullable|string|max:100',
+            'languages_spoken.*' => 'nullable|string|max:120',
+            'pets_policy'       => 'nullable|string|max:120',
             'amenities'         => 'nullable|array|max:300',
-            'amenities.*'       => 'string|max:120',
+            'amenities.*'       => 'nullable|string|max:120',
             'primary_image'     => 'nullable|string|max:2000',
             'set_primary_image_url' => 'nullable|string|max:2000',
-            'video_url'         => 'nullable|string|max:2000',
+            'video_url'         => ['nullable', 'string', 'max:2000', $this->playableVideoRule()],
             'gallery_images'    => 'nullable|string|max:20000',
-            'new_gallery_category' => ['nullable', Rule::in(self::GALLERY_CATEGORIES)],
-            'primary_image_file'    => 'nullable|image|mimes:jpeg,png,jpg,webp,avif|max:10240',
+            'new_gallery_category' => 'nullable|string|max:120',
+            'primary_image_file'    => 'nullable|' . $image,
             'gallery_image_files'   => 'nullable|array|max:40',
-            'gallery_image_files.*' => 'image|mimes:jpeg,png,jpg,webp,avif|max:10240',
+            'gallery_image_files.*' => $image,
+            'gallery_image_categories'   => 'nullable|array|max:40',
+            'gallery_image_categories.*' => 'nullable|string|max:120',
+            'gallery_image_captions'     => 'nullable|array|max:40',
+            'gallery_image_captions.*'   => 'nullable|string|max:150',
             'existing_gallery'      => 'nullable|array|max:' . self::MAX_GALLERY_ITEMS,
-            'existing_gallery_replace.*' => 'nullable|image|mimes:jpeg,png,jpg,webp,avif|max:10240',
+            'existing_gallery.*.category' => 'nullable|string|max:120',
+            'existing_gallery.*.title'    => 'nullable|string|max:150',
+            'existing_gallery_replace.*' => 'nullable|' . $image,
             'video_file'            => 'nullable|file|mimes:mp4,webm,mov|max:102400',
         ];
 
         if ($isAdmin) {
             $rules += [
                 'commission_rate' => 'nullable|numeric|min:0|max:100',
-                'status'          => ['nullable', Rule::in(self::STATUSES)],
+                'status'          => ['nullable', Rule::in(array_keys(self::STATUSES) + [99 => 'published'])],
                 'vendor_id'       => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'vendor')],
-                'rating_score'    => 'nullable|numeric|min:0|max:10',
                 'location_score'  => 'nullable|numeric|min:0|max:10',
-                'total_reviews'   => 'nullable|integer|min:0|max:10000000',
-                'rooms_left'      => 'nullable|integer|min:0|max:100000',
                 'ribbon_badge'    => 'nullable|string|max:100',
             ];
         }
 
         return $rules;
+    }
+
+    /** Friendly names for validation messages ("The property name field is required."). */
+    public function attributeNames(): array
+    {
+        return [
+            'name' => 'property name', 'type' => 'property type', 'city' => 'city / destination',
+            'star_rating' => 'star rating', 'address' => 'street address', 'price_per_night' => 'starting price per night',
+            'original_price' => 'price before discount', 'description' => 'property description',
+            'checkin_time' => 'check-in time', 'checkout_time' => 'check-out time', 'contact_email' => 'reservation email',
+            'contact_phone' => 'reservation phone', 'video_url' => 'video link', 'video_file' => 'video file',
+            'primary_image_file' => 'cover photo', 'gallery_image_files.*' => 'photo', 'existing_gallery_replace.*' => 'replacement photo',
+            'commission_rate' => 'commission rate', 'location_score' => 'location rating', 'ribbon_badge' => 'photo ribbon badge',
+            'nearby_places.*.name' => 'place name', 'nearby_places.*.distance' => 'distance',
+        ];
     }
 
     /**
@@ -100,16 +143,16 @@ class PropertyFormService
         $creating = $property === null;
 
         $attrs = [
-            'name'            => trim((string) $request->input('name')),
+            'name'            => CatalogOption::cleanLabel((string) $request->input('name')) ?: trim((string) $request->input('name')),
             'type'            => trim((string) $request->input('type', $property?->type ?? 'hotel')),
             'city'            => trim((string) $request->input('city', $property?->city)),
             'star_rating'     => (int) $request->input('star_rating', $property?->star_rating ?? 3),
             'address'         => trim((string) $request->input('address', $property?->address)),
             'price_per_night' => round((float) $request->input('price_per_night'), 2),
-            'description'     => (string) $request->input('description'),
-            'checkin_time'    => $request->input('checkin_time') ?: ($property?->checkin_time ?: '14:00'),
-            'checkout_time'   => $request->input('checkout_time') ?: ($property?->checkout_time ?: '12:00'),
-            'pets_policy'     => $request->input('pets_policy') ?: ($property?->pets_policy ?: 'Pets Not Allowed'),
+            'description'     => trim((string) $request->input('description')),
+            'checkin_time'    => (string) $request->input('checkin_time'),
+            'checkout_time'   => (string) $request->input('checkout_time'),
+            'pets_policy'     => $this->catalog->resolve(CatalogOption::PETS_POLICY, $request->input('pets_policy')),
         ];
 
         // "Was" price only makes sense when it is higher than the selling price.
@@ -137,20 +180,22 @@ class PropertyFormService
             }
         }
 
-        if ($creating || $request->has('nearby_places_text')) {
+        if (is_array($request->input('nearby_places'))) {
+            $attrs['nearby_places'] = $this->nearbyFromRows($request->input('nearby_places'));
+        } elseif ($creating || $request->has('nearby_places_text')) {
             $attrs['nearby_places'] = $this->nearbyPlaces((string) $request->input('nearby_places_text', ''));
         }
 
         if ($creating || $request->has('languages_spoken')) {
-            $attrs['languages_spoken'] = array_values(array_unique(array_filter(
-                array_map('trim', (array) $request->input('languages_spoken', ['English', 'Bengali']))
-            )));
+            $attrs['languages_spoken'] = $this->catalog->resolveMany(
+                CatalogOption::LANGUAGE,
+                (array) $request->input('languages_spoken', []),
+                30
+            );
         }
 
         // The amenity picker always posts its full selection, so an absent list means "none".
-        $attrs['amenities'] = array_values(array_unique(array_filter(
-            array_map(fn ($a) => trim((string) $a), (array) $request->input('amenities', []))
-        )));
+        $attrs['amenities'] = $this->catalog->resolveMany(CatalogOption::PROPERTY_AMENITY, (array) $request->input('amenities', []));
 
         // Checkboxes: forms post a hidden "0" next to each box, so "present" means "the form has this control".
         foreach (['free_cancellation' => true, 'no_credit_card_required' => false, 'is_sold_out' => false] as $flag => $default) {
@@ -170,7 +215,6 @@ class PropertyFormService
         return $attrs;
     }
 
-    /** Fields only the platform may set. */
     /**
      * Nearby places typed one per line as "Name | distance | category".
      * Distance accepts "1.2", "1.2 km" or "350 m"; category is optional and guessed from the name.
@@ -179,32 +223,56 @@ class PropertyFormService
      */
     private function nearbyPlaces(string $text): array
     {
-        $places = [];
-        $seen = [];
+        $rows = [];
         foreach (preg_split('/\R/', $text) as $line) {
             $parts = array_map('trim', explode('|', $line));
-            $name  = mb_substr(strip_tags($parts[0] ?? ''), 0, 150);
+            $distance = null;
+            $unit = 'km';
+            if (preg_match('/^(\d+(?:\.\d+)?)\s*(km|m)?$/i', str_replace(',', '.', $parts[1] ?? ''), $m)) {
+                $distance = $m[1];
+                $unit = strtolower($m[2] ?? 'km') ?: 'km';
+            }
+            $rows[] = ['name' => $parts[0] ?? '', 'distance' => $distance, 'unit' => $unit, 'category' => strtolower($parts[2] ?? '')];
+        }
+
+        return $this->nearbyFromRows($rows);
+    }
+
+    /**
+     * Nearby places from the form's repeater rows: name, distance, unit (km|m), category.
+     *
+     * @return list<array{name: string, distance_km: ?float, category: string}>
+     */
+    private function nearbyFromRows(array $rows): array
+    {
+        $places = [];
+        $seen = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $name = mb_substr(CatalogOption::cleanLabel((string) ($row['name'] ?? '')), 0, 150);
             if ($name === '' || isset($seen[mb_strtolower($name)])) {
                 continue;
             }
             $seen[mb_strtolower($name)] = true;
 
             $km = null;
-            if (preg_match('/^(\d+(?:\.\d+)?)\s*(km|m)?$/i', str_replace(',', '.', $parts[1] ?? ''), $m)) {
-                $km = (float) $m[1];
-                if (strtolower($m[2] ?? '') === 'm') {
+            if (isset($row['distance']) && is_numeric($row['distance'])) {
+                $km = (float) $row['distance'];
+                if (($row['unit'] ?? 'km') === 'm') {
                     $km /= 1000;
                 }
-                $km = round(min($km, 20000), 3);
+                $km = round(min(max($km, 0), 20000), 3);
             }
 
-            $category = strtolower($parts[2] ?? '');
+            $category = (string) ($row['category'] ?? '');
             if (!array_key_exists($category, Property::NEARBY_CATEGORIES)) {
-                $category = Property::guessNearbyCategory($name);
+                $category = 'landmark';   // plain pin icon; the editor picks the real category
             }
 
             $places[] = ['name' => $name, 'distance_km' => $km, 'category' => $category];
-            if (count($places) >= 30) {
+            if (count($places) >= self::MAX_NEARBY) {
                 break;
             }
         }
@@ -212,6 +280,7 @@ class PropertyFormService
         return $places;
     }
 
+    /** Fields only the platform may set. Guest rating and review count are earned from reviews, never typed. */
     private function adminOnly(Request $request, ?Property $property): array
     {
         $creating = $property === null;
@@ -230,18 +299,17 @@ class PropertyFormService
         }
 
         if ($request->has('ribbon_badge')) {
-            $badge = trim((string) $request->input('ribbon_badge'));
-            $attrs['ribbon_badge'] = $badge !== '' ? $badge : null;
+            $attrs['ribbon_badge'] = $this->catalog->resolve(CatalogOption::RIBBON_BADGE, $request->input('ribbon_badge'));
         }
 
-        // Scores for listings imported with an existing review history. They are replaced
-        // automatically by the real average as soon as the first guest review is approved.
-        foreach (['rating_score' => 'float', 'location_score' => 'float', 'total_reviews' => 'int', 'rooms_left' => 'int'] as $field => $type) {
-            if ($request->filled($field)) {
-                $attrs[$field] = $type === 'int' ? (int) $request->input($field) : round((float) $request->input($field), 1);
-            } elseif ($creating) {
-                $attrs[$field] = 0;
-            }
+        // Location rating as researched by the platform; blank means "not rated" (the page shows no score).
+        if ($request->has('location_score') || $creating) {
+            $attrs['location_score'] = $request->filled('location_score') ? round((float) $request->input('location_score'), 1) : null;
+        }
+
+        if ($creating) {
+            $attrs['rating_score']  = 0;
+            $attrs['total_reviews'] = 0;
         }
 
         return $attrs;
@@ -251,8 +319,8 @@ class PropertyFormService
     private function media(Request $request, ?Property $property): array
     {
         $name     = trim((string) $request->input('name'));
-        $category = in_array($request->input('new_gallery_category'), self::GALLERY_CATEGORIES, true)
-            ? $request->input('new_gallery_category')
+        $category = $request->filled('new_gallery_category')
+            ? $this->catalog->galleryKey((string) $request->input('new_gallery_category'))
             : 'property_views';
 
         $before  = $this->normaliseGallery($property?->images, $property?->name ?? $name);
@@ -276,7 +344,7 @@ class PropertyFormService
                     continue;
                 }
 
-                $cat = in_array($item['category'] ?? null, self::GALLERY_CATEGORIES, true) ? $item['category'] : 'property_views';
+                $cat = $this->catalog->galleryKey((string) ($item['category'] ?? ''));
 
                 $gallery[] = [
                     'url'      => $url,
@@ -288,24 +356,22 @@ class PropertyFormService
             $gallery = $before;
         }
 
-        // 2. New uploads.
-        $newCategories = (array) $request->input('gallery_image_categories', []);
-        $newCaptions   = (array) $request->input('gallery_image_captions', []);
-        $fileIdx = 0;
-        foreach ((array) $request->file('gallery_image_files', []) as $file) {
-            if ($file && $file->isValid()) {
-                $fileCat = $newCategories[$fileIdx] ?? $category;
-                if (!in_array($fileCat, self::GALLERY_CATEGORIES, true)) {
-                    $fileCat = $category;
-                }
-                $customTitle = trim((string) ($newCaptions[$fileIdx] ?? ''));
-                $gallery[] = [
-                    'url'      => MediaService::uploadImage($file, 'uploads/properties/gallery'),
-                    'category' => $fileCat,
-                    'title'    => $customTitle !== '' ? Str::limit($customTitle, 150, '') : $this->defaultTitle($name, $fileCat),
-                ];
-                $fileIdx++;
+        // 2. New uploads, each with its own category and caption.
+        $newCategories = array_values((array) $request->input('gallery_image_categories', []));
+        $newCaptions   = array_values((array) $request->input('gallery_image_captions', []));
+        foreach (array_values((array) $request->file('gallery_image_files', [])) as $fileIdx => $file) {
+            if (!$file || !$file->isValid()) {
+                continue;
             }
+            $fileCat = isset($newCategories[$fileIdx]) && trim((string) $newCategories[$fileIdx]) !== ''
+                ? $this->catalog->galleryKey((string) $newCategories[$fileIdx])
+                : $category;
+            $customTitle = trim((string) ($newCaptions[$fileIdx] ?? ''));
+            $gallery[] = [
+                'url'      => MediaService::uploadImage($file, 'uploads/properties/gallery'),
+                'category' => $fileCat,
+                'title'    => $customTitle !== '' ? Str::limit($customTitle, 150, '') : $this->defaultTitle($name, $fileCat),
+            ];
         }
 
         // 3. Pasted image links, one per line.
@@ -336,6 +402,12 @@ class PropertyFormService
         } elseif (($typed = $this->safeMediaReference((string) $request->input('primary_image', ''))) !== null) {
             $cover = $typed;
         }
+        // A cover that was just deleted from the gallery is not kept as the cover.
+        $galleryUrls = array_column($gallery, 'url');
+        $deletedUrls = array_diff(array_column($before, 'url'), $galleryUrls);
+        if ($cover && in_array($cover, $deletedUrls, true) && !($coverFile && $coverFile->isValid())) {
+            $cover = null;
+        }
         if (empty($cover) && $gallery !== []) {
             $cover = $gallery[0]['url'];
         }
@@ -363,13 +435,14 @@ class PropertyFormService
             $images = json_decode($images, true);
         }
 
+        $known = $this->catalog->galleryCategories();
         $out = [];
         foreach (is_array($images) ? $images : [] as $item) {
             $url = is_array($item) ? ($item['url'] ?? $item['path'] ?? null) : $item;
             if (!is_string($url) || trim($url) === '') {
                 continue;
             }
-            $cat = is_array($item) && in_array($item['category'] ?? null, self::GALLERY_CATEGORIES, true) ? $item['category'] : 'property_views';
+            $cat = is_array($item) && isset($known[$item['category'] ?? '']) ? $item['category'] : 'property_views';
             $out[] = [
                 'url'      => trim($url),
                 'category' => $cat,
@@ -378,6 +451,24 @@ class PropertyFormService
         }
 
         return $out;
+    }
+
+    /**
+     * The gallery as the photo manager edits it: every stored photo plus the cover photo
+     * when it is not part of the gallery yet (so it can be re-categorised or removed).
+     *
+     * @return list<array{url: string, category: string, title: string, is_cover: bool}>
+     */
+    public function galleryForEditor(Property $property): array
+    {
+        $gallery = $this->normaliseGallery($property->images, $property->name);
+        $cover   = (string) $property->primary_image;
+
+        if ($cover !== '' && !in_array($cover, array_column($gallery, 'url'), true)) {
+            array_unshift($gallery, ['url' => $cover, 'category' => 'property_views', 'title' => $property->name . ' - Cover photo']);
+        }
+
+        return array_map(fn ($g) => $g + ['is_cover' => $g['url'] === $cover], $gallery);
     }
 
     /** Accept only http(s) links or files in our own storage. Anything else (javascript:, data:, ../) is dropped. */
@@ -413,9 +504,47 @@ class PropertyFormService
         return $this->safeMediaReference($value);
     }
 
+    /** Share pages (Google Drive, Dropbox web view) cannot play on the hotel page, so they are refused with a hint. */
+    private function playableVideoRule(): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail): void {
+            $v = strtolower(trim((string) $value));
+            if ($v === '') {
+                return;
+            }
+            if (str_contains($v, 'drive.google.com') || str_contains($v, 'dropbox.com/s/') || str_contains($v, 'facebook.com')) {
+                $fail('This link opens a share page, not a video file, so it cannot play on the hotel page. Upload the video file instead, or use a YouTube link.');
+            }
+        };
+    }
+
+    /** No second listing with the same name in the same city. */
+    private function uniqueListingRule(?Property $property): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($property): void {
+            $name = mb_strtolower(CatalogOption::cleanLabel((string) $value));
+            $city = mb_strtolower(trim((string) request()->input('city', $property?->city)));
+            if ($name === '' || $city === '') {
+                return;
+            }
+
+            $duplicate = Property::query()
+                ->when($property, fn ($q) => $q->whereKeyNot($property->id))
+                ->whereRaw('LOWER(TRIM(name)) = ?', [$name])
+                ->whereRaw('LOWER(TRIM(city)) = ?', [$city])
+                ->first(['id', 'name', 'city']);
+
+            if ($duplicate) {
+                $fail("\"{$duplicate->name}\" is already listed in {$duplicate->city} (#{$duplicate->id}). Edit that listing instead of adding it again.");
+            }
+        };
+    }
+
     private function defaultTitle(string $name, string $category): string
     {
-        return Str::limit(trim($name . ' - ' . Str::headline($category)), 150, '');
+        $label = $this->catalog->galleryCategories()[$category] ?? Str::headline($category);
+
+        return Str::limit(trim($name . ' - ' . $label), 150, '');
     }
 
     /** Remove uploaded files that this save dropped from the listing. External links are left alone. */

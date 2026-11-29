@@ -25,6 +25,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(SearchService::class, function ($app) {
             return new SearchService($app->make(PropertyRepository::class));
         });
+
+        // Option lists are read once per request (or queued job) and shared by every form and view.
+        $this->app->scoped(\App\Services\Catalog\CatalogService::class);
     }
 
     /**

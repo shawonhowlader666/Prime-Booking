@@ -6,7 +6,6 @@ use Illuminate\Database\Seeder;
 use App\Models\TourPackage;
 use App\Models\Deal;
 use App\Models\CmsContent;
-use App\Models\Amenity;
 
 class DynamicContentSeeder extends Seeder
 {
@@ -192,24 +191,5 @@ class DynamicContentSeeder extends Seeder
             CmsContent::updateOrCreate(['key' => $cms['key']], $cms);
         }
 
-        // 4. Amenities
-        if (Amenity::count() === 0) {
-            $amenities = [
-                ['name' => 'Free High-Speed Wi-Fi', 'icon' => 'fa-wifi', 'category' => 'general'],
-                ['name' => 'Swimming Pool', 'icon' => 'fa-water-ladder', 'category' => 'recreation'],
-                ['name' => 'Free Breakfast', 'icon' => 'fa-utensils', 'category' => 'dining'],
-                ['name' => 'Airport Shuttle', 'icon' => 'fa-van-shuttle', 'category' => 'services'],
-                ['name' => 'Fitness Center / Gym', 'icon' => 'fa-dumbbell', 'category' => 'recreation'],
-                ['name' => 'Air Conditioning', 'icon' => 'fa-snowflake', 'category' => 'general'],
-                ['name' => 'Spa & Wellness Center', 'icon' => 'fa-spa', 'category' => 'recreation'],
-                ['name' => '24-Hour Front Desk', 'icon' => 'fa-clock', 'category' => 'services'],
-                ['name' => 'Free Parking', 'icon' => 'fa-square-parking', 'category' => 'general'],
-                ['name' => 'Ocean / Sea View', 'icon' => 'fa-water', 'category' => 'general'],
-            ];
-
-            foreach ($amenities as $am) {
-                Amenity::create($am);
-            }
-        }
     }
 }

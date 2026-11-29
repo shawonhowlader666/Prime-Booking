@@ -13,7 +13,7 @@
                 <x-user-sidebar activePage="reviews" />
             </div>
 
-            {{-- Right Column: Agoda 1:1 Reviews State --}}
+            {{-- Right Column: Pb 1:1 Reviews State --}}
             <div class="col-lg-9 col-md-8">
                 
                 @if(session('success'))
@@ -137,10 +137,10 @@
                     @endif
 
                 @else
-                    {{-- ── 2. AGODA 1:1 AUTHENTIC EMPTY STATE (Exact Parity with Screenshot) ── --}}
+                    {{-- ── 2. PB 1:1 AUTHENTIC EMPTY STATE (Exact Parity with Screenshot) ── --}}
                     <div class="bg-white border shadow-sm text-center" style="border-color: #cbd5e1 !important; border-radius: 20px !important; padding: 75px 24px 85px 24px;">
                         
-                        {{-- 100% Exact Agoda Hotel Building & 3 Floating Stars Vector Illustration --}}
+                        {{-- 100% Exact Pb Hotel Building & 3 Floating Stars Vector Illustration --}}
                         <div class="mb-4 d-inline-block">
                             <svg viewBox="0 0 160 140" style="width: 140px; height: 120px; overflow: visible;">
                                 {{-- 3 Blue Floating Stars on Top (★ ★ ★) --}}
@@ -186,7 +186,7 @@
                             The world awaits. Book a trip now.
                         </p>
 
-                        {{-- Agoda Authentic Pill Button --}}
+                        {{-- Pb Authentic Pill Button --}}
                         <div>
                             <a href="{{ route('search.index') }}" class="btn text-white fw-bold shadow-sm"
                                style="background-color: #2067e1; border-radius: 28px; padding: 11px 40px; font-size: 15px; border: none; transition: transform 0.15s ease, background-color 0.15s ease;"

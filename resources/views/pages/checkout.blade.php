@@ -3,7 +3,7 @@
 @section('title', 'Secure Booking & Checkout | PRIME BOOKING')
 
 @section('content')
-    {{-- Stepper Progress Bar (Agoda 1:1 Parity) --}}
+    {{-- Stepper Progress Bar (Pb 1:1 Parity) --}}
     <div class="bg-white border-bottom py-3">
         <div class="container" style="max-width: 1240px;">
             <div class="d-flex align-items-center justify-content-center gap-2 gap-md-5"
@@ -126,7 +126,7 @@
                         </div>
                     </div>
 
-                    {{-- 2. Payment Method Card (Agoda 1:1 Parity) --}}
+                    {{-- 2. Payment Method Card (Pb 1:1 Parity) --}}
                     <div class="card border border-gray-200 rounded-3 p-4 mb-4 bg-white shadow-xs"
                         style="border: 1px solid #e2e8f0; border-radius: 12px !important;">
                         <div class="d-flex align-items-center justify-content-between mb-3">

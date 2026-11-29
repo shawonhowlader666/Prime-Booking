@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Search;
 
-use App\Models\Amenity;
+use App\Models\CatalogOption;
 use App\Models\Property;
 use Illuminate\Support\Facades\Cache;
 
@@ -77,9 +77,11 @@ class FilterAggregator
 
             // 4. Popular Amenities
             $amenities = Cache::remember('search:filters:amenities', 600, function () {
-                return Amenity::select(['id', 'name', 'icon'])
+                return CatalogOption::inGroup(CatalogOption::PROPERTY_AMENITY)
+                    ->where('is_active', true)
+                    ->ordered()
                     ->limit(15)
-                    ->get()
+                    ->get(['id', 'label as name', 'icon'])
                     ->toArray();
             });
 

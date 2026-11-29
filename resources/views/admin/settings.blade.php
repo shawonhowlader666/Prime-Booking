@@ -256,6 +256,22 @@
                                     <input type="text" name="support_address" class="form-control saas-input" value="{{ old('support_address', $siteSettings['support_address']) }}">
                                 </div>
                                 <div class="col-md-6">
+                                    <label class="saas-label">Legal Company Name (footer)</label>
+                                    <input type="text" name="company_legal_name" class="form-control saas-input" value="{{ old('company_legal_name', $siteSettings['company_legal_name']) }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="saas-label">Founded Year (footer ©)</label>
+                                    <input type="number" name="company_founded_year" class="form-control saas-input" min="1900" max="{{ date('Y') }}" value="{{ old('company_founded_year', $siteSettings['company_founded_year']) }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="saas-label">Trade License No.</label>
+                                    <input type="text" name="company_trade_license" class="form-control saas-input" value="{{ old('company_trade_license', $siteSettings['company_trade_license']) }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="saas-label">Registered City (footer)</label>
+                                    <input type="text" name="company_city" class="form-control saas-input" value="{{ old('company_city', $siteSettings['company_city']) }}">
+                                </div>
+                                <div class="col-md-6">
                                     <div class="form-check form-switch pt-1">
                                         <input class="form-check-input" type="checkbox" name="maintenance_mode" id="checkMaintenance" {{ $siteSettings['maintenance_mode'] == '1' ? 'checked' : '' }}>
                                         <label class="form-check-label fw-bold ms-1" style="font-size:12px;" for="checkMaintenance">Enable Maintenance Mode</label>
@@ -307,6 +323,22 @@
                                 <div class="col-md-6">
                                     <label class="saas-label">Free Cancellation Window (Hours)</label>
                                     <input type="number" name="cancellation_free_hours" class="form-control saas-input" value="{{ old('cancellation_free_hours', $siteSettings['cancellation_free_hours']) }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="saas-label">Search Page Coupon Banner</label>
+                                    <select name="search_banner_coupon_code" class="form-select saas-input">
+                                        <option value="">Automatic (best active site-wide coupon)</option>
+                                        @foreach($bannerCoupons as $bc)
+                                            <option value="{{ $bc->code }}" @selected(old('search_banner_coupon_code', $siteSettings['search_banner_coupon_code']) === $bc->code)>{{ $bc->code }} ({{ $bc->display_amount }} off)</option>
+                                        @endforeach
+                                    </select>
+                                    <small class="text-muted" style="font-size:11px;">Advertised above search results as "You get an extra … OFF today". When no coupon is active, the banner links to Coupons &amp; Deals instead.</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check form-switch pt-4">
+                                        <input class="form-check-input" type="checkbox" name="allow_pay_at_hotel" id="checkPayAtHotel" {{ $siteSettings['allow_pay_at_hotel'] == '1' ? 'checked' : '' }}>
+                                        <label class="form-check-label fw-bold ms-1" style="font-size:12px;" for="checkPayAtHotel">Allow "Pay at the hotel" option</label>
+                                    </div>
                                 </div>
                             </div>
                         </div>

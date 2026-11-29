@@ -2,7 +2,7 @@
      Prime Booking — Sign In / Create Account Modal
      Uses: Laravel Socialite OAuth redirect for Google & Facebook
      ═══════════════════════════════════════════════════════════════ --}}
-<div class="modal fade" id="agodaAuthModal" tabindex="-1" aria-labelledby="authModalTitle" aria-hidden="true">
+<div class="modal fade" id="pbAuthModal" tabindex="-1" aria-labelledby="authModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden; background: #fff;">
 

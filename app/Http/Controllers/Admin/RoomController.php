@@ -7,7 +7,7 @@ use App\Models\Property;
 use App\Models\Room;
 use App\Models\Booking;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use App\Services\Property\RoomFormService;
 
 /**
  * Room Types Management — Admin can add/edit/delete room types for any property
@@ -40,48 +40,57 @@ class RoomController extends Controller
         return view('admin.rooms.index', compact('property', 'rooms', 'stats'));
     }
 
-    /** GET /admin/properties/{propertyId}/rooms/create — Show create form */
+    /** GET /admin/properties/{propertyId}/rooms/create */
     public function create($propertyId)
     {
-        $property = Property::findOrFail($propertyId);
-        return view('admin.rooms.create', compact('property'));
+        return $this->formPage(Property::findOrFail($propertyId), new Room());
     }
 
-    /** POST /admin/properties/{propertyId}/rooms — Store new room */
-    public function store(Request $request, $propertyId, \App\Services\Property\RoomFormService $form)
+    /** POST /admin/properties/{propertyId}/rooms */
+    public function store(Request $request, $propertyId, RoomFormService $form)
     {
         $property = Property::findOrFail($propertyId);
 
-        $request->validate($form->rules());
+        $request->validate($form->rules($property->id), [], $form->attributeNames());
 
-        Room::create($form->attributes($request, null) + ['property_id' => $property->id]);
+        $room = Room::create($form->attributes($request, null) + ['property_id' => $property->id]);
 
-        return redirect()
-            ->route('admin.rooms.index', $property->id)
-            ->with('success', 'Room type added successfully!');
+        return $request->input('after') === 'another'
+            ? redirect()->route('admin.rooms.create', $property->id)->with('success', '"' . $room->name . '" saved. Add the next room type.')
+            : redirect()->route('admin.rooms.index', $property->id)->with('success', '"' . $room->name . '" saved.');
     }
 
     /** GET /admin/properties/{propertyId}/rooms/{roomId}/edit */
     public function edit($propertyId, $roomId)
     {
         $property = Property::findOrFail($propertyId);
-        $room     = Room::where('property_id', $propertyId)->findOrFail($roomId);
-        $facilitiesText = implode("\n", $room->facilities ?? []);
-        return view('admin.rooms.edit', compact('property', 'room', 'facilitiesText'));
+
+        return $this->formPage($property, Room::where('property_id', $property->id)->findOrFail($roomId));
     }
 
     /** PUT /admin/properties/{propertyId}/rooms/{roomId} */
-    public function update(Request $request, $propertyId, $roomId, \App\Services\Property\RoomFormService $form)
+    public function update(Request $request, $propertyId, $roomId, RoomFormService $form)
     {
         $room = Room::where('property_id', $propertyId)->findOrFail($roomId);
 
-        $request->validate($form->rules($room));
+        $request->validate($form->rules((int) $propertyId, $room), [], $form->attributeNames());
 
         $room->update($form->attributes($request, $room));
 
         return redirect()
             ->route('admin.rooms.index', $propertyId)
-            ->with('success', '"' . $room->name . '" updated successfully!');
+            ->with('success', '"' . $room->name . '" updated.');
+    }
+
+    private function formPage(Property $property, Room $room)
+    {
+        return view('listing.room-page', [
+            'property'  => $property,
+            'room'      => $room,
+            'mode'      => 'admin',
+            'action'    => $room->exists ? route('admin.rooms.update', [$property->id, $room->id]) : route('admin.rooms.store', $property->id),
+            'cancelUrl' => route('admin.rooms.index', $property->id),
+        ]);
     }
 
     /** DELETE /admin/properties/{propertyId}/rooms/{roomId} */

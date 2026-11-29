@@ -5,7 +5,7 @@
 
 @section('content')
 <style>
-/* Agoda 1:1 PointsMAX Styling */
+/* Pb 1:1 PointsMAX Styling */
 .pointsmax-page-wrapper {
     background-color: #f7f9fa;
     min-height: 88vh;
@@ -72,7 +72,7 @@
                 <x-user-sidebar activePage="pointsmax" />
             </div>
 
-            {{-- Right Column: 100% 1:1 Parity with Agoda PointsMAX Screenshot --}}
+            {{-- Right Column: 100% 1:1 Parity with Pb PointsMAX Screenshot --}}
             <div class="col-lg-9 col-md-8">
                 
                 @if(session('success'))
@@ -82,12 +82,12 @@
                 </div>
                 @endif
 
-                {{-- Exact Agoda Heading --}}
+                {{-- Exact Pb Heading --}}
                 <h1 class="fw-bold text-dark mb-3" style="font-size: 26px; letter-spacing: -0.4px;">
                     Manage PointsMAX programs
                 </h1>
 
-                {{-- Exact Agoda Subtitle & Description --}}
+                {{-- Exact Pb Subtitle & Description --}}
                 <p class="text-secondary mb-4" style="font-size: 14.5px; color: #475569 !important; line-height: 1.6; max-width: 820px;">
                     <strong class="text-dark">Manage PointsMAX programs</strong> PointsMAX lets you earn miles on your existing miles program with every booking! The programs linked to your account are listed below. Just click to add.
                 </p>
@@ -131,7 +131,7 @@
                         @endforeach
                     @endif
 
-                    {{-- Exact 1:1 Agoda Link Card: "+ Link your miles program" --}}
+                    {{-- Exact 1:1 Pb Link Card: "+ Link your miles program" --}}
                     <div class="pointsmax-link-card" data-bs-toggle="modal" data-bs-target="#selectRewardsProgramModal" role="button">
                         <div class="text-primary mb-2" style="font-size: 32px; font-weight: 300; line-height: 1;">
                             +

@@ -5,7 +5,7 @@
 
 @section('content')
 <style>
-/* Agoda 1:1 Property Messages Styling */
+/* Pb 1:1 Property Messages Styling */
 .messages-page-wrapper {
     background-color: #f7f9fa;
     min-height: 88vh;
@@ -17,7 +17,7 @@
     margin: 0 auto;
     padding: 0 16px;
 }
-/* Agoda 3D Container Card */
+/* Pb 3D Container Card */
 .messages-main-card {
     background: #ffffff;
     border: 1px solid #e2e8f0;
@@ -44,7 +44,7 @@
                 <x-user-sidebar activePage="messages" />
             </div>
 
-            {{-- Right Column: 100% 1:1 Parity with Agoda Property Messages Screenshot --}}
+            {{-- Right Column: 100% 1:1 Parity with Pb Property Messages Screenshot --}}
             <div class="col-lg-9 col-md-8">
                 
                 @if(isset($messages) && count($messages) > 0)
@@ -86,11 +86,11 @@
                     </div>
 
                 @else
-                    {{-- ── 1:1 AGODA AUTHENTIC EMPTY INBOX STATE (Exact Match with Screenshot) ── --}}
+                    {{-- ── 1:1 PB AUTHENTIC EMPTY INBOX STATE (Exact Match with Screenshot) ── --}}
                     <div class="messages-main-card">
                         <div class="text-center" style="max-width: 480px; margin: 0 auto;">
                             
-                            {{-- Agoda Authentic Blue Speech Bubble with Overlapping Dots Bubble Vector Art --}}
+                            {{-- Pb Authentic Blue Speech Bubble with Overlapping Dots Bubble Vector Art --}}
                             <div class="mb-4 d-inline-block">
                                 <svg viewBox="0 0 160 140" style="width: 140px; height: 120px; overflow: visible;">
                                     {{-- Main Royal Blue Chat Bubble --}}
@@ -122,17 +122,17 @@
                                 </svg>
                             </div>
 
-                            {{-- Exact Agoda Heading --}}
+                            {{-- Exact Pb Heading --}}
                             <h3 class="fw-bold mb-2" style="font-size: 20px; color: #2d2d2d; letter-spacing: -0.2px;">
                                 You have no conversations
                             </h3>
 
-                            {{-- Exact Agoda Subheading --}}
+                            {{-- Exact Pb Subheading --}}
                             <p class="text-secondary mb-4" style="font-size: 14.5px; color: #737373 !important; line-height: 1.5;">
                                 Start one by writing your first message below.
                             </p>
 
-                            {{-- Exact Agoda Outlined Pill Button --}}
+                            {{-- Exact Pb Outlined Pill Button --}}
                             <div>
                                 <a href="{{ route('booking.history') }}" class="btn text-secondary fw-semibold bg-white shadow-xs"
                                    style="border: 1px solid #cbd5e1; border-radius: 28px; padding: 9px 36px; font-size: 14.5px; color: #334155 !important; transition: all 0.15s ease;"

@@ -407,7 +407,7 @@ class AutoCompleteService
                 }
             }
 
-                // Agoda-style Smart Urgency / Rating Badge
+                // Pb-style Smart Urgency / Rating Badge
                 $ratingScore = (float) $p->rating_score;
                 $badge = null;
                 if ($ratingScore >= 8.5) {

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="53" height="32" viewBox="0 0 53 32" version="1.1" transform="scale (-1, 1)">
+    <title>jacket-gold-rtl</title>
+    <defs>
+        <rect id="path-1" x="0" y="0" width="53.3333333" height="32"/>
+        <linearGradient x1="25.5118244%" y1="20.244898%" x2="100%" y2="79.755102%" id="linearGradient-3">
+            <stop stop-color="#F7E46C" offset="0%"/>
+            <stop stop-color="#ECC43A" offset="100%"/>
+        </linearGradient>
+    </defs>
+    <g id="Exploration" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="CORE-509-[MSPA]-VIP-Jacket-on-SSR-+-VIP-badge-on-PP" transform="translate(-748.000000, -1147.000000)">
+            <g id="-g-jacket-gold" transform="translate(748.000000, 1147.000000)">
+                <mask id="mask-2" fill="white">
+                    <use xlink:href="#path-1"/>
+                </mask>
+                <g id="Mask"/>
+                <g id="Group-4" mask="url(#mask-2)">
+                    <g transform="translate(0.000000, -1.333333)">
+                        <polygon id="Rectangle-Copy" fill="url(#linearGradient-3)" points="24.529241 7.89368571e-14 54.6666667 1.27897692e-13 54.6666667 36 8 36"/>
+                        <polygon id="Rectangle-Copy-2" fill="#ECC43A" points="15.0748904 1.33333333 25.9065236 1.33333333 10.8316332 33.3333333 -9.47390314e-15 33.3333333"/>
+                    </g>
+                </g>
+            </g>
+        </g>
+    </g>
+</svg>

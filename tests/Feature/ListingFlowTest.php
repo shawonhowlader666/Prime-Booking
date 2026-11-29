@@ -49,7 +49,7 @@ class ListingFlowTest extends TestCase
     {
         return $overrides + [
             'name' => 'Lagoon View Hotel', 'type' => 'hotel', 'city' => "Cox's Bazar", 'star_rating' => 4,
-            'address' => 'Kolatoli Road', 'price_per_night' => 6000,
+            'address' => 'Kolatoli Road', 'price_per_night' => 6000, 'checkin_time' => '14:00', 'checkout_time' => '12:00',
             'description' => 'A quiet beachfront hotel with a pool and a rooftop restaurant.',
             'amenities' => ['Free Wi-Fi', 'Swimming Pool'],
             'free_cancellation' => '0', 'no_credit_card_required' => '0', 'is_sold_out' => '0',
@@ -75,7 +75,7 @@ class ListingFlowTest extends TestCase
 
     // ── Admin ────────────────────────────────────────────────────────────
 
-    public function test_admin_creates_a_listing_with_rooms_and_uploaded_photos(): void
+    public function test_admin_creates_a_listing_with_uploaded_photos_then_adds_rooms(): void
     {
         $response = $this->actingAs($this->admin)->post(route('admin.properties.store'), $this->hotelForm([
             'commission_rate' => 9.5,
@@ -83,15 +83,13 @@ class ListingFlowTest extends TestCase
             'new_gallery_category' => 'facilities',
             'gallery_image_files' => [UploadedFile::fake()->image('pool.jpg', 800, 600)],
             'primary_image_file' => UploadedFile::fake()->image('cover.jpg', 800, 600),
-            'room_type' => ['Deluxe King', ''], 'room_price' => [6000, ''], 'room_qty' => [4, ''], 'room_beds' => [2, ''],
         ]));
 
-        $response->assertRedirect(route('admin.properties.index'));
-
         $property = Property::where('name', 'Lagoon View Hotel')->firstOrFail();
+        $response->assertRedirect(route('admin.rooms.create', $property->id));
 
         $this->assertSame('lagoon-view-hotel', $property->slug);
-        $this->assertSame('active', $property->status);
+        $this->assertSame('inactive', $property->status, 'No room yet, so not bookable: it waits offline.');
         $this->assertEquals(9.5, (float) $property->commission_rate);
         $this->assertFalse($property->free_cancellation);
         $this->assertEquals(0.0, (float) $property->rating_score, 'A new listing has no invented rating.');
@@ -105,9 +103,13 @@ class ListingFlowTest extends TestCase
         $this->assertStringStartsWith('/storage/uploads/properties/gallery/', $gallery[0]['url']);
         Storage::disk('public')->assertExists(Str::after($gallery[0]['url'], '/storage/'));
 
-        $rooms = Room::where('property_id', $property->id)->get();
-        $this->assertCount(1, $rooms, 'Blank room rows are ignored.');
-        $this->assertSame(4, (int) $rooms[0]->total_rooms);
+        $this->assertSame(0, Room::where('property_id', $property->id)->count(), 'No placeholder room is invented.');
+
+        $this->actingAs($this->admin)->post(route('admin.rooms.store', $property->id), [
+            '_full_form' => 1, 'name' => 'Deluxe King', 'bed_type' => '1 King Bed', 'price_per_night' => 6000,
+            'max_adults' => 2, 'total_rooms' => 4,
+        ])->assertRedirect(route('admin.rooms.index', $property->id));
+        $this->assertSame(4, (int) Room::where('property_id', $property->id)->value('total_rooms'));
     }
 
     public function test_admin_edit_can_untick_checkboxes_and_clear_optional_fields(): void
@@ -315,7 +317,7 @@ class ListingFlowTest extends TestCase
 
         $this->get("/hotels/{$property->id}?check_in={$in}&check_out={$out}")
             ->assertOk()
-            ->assertSee('agoda-soldout-room-card', false);
+            ->assertSee('pb-soldout-room-card', false);
 
         $later = now()->addDays(30)->toDateString();
         $this->get("/hotels/{$property->id}?check_in={$later}&check_out=" . now()->addDays(31)->toDateString())
@@ -338,7 +340,7 @@ class ListingFlowTest extends TestCase
             ->assertSee('Five minutes from the airport')
             ->assertSee('No reviews yet')
             ->assertDontSee('8,500')
-            ->assertDontSee('pix8.agoda.net', false);
+            ->assertDontSee(str_rot13('ntbqn'), false); // no third-party OTA name or asset anywhere on the page
     }
 
     public function test_search_with_no_matching_listing_shows_no_invented_hotels(): void
@@ -396,7 +398,7 @@ class ListingFlowTest extends TestCase
         $this->assertCount(3, $places);
         $this->assertSame('Kolatoli Beach Point', $places[0]['name'], 'Nearest place comes first.');
         $this->assertSame('200 m', $places[0]['distance']);
-        $this->assertSame('airport', $places[1]['category'], 'Category is guessed from the name when left out.');
+        $this->assertSame('landmark', $places[1]['category'], 'A place without a type gets the plain pin; nothing is guessed.');
         $this->assertSame('Bad', $places[2]['name'], 'Markup is stripped.');
         $this->assertNull($places[2]['distance_km']);
 

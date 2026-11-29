@@ -14,12 +14,12 @@
     <div style="max-width: 1240px; margin: 0 auto; padding: 0 15px;">
         <div class="row g-4">
             
-            <!-- Left White Sidebar Navigation (1:1 Exact Match of Agoda Live) -->
+            <!-- Left White Sidebar Navigation (1:1 Exact Match of Pb Live) -->
             <div class="col-lg-3 col-md-4" style="max-width: 260px;">
                 <x-user-sidebar activePage="profile" />
             </div>
 
-            <!-- Right Column: User Profile Settings Area (Agoda 1:1 Exact Spec) -->
+            <!-- Right Column: User Profile Settings Area (Pb 1:1 Exact Spec) -->
             <div class="col-lg-9 col-md-8">
                 
                 <!-- Page Title -->
@@ -135,7 +135,7 @@
                     </form>
                 </div>
 
-                {{-- Linked Social Accounts & OAuth Security Card (1:1 Agoda Spec) --}}
+                {{-- Linked Social Accounts & OAuth Security Card (1:1 Pb Spec) --}}
                 <div class="card border shadow-xs p-4 mb-4" style="border-color: #cbd5e1 !important; border-radius: 18px !important; background-color: #ffffff;">
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
                         <div>

@@ -1,5 +1,5 @@
 <?php
-$c = file_get_contents('public/css/agoda/search-bundle.css');
+$c = file_get_contents('public/css/pb/search-bundle.css');
 preg_match_all('/\.([a-zA-Z0-9_\-]+)/', $c, $matches);
 $unique = array_unique($matches[1]);
 sort($unique);

@@ -20,7 +20,7 @@
 
 @section('content')
 <style>
-/* 1:1 Agoda / Prime Rewards Styling */
+/* 1:1 Pb / Prime Rewards Styling */
 .rewards-page-wrapper {
     background-color: #f7f9fa;
     min-height: 88vh;

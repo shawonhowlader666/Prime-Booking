@@ -82,7 +82,7 @@ class CheckoutIntegrityTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Integrity Hotel')
-            ->assertSee('2 × Deluxe')
+            ->assertSee('2 x Deluxe')
             // 5000 x 2 nights x 2 rooms = 20,000 + 10% tax
             ->assertSee('22,000');
 

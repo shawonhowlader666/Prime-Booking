@@ -8,7 +8,7 @@ $kernel->bootstrap();
 use App\Models\Promotion;
 use Illuminate\Support\Facades\Cache;
 
-echo "Seeding Agoda 1:1 Promotions...\n";
+echo "Seeding Pb 1:1 Promotions...\n";
 
 // 1. Flights & Activities Promotions
 Promotion::updateOrCreate(

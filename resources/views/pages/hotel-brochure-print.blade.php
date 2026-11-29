@@ -120,7 +120,7 @@
                         <tr>
                             <td>
                                 <strong class="text-dark">{{ $rm->name }}</strong>
-                                <small class="text-secondary d-block">{{ $rm->formatted_size }} • {{ $rm->view_type ?: 'Scenic view' }}</small>
+                                <small class="text-secondary d-block">{{ $rm->formatted_size }} • {{ $rm->view_type ?: '—' }}</small>
                             </td>
                             <td class="small">{{ $rm->bed_type ?: '1 King Bed' }}</td>
                             <td class="small"><i class="fa-solid fa-user me-1 text-secondary"></i> Up to {{ $rm->max_adults }} Adults</td>

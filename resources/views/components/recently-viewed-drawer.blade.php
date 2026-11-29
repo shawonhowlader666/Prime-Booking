@@ -1,4 +1,4 @@
-{{-- Agoda Recently Viewed Properties Floating Dock & Offcanvas Drawer (100% 1:1 Parity with media_1791528892879.png) --}}
+{{-- Pb Recently Viewed Properties Floating Dock & Offcanvas Drawer (100% 1:1 Parity with media_1791528892879.png) --}}
 <div id="recentlyViewedDock" class="position-fixed bottom-0 end-0 m-3 d-none" style="z-index: 1040;">
     <button type="button" class="btn rounded-pill shadow-lg d-flex align-items-center gap-2 border-0" data-bs-toggle="offcanvas" data-bs-target="#recentlyViewedOffcanvas" style="background: #1c2430; padding: 6px 8px 6px 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.3) !important; cursor: pointer;">
         <i class="fa-solid fa-clock-rotate-left" style="color: #2067da; font-size: 15px;"></i>
@@ -47,7 +47,7 @@
         const dock = document.getElementById('recentlyViewedDock');
         const badge = document.getElementById('recentBadgeCount');
         const container = document.getElementById('recentItemsContainer');
-        const floatBtns = document.getElementById('agodaFloatingActionsWrap');
+        const floatBtns = document.getElementById('pbFloatingActionsWrap');
 
         if (!dock || !container) return;
 

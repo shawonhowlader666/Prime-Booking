@@ -1,21 +1,21 @@
-{{-- Agoda.com 100% Identical Header Navigation — Single Row, Exact Spacing & Gaps --}}
+{{-- Prime Booking 100% Identical Header Navigation — Single Row, Exact Spacing & Gaps --}}
 <header class="navbar navbar-expand-lg navbar-light bg-white border-bottom py-0" style="min-height: 60px; height: 60px; z-index: 1050; border-color: #e5e7eb !important; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
     <div class="container-fluid" style="height: 60px; width: 100%; margin: 0; padding-left: 20px; padding-right: 20px; display: flex; align-items: center;">
 
-        {{-- 100% Identical Prime Booking Logo (Agoda 32px Compact Parity) --}}
+        {{-- 100% Identical Prime Booking Logo (Pb 32px Compact Parity) --}}
         <a class="navbar-brand d-flex align-items-center flex-shrink-0" href="{{ route('home') }}" style="text-decoration: none; padding: 0; margin-right: 48px !important;">
             <x-logo height="32" style="max-height: 32px !important; height: 32px !important;" />
         </a>
 
         {{-- Mobile toggle (Triggers Dark Glass Modal) --}}
-        <button class="navbar-toggler border-0 ms-auto shadow-none d-lg-none" type="button" data-bs-toggle="modal" data-bs-target="#agodaMobileDarkGlassModal">
+        <button class="navbar-toggler border-0 ms-auto shadow-none d-lg-none" type="button" data-bs-toggle="modal" data-bs-target="#pbMobileDarkGlassModal">
             <span class="navbar-toggler-icon"></span>
         </button>
 
         {{-- Desktop Nav Row --}}
-        <div class="collapse navbar-collapse py-0 d-none d-lg-flex" id="agodaMainNav" style="height: 60px;">
+        <div class="collapse navbar-collapse py-0 d-none d-lg-flex" id="pbMainNav" style="height: 60px;">
 
-            {{-- Left Nav Links (Exact Agoda Gaps) --}}
+            {{-- Left Nav Links (Exact Pb Gaps) --}}
             <ul class="navbar-nav align-items-center flex-nowrap mb-0" style="font-size: 14.5px; white-space: nowrap; gap: 32px;">
                 <li class="nav-item">
                     <a class="nav-link px-1 fw-semibold" href="{{ route('home') }}"
@@ -53,7 +53,7 @@
                        style="color: #475569; height: 60px; display: flex; align-items: center; font-size: 14.5px; font-weight: 500;">{{ __('Apartments') }}</a>
                 </li>
 
-                {{-- 3 Dots Dropdown Menu (Agoda More Options Dropdown) --}}
+                {{-- 3 Dots Dropdown Menu (Pb More Options Dropdown) --}}
                 <li class="nav-item dropdown">
                     <a class="nav-link px-1 text-decoration-none" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"
                        style="color: #475569; height: 60px; display: flex; align-items: center; justify-content: center; cursor: pointer;">
@@ -73,7 +73,7 @@
                 </li>
             </ul>
 
-            {{-- Right Controls (Agoda Screenshot 100% Exact 1:1 Matching Spacing & Height) --}}
+            {{-- Right Controls (Pb Screenshot 100% Exact 1:1 Matching Spacing & Height) --}}
             <div class="d-flex align-items-center ms-auto flex-shrink-0" style="display: flex !important; flex-direction: row !important; align-items: center !important; gap: 20px !important; white-space: nowrap !important; height: 60px !important; margin-left: auto !important; padding-right: 8px !important;">
 
                 @php
@@ -92,8 +92,8 @@
                     };
                 @endphp
 
-                {{-- 1. Flag & Currency Badge (Agoda Image Exact: Flag + Currency Text) --}}
-                <a href="#" class="d-flex align-items-center text-decoration-none" data-bs-toggle="modal" data-bs-target="#agodaLanguageModal" style="display: inline-flex !important; flex-direction: row !important; align-items: center !important; color: #262626 !important; font-weight: 600 !important; font-size: 14px !important; cursor: pointer !important; padding: 6px 10px !important; border-radius: 6px !important; gap: 8px !important; text-decoration: none !important;">
+                {{-- 1. Flag & Currency Badge (Pb Image Exact: Flag + Currency Text) --}}
+                <a href="#" class="d-flex align-items-center text-decoration-none" data-bs-toggle="modal" data-bs-target="#pbLanguageModal" style="display: inline-flex !important; flex-direction: row !important; align-items: center !important; color: #262626 !important; font-weight: 600 !important; font-size: 14px !important; cursor: pointer !important; padding: 6px 10px !important; border-radius: 6px !important; gap: 8px !important; text-decoration: none !important;">
                     @if($currencyFlag === 'bd')
                         <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/bd.png" alt="BD" style="width: 24px; height: 15px; border-radius: 2px; object-fit: cover; box-shadow: 0 1px 2px rgba(0,0,0,0.15); flex-shrink: 0;">
                     @elseif($currencyFlag === 'us')
@@ -110,7 +110,7 @@
                     $headerTier = $headerVipStats['tier'] ?? 'Bronze';
                     $headerBadgeColor = $headerVipStats['badge_color'] ?? '#ba6d4a';
                 @endphp
-                {{-- Logged in state: Avatar + Name + Dynamic VIP Badge (Matching Agoda Live) --}}
+                {{-- Logged in state: Avatar + Name + Dynamic VIP Badge (Matching Pb Live) --}}
                 <div class="dropdown">
                     <div class="d-flex align-items-center gap-3" data-bs-toggle="dropdown" style="cursor: pointer; padding: 4px 8px; border-radius: 8px; transition: background 0.15s ease;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'">
                         <div style="width: 34px; height: 34px; background-color: #ff5722; color: #ffffff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14.5px; flex-shrink: 0; box-shadow: 0 1px 3px rgba(255, 87, 34, 0.25);">
@@ -130,14 +130,14 @@
                         </div>
                     </div>
 
-                    {{-- 100% Identical Agoda User Dropdown Menu --}}
+                    {{-- 100% Identical Pb User Dropdown Menu --}}
                     <div class="dropdown-menu dropdown-menu-end border-0 shadow-lg p-0 mt-2"
                          style="width: 280px; max-height: calc(100vh - 80px); overflow-y: auto; border-radius: 12px; box-shadow: 0 12px 35px rgba(0,0,0,0.18) !important; background: #ffffff;">
-                        @include('components.layout.agoda-user-menu')
+                        @include('components.layout.pb-user-menu')
                     </div>
                 </div>
 
-                {{-- Cash Balance Dropdown Badge ((a) Rewards Balance ▾) Matching Agoda Screenshot 1:1 --}}
+                {{-- Cash Balance Dropdown Badge ((a) Rewards Balance ▾) Matching Pb Screenshot 1:1 --}}
                 <div class="dropdown">
                     <button class="btn p-0 border-0 d-flex align-items-center gap-2 dropdown-toggle" type="button" data-bs-toggle="dropdown"
                             style="color: #6366f1; font-weight: 600; font-size: 14px; height: 60px; padding: 4px 8px; border-radius: 8px; transition: background 0.15s ease;"
@@ -147,17 +147,17 @@
                     </button>
                     <div class="dropdown-menu dropdown-menu-end border-0 shadow-lg p-0 mt-2"
                          style="width: 280px; max-height: calc(100vh - 80px); overflow-y: auto; border-radius: 12px; box-shadow: 0 12px 35px rgba(0,0,0,0.18) !important; background: #ffffff;">
-                        @include('components.layout.agoda-user-menu')
+                        @include('components.layout.pb-user-menu')
                     </div>
                 </div>
                 @else
-                {{-- 2. "Sign in" Blue Link (Agoda Guest Image Exact) --}}
-                <button type="button" class="btn p-0 border-0 fw-bold" data-bs-toggle="modal" data-bs-target="#agodaAuthModal" style="color: #2067e1; font-size: 14.5px; text-decoration: none; cursor: pointer;">
+                {{-- 2. "Sign in" Blue Link (Pb Guest Image Exact) --}}
+                <button type="button" class="btn p-0 border-0 fw-bold" data-bs-toggle="modal" data-bs-target="#pbAuthModal" style="color: #2067e1; font-size: 14.5px; text-decoration: none; cursor: pointer;">
                     Sign in
                 </button>
 
-                {{-- 3. "Create account" Outlined Pill Button (Agoda Guest Image Exact) --}}
-                <button type="button" class="btn btn-outline-primary rounded-pill fw-bold" data-bs-toggle="modal" data-bs-target="#agodaAuthModal" style="color: #2067e1; border-color: #cbd5e1; border-width: 1px; padding: 6px 18px; font-size: 14px; background: transparent; transition: all 0.2s ease;" onmouseover="this.style.borderColor='#2067e1'; this.style.backgroundColor='#f0f7ff'" onmouseout="this.style.borderColor='#cbd5e1'; this.style.backgroundColor='transparent'">
+                {{-- 3. "Create account" Outlined Pill Button (Pb Guest Image Exact) --}}
+                <button type="button" class="btn btn-outline-primary rounded-pill fw-bold" data-bs-toggle="modal" data-bs-target="#pbAuthModal" style="color: #2067e1; border-color: #cbd5e1; border-width: 1px; padding: 6px 18px; font-size: 14px; background: transparent; transition: all 0.2s ease;" onmouseover="this.style.borderColor='#2067e1'; this.style.backgroundColor='#f0f7ff'" onmouseout="this.style.borderColor='#cbd5e1'; this.style.backgroundColor='transparent'">
                     Create account
                 </button>
 
@@ -185,7 +185,7 @@
                             </div>
 
                             <!-- Big Outlined Sign In Pill Button -->
-                            <button type="button" class="btn w-100 fw-bold mb-2" data-bs-toggle="modal" data-bs-target="#agodaAuthModal"
+                            <button type="button" class="btn w-100 fw-bold mb-2" data-bs-toggle="modal" data-bs-target="#pbAuthModal"
                                     style="color: #2067e1; border: 1px solid #cbd5e1; border-radius: 24px; padding: 7px 0; font-size: 14px; background: #ffffff; transition: all 0.15s ease;"
                                     onmouseover="this.style.borderColor='#2067e1'; this.style.background='#f0f7ff'"
                                     onmouseout="this.style.borderColor='#cbd5e1'; this.style.background='#ffffff'">
@@ -193,7 +193,7 @@
                             </button>
 
                             <!-- Big Solid Blue Create Account Pill Button -->
-                            <button type="button" class="btn w-100 fw-bold mb-3" data-bs-toggle="modal" data-bs-target="#agodaAuthModal"
+                            <button type="button" class="btn w-100 fw-bold mb-3" data-bs-toggle="modal" data-bs-target="#pbAuthModal"
                                     style="color: #ffffff; background: #2067e1; border-radius: 24px; padding: 8px 0; font-size: 14px; border: none; box-shadow: 0 4px 12px rgba(32, 103, 225, 0.3); transition: background 0.15s ease;"
                                     onmouseover="this.style.background='#1a56be'"
                                     onmouseout="this.style.background='#2067e1'">
@@ -203,20 +203,20 @@
 
                         <hr class="my-0" style="border-color: #f1f5f9;">
 
-                        <!-- Settings Section (Agoda Exact) -->
+                        <!-- Settings Section (Pb Exact) -->
                         <div style="padding: 14px 18px;">
                             <div style="font-weight: 700; color: #1e293b; font-size: 13.5px; margin-bottom: 12px;">
                                 {{ __('Settings') }}
                             </div>
 
                             <!-- Language Row (Flag + English) -->
-                            <a href="#" data-bs-toggle="modal" data-bs-target="#agodaLanguageModal" class="d-flex align-items-center gap-2 text-decoration-none mb-2" style="color: #1e293b; font-size: 13.5px; font-weight: 500;">
+                            <a href="#" data-bs-toggle="modal" data-bs-target="#pbLanguageModal" class="d-flex align-items-center gap-2 text-decoration-none mb-2" style="color: #1e293b; font-size: 13.5px; font-weight: 500;">
                                 <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/bd.png" alt="BD" style="width: 22px; height: 15px; border-radius: 2px; object-fit: cover; box-shadow: 0 1px 2px rgba(0,0,0,0.15);">
                                 <span>{{ app()->getLocale() == 'bn' ? 'বাংলা (Bengali)' : 'English' }}</span>
                             </a>
 
                             <!-- Currency Row (e.g. BDT Bangladeshi Taka / USD US Dollar) -->
-                            <a href="#" data-bs-toggle="modal" data-bs-target="#agodaLanguageModal" class="d-flex align-items-center gap-2 text-decoration-none" style="color: #1e293b; font-size: 13.5px; font-weight: 500;">
+                            <a href="#" data-bs-toggle="modal" data-bs-target="#pbLanguageModal" class="d-flex align-items-center gap-2 text-decoration-none" style="color: #1e293b; font-size: 13.5px; font-weight: 500;">
                                 <span style="font-weight: 700; color: #1e293b;">{{ $currentCurrency }}</span>
                                 <span style="color: #64748b; font-size: 13px;">{{ $currentCurrency == 'BDT' ? 'Bangladeshi Taka' : 'US Dollar' }}</span>
                             </a>
@@ -224,7 +224,7 @@
 
                         <hr class="my-0" style="border-color: #f1f5f9;">
 
-                        <!-- List Your Place On Agoda / Prime Booking (Agoda Exact) -->
+                        <!-- List Your Place On Pb / Prime Booking (Pb Exact) -->
                         <div style="padding: 14px 18px 16px;">
                             <div style="font-weight: 700; color: #1e293b; font-size: 13.5px; margin-bottom: 4px;">
                                 {{ __('List your place on Prime Booking') }}
@@ -247,7 +247,7 @@
     </header>
 
     <!-- Dark Glassmorphism Fullscreen Mobile Menu Overlay -->
-    <div class="modal fade" id="agodaMobileDarkGlassModal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade" id="pbMobileDarkGlassModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-fullscreen">
             <div class="modal-content border-0" style="background: rgba(15, 23, 42, 0.92) !important; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);">
                 <!-- Modal Header -->
@@ -311,9 +311,9 @@
 
 @if(request()->routeIs('home') || ($activePage ?? '') === 'home')
 {{-- ======================================================= --}}
-{{-- Agoda-Exact Sticky Dark Navy Search Bar (on scroll)     --}}
+{{-- Pb-Exact Sticky Dark Navy Search Bar (on scroll)     --}}
 {{-- ======================================================= --}}
-<div id="agodaStickyBar"
+<div id="pbStickyBar"
      style="position: fixed; top: 0; left: 0; width: 100%; background-color: #1d2b45;
             z-index: 2000; padding: 10px 0;
             box-shadow: 0 4px 20px rgba(0,0,0,0.3);
@@ -423,16 +423,16 @@
 
 <script>
 window.addEventListener('scroll', function () {
-    const bar = document.getElementById('agodaStickyBar');
+    const bar = document.getElementById('pbStickyBar');
     if (!bar) return;
     bar.style.transform = window.scrollY > 280 ? 'translateY(0%)' : 'translateY(-100%)';
 });
 </script>
 @endif
 
-<!-- Select Your Language Modal (100% Agoda Exact Screenshot Parity) -->
+<!-- Select Your Language Modal (100% Pb Exact Screenshot Parity) -->
 <style>
-.agoda-lang-btn {
+.pb-lang-btn {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -449,19 +449,19 @@ window.addEventListener('scroll', function () {
     transition: all 0.15s ease;
     cursor: pointer;
 }
-.agoda-lang-btn:hover {
+.pb-lang-btn:hover {
     background-color: #f1f5f9;
     border-color: #e2e8f0;
     color: #0f172a;
 }
-.agoda-lang-btn.active {
+.pb-lang-btn.active {
     border: 2px solid #2d2d2d !important;
     background-color: #ffffff !important;
     font-weight: 700 !important;
     border-radius: 10px !important;
     box-shadow: 0 1px 3px rgba(0,0,0,0.06);
 }
-.agoda-lang-flag {
+.pb-lang-flag {
     width: 24px;
     height: 16px;
     border-radius: 2px;
@@ -469,14 +469,14 @@ window.addEventListener('scroll', function () {
     flex-shrink: 0;
     box-shadow: 0 1px 2px rgba(0,0,0,0.15);
 }
-.agoda-lang-text {
+.pb-lang-text {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 </style>
 
-<div class="modal fade" id="agodaLanguageModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="pbLanguageModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg" style="max-width: 760px;">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
             
@@ -489,7 +489,7 @@ window.addEventListener('scroll', function () {
             <!-- Modal Body with 3 Column Layout from Screenshot -->
             <div class="modal-body px-4 pb-4 overflow-y-auto" style="max-height: 540px;">
                 
-                <!-- Select Currency Section (Agoda Image 2: 100% Exact 3-Column Clean Grid) -->
+                <!-- Select Currency Section (Pb Image 2: 100% Exact 3-Column Clean Grid) -->
                 <div class="mb-4 pb-3 border-bottom">
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
                         <h6 class="fw-bold text-dark mb-0" style="font-size: 15px;">Select your currency</h6>
@@ -541,32 +541,32 @@ window.addEventListener('scroll', function () {
                     <div class="row g-2">
                         <!-- English -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'en') }}" class="agoda-lang-btn text-decoration-none {{ app()->getLocale() == 'en' ? 'active' : '' }}">
+                            <a href="{{ route('lang.switch', 'en') }}" class="pb-lang-btn text-decoration-none {{ app()->getLocale() == 'en' ? 'active' : '' }}">
                                 @if(app()->getLocale() == 'en')
                                 <i class="fa-solid fa-check text-primary" style="font-size: 12px; margin-right: 2px; flex-shrink: 0;"></i>
                                 @endif
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/us.png" alt="US" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">English</span>
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/us.png" alt="US" class="pb-lang-flag">
+                                <span class="pb-lang-text">English</span>
                             </a>
                         </div>
                         <!-- Bengali -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'bn') }}" class="agoda-lang-btn text-decoration-none {{ app()->getLocale() == 'bn' ? 'active' : '' }}">
+                            <a href="{{ route('lang.switch', 'bn') }}" class="pb-lang-btn text-decoration-none {{ app()->getLocale() == 'bn' ? 'active' : '' }}">
                                 @if(app()->getLocale() == 'bn')
                                 <i class="fa-solid fa-check text-primary" style="font-size: 12px; margin-right: 2px; flex-shrink: 0;"></i>
                                 @endif
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/bd.png" alt="BD" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">বাংলা (Bengali)</span>
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/bd.png" alt="BD" class="pb-lang-flag">
+                                <span class="pb-lang-text">বাংলা (Bengali)</span>
                             </a>
                         </div>
                         <!-- Korean -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'kr') }}" class="agoda-lang-btn text-decoration-none {{ app()->getLocale() == 'kr' ? 'active' : '' }}">
+                            <a href="{{ route('lang.switch', 'kr') }}" class="pb-lang-btn text-decoration-none {{ app()->getLocale() == 'kr' ? 'active' : '' }}">
                                 @if(app()->getLocale() == 'kr')
                                 <i class="fa-solid fa-check text-primary" style="font-size: 12px; margin-right: 2px; flex-shrink: 0;"></i>
                                 @endif
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/kr.png" alt="KR" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">한국어</span>
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/kr.png" alt="KR" class="pb-lang-flag">
+                                <span class="pb-lang-text">한국어</span>
                             </a>
                         </div>
                     </div>
@@ -578,135 +578,135 @@ window.addEventListener('scroll', function () {
                     <div class="row g-2">
                         <!-- Bengali (BD) -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'bn') }}" class="agoda-lang-btn text-decoration-none {{ app()->getLocale() == 'bn' ? 'active' : '' }}">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/bd.png" alt="BD" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">বাংলা (Bengali)</span>
+                            <a href="{{ route('lang.switch', 'bn') }}" class="pb-lang-btn text-decoration-none {{ app()->getLocale() == 'bn' ? 'active' : '' }}">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/bd.png" alt="BD" class="pb-lang-flag">
+                                <span class="pb-lang-text">বাংলা (Bengali)</span>
                             </a>
                         </div>
                         <!-- India (Hindi) -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'hi') }}" class="agoda-lang-btn text-decoration-none {{ app()->getLocale() == 'hi' ? 'active' : '' }}">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/in.png" alt="IN" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">हिन्दी (Hindi)</span>
+                            <a href="{{ route('lang.switch', 'hi') }}" class="pb-lang-btn text-decoration-none {{ app()->getLocale() == 'hi' ? 'active' : '' }}">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/in.png" alt="IN" class="pb-lang-flag">
+                                <span class="pb-lang-text">हिन्दी (Hindi)</span>
                             </a>
                         </div>
                         <!-- Saudi Arabia (Arabic) -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'ar') }}" class="agoda-lang-btn text-decoration-none {{ app()->getLocale() == 'ar' ? 'active' : '' }}">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/sa.png" alt="SA" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">العربية (Arabic)</span>
+                            <a href="{{ route('lang.switch', 'ar') }}" class="pb-lang-btn text-decoration-none {{ app()->getLocale() == 'ar' ? 'active' : '' }}">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/sa.png" alt="SA" class="pb-lang-flag">
+                                <span class="pb-lang-text">العربية (Arabic)</span>
                             </a>
                         </div>
                         <!-- China (Simplified) -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'zh') }}" class="agoda-lang-btn text-decoration-none {{ app()->getLocale() == 'zh' ? 'active' : '' }}">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/cn.png" alt="CN" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">简体中文 (Chinese)</span>
+                            <a href="{{ route('lang.switch', 'zh') }}" class="pb-lang-btn text-decoration-none {{ app()->getLocale() == 'zh' ? 'active' : '' }}">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/cn.png" alt="CN" class="pb-lang-flag">
+                                <span class="pb-lang-text">简体中文 (Chinese)</span>
                             </a>
                         </div>
                         <!-- Malaysia -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'ms') }}" class="agoda-lang-btn text-decoration-none {{ app()->getLocale() == 'ms' ? 'active' : '' }}">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/my.png" alt="MY" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">Bahasa Melayu</span>
+                            <a href="{{ route('lang.switch', 'ms') }}" class="pb-lang-btn text-decoration-none {{ app()->getLocale() == 'ms' ? 'active' : '' }}">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/my.png" alt="MY" class="pb-lang-flag">
+                                <span class="pb-lang-text">Bahasa Melayu</span>
                             </a>
                         </div>
                         <!-- Singapore -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'en') }}" class="agoda-lang-btn text-decoration-none">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/sg.png" alt="SG" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">English (Singapore)</span>
+                            <a href="{{ route('lang.switch', 'en') }}" class="pb-lang-btn text-decoration-none">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/sg.png" alt="SG" class="pb-lang-flag">
+                                <span class="pb-lang-text">English (Singapore)</span>
                             </a>
                         </div>
                         <!-- Pakistan (Urdu) -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'ur') }}" class="agoda-lang-btn text-decoration-none">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/pk.png" alt="PK" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">اردو (Urdu)</span>
+                            <a href="{{ route('lang.switch', 'ur') }}" class="pb-lang-btn text-decoration-none">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/pk.png" alt="PK" class="pb-lang-flag">
+                                <span class="pb-lang-text">اردو (Urdu)</span>
                             </a>
                         </div>
                         <!-- Nepal -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'ne') }}" class="agoda-lang-btn text-decoration-none">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/np.png" alt="NP" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">নেপালী (Nepali)</span>
+                            <a href="{{ route('lang.switch', 'ne') }}" class="pb-lang-btn text-decoration-none">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/np.png" alt="NP" class="pb-lang-flag">
+                                <span class="pb-lang-text">নেপালী (Nepali)</span>
                             </a>
                         </div>
                         <!-- Sri Lanka -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'en') }}" class="agoda-lang-btn text-decoration-none">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/lk.png" alt="LK" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">Sri Lanka (සිංහල)</span>
+                            <a href="{{ route('lang.switch', 'en') }}" class="pb-lang-btn text-decoration-none">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/lk.png" alt="LK" class="pb-lang-flag">
+                                <span class="pb-lang-text">Sri Lanka (සිංහල)</span>
                             </a>
                         </div>
                         <!-- Maldives -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'en') }}" class="agoda-lang-btn text-decoration-none">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/mv.png" alt="MV" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">Maldives (Dhivehi)</span>
+                            <a href="{{ route('lang.switch', 'en') }}" class="pb-lang-btn text-decoration-none">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/mv.png" alt="MV" class="pb-lang-flag">
+                                <span class="pb-lang-text">Maldives (Dhivehi)</span>
                             </a>
                         </div>
                         <!-- Philippines -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'en') }}" class="agoda-lang-btn text-decoration-none">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/ph.png" alt="PH" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">Filipino (Tagalog)</span>
+                            <a href="{{ route('lang.switch', 'en') }}" class="pb-lang-btn text-decoration-none">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/ph.png" alt="PH" class="pb-lang-flag">
+                                <span class="pb-lang-text">Filipino (Tagalog)</span>
                             </a>
                         </div>
                         <!-- Thai -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'th') }}" class="agoda-lang-btn text-decoration-none">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/th.png" alt="TH" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">ภาษาไทย (Thai)</span>
+                            <a href="{{ route('lang.switch', 'th') }}" class="pb-lang-btn text-decoration-none">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/th.png" alt="TH" class="pb-lang-flag">
+                                <span class="pb-lang-text">ภาษาไทย (Thai)</span>
                             </a>
                         </div>
                         <!-- Bahasa Indonesia -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'id') }}" class="agoda-lang-btn text-decoration-none">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/id.png" alt="ID" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">Bahasa Indonesia</span>
+                            <a href="{{ route('lang.switch', 'id') }}" class="pb-lang-btn text-decoration-none">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/id.png" alt="ID" class="pb-lang-flag">
+                                <span class="pb-lang-text">Bahasa Indonesia</span>
                             </a>
                         </div>
                         <!-- Vietnamese -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'vn') }}" class="agoda-lang-btn text-decoration-none">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/vn.png" alt="VN" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">Tiếng Việt</span>
+                            <a href="{{ route('lang.switch', 'vn') }}" class="pb-lang-btn text-decoration-none">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/vn.png" alt="VN" class="pb-lang-flag">
+                                <span class="pb-lang-text">Tiếng Việt</span>
                             </a>
                         </div>
                         <!-- Russian -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'ru') }}" class="agoda-lang-btn text-decoration-none">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/ru.png" alt="RU" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">Русский</span>
+                            <a href="{{ route('lang.switch', 'ru') }}" class="pb-lang-btn text-decoration-none">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/ru.png" alt="RU" class="pb-lang-flag">
+                                <span class="pb-lang-text">Русский</span>
                             </a>
                         </div>
                         <!-- Turkish -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'tr') }}" class="agoda-lang-btn text-decoration-none">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/tr.png" alt="TR" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">Türkçe</span>
+                            <a href="{{ route('lang.switch', 'tr') }}" class="pb-lang-btn text-decoration-none">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/tr.png" alt="TR" class="pb-lang-flag">
+                                <span class="pb-lang-text">Türkçe</span>
                             </a>
                         </div>
                         <!-- French -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'fr') }}" class="agoda-lang-btn text-decoration-none">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/fr.png" alt="FR" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">Français</span>
+                            <a href="{{ route('lang.switch', 'fr') }}" class="pb-lang-btn text-decoration-none">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/fr.png" alt="FR" class="pb-lang-flag">
+                                <span class="pb-lang-text">Français</span>
                             </a>
                         </div>
                         <!-- German -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'de') }}" class="agoda-lang-btn text-decoration-none">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/de.png" alt="DE" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">Deutsch</span>
+                            <a href="{{ route('lang.switch', 'de') }}" class="pb-lang-btn text-decoration-none">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/de.png" alt="DE" class="pb-lang-flag">
+                                <span class="pb-lang-text">Deutsch</span>
                             </a>
                         </div>
                         <!-- Japanese -->
                         <div class="col-12 col-md-4">
-                            <a href="{{ route('lang.switch', 'jp') }}" class="agoda-lang-btn text-decoration-none">
-                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/jp.png" alt="JP" class="agoda-lang-flag">
-                                <span class="agoda-lang-text">日本語 (Japanese)</span>
+                            <a href="{{ route('lang.switch', 'jp') }}" class="pb-lang-btn text-decoration-none">
+                                <img loading="lazy" decoding="async" src="https://flagcdn.com/w40/jp.png" alt="JP" class="pb-lang-flag">
+                                <span class="pb-lang-text">日本語 (Japanese)</span>
                             </a>
                         </div>
                     </div>
@@ -717,5 +717,5 @@ window.addEventListener('scroll', function () {
     </div>
 </div>
 
-<!-- Agoda Auth Modal — working component with real form POST routes -->
+<!-- Pb Auth Modal — working component with real form POST routes -->
 <x-auth-modal />

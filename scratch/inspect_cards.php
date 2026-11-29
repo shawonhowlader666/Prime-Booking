@@ -1,5 +1,5 @@
 <?php
-$c = file_get_contents('public/css/agoda/7664-bundle.css');
+$c = file_get_contents('public/css/pb/7664-bundle.css');
 echo "Length of 7664-bundle.css: " . strlen($c) . "\n";
 preg_match_all('/\.([a-zA-Z0-9_\-]+Property[a-zA-Z0-9_\-]*)/', $c, $matches);
 $unique = array_unique($matches[0]);

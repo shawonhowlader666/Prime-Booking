@@ -2148,7 +2148,7 @@
 
             {{-- 2. Hotels & Resorts --}}
             @php 
-                $isPropertiesActive = request()->routeIs('admin.properties.*', 'admin.import-hotels.*', 'admin.rooms.availability*'); 
+                $isPropertiesActive = request()->routeIs('admin.properties.*', 'admin.rooms.availability*'); 
                 $hotelsTotalBadge = $adminBadgeCounts['hotels_total'] ?? 0;
             @endphp
             <div class="sb-nav-group">
@@ -2170,9 +2170,6 @@
                         </a>
                         <a href="{{ route('admin.rooms.availability') }}" class="sb-sub-item {{ request()->routeIs('admin.rooms.availability*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Extranet Room Calendar
-                        </a>
-                        <a href="{{ route('admin.import-hotels.index') }}" class="sb-sub-item {{ request()->routeIs('admin.import-hotels.*') ? 'active' : '' }}">
-                            <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> OTA API Feeds
                         </a>
                         <a href="{{ route('admin.properties.create') }}" class="sb-sub-item {{ request()->routeIs('admin.properties.create') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> + Add Hotel / Resort
@@ -2295,7 +2292,7 @@
             </div>
 
             {{-- 7. Website CMS & Content --}}
-            @php $isCMSActive = request()->routeIs('admin.cms.*', 'admin.content.hero', 'admin.destinations.*', 'admin.amenities.*'); @endphp
+            @php $isCMSActive = request()->routeIs('admin.cms.*', 'admin.content.hero', 'admin.destinations.*', 'admin.catalog.*'); @endphp
             <div class="sb-nav-group">
                 <button class="sb-nav-toggle {{ $isCMSActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuCMS" aria-expanded="{{ $isCMSActive ? 'true' : 'false' }}" data-label="CMS &amp; Content">
                     <div class="d-flex align-items-center gap-2">
@@ -2314,8 +2311,8 @@
                         <a href="{{ route('admin.destinations.index') }}" class="sb-sub-item {{ request()->routeIs('admin.destinations.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Destinations
                         </a>
-                        <a href="{{ route('admin.amenities.index') }}" class="sb-sub-item {{ request()->routeIs('admin.amenities.*') ? 'active' : '' }}">
-                            <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Amenities
+                        <a href="{{ route('admin.catalog.index') }}" class="sb-sub-item {{ request()->routeIs('admin.catalog.*') ? 'active' : '' }}">
+                            <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Listing options
                         </a>
                         <a href="{{ route('admin.blog.index') }}" class="sb-sub-item {{ request()->routeIs('admin.blog.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Travel Blog &amp; Stories
@@ -2990,7 +2987,6 @@
     </script>
 
     @include('partials.prime_toast')
-    @include('admin.import.modal-partial')
 
     @yield('scripts')
     @stack('scripts')

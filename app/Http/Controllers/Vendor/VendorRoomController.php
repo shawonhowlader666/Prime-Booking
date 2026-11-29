@@ -7,7 +7,7 @@ use App\Models\Property;
 use App\Models\Room;
 use App\Models\Booking;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use App\Services\Property\RoomFormService;
 
 /**
  * VendorRoomController — Manage room types for vendor's owned properties
@@ -51,49 +51,61 @@ class VendorRoomController extends Controller
         return view('vendor.rooms.index', compact('property', 'rooms', 'stats'));
     }
 
-    /** Store new room for vendor property */
-    public function store(Request $request, $propertyId, \App\Services\Property\RoomFormService $form)
+    public function create($propertyId)
     {
-        $property = Property::where('id', $propertyId)
-            ->where('vendor_id', $this->vendorId())
-            ->firstOrFail();
+        return $this->formPage($this->ownProperty($propertyId), new Room());
+    }
 
-        $request->validate($form->rules());
+    /** Store new room for vendor property */
+    public function store(Request $request, $propertyId, RoomFormService $form)
+    {
+        $property = $this->ownProperty($propertyId);
 
-        Room::create($form->attributes($request, null) + ['property_id' => $property->id]);
+        $request->validate($form->rules($property->id), [], $form->attributeNames());
 
-        return redirect()
-            ->route('vendor.rooms.index', $property->id)
-            ->with('success', 'Room category added successfully!');
+        $room = Room::create($form->attributes($request, null) + ['property_id' => $property->id]);
+
+        return $request->input('after') === 'another'
+            ? redirect()->route('vendor.rooms.create', $property->id)->with('success', '"' . $room->name . '" saved. Add the next room type.')
+            : redirect()->route('vendor.rooms.index', $property->id)->with('success', '"' . $room->name . '" saved.');
     }
 
     public function edit($propertyId, $roomId)
     {
-        $property = Property::where('id', $propertyId)
-            ->where('vendor_id', $this->vendorId())
-            ->firstOrFail();
+        $property = $this->ownProperty($propertyId);
 
-        $room = Room::where('property_id', $property->id)->findOrFail($roomId);
-
-        return view('vendor.rooms.edit', compact('property', 'room'));
+        return $this->formPage($property, Room::where('property_id', $property->id)->findOrFail($roomId));
     }
 
     /** Update room type */
-    public function update(Request $request, $propertyId, $roomId, \App\Services\Property\RoomFormService $form)
+    public function update(Request $request, $propertyId, $roomId, RoomFormService $form)
     {
-        $property = Property::where('id', $propertyId)
-            ->where('vendor_id', $this->vendorId())
-            ->firstOrFail();
-
+        $property = $this->ownProperty($propertyId);
         $room = Room::where('property_id', $property->id)->findOrFail($roomId);
 
-        $request->validate($form->rules($room));
+        $request->validate($form->rules($property->id, $room), [], $form->attributeNames());
 
         $room->update($form->attributes($request, $room));
 
         return redirect()
             ->route('vendor.rooms.index', $property->id)
-            ->with('success', '"' . $room->name . '" updated successfully!');
+            ->with('success', '"' . $room->name . '" updated.');
+    }
+
+    private function ownProperty($propertyId): Property
+    {
+        return Property::where('id', $propertyId)->where('vendor_id', $this->vendorId())->firstOrFail();
+    }
+
+    private function formPage(Property $property, Room $room)
+    {
+        return view('listing.room-page', [
+            'property'  => $property,
+            'room'      => $room,
+            'mode'      => 'vendor',
+            'action'    => $room->exists ? route('vendor.rooms.update', [$property->id, $room->id]) : route('vendor.rooms.store', $property->id),
+            'cancelUrl' => route('vendor.rooms.index', $property->id),
+        ]);
     }
 
     /** Delete room type */

@@ -5,11 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Property;
 use App\Models\User;
-use App\Models\Location;
 use App\Models\Booking;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use App\Services\Property\PropertyFormService;
 
 class PropertyManagementController extends Controller
 {
@@ -102,150 +102,73 @@ class PropertyManagementController extends Controller
 
     public function create()
     {
-        $vendors   = User::where('role', 'vendor')->orderBy('name')->get();
-        $locations = Location::orderBy('is_popular', 'desc')->orderBy('name')->get();
-        return view('admin.properties.create', compact('vendors', 'locations'));
+        return $this->formPage(new Property());
     }
 
-    public function store(Request $request, \App\Services\Property\PropertyFormService $form)
+    public function store(Request $request, PropertyFormService $form)
     {
-        $request->validate($form->rules(isAdmin: true) + [
-            'room_type'    => 'nullable|array|max:30',
-            'room_type.*'  => 'nullable|string|max:150',
-            'room_price.*' => 'nullable|numeric|min:0|max:99999999',
-            'room_qty.*'   => 'nullable|integer|min:1|max:10000',
-            'room_beds.*'  => 'nullable|integer|min:1|max:30',
-        ]);
-
-        // "Save as Draft" button vs "Publish Live"
-        $status = $request->input('action') === 'draft' ? 'inactive' : ($request->input('status') ?: 'active');
+        $request->validate($form->rules(isAdmin: true), [], $form->attributeNames());
 
         $attributes = $form->attributes($request, null, isAdmin: true);
 
-        $property = DB::transaction(function () use ($request, $form, $attributes, $status) {
-            $prop = Property::create($attributes + [
-                'slug'        => $form->uniqueSlug($attributes['name']),
-                'status'      => $status,
-                'approved_at' => in_array($status, ['active', 'published'], true) ? now() : null,
-            ]);
+        // A brand-new listing has no room yet, so it cannot be bookable: it starts offline
+        // and goes live once a room with a price exists (same rule as approve()).
+        $wanted = $request->input('action') === 'draft' ? 'inactive' : ($request->input('status') ?: 'active');
+        $status = in_array($wanted, Property::LIVE_STATUSES, true) ? 'inactive' : $wanted;
 
-            foreach ((array) $request->input('room_type', []) as $i => $roomName) {
-                $roomName = trim((string) $roomName);
-                $price    = (float) ($request->input("room_price.{$i}") ?? 0);
-                if ($roomName === '' || $price <= 0) {
-                    continue;
-                }
+        $property = DB::transaction(fn () => Property::create($attributes + [
+            'slug'   => $form->uniqueSlug($attributes['name']),
+            'status' => $status,
+        ]));
 
-                $guests = max(1, (int) ($request->input("room_beds.{$i}") ?? 2));
+        $next = in_array($wanted, Property::LIVE_STATUSES, true)
+            ? 'Property saved. Add its first room, then publish it from the property list.'
+            : 'Property saved as an offline draft. Add its rooms next.';
 
-                \App\Models\Room::create([
-                    'property_id'     => $prop->id,
-                    'name'            => $roomName,
-                    'price_per_night' => $price,
-                    'total_rooms'     => max(1, (int) ($request->input("room_qty.{$i}") ?? 1)),
-                    'max_guests'      => $guests,
-                    'max_adults'      => $guests,
-                    'max_children'    => 0,
-                    'bathroom_count'  => 1,
-                    'smoking_policy'  => 'Non-Smoking',
-                    'free_cancellation' => (bool) ($attributes['free_cancellation'] ?? true),
-                    'status'          => 'active',
-                ]);
-            }
-
-            return $prop;
-        });
-
-        if ($property->rooms()->count() === 0) {
-            return redirect()->route('admin.rooms.index', $property->id)
-                ->with('success', 'Property saved. Add at least one room type so guests can book it.');
-        }
-
-        $msg = in_array($status, ['active', 'published'], true) ? 'Property published live successfully!' : 'Property saved as draft.';
-        return redirect()->route('admin.properties.index')->with('success', $msg);
+        return redirect()->route('admin.rooms.create', $property->id)->with('success', $next);
     }
 
     public function edit($id)
     {
-        $property    = Property::findOrFail($id);
-        $vendors     = User::where('role', 'vendor')->orderBy('name')->get();
-        $locations   = Location::orderBy('is_popular', 'desc')->orderBy('name')->get();
-
-        $rawGallery = is_array($property->images) ? $property->images : (json_decode($property->images ?? '[]', true) ?: []);
-        
-        // Ensure primary / cover image is included in editable gallery
-        if (!empty($property->primary_image)) {
-            $hasPrimary = false;
-            foreach ($rawGallery as $imgItem) {
-                $u = is_array($imgItem) ? ($imgItem['url'] ?? '') : (string)$imgItem;
-                if ($u === $property->primary_image) {
-                    $hasPrimary = true;
-                    break;
-                }
-            }
-            if (!$hasPrimary) {
-                array_unshift($rawGallery, [
-                    'url' => $property->primary_image,
-                    'category' => 'property_views',
-                    'title' => $property->name . ' - Cover Photo'
-                ]);
-            }
-        }
-        $structuredGallery = [];
-        $urlStrings = [];
-
-        foreach ($rawGallery as $idx => $item) {
-            if (is_array($item)) {
-                $url = $item['url'] ?? '';
-                if (!empty($url)) {
-                    $structuredGallery[] = [
-                        'url' => $url,
-                        'category' => $item['category'] ?? 'property_views',
-                        'title' => $item['title'] ?? ''
-                    ];
-                    $urlStrings[] = $url;
-                }
-            } elseif (is_string($item) && !empty($item)) {
-                $lower = strtolower($item);
-                $cat = 'property_views';
-                if (preg_match('/(restaurant|dining|cafe|buffet|breakfast|food|bar|coffee|kitchen)/i', $lower)) {
-                    $cat = 'dining';
-                } elseif (preg_match('/(pool|swimming|gym|fitness|spa|lobby|reception|lounge|hall|conference|ballroom)/i', $lower)) {
-                    $cat = 'facilities';
-                } elseif (preg_match('/(room|bed|suite|deluxe|superior|standard|twin|king)/i', $lower)) {
-                    $cat = 'rooms';
-                }
-                $structuredGallery[] = [
-                    'url' => $item,
-                    'category' => $cat,
-                    'title' => ''
-                ];
-                $urlStrings[] = $item;
-            }
-        }
-
-        $galleryText = implode("\n", $urlStrings);
-        return view('admin.properties.edit', compact('property', 'vendors', 'galleryText', 'structuredGallery', 'locations'));
+        return $this->formPage(Property::findOrFail($id));
     }
 
-    public function update(Request $request, $id, \App\Services\Property\PropertyFormService $form)
+    public function update(Request $request, $id, PropertyFormService $form)
     {
         $property = Property::findOrFail($id);
 
-        $request->validate($form->rules(isAdmin: true, property: $property));
+        $request->validate($form->rules(isAdmin: true, property: $property), [], $form->attributeNames());
 
         $attributes = $form->attributes($request, $property, isAdmin: true);
 
-        if ($request->filled('status')) {
-            $attributes['status'] = $request->input('status');
-            if (in_array($attributes['status'], ['active', 'published'], true) && !$property->approved_at) {
+        if ($request->filled('status') && $request->input('status') !== $property->status) {
+            $status = $request->input('status');
+            $goingLive = in_array($status, Property::LIVE_STATUSES, true) && !in_array($property->status, Property::LIVE_STATUSES, true);
+            if ($goingLive && $property->cheapestRoomPrice() === null) {
+                return back()->withInput()->with('error', 'Add at least one active room with a price before setting this listing live.');
+            }
+            $attributes['status'] = $status;
+            if ($goingLive && !$property->approved_at) {
                 $attributes['approved_at'] = now();
             }
         }
 
         DB::transaction(fn () => $property->update($attributes));
 
-        return redirect()->route('admin.properties.index')->with('success', 'Property "' . $property->name . '" updated successfully!');
+        return redirect()->route('admin.properties.edit', $property->id)->with('success', 'Changes to "' . $property->name . '" saved.');
+    }
+
+    private function formPage(Property $property)
+    {
+        return view('listing.property-page', [
+            'property'  => $property,
+            'mode'      => 'admin',
+            'action'    => $property->exists ? route('admin.properties.update', $property->id) : route('admin.properties.store'),
+            'gallery'   => $property->exists ? app(PropertyFormService::class)->galleryForEditor($property) : [],
+            'vendors'   => User::where('role', 'vendor')->orderBy('name')->get(['id', 'name', 'email']),
+            'cancelUrl' => route('admin.properties.index'),
+            'roomsUrl'  => $property->exists ? route('admin.rooms.index', $property->id) : null,
+        ]);
     }
 
     public function toggleStatus(Request $request, $id)

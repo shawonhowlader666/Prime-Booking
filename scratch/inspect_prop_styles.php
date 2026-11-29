@@ -1,5 +1,5 @@
 <?php
-$c = file_get_contents('public/css/agoda/search-bundle.css');
+$c = file_get_contents('public/css/pb/search-bundle.css');
 $terms = ['PropertyCardItem', 'PropertyCardPrice--Display', 'ReviewSection-score', 'hotel-item-box'];
 foreach ($terms as $t) {
     $pos = strpos($c, $t);

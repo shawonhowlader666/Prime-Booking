@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 /**
  * PropertyDetailController — Hotel/Property Detail Page
  *
- * Handles the single property detail page (Agoda-style).
+ * Handles the single property detail page (Pb-style).
  * Route: GET /hotels/{id}  or  GET /property/{slug}
  */
 class PropertyDetailController extends Controller

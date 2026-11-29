@@ -56,7 +56,6 @@ class Room extends Model
         'amenities',
         'images',
         'view_type',
-        'has_ocean_view',
         'bathroom_count',
         'bathroom_features',
         'smoking_policy',
@@ -88,13 +87,6 @@ class Room extends Model
     public function setAmenitiesAttribute($value): void
     {
         $this->attributes['facilities'] = is_array($value) ? json_encode($value) : $value;
-    }
-
-    public function setHasOceanViewAttribute($value): void
-    {
-        if ($value) {
-            $this->attributes['view_type'] = 'Sea View / Ocean Front';
-        }
     }
 
     protected $casts = [
@@ -135,7 +127,10 @@ class Room extends Model
      */
     public function getFormattedSizeAttribute(): string
     {
-        $sqm = $this->room_size_sqm ?: 46;
+        $sqm = (int) $this->room_size_sqm;
+        if ($sqm <= 0) {
+            return '—';   // size not entered by the admin/vendor
+        }
         $sqft = round($sqm * 10.764);
         return "{$sqm} m²/{$sqft} ft²";
     }

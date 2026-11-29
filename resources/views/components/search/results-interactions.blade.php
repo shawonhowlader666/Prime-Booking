@@ -135,11 +135,11 @@
         });
     }
 
-    window.openAgodaMapModal = function () { showModal(); render(null); };
+    window.openPbMapModal = function () { showModal(); render(null); };
     window.openHotelOnMap = function (id) { showModal(); render(Number(id)); };
 
     // Card photo carousel
-    window.changeAgodaSlide = function (id, dir) {
+    window.changePbSlide = function (id, dir) {
         var slides = document.querySelectorAll('.prop-slide-' + id);
         if (!slides.length) return;
         var list = slides[0].parentElement;
@@ -156,7 +156,7 @@
     };
 
     // Wishlist heart
-    window.toggleAgodaWishlist = function (id, btn) {
+    window.togglePbWishlist = function (id, btn) {
         var token = { content: @json(csrf_token()) };
         fetch(@json(route('wishlist.toggle')), {
             method: 'POST',

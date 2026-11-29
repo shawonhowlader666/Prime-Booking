@@ -64,7 +64,12 @@ class PromotionController extends Controller
             'cta_text'     => 'nullable|string|max:60',
             'cta_link'     => 'nullable|string|max:300',
             'image_url'    => 'nullable|url|max:500',
-            'icon'         => 'nullable|string|max:10',
+            'icon'         => 'nullable|string|max:60',
+            'icon_secondary' => 'nullable|string|max:60',
+            'layout'       => 'nullable|in:' . implode(',', array_keys(Promotion::LAYOUTS)),
+            'highlight'    => 'nullable|string|max:120',
+            'fine_print'   => 'nullable|string|max:80',
+            'extra'        => 'nullable|json|max:2000',
             'bg_color'     => 'required|string|max:20',
             'bg_color_end' => 'nullable|string|max:20',
             'text_color'   => 'required|string|max:20',
@@ -79,6 +84,7 @@ class PromotionController extends Controller
             'ends_at'      => 'nullable|date|after_or_equal:starts_at',
         ]);
 
+        $validated['extra'] = isset($validated['extra']) && $validated['extra'] !== '' ? json_decode($validated['extra'], true) : null;
         $promotion = Promotion::create($validated);
 
         $this->clearPromotionCache();
@@ -106,7 +112,12 @@ class PromotionController extends Controller
             'cta_text'     => 'nullable|string|max:60',
             'cta_link'     => 'nullable|string|max:300',
             'image_url'    => 'nullable|url|max:500',
-            'icon'         => 'nullable|string|max:10',
+            'icon'         => 'nullable|string|max:60',
+            'icon_secondary' => 'nullable|string|max:60',
+            'layout'       => 'nullable|in:' . implode(',', array_keys(Promotion::LAYOUTS)),
+            'highlight'    => 'nullable|string|max:120',
+            'fine_print'   => 'nullable|string|max:80',
+            'extra'        => 'nullable|json|max:2000',
             'bg_color'     => 'required|string|max:20',
             'bg_color_end' => 'nullable|string|max:20',
             'text_color'   => 'required|string|max:20',
@@ -121,6 +132,7 @@ class PromotionController extends Controller
             'ends_at'      => 'nullable|date|after_or_equal:starts_at',
         ]);
 
+        $validated['extra'] = isset($validated['extra']) && $validated['extra'] !== '' ? json_decode($validated['extra'], true) : null;
         $promotion->update($validated);
 
         $this->clearPromotionCache();
@@ -173,6 +185,7 @@ class PromotionController extends Controller
             Cache::forget("promotions:{$type}");
         }
         Cache::forget('promotions:all');
+        Cache::forget('promotions:flights_activities'); // home page "Flights & Activities" row
     }
 
     private function log(string $action, Promotion $promo): void

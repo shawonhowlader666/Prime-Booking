@@ -21,7 +21,7 @@
 @endphp
 
 <style>
-/* Agoda 1:1 VIP Exact Pixel-Perfect Styling */
+/* Pb 1:1 VIP Exact Pixel-Perfect Styling */
 .vip-page-wrapper {
     background-color: #f7f9fa;
     min-height: 90vh;
@@ -35,7 +35,7 @@
 }
 
 /* 1. Main User Status Hero Card (Ultra-Modern High-Elevation 3D Shadow) */
-.agoda-vip-status-card {
+.pb-vip-status-card {
     background: #ffffff;
     border-radius: 20px;
     box-shadow: 0 20px 45px -15px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.06), 0 2px 4px rgba(15, 23, 42, 0.03);
@@ -44,7 +44,7 @@
     margin-bottom: 24px;
     transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.agoda-vip-status-card:hover {
+.pb-vip-status-card:hover {
     box-shadow: 0 25px 55px -15px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 23, 42, 0.08), 0 4px 8px rgba(15, 23, 42, 0.04);
 }
 
@@ -145,7 +145,7 @@
 }
 
 /* 2. Notice Callout Pill */
-.agoda-vip-notice-banner {
+.pb-vip-notice-banner {
     background: #f0f7ff;
     border-radius: 12px;
     padding: 14px 20px;
@@ -158,7 +158,7 @@
     border: 1px solid #dbeafe;
     box-shadow: 0 1px 3px rgba(0,0,0,0.02);
 }
-.agoda-vip-notice-badge {
+.pb-vip-notice-badge {
     background: #e11d48;
     color: #ffffff;
     font-size: 10.5px;
@@ -170,7 +170,7 @@
 }
 
 /* 3. Illustration & Explain Box */
-.agoda-vip-explain-box {
+.pb-vip-explain-box {
     background: #283344;
     border-radius: 16px;
     color: #ffffff;
@@ -180,7 +180,7 @@
     overflow: hidden;
     box-shadow: 0 4px 20px rgba(40, 51, 68, 0.15);
 }
-.agoda-vip-explain-box::before {
+.pb-vip-explain-box::before {
     content: '';
     position: absolute;
     top: 0; left: 0; right: 0; bottom: 0;
@@ -276,16 +276,16 @@
     <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px 0 36px;">
         <div class="row g-4 justify-content-start">
             
-            <!-- Left White Sidebar Navigation (1:1 Exact Match of Agoda Live) -->
+            <!-- Left White Sidebar Navigation (1:1 Exact Match of Pb Live) -->
             <div class="col-lg-3 col-md-4" style="max-width: 270px; padding-right: 12px;">
                 <x-user-sidebar activePage="vip" />
             </div>
 
-            <!-- Right Column: AgodaVIP Loyalty Dashboard & Benefits Track -->
+            <!-- Right Column: PbVIP Loyalty Dashboard & Benefits Track -->
             <div class="col-lg-9 col-md-8" style="padding-left: 16px;">
 
-                {{-- ── 1. MAIN USER STATUS HERO CARD (1:1 Agoda Exact) ── --}}
-                <div class="agoda-vip-status-card">
+                {{-- ── 1. MAIN USER STATUS HERO CARD (1:1 Pb Exact) ── --}}
+                <div class="pb-vip-status-card">
                     <div class="d-flex align-items-center gap-3 mb-4">
                         <div class="vip-avatar-circle">
                             {{ strtoupper(substr($user->name ?? 'S', 0, 1)) }}
@@ -385,16 +385,16 @@
         </div>
 
         {{-- ── 2. NEW PROMO NOTICE BANNER ── --}}
-        <div class="agoda-vip-notice-banner">
-            <span class="agoda-vip-notice-badge">New</span>
+        <div class="pb-vip-notice-banner">
+            <span class="pb-vip-notice-badge">New</span>
             <div style="line-height: 1.45;">
                 <strong style="color: #1d4ed8; font-size: 13.5px;">Book Flights and Activities to upgrade your VIP level faster <i class="fa-solid fa-square-arrow-up-right ms-0.5"></i></strong><br>
                 <span style="color: #4b5563; font-size: 13px;">Now in addition to stays, Flights and Activities bookings, completed in last 2 years, count towards your progress VIP 🎉</span>
             </div>
         </div>
 
-        {{-- ── 3. WHAT IS AGODAVIP? HERO BANNER (100% Exact 1:1 Parity) ── --}}
-        <div class="agoda-vip-explain-box position-relative overflow-hidden mb-4" style="background: #2b394e; border-radius: 20px; box-shadow: 0 20px 45px -15px rgba(15, 23, 42, 0.16); min-height: 270px; border: none; display: flex; flex-direction: column; justify-content: space-between;">
+        {{-- ── 3. WHAT IS PBVIP? HERO BANNER (100% Exact 1:1 Parity) ── --}}
+        <div class="pb-vip-explain-box position-relative overflow-hidden mb-4" style="background: #2b394e; border-radius: 20px; box-shadow: 0 20px 45px -15px rgba(15, 23, 42, 0.16); min-height: 270px; border: none; display: flex; flex-direction: column; justify-content: space-between;">
             
             {{-- Twinkling Cross Stars on Top Night Sky (1:1 Exact Positions) --}}
             <svg class="position-absolute top-0 start-0 w-100 h-100" style="pointer-events: none; z-index: 1;" viewBox="0 0 800 280" preserveAspectRatio="none">
@@ -633,7 +633,7 @@
                 badge and save!
             </p>
 
-            {{-- Exact Agoda Mascot with Telescope & Hotel Search Preview --}}
+            {{-- Exact Pb Mascot with Telescope & Hotel Search Preview --}}
             <div class="d-inline-flex align-items-center justify-content-center position-relative p-4 border rounded-3 bg-white mb-4 shadow-xs" style="max-width: 540px; width: 100%; min-height: 160px; background: #fafafa;">
                 
                 {{-- Yellow Mascot with Telescope --}}

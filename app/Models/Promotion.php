@@ -12,6 +12,7 @@ class Promotion extends Model
         'title', 'subtitle', 'badge_text', 'cta_text', 'cta_link',
         'image_url', 'icon', 'bg_color', 'bg_color_end', 'text_color',
         'badge_bg', 'type', 'target_type', 'target_city',
+        'layout', 'highlight', 'fine_print', 'icon_secondary', 'extra',
         'vendor_id', 'property_id',
         'is_active', 'is_featured', 'sort_order', 'starts_at', 'ends_at',
     ];
@@ -21,7 +22,11 @@ class Promotion extends Model
         'is_featured' => 'boolean',
         'starts_at'   => 'datetime',
         'ends_at'     => 'datetime',
+        'extra'       => 'array',
     ];
+
+    /** Card designs available on the home page. */
+    public const LAYOUTS = ['split' => 'Image + gradient panel', 'brand' => 'Image + brand panel', 'cover' => 'Full background image', 'deal' => 'Image + deal panel'];
 
     // ─── Relationships ────────────────────────────────────────────────────
 
@@ -91,6 +96,66 @@ class Promotion extends Model
         } catch (\Throwable $e) {
             return url($this->cta_link);
         }
+    }
+
+    /** One styling option from the "extra" JSON column. */
+    public function extra(string $key, mixed $default = null): mixed
+    {
+        return is_array($this->extra) && array_key_exists($key, $this->extra) ? $this->extra[$key] : $default;
+    }
+
+    /**
+     * The offer line split around its emphasised part: "Up to [26%] off" → ['Up to ', '26%', ' off'].
+     * Live tokens are filled from listings and packages. Returns null when a token has no real value,
+     * so the card can show its fallback text instead of an invented number.
+     *
+     * @return array{0:string,1:string,2:string}|null
+     */
+    public function highlightParts(): ?array
+    {
+        $text = trim((string) $this->highlight);
+        if ($text === '') {
+            return null;
+        }
+
+        $missing = false;
+        $text = preg_replace_callback('/\{(min_price|max_discount|package_count)\}/', function ($m) use (&$missing) {
+            $value = self::liveValue($m[1], $this->target_city);
+            if ($value === null) {
+                $missing = true;
+                return '';
+            }
+            return $value;
+        }, $text);
+        if ($missing) {
+            return null;
+        }
+
+        if (preg_match('/^(.*?)\[(.+?)\](.*)$/s', $text, $m)) {
+            return [$m[1], $m[2], $m[3]];
+        }
+        return [$text, '', ''];
+    }
+
+    /** Live numbers behind the offer tokens (cached 10 minutes). Null when there is nothing real to show. */
+    public static function liveValue(string $token, ?string $city = null): ?string
+    {
+        $key = 'promotion_token:' . $token . ':' . md5((string) $city);
+
+        return \Illuminate\Support\Facades\Cache::remember($key, 600, function () use ($token, $city) {
+            $live = Property::query()->whereIn('status', ['active', 'published']);
+            if ($city) {
+                $live->where('city', $city);
+            }
+
+            return match ($token) {
+                'min_price' => ($p = (clone $live)->where('price_per_night', '>', 0)->min('price_per_night')) ? '৳ ' . number_format((float) $p) : null,
+                'max_discount' => ($d = (int) (clone $live)->whereColumn('original_price', '>', 'price_per_night')->where('original_price', '>', 0)
+                    ->selectRaw('MAX(ROUND((original_price - price_per_night) * 100.0 / original_price)) as d')->value('d')) > 0 ? $d . '%' : null,
+                'package_count' => ($n = TourPackage::active()->count()) > 0 ? (string) $n : null,
+                default => null,
+            };
+        });
     }
 
     public function getIsLiveAttribute(): bool

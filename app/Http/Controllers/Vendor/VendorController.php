@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Vendor;
 use App\Http\Controllers\Controller;
 use App\Models\Property;
 use App\Models\Booking;
-use App\Models\Location;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketReply;
 use App\Models\Review;
@@ -15,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use App\Services\Property\PropertyFormService;
 
 class VendorController extends Controller
 {
@@ -81,30 +81,27 @@ class VendorController extends Controller
     // ── Create Property ────────────────────────────────────────
     public function createProperty()
     {
-        $locations = Location::orderBy('is_popular', 'desc')->orderBy('name')->get();
-        return view('vendor.create-property', compact('locations'));
+        return $this->propertyFormPage(new Property());
     }
 
     // ── Store Property ─────────────────────────────────────────
-    public function storeProperty(Request $request, \App\Services\Property\PropertyFormService $form)
+    public function storeProperty(Request $request, PropertyFormService $form)
     {
         $vendorId = $this->vendorId();
 
-        $request->validate($form->rules(isAdmin: false));
+        $request->validate($form->rules(isAdmin: false), [], $form->attributeNames());
 
         $attributes = $form->attributes($request, null, isAdmin: false);
 
         $property = DB::transaction(function () use ($form, $attributes, $vendorId) {
             // Ratings, badges, commission and publication are never taken from a vendor's form.
             $prop = Property::create($attributes + [
-                'slug'           => $form->uniqueSlug($attributes['name']),
-                'vendor_id'      => $vendorId,
-                'status'         => 'pending',
-                'is_featured'    => false,
-                'rating_score'   => 0,
-                'location_score' => 0,
-                'total_reviews'  => 0,
-                'rooms_left'     => 0,
+                'slug'          => $form->uniqueSlug($attributes['name']),
+                'vendor_id'     => $vendorId,
+                'status'        => 'pending',
+                'is_featured'   => false,
+                'rating_score'  => 0,
+                'total_reviews' => 0,
             ]);
 
             // Tell the platform admins there is a listing to review.
@@ -125,78 +122,22 @@ class VendorController extends Controller
             return $prop;
         });
 
-        return redirect()->route('vendor.rooms.index', $property->id)
-            ->with('success', 'Property submitted for admin review. Now add your room types, prices and photos so it can go live.');
+        return redirect()->route('vendor.rooms.create', $property->id)
+            ->with('success', 'Property submitted for review. Now add your room types, prices and photos so it can go live.');
     }
+
     // ── Edit Property ──────────────────────────────────────────
     public function editProperty($id)
     {
-        $property    = Property::where('id', $id)->where('vendor_id', $this->vendorId())->firstOrFail();
-        $locations   = Location::orderBy('is_popular', 'desc')->orderBy('name')->get();
-
-        $rawGallery = is_array($property->images) ? $property->images : (json_decode($property->images ?? '[]', true) ?: []);
-        
-        // Ensure primary / cover image is included in editable gallery
-        if (!empty($property->primary_image)) {
-            $hasPrimary = false;
-            foreach ($rawGallery as $imgItem) {
-                $u = is_array($imgItem) ? ($imgItem['url'] ?? '') : (string)$imgItem;
-                if ($u === $property->primary_image) {
-                    $hasPrimary = true;
-                    break;
-                }
-            }
-            if (!$hasPrimary) {
-                array_unshift($rawGallery, [
-                    'url' => $property->primary_image,
-                    'category' => 'property_views',
-                    'title' => $property->name . ' - Cover Photo'
-                ]);
-            }
-        }
-        $structuredGallery = [];
-        $urlStrings = [];
-
-        foreach ($rawGallery as $idx => $item) {
-            if (is_array($item)) {
-                $url = $item['url'] ?? '';
-                if (!empty($url)) {
-                    $structuredGallery[] = [
-                        'url' => $url,
-                        'category' => $item['category'] ?? 'property_views',
-                        'title' => $item['title'] ?? ''
-                    ];
-                    $urlStrings[] = $url;
-                }
-            } elseif (is_string($item) && !empty($item)) {
-                $lower = strtolower($item);
-                $cat = 'property_views';
-                if (preg_match('/(restaurant|dining|cafe|buffet|breakfast|food|bar|coffee|kitchen)/i', $lower)) {
-                    $cat = 'dining';
-                } elseif (preg_match('/(pool|swimming|gym|fitness|spa|lobby|reception|lounge|hall|conference|ballroom)/i', $lower)) {
-                    $cat = 'facilities';
-                } elseif (preg_match('/(room|bed|suite|deluxe|superior|standard|twin|king)/i', $lower)) {
-                    $cat = 'rooms';
-                }
-                $structuredGallery[] = [
-                    'url' => $item,
-                    'category' => $cat,
-                    'title' => ''
-                ];
-                $urlStrings[] = $item;
-            }
-        }
-
-        $galleryText = implode("\n", $urlStrings);
-        return view('vendor.edit-property', compact('property', 'galleryText', 'structuredGallery', 'locations'));
+        return $this->propertyFormPage(Property::where('id', $id)->where('vendor_id', $this->vendorId())->firstOrFail());
     }
 
     // ── Update Property ────────────────────────────────────────
-    public function updateProperty(Request $request, $id, \App\Services\Property\PropertyFormService $form)
+    public function updateProperty(Request $request, $id, PropertyFormService $form)
     {
         $property = Property::where('id', $id)->where('vendor_id', $this->vendorId())->firstOrFail();
 
-        $request->validate($form->rules(isAdmin: false, property: $property));
+        $request->validate($form->rules(isAdmin: false, property: $property), [], $form->attributeNames());
 
         $attributes  = $form->attributes($request, $property, isAdmin: false);
         $wasRejected = $property->status === 'rejected';
@@ -209,11 +150,25 @@ class VendorController extends Controller
         DB::transaction(fn () => $property->update($attributes));
 
         $msg = $wasRejected
-            ? '"' . $property->name . '" updated and resubmitted for admin review!'
-            : '"' . $property->name . '" updated successfully!';
+            ? '"' . $property->name . '" updated and sent again for review.'
+            : 'Changes to "' . $property->name . '" saved.';
 
-        return redirect()->route('vendor.properties.index')->with('success', $msg);
+        return redirect()->route('vendor.properties.edit', $property->id)->with('success', $msg);
     }
+
+    private function propertyFormPage(Property $property)
+    {
+        return view('listing.property-page', [
+            'property'  => $property,
+            'mode'      => 'vendor',
+            'action'    => $property->exists ? route('vendor.properties.update', $property->id) : route('vendor.properties.store'),
+            'gallery'   => $property->exists ? app(PropertyFormService::class)->galleryForEditor($property) : [],
+            'vendors'   => collect(),
+            'cancelUrl' => route('vendor.properties.index'),
+            'roomsUrl'  => $property->exists ? route('vendor.rooms.index', $property->id) : null,
+        ]);
+    }
+
     // ── Toggle Status ──────────────────────────────────────────
     public function togglePropertyStatus($id)
     {

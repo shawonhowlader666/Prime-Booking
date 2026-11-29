@@ -1,5 +1,5 @@
 <!-- ============================================================ -->
-<!-- Agoda.com Exact Footer — Light Blue-Grey Background          -->
+<!-- Prime Booking Exact Footer — Light Blue-Grey Background          -->
 <!-- 5 Columns: Help | Company | Destinations | Partner | App     -->
 <!-- ============================================================ -->
 <footer style="background-color: #ebeff5; margin-top: 40px;">
@@ -18,7 +18,7 @@
                 <h6 style="font-weight: 700; font-size: 14px; color: #1b2631; margin-bottom: 14px;">{{ __('Help') }}</h6>
                 <ul class="list-unstyled" style="display: flex; flex-direction: column; gap: 10px;">
                     <li><a href="{{ route('contact') }}" style="text-decoration: none; font-size: 13px; color: #2067e1; font-weight: 400;">Help center</a></li>
-                    <li><a href="mailto:primebooking.bd@gmail.com" style="text-decoration: none; font-size: 13px; color: #2067e1; font-weight: 600;"><i class="fa-solid fa-envelope me-1 text-danger"></i>primebooking.bd@gmail.com</a></li>
+                    <li><a href="mailto:{{ \App\Models\SiteSetting::get('support_email', 'primebooking.bd@gmail.com') }}" style="text-decoration: none; font-size: 13px; color: #2067e1; font-weight: 600;"><i class="fa-solid fa-envelope me-1 text-danger"></i>{{ \App\Models\SiteSetting::get('support_email', 'primebooking.bd@gmail.com') }}</a></li>
                     <li><a href="{{ route('contact') }}" style="text-decoration: none; font-size: 13px; color: #2067e1; font-weight: 400;">FAQs</a></li>
                     <li><a href="{{ route('privacy') }}" style="text-decoration: none; font-size: 13px; color: #2067e1; font-weight: 400;">{{ __('Privacy policy') }}</a></li>
                     <li><a href="{{ route('privacy') }}" style="text-decoration: none; font-size: 13px; color: #2067e1; font-weight: 400;">Cookie policy</a></li>
@@ -82,7 +82,7 @@
                     <li><a href="#" style="text-decoration: none; font-size: 13px; color: #2067e1; font-weight: 400;">Android app</a></li>
                 </ul>
 
-                <!-- App Store Buttons (Agoda style) -->
+                <!-- App Store Buttons (Pb style) -->
                 <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 8px;">
                     <a href="#" style="display: flex; align-items: center; gap: 8px; background: #1b2631; color: #fff; text-decoration: none; padding: 8px 14px; border-radius: 8px; width: fit-content;">
                         <i class="fa-brands fa-apple" style="font-size: 20px;"></i>
@@ -119,7 +119,7 @@
     <!-- Divider -->
     <div style="border-top: 1px solid #d1d9e6;"></div>
 
-    <!-- Agoda Dark Lower Mega Footer Section -->
+    <!-- Pb Dark Lower Mega Footer Section -->
     <div style="background-color: #1e2430; color: #ffffff;">
 
         <!-- Destination Cities Mega Footer Row -->
@@ -215,7 +215,7 @@
                     <div style="font-size: 11px; color: #94a3b8; line-height: 1.8;">
                         <i class="fa-solid fa-shield-halved" style="color: #4ade80; margin-right: 5px;"></i>SSL 256-Bit Encrypted<br>
                         <i class="fa-solid fa-headset" style="color: #60a5fa; margin-right: 5px;"></i>24/7 Customer Support<br>
-                        <i class="fa-solid fa-envelope" style="color: #f59e0b; margin-right: 5px;"></i><a href="mailto:primebooking.bd@gmail.com" style="color: #60a5fa; text-decoration: none; font-weight: 500;">primebooking.bd@gmail.com</a>
+                        <i class="fa-solid fa-envelope" style="color: #f59e0b; margin-right: 5px;"></i><a href="mailto:{{ \App\Models\SiteSetting::get('support_email', 'primebooking.bd@gmail.com') }}" style="color: #60a5fa; text-decoration: none; font-weight: 500;">{{ \App\Models\SiteSetting::get('support_email', 'primebooking.bd@gmail.com') }}</a>
                     </div>
                 </div>
 
@@ -226,9 +226,9 @@
         <div style="border-top: 1px solid #334155; background-color: #141824;">
             <div class="container" style="padding-top: 16px; padding-bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;">
                 <p style="margin: 0; font-size: 12px; color: #94a3b8;">
-                    &copy; 2006 – {{ date('Y') }} Prime Booking Ltd. All rights reserved.
-                    &nbsp;·&nbsp; Support: <a href="mailto:primebooking.bd@gmail.com" style="color: #60a5fa; text-decoration: none; font-weight: 500;">primebooking.bd@gmail.com</a>
-                    &nbsp;·&nbsp; Trade License: 19/515 &nbsp;·&nbsp; Khulna, Bangladesh
+                    &copy; {{ \App\Models\SiteSetting::get('company_founded_year', '2006') }} – {{ date('Y') }} {{ \App\Models\SiteSetting::get('company_legal_name', 'Prime Booking Ltd.') }} All rights reserved.
+                    &nbsp;·&nbsp; Support: <a href="mailto:{{ \App\Models\SiteSetting::get('support_email', 'primebooking.bd@gmail.com') }}" style="color: #60a5fa; text-decoration: none; font-weight: 500;">{{ \App\Models\SiteSetting::get('support_email', 'primebooking.bd@gmail.com') }}</a>
+                    &nbsp;·&nbsp; Trade License: {{ \App\Models\SiteSetting::get('company_trade_license', '19/515') }} &nbsp;·&nbsp; {{ \App\Models\SiteSetting::get('company_city', 'Khulna, Bangladesh') }}
                 </p>
                 <div style="margin: 0; font-size: 11.5px; color: #94a3b8; font-weight: 500;">
                     Engineered &amp; Maintained by 

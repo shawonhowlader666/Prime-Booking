@@ -10,7 +10,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * MemberDealsService — Agoda-Style Member Secret Deals & VIP Flash Sales Engine.
+ * MemberDealsService — Pb-Style Member Secret Deals & VIP Flash Sales Engine.
  * 
  * Features:
  * - Dynamic 5% to 15% Member-Exclusive Secret Discount

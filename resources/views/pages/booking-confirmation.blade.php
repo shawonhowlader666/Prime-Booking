@@ -53,8 +53,8 @@ body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
 }
 
-/* ── Agoda Top Header ── */
-.agoda-checkout-header {
+/* ── Pb Top Header ── */
+.pb-checkout-header {
     background: var(--ag-card-bg);
     border-bottom: 1px solid var(--ag-border-light);
     position: sticky;
@@ -63,7 +63,7 @@ body {
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 
-.agoda-header-inner {
+.pb-header-inner {
     max-width: 1200px;
     margin: 0 auto;
     padding: 12px 20px;
@@ -72,7 +72,7 @@ body {
     justify-content: space-between;
 }
 
-.agoda-brand-logo {
+.pb-brand-logo {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -80,7 +80,7 @@ body {
     cursor: pointer;
 }
 
-.agoda-brand-text {
+.pb-brand-text {
     font-size: 27px;
     font-weight: 800;
     letter-spacing: -0.6px;
@@ -88,32 +88,32 @@ body {
     line-height: 1;
 }
 
-.agoda-brand-dots {
+.pb-brand-dots {
     display: flex;
     gap: 3.5px;
     margin-top: 4px;
 }
 
-.agoda-brand-dots span {
+.pb-brand-dots span {
     width: 7.5px;
     height: 7.5px;
     border-radius: 50%;
     display: inline-block;
 }
-.agoda-brand-dots span:nth-child(1) { background-color: #ff2938; }
-.agoda-brand-dots span:nth-child(2) { background-color: #fdb812; }
-.agoda-brand-dots span:nth-child(3) { background-color: #00b057; }
-.agoda-brand-dots span:nth-child(4) { background-color: #af38b1; }
-.agoda-brand-dots span:nth-child(5) { background-color: #00aae0; }
+.pb-brand-dots span:nth-child(1) { background-color: #ff2938; }
+.pb-brand-dots span:nth-child(2) { background-color: #fdb812; }
+.pb-brand-dots span:nth-child(3) { background-color: #00b057; }
+.pb-brand-dots span:nth-child(4) { background-color: #af38b1; }
+.pb-brand-dots span:nth-child(5) { background-color: #00aae0; }
 
 /* Stepper - All 3 Steps Completed */
-.agoda-stepper {
+.pb-stepper {
     display: flex;
     align-items: center;
     gap: 12px;
 }
 
-.agoda-step-item {
+.pb-step-item {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -122,7 +122,7 @@ body {
     color: var(--ag-success-green);
 }
 
-.agoda-step-num {
+.pb-step-num {
     width: 24px;
     height: 24px;
     border-radius: 50%;
@@ -135,13 +135,13 @@ body {
     background: var(--ag-success-green);
 }
 
-.agoda-step-divider {
+.pb-step-divider {
     width: 44px;
     height: 2px;
     background-color: var(--ag-success-green);
 }
 
-.agoda-user-badge {
+.pb-user-badge {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -150,7 +150,7 @@ body {
     user-select: none;
 }
 
-.agoda-user-avatar {
+.pb-user-avatar {
     width: 32px;
     height: 32px;
     border-radius: 50%;
@@ -163,7 +163,7 @@ body {
     justify-content: center;
 }
 
-.agoda-user-name {
+.pb-user-name {
     font-size: 13.5px;
     font-weight: 600;
     color: var(--ag-text-main);
@@ -263,7 +263,7 @@ body {
     margin-top: 24px;
 }
 
-.btn-agoda-primary {
+.btn-pb-primary {
     background: var(--ag-primary);
     color: #ffffff;
     border: none;
@@ -278,13 +278,13 @@ body {
     transition: all 0.2s;
 }
 
-.btn-agoda-primary:hover {
+.btn-pb-primary:hover {
     background: #1259b8;
     color: #ffffff;
     transform: translateY(-1px);
 }
 
-.btn-agoda-secondary {
+.btn-pb-secondary {
     background: #ffffff;
     color: var(--ag-primary);
     border: 1.5px solid var(--ag-primary);
@@ -299,12 +299,12 @@ body {
     transition: all 0.2s;
 }
 
-.btn-agoda-secondary:hover {
+.btn-pb-secondary:hover {
     background: #f0f7ff;
     color: var(--ag-primary);
 }
 
-.agoda-checkout-footer {
+.pb-checkout-footer {
     border-top: 1px solid var(--ag-border-light);
     background: #ffffff;
     padding: 24px 0;
@@ -314,39 +314,39 @@ body {
 }
 
 @media (max-width: 768px) {
-    .agoda-stepper {
+    .pb-stepper {
         display: none;
     }
 }
 </style>
 
-{{-- Agoda Header with all 3 steps completed --}}
-<header class="agoda-checkout-header">
-    <div class="agoda-header-inner">
+{{-- Pb Header with all 3 steps completed --}}
+<header class="pb-checkout-header">
+    <div class="pb-header-inner">
         <a href="{{ route('home') }}" class="d-flex align-items-center" aria-label="Prime Booking Home" style="text-decoration:none;">
             <x-logo height="34" />
         </a>
 
-        <nav class="agoda-stepper">
-            <div class="agoda-step-item">
-                <span class="agoda-step-num"><i class="fa-solid fa-check"></i></span>
+        <nav class="pb-stepper">
+            <div class="pb-step-item">
+                <span class="pb-step-num"><i class="fa-solid fa-check"></i></span>
                 <span>Customer information</span>
             </div>
-            <div class="agoda-step-divider"></div>
-            <div class="agoda-step-item">
-                <span class="agoda-step-num"><i class="fa-solid fa-check"></i></span>
+            <div class="pb-step-divider"></div>
+            <div class="pb-step-item">
+                <span class="pb-step-num"><i class="fa-solid fa-check"></i></span>
                 <span>Payment information</span>
             </div>
-            <div class="agoda-step-divider"></div>
-            <div class="agoda-step-item">
-                <span class="agoda-step-num"><i class="fa-solid fa-check"></i></span>
+            <div class="pb-step-divider"></div>
+            <div class="pb-step-item">
+                <span class="pb-step-num"><i class="fa-solid fa-check"></i></span>
                 <span>Booking is confirmed!</span>
             </div>
         </nav>
 
-        <div class="agoda-user-badge">
-            <div class="agoda-user-avatar">{{ strtoupper(substr($firstName, 0, 1)) }}</div>
-            <span class="agoda-user-name">{{ $firstName }} {{ strtoupper(substr($lastName, 0, 1)) }}.</span>
+        <div class="pb-user-badge">
+            <div class="pb-user-avatar">{{ strtoupper(substr($firstName, 0, 1)) }}</div>
+            <span class="pb-user-name">{{ $firstName }} {{ strtoupper(substr($lastName, 0, 1)) }}.</span>
         </div>
     </div>
 </header>
@@ -408,7 +408,7 @@ body {
         </div>
 
         <div class="confirm-actions">
-            <a href="{{ route('booking.voucher', $booking->booking_reference) }}" target="_blank" class="btn-agoda-primary">
+            <a href="{{ route('booking.voucher', $booking->booking_reference) }}" target="_blank" class="btn-pb-primary">
                 <i class="fa-solid fa-download"></i> View &amp; Print Hotel Voucher
             </a>
 
@@ -421,18 +421,18 @@ body {
                     "📅 *Check-in:* " . \Carbon\Carbon::parse($booking->check_in)->format('d M Y') . "\n" .
                     "📄 *E-Voucher:* " . $voucherUrl);
             @endphp
-            <a href="https://api.whatsapp.com/send?text={{ $waShareText }}" target="_blank" class="btn-agoda-secondary" style="color:#16a34a; border-color:#16a34a;">
+            <a href="https://api.whatsapp.com/send?text={{ $waShareText }}" target="_blank" class="btn-pb-secondary" style="color:#16a34a; border-color:#16a34a;">
                 <i class="fa-brands fa-whatsapp fs-5"></i> Share on WhatsApp
             </a>
 
-            <a href="{{ route('home') }}" class="btn-agoda-secondary">
+            <a href="{{ route('home') }}" class="btn-pb-secondary">
                 <i class="fa-solid fa-house"></i> Book Another Stay
             </a>
         </div>
     </div>
 </main>
 
-<footer class="agoda-checkout-footer">
+<footer class="pb-checkout-footer">
     <div class="container">
         <p class="mb-1">All material herein © 2026 Prime Booking Bangladesh. All Rights Reserved.</p>
         <p class="mb-0 text-muted" style="font-size:11px;">

@@ -30,7 +30,7 @@ class HotelSearchApiService
 
     /**
      * Real BD Hotels Network Dataset for Bangladesh Tourist Destinations.
-     * Uses Agoda standard 10-point scale for rating_score.
+     * Uses Pb standard 10-point scale for rating_score.
      */
     public static function getCuratedRealBdHotels(string $destination): array
     {

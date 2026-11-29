@@ -1,11 +1,11 @@
 @extends('layouts.main', ['activePage' => 'home'])
 
 @section('title', 'Hotel Booking Bangladesh | Best Hotels & 5-Star Resorts 2026 | Prime Booking')
-@section('meta_description', 'Online hotel booking in Bangladesh. Find & book 2,000+ hotels, beach resorts & luxury stays in Cox\'s Bazar, Sajek, Sylhet & Dhaka from ৳1,500. Instant confirmation, bKash cashback & free cancellation.')
+@section('meta_description', 'Online hotel booking in Bangladesh. Find & book ' . number_format($stats['total_properties'] ?? 0) . ' hotels, beach resorts & luxury stays' . (($pbFrom = \App\Models\Promotion::liveValue('min_price')) ? ' from ' . $pbFrom : '') . '. Secure booking and free cancellation options.')
 @section('meta_keywords', 'hotel booking, hotel booking bangladesh, online hotel booking bd, hotels in coxs bazar, coxs bazar hotel booking, cheap hotels coxs bazar, sajek valley resort, sylhet hotel booking, dhaka 5 star hotel, sundarban cruise booking, tanguar haor houseboat, kuakata hotel booking, হোটেল বুকিং বাংলাদেশ, কক্সবাজার হোটেল বুকিং, সাজেক রিসোর্ট, প্রাইম বুকিং')
 @section('canonical_url', 'https://primebooking.com.bd')
 @section('og_title', 'Hotel Booking Bangladesh | Best Hotels & 5-Star Resorts 2026 | Prime Booking')
-@section('og_description', 'Book top hotels and 5-star beach resorts in Cox\'s Bazar, Sajek, Sylhet & Dhaka with instant confirmation and bKash discount.')
+@section('og_description', 'Book top hotels and 5-star beach resorts in Cox\'s Bazar, Sajek, Sylhet & Dhaka with secure online booking.')
 @section('og_image', asset('android-chrome-512x512.png'))
 
 @section('schema')
@@ -114,17 +114,17 @@
 </section>
 
 {{-- ============================================================ --}}
-{{-- TRIP SAVINGS & JOURNEY PLANNING SECTION (Agoda 1:1 Parity)   --}}
+{{-- TRIP SAVINGS & JOURNEY PLANNING SECTION (Pb 1:1 Parity)   --}}
 {{-- ============================================================ --}}
 <style>
-    .agoda-exact-container {
+    .pb-exact-container {
         max-width: 1180px;
         width: 100%;
         margin: 0 auto;
         padding: 0 20px;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
-    .agoda-connected-outer-card {
+    .pb-connected-outer-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 16px;
@@ -132,7 +132,7 @@
         box-shadow: 0 1px 4px rgba(0,0,0,0.02);
         margin-bottom: 28px;
     }
-    .agoda-exact-card {
+    .pb-exact-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 14px;
@@ -140,11 +140,11 @@
         box-shadow: none;
         transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .agoda-exact-card:hover {
+    .pb-exact-card:hover {
         border-color: #cbd5e1;
         box-shadow: 0 2px 10px rgba(0,0,0,0.04);
     }
-    .agoda-btn-outline-search {
+    .pb-btn-outline-search {
         display: inline-block;
         border: 1px solid #2067e1;
         color: #2067e1;
@@ -157,14 +157,14 @@
         line-height: 1.4;
         transition: all 0.15s ease;
     }
-    .agoda-btn-outline-search:hover {
+    .pb-btn-outline-search:hover {
         background: #f0f7ff;
         color: #1a56be;
         border-color: #1a56be;
     }
 
-    /* ─── Exact Identical Agoda Continue Planning 2 Cards ─── */
-    .agoda-continue-trip-card {
+    /* ─── Exact Identical Pb Continue Planning 2 Cards ─── */
+    .pb-continue-trip-card {
         display: inline-flex;
         align-items: stretch;
         background: #ffffff;
@@ -181,11 +181,11 @@
         text-decoration: none !important;
         flex-shrink: 0;
     }
-    .agoda-continue-trip-card:hover {
+    .pb-continue-trip-card:hover {
         border-color: #9ca3af;
         box-shadow: 0 3px 10px rgba(0,0,0,0.06);
     }
-    .agoda-continue-trip-icon-block {
+    .pb-continue-trip-icon-block {
         width: 52px;
         min-width: 52px;
         max-width: 52px;
@@ -196,7 +196,7 @@
         flex-shrink: 0;
         box-sizing: border-box;
     }
-    .agoda-continue-trip-content {
+    .pb-continue-trip-content {
         padding: 9px 12px;
         display: flex;
         flex-direction: column;
@@ -207,7 +207,7 @@
         box-sizing: border-box;
         background: #ffffff;
     }
-    .agoda-continue-trip-title {
+    .pb-continue-trip-title {
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         font-size: 14.5px;
         font-weight: 700;
@@ -217,7 +217,7 @@
         word-break: break-word;
         letter-spacing: -0.1px;
     }
-    .agoda-continue-trip-subtitle {
+    .pb-continue-trip-subtitle {
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         font-size: 12.5px;
         color: #6b7280;
@@ -230,17 +230,17 @@
 </style>
 
 <div class="py-3" style="background: #ffffff; border-bottom: 1px solid #f1f5f9; margin-top: 28px; position: relative; z-index: 1;">
-    <div class="agoda-exact-container">
+    <div class="pb-exact-container">
         
-        {{-- Continue planning your trip (Exact Agoda Screenshot 1:1 Parity) --}}
-        <div id="agodaContinuePlanningSection" style="margin-bottom: 24px; text-align: left;">
+        {{-- Continue planning your trip (Exact Pb Screenshot 1:1 Parity) --}}
+        <div id="pbContinuePlanningSection" style="margin-bottom: 24px; text-align: left;">
             <h5 class="fw-bold mb-2.5" style="color: #111827; font-size: 24px; letter-spacing: -0.3px; line-height: 1.25;">
                 Continue planning your trip
             </h5>
             <div class="d-flex align-items-center gap-3 flex-wrap">
                 {{-- Card 1: Stays in City (Identical Dimensions, Radius, Padding & Border) --}}
-                <a href="{{ route('search.index') }}?destination=Cox%27s+Bazar" id="cpStaysLink" class="agoda-continue-trip-card">
-                    <div class="agoda-continue-trip-icon-block" style="background: #fee9e5;">
+                <a href="{{ route('search.index') }}?destination=Cox%27s+Bazar" id="cpStaysLink" class="pb-continue-trip-card">
+                    <div class="pb-continue-trip-icon-block" style="background: #fee9e5;">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
                             <rect x="3.5" y="4.5" width="9" height="15" rx="1" fill="#c53829"/>
                             <rect x="5.5" y="7" width="2" height="2" fill="#fee9e5"/>
@@ -251,11 +251,11 @@
                             <path d="M18.5 18.5L21.5 21.5" stroke="#c53829" stroke-width="2.5" stroke-linecap="round"/>
                         </svg>
                     </div>
-                    <div class="agoda-continue-trip-content">
-                        <div id="cpStaysTitle" class="agoda-continue-trip-title">
+                    <div class="pb-continue-trip-content">
+                        <div id="cpStaysTitle" class="pb-continue-trip-title">
                             Stays in Cox's Bazar
                         </div>
-                        <div class="agoda-continue-trip-subtitle">
+                        <div class="pb-continue-trip-subtitle">
                             <span id="cpStaysDates">Oct 22 - Oct 23</span>
                             <span style="color: #9ca3af; margin: 0 1px;">&bull;</span>
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="#6b7280" style="margin-top: -1px; flex-shrink: 0;">
@@ -267,8 +267,8 @@
                 </a>
 
                 {{-- Card 2: Find things to do in City (Identical Dimensions, Radius, Padding & Border) --}}
-                <a href="{{ route('search.index') }}?destination=Cox%27s+Bazar" id="cpThingsLink" class="agoda-continue-trip-card">
-                    <div class="agoda-continue-trip-icon-block" style="background: #f3efd8;">
+                <a href="{{ route('search.index') }}?destination=Cox%27s+Bazar" id="cpThingsLink" class="pb-continue-trip-card">
+                    <div class="pb-continue-trip-icon-block" style="background: #f3efd8;">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
                             <circle cx="8" cy="8.5" r="5" stroke="#856404" stroke-width="1.8"/>
                             <path d="M8 5v7M4.5 8.5h7" stroke="#856404" stroke-width="1.5"/>
@@ -277,11 +277,11 @@
                             <path d="M18.5 18.5L21.5 21.5" stroke="#856404" stroke-width="2.5" stroke-linecap="round"/>
                         </svg>
                     </div>
-                    <div class="agoda-continue-trip-content">
-                        <div id="cpThingsTitle" class="agoda-continue-trip-title">
+                    <div class="pb-continue-trip-content">
+                        <div id="cpThingsTitle" class="pb-continue-trip-title">
                             Find things to do in Cox's Bazar
                         </div>
-                        <div class="agoda-continue-trip-subtitle">
+                        <div class="pb-continue-trip-subtitle">
                             <span id="cpThingsDates">Oct 22</span>
                         </div>
                     </div>
@@ -333,10 +333,10 @@
         });
         </script>
         
-        {{-- Unified Agoda Connected Trip Outer Card Container --}}
-        <div class="agoda-connected-outer-card">
+        {{-- Unified Pb Connected Trip Outer Card Container --}}
+        <div class="pb-connected-outer-card">
             
-            {{-- Top Green Banner (Exact Agoda Soft Fade Gradient & Light Mist Blending) --}}
+            {{-- Top Green Banner (Exact Pb Soft Fade Gradient & Light Mist Blending) --}}
             <div class="position-relative overflow-hidden" style="background: radial-gradient(ellipse 280px 140px at 90% 50%, #c4efcd 0%, #daf4e2 50%, transparent 80%), linear-gradient(180deg, #c4e7ca 0%, #d8efdc 40%, #edf7ee 78%, #ffffff 100%); min-height: 98px; padding: 24px 32px; display: flex; align-items: center; justify-content: space-between; border-top-left-radius: 16px; border-top-right-radius: 16px;">
                 <div class="position-relative" style="z-index: 2; max-width: 680px;">
                     <h4 class="fw-bold mb-1" style="color: #1e293b; font-size: 24px; letter-spacing: -0.3px; line-height: 1.25;">
@@ -347,7 +347,7 @@
                     </p>
                 </div>
 
-                {{-- Agoda Phone + Trip Savings Pill Illustration --}}
+                {{-- Pb Phone + Trip Savings Pill Illustration --}}
                 <div class="d-none d-md-flex align-items-center position-absolute" style="right: 28px; top: 50%; transform: translateY(-50%); z-index: 1;">
                     <img src="{{ asset('images/connected-trip/trip-savings-phone.png') }}" alt="Trip Savings" style="height: 84px; object-fit: contain;">
                 </div>
@@ -356,18 +356,35 @@
             {{-- Main Container Body --}}
             <div style="padding: 24px 32px 32px 32px;">
                 
-                {{-- Section 1: Need more hotels for your trip? (Exact Agoda cross-sell carousel) --}}
+                @php
+                    // Trip Savings pill: the coupon advertised site-wide (Admin → Settings → Booking), if any.
+                    $pbTripCoupon = \App\Models\Coupon::bannerOffer();
+                    $pbTripPill = $pbTripCoupon ? 'Up to ' . $pbTripCoupon->display_amount . ' off' : 'Deals';
+                    // Suggested trip: the guest's last search, else the destination with the most live listings.
+                    $pbSuggestCity = optional($recentSearches->first())->resolved_city
+                        ?: optional(collect($destinations ?? [])->sortByDesc('live_property_count')->first())->city
+                        ?: 'Bangladesh';
+                    $pbIn = now()->addDay(); $pbOut = now()->addDays(2);
+                    // Real confirmed bookings made today for the cards below (one query).
+                    $pbBookedToday = isset($featuredProperties) && $featuredProperties->isNotEmpty()
+                        ? \App\Models\Booking::whereIn('property_id', $featuredProperties->pluck('id'))
+                            ->whereIn('status', ['confirmed', 'completed'])
+                            ->whereDate('created_at', today())
+                            ->selectRaw('property_id, COUNT(*) as n')->groupBy('property_id')->pluck('n', 'property_id')
+                        : collect();
+                @endphp
+                {{-- Section 1: Need more hotels for your trip? (Exact Pb cross-sell carousel) --}}
                 <div class="mb-4" data-component="x-sell-need-more-hotels-for-your-trip">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <div class="d-flex align-items-center gap-2">
                             <h5 class="fw-bold mb-0" style="color: #1e293b; font-size: 20px; letter-spacing: -0.2px;">Need more hotels for your trip?</h5>
-                            <span style="background: #e6f7ec; color: #007a3d; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px;">Up to 5% off</span>
+                            <span style="background: #e6f7ec; color: #007a3d; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px;">{{ $pbTripPill }}</span>
                         </div>
                         <a href="{{ route('search.index') }}" class="small text-decoration-none fw-semibold" style="color: #2067e1;">View all <i class="fa-solid fa-chevron-right" style="font-size: 10px;"></i></a>
                     </div>
                     
                     <div class="d-flex align-items-center gap-2 mb-3 text-muted small">
-                        <span>{{ request('destination', 'Cox\'s Bazar') }} &bull; {{ date('d M', strtotime('+1 day')) }} - {{ date('d M', strtotime('+2 days')) }} &bull; 2 Adults</span>
+                        <span>{{ request('destination', $pbSuggestCity) }} &bull; {{ $pbIn->format('d M') }} - {{ $pbOut->format('d M') }} &bull; 2 Adults</span>
                         <a href="{{ route('search.index') }}" style="color: #2067e1;"><i class="fa-solid fa-pencil" style="font-size: 11px;"></i></a>
                     </div>
 
@@ -381,26 +398,21 @@
                                         $parsedImgs = is_string($prop->images) ? json_decode($prop->images, true) : $prop->images;
                                         $rawImg = $parsedImgs[0] ?? null;
                                     }
-                                    $cardImg = function_exists('media_url') ? media_url($rawImg) : ($rawImg ? (str_starts_with($rawImg, 'http') ? $rawImg : asset('storage/' . ltrim($rawImg, '/'))) : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80');
+                                    $cardImg = ($rawImg && !\App\Services\Property\HotelPageData::isStockPhoto((string) $rawImg)) ? media_url($rawImg, asset('images/placeholder-hotel.svg')) : asset('images/placeholder-hotel.svg');
 
-                                    $price = (float)($prop->price_per_night ?? $prop->price ?? 3500);
-                                    $score = (float)($prop->rating_score ?? 8.2);
-                                    $ratingLabel = match(true) {
-                                        $score >= 9.0 => 'Exceptional',
-                                        $score >= 8.5 => 'Superb',
-                                        $score >= 8.0 => 'Excellent',
-                                        $score >= 7.5 => 'Very good',
-                                        default       => 'Good',
-                                    };
-                                    $revCount = (int)($prop->total_reviews ?? $prop->reviews_count ?? 120);
+                                    $price = (float)($prop->price_per_night ?? $prop->price ?? 0);
+                                    $revCount = (int)($prop->total_reviews ?? 0);
+                                    $score = $revCount > 0 ? (float)($prop->rating_score ?? 0) : 0.0;
+                                    $ratingLabel = \App\Services\Property\HotelPageData::scoreLabel($score);
+                                    $bookedToday = (int) ($pbBookedToday[$prop->id] ?? 0);
                                 @endphp
                                 <a href="{{ route('hotels.show', $prop->id) }}" class="text-decoration-none text-dark flex-shrink-0" style="width: 176px; scroll-snap-align: start;">
                                     <div class="card border rounded-4 overflow-hidden h-100 shadow-none" style="border-color: #e2e8f0; transition: transform 0.15s, box-shadow 0.15s; background: #fff;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 4px 12px rgba(0,0,0,0.08)';" onmouseout="this.style.transform='';this.style.boxShadow='none';">
                                         <div class="position-relative" style="height: 110px; width: 100%; background: #f1f5f9;">
                                             <img src="{{ $cardImg }}" alt="{{ $prop->name }}" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy">
-                                            @if($loop->iteration % 2 === 0)
+                                            @if($bookedToday > 0)
                                                 <div class="position-absolute" style="top: 6px; left: 6px; background: #d93025; color: #fff; font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 3px;">
-                                                    <i class="fa-solid fa-bolt me-1"></i>Booked {{ $loop->iteration + 2 }} times today
+                                                    <i class="fa-solid fa-bolt me-1"></i>Booked {{ $bookedToday === 1 ? 'once' : $bookedToday . ' times' }} today
                                                 </div>
                                             @endif
                                         </div>
@@ -408,22 +420,22 @@
                                             <div>
                                                 <div class="fw-bold text-truncate" style="font-size: 13.5px; color: #2a2a2e;" title="{{ $prop->name }}">{{ $prop->name }}</div>
                                                 <div class="d-flex align-items-center gap-1 my-1">
-                                                    @for($s = 0; $s < min(5, max(1, (int)($prop->star_rating ?? 4))); $s++)
+                                                    @for($s = 0; $s < min(5, max(0, (int)($prop->star_rating ?? 0))); $s++)
                                                         <i class="fa-solid fa-star" style="color: #ff9900; font-size: 10px;"></i>
                                                     @endfor
                                                 </div>
                                                 <div class="small text-muted text-truncate" style="font-size: 11.5px;">
-                                                    <i class="fa-solid fa-location-dot me-1"></i>{{ $prop->city ?? 'Cox\'s Bazar' }}
+                                                    <i class="fa-solid fa-location-dot me-1"></i>{{ $prop->city ?: '—' }}
                                                 </div>
                                                 <div class="d-flex align-items-baseline gap-1 mt-1">
-                                                    <span class="fw-bold" style="font-size: 11px; color: #2067e1;">{{ number_format($score, 1) }}</span>
+                                                    <span class="fw-bold" style="font-size: 11px; color: #2067e1;">{{ $revCount > 0 ? number_format($score, 1) : '—' }}</span>
                                                     <span class="text-muted" style="font-size: 10px;">{{ $ratingLabel }}</span>
                                                     <span class="text-muted" style="font-size: 9.5px;">({{ number_format($revCount) }})</span>
                                                 </div>
                                             </div>
                                             <div class="text-end mt-2 pt-1 border-top">
                                                 <div class="fw-bold" style="font-size: 14.5px; color: #e12d2d; line-height: 1.1;">
-                                                    BDT {{ number_format($price) }}
+                                                    {{ $price > 0 ? 'BDT ' . number_format($price) : 'Price on request' }}
                                                 </div>
                                                 <span class="text-muted d-block" style="font-size: 9.5px;">Per night before taxes</span>
                                             </div>
@@ -434,7 +446,7 @@
                         </div>
                     </div>
                     @else
-                    <div class="agoda-exact-card">
+                    <div class="pb-exact-card">
                         <div class="d-flex align-items-end justify-content-between flex-wrap gap-3">
                             <div>
                                 <div style="margin-bottom: 12px; line-height: 1;">
@@ -445,17 +457,17 @@
                                         <svg width="10" height="10" viewBox="0 0 24 24" fill="#007a3d"><path d="M12 2l2.4 7.4h7.6l-6 4.6 2.3 7.2-6.3-4.6-6.3 4.6 2.3-7.2-6-4.6h7.6z"/></svg>
                                         Trip Savings
                                     </span>
-                                    <span style="background: #007a3d; color: #ffffff; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px;">Up to 5% off</span>
+                                    <span style="background: #007a3d; color: #ffffff; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px;">{{ $pbTripPill }}</span>
                                 </div>
                                 <h6 class="fw-bold mb-1" style="color: #111827; font-size: 16.5px;">Book another place to stay</h6>
                                 <p class="small mb-2.5" style="color: #6b7280; font-size: 14px;">We have unlocked the best deals with Trip Savings</p>
                                 <div class="small fw-semibold d-flex align-items-center gap-1.5" style="font-size: 13.5px; color: #4b5563;">
-                                    <span>23 Oct - 24 Oct &bull; 2 Adults</span>
+                                    <span>{{ $pbIn->format('j M') }} - {{ $pbOut->format('j M') }} &bull; 2 Adults</span>
                                     <a href="{{ route('search.index') }}" style="color: #2067e1; text-decoration: none;"><i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 11px;"></i></a>
                                 </div>
                             </div>
                             <div>
-                                <a href="{{ route('search.index') }}" class="agoda-btn-outline-search">Search</a>
+                                <a href="{{ route('search.index') }}" class="pb-btn-outline-search">Search</a>
                             </div>
                         </div>
                     </div>
@@ -470,7 +482,7 @@
                     <div class="row g-3">
                         {{-- Card A: Airport Transfer --}}
                         <div class="col-md-6">
-                            <div class="agoda-exact-card h-100 d-flex flex-column justify-content-between" style="padding: 22px 26px;">
+                            <div class="pb-exact-card h-100 d-flex flex-column justify-content-between" style="padding: 22px 26px;">
                                 <div>
                                     <div style="height: 52px; display: flex; align-items: flex-end; margin-bottom: 12px;">
                                         <img src="{{ asset('images/connected-trip/airport-transfer-car.png') }}" alt="Airport Transfer" style="height: 48px; object-fit: contain;">
@@ -480,12 +492,12 @@
                                 </div>
                                 <div class="d-flex align-items-center justify-content-between pt-1">
                                     <div class="small fw-semibold" style="font-size: 13.5px; color: #4b5563;">
-                                        <span>22 Oct &bull; 2 Adults</span>
+                                        <span>{{ $pbIn->format('j M') }} &bull; 2 Adults</span>
                                         <a href="{{ route('transfers.index') }}" style="color: #2067e1; text-decoration: none; margin-left: 3px;">
                                             <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 11px;"></i>
                                         </a>
                                     </div>
-                                    <a href="{{ route('transfers.index') }}" class="agoda-btn-outline-search" style="padding: 6px 26px; font-size: 14px;">
+                                    <a href="{{ route('transfers.index') }}" class="pb-btn-outline-search" style="padding: 6px 26px; font-size: 14px;">
                                         Search
                                     </a>
                                 </div>
@@ -494,7 +506,7 @@
 
                         {{-- Card B: Rent a Car --}}
                         <div class="col-md-6">
-                            <div class="agoda-exact-card h-100 d-flex flex-column justify-content-between" style="padding: 22px 26px;">
+                            <div class="pb-exact-card h-100 d-flex flex-column justify-content-between" style="padding: 22px 26px;">
                                 <div>
                                     <div style="height: 52px; display: flex; align-items: flex-end; margin-bottom: 12px;">
                                         <img src="{{ asset('images/connected-trip/rent-a-car.png') }}" alt="Rent a Car" style="height: 46px; object-fit: contain;">
@@ -504,12 +516,12 @@
                                 </div>
                                 <div class="d-flex align-items-center justify-content-between pt-1">
                                     <div class="small fw-semibold" style="font-size: 13.5px; color: #4b5563;">
-                                        <span>22 Oct - 23 Oct</span>
+                                        <span>{{ $pbIn->format('j M') }} - {{ $pbOut->format('j M') }}</span>
                                         <a href="{{ route('transfers.index') }}" style="color: #2067e1; text-decoration: none; margin-left: 3px;">
                                             <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 11px;"></i>
                                         </a>
                                     </div>
-                                    <a href="{{ route('transfers.index') }}" class="agoda-btn-outline-search" style="padding: 6px 26px; font-size: 13.5px;">
+                                    <a href="{{ route('transfers.index') }}" class="pb-btn-outline-search" style="padding: 6px 26px; font-size: 13.5px;">
                                         Search
                                     </a>
                                 </div>
@@ -522,7 +534,7 @@
         </div>
 
         {{-- ============================================================ --}}
-        {{-- FLIGHTS & ACTIVITIES PROMOTIONS (Agoda 1:1 Parity)          --}}
+        {{-- FLIGHTS & ACTIVITIES PROMOTIONS (Pb 1:1 Parity)          --}}
         {{-- ============================================================ --}}
         <div class="mb-4" style="text-align: left;">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -535,113 +547,18 @@
             </div>
 
             <div style="position: relative;">
-                <div id="agodaFlightPromoCarousel" style="display: flex; gap: 16px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; -ms-overflow-style: none; padding-bottom: 4px;">
+                <div id="pbFlightPromoCarousel" style="display: flex; gap: 16px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; -ms-overflow-style: none; padding-bottom: 4px;">
                     
-                    {{-- Card 1: Ready, Set, Go! (Agoda 1:1 Worldwide) --}}
-                    <a href="{{ route('transfers.index') }}" class="text-decoration-none flex-shrink-0" style="display: block; width: 340px; height: 152px; border-radius: 16px; overflow: hidden; position: relative; box-shadow: 0 2px 10px rgba(0,0,0,0.06); transition: transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 18px rgba(0,0,0,0.1)';" onmouseout="this.style.transform='none'; this.style.boxShadow='0 2px 10px rgba(0,0,0,0.06)';">
-                        {{-- Pink flight badge top-left --}}
-                        <div style="position: absolute; top: 12px; left: 12px; z-index: 5; background: #e02474; color: #ffffff; width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(224, 36, 116, 0.4);">
-                            <i class="fa-solid fa-plane" style="transform: rotate(-45deg); font-size: 12px;"></i>
-                        </div>
-
-                        <div style="display: flex; height: 100%; width: 100%;">
-                            {{-- Left side: Sky with airplane and world landmarks --}}
-                            <div style="width: 44%; height: 100%; position: relative; background: #cce7ff; overflow: hidden;">
-                                <img src="https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=400&q=80" alt="Worldwide Flights" style="width: 100%; height: 100%; object-fit: cover; filter: brightness(1.05);">
-                                <div style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,255,255,0) 60%, rgba(124, 58, 237, 0.4) 100%);"></div>
-                            </div>
-
-                            {{-- Right side: Purple gradient with promotional text --}}
-                            <div style="width: 56%; height: 100%; background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%); padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
-                                <div>
-                                    <div style="display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,0.22); color: #ffffff; border-radius: 12px; padding: 2px 8px; font-size: 10px; font-weight: 600; margin-bottom: 5px;">
-                                        <i class="fa-solid fa-globe" style="font-size: 9px;"></i> Worldwide
-                                    </div>
-                                    <div style="color: #ffffff; font-size: 15px; font-weight: 800; line-height: 1.2; margin-bottom: 3px;">
-                                        Ready, Set, Go!
-                                    </div>
-                                    <div style="color: #ffffff; font-size: 13px; font-weight: 700; line-height: 1.2;">
-                                        Up to <span style="font-size: 17px; font-weight: 900; color: #fde047;">7%</span> off
-                                    </div>
-                                    <div style="color: rgba(255,255,255,0.9); font-size: 10.5px; font-weight: 500; margin-top: 2px;">
-                                        Prices That'll Surprise You!
-                                    </div>
-                                </div>
-                                <div style="color: rgba(255,255,255,0.55); font-size: 8.5px;">
-                                    T&amp;Cs apply
-                                </div>
-                            </div>
-                        </div>
-                    </a>
-
-                    {{-- Card 2: Fly to Cox's Bazar --}}
-                    <a href="{{ route('search.index') }}?destination=Cox%27s+Bazar" class="text-decoration-none flex-shrink-0" style="display: block; width: 340px; height: 152px; border-radius: 16px; overflow: hidden; position: relative; box-shadow: 0 2px 10px rgba(0,0,0,0.06); transition: transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 18px rgba(0,0,0,0.1)';" onmouseout="this.style.transform='none'; this.style.boxShadow='0 2px 10px rgba(0,0,0,0.06)';">
-                        <div style="position: absolute; top: 12px; left: 12px; z-index: 5; background: #0284c7; color: #ffffff; width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(2, 132, 199, 0.4);">
-                            <i class="fa-solid fa-plane-departure" style="font-size: 12px;"></i>
-                        </div>
-                        <div style="display: flex; height: 100%; width: 100%;">
-                            <div style="width: 44%; height: 100%; position: relative; overflow: hidden;">
-                                <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80" alt="Cox's Bazar" style="width: 100%; height: 100%; object-fit: cover;">
-                            </div>
-                            <div style="width: 56%; height: 100%; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
-                                <div>
-                                    <div style="display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,0.22); color: #ffffff; border-radius: 12px; padding: 2px 8px; font-size: 10px; font-weight: 600; margin-bottom: 5px;">
-                                        <i class="fa-solid fa-tag" style="font-size: 9px;"></i> Daily Flights
-                                    </div>
-                                    <div style="color: #ffffff; font-size: 15px; font-weight: 800; line-height: 1.2; margin-bottom: 3px;">
-                                        Dhaka &rarr; Cox's Bazar
-                                    </div>
-                                    <div style="color: #ffffff; font-size: 13px; font-weight: 700;">
-                                        From <span style="font-size: 16px; font-weight: 900; color: #fde047;">৳ 3,499</span>
-                                    </div>
-                                    <div style="color: rgba(255,255,255,0.9); font-size: 10.5px; font-weight: 500; margin-top: 2px;">
-                                        Instant Confirmation
-                                    </div>
-                                </div>
-                                <div style="color: rgba(255,255,255,0.55); font-size: 8.5px;">
-                                    T&amp;Cs apply
-                                </div>
-                            </div>
-                        </div>
-                    </a>
-
-                    {{-- Card 3: Adventure BD --}}
-                    <a href="{{ route('packages') }}" class="text-decoration-none flex-shrink-0" style="display: block; width: 340px; height: 152px; border-radius: 16px; overflow: hidden; position: relative; box-shadow: 0 2px 10px rgba(0,0,0,0.06); transition: transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 18px rgba(0,0,0,0.1)';" onmouseout="this.style.transform='none'; this.style.boxShadow='0 2px 10px rgba(0,0,0,0.06)';">
-                        <div style="position: absolute; top: 12px; left: 12px; z-index: 5; background: #059669; color: #ffffff; width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(5, 150, 105, 0.4);">
-                            <i class="fa-solid fa-compass" style="font-size: 12px;"></i>
-                        </div>
-                        <div style="display: flex; height: 100%; width: 100%;">
-                            <div style="width: 44%; height: 100%; position: relative; overflow: hidden;">
-                                <img src="https://images.unsplash.com/photo-1552733407-5d5c46c3bb3b?auto=format&fit=crop&w=400&q=80" alt="Activities" style="width: 100%; height: 100%; object-fit: cover;">
-                            </div>
-                            <div style="width: 56%; height: 100%; background: linear-gradient(135deg, #059669 0%, #047857 100%); padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
-                                <div>
-                                    <div style="display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,0.22); color: #ffffff; border-radius: 12px; padding: 2px 8px; font-size: 10px; font-weight: 600; margin-bottom: 5px;">
-                                        <i class="fa-solid fa-mountain" style="font-size: 9px;"></i> Activities
-                                    </div>
-                                    <div style="color: #ffffff; font-size: 15px; font-weight: 800; line-height: 1.2; margin-bottom: 3px;">
-                                        Sajek &amp; Sylhet Tours
-                                    </div>
-                                    <div style="color: #ffffff; font-size: 13px; font-weight: 700;">
-                                        Save up to <span style="font-size: 16px; font-weight: 900; color: #fde047;">15%</span>
-                                    </div>
-                                    <div style="color: rgba(255,255,255,0.9); font-size: 10.5px; font-weight: 500; margin-top: 2px;">
-                                        Guided Scenic Trips
-                                    </div>
-                                </div>
-                                <div style="color: rgba(255,255,255,0.55); font-size: 8.5px;">
-                                    T&amp;Cs apply
-                                </div>
-                            </div>
-                        </div>
-                    </a>
+                    @foreach($flightActivityPromos as $promo)
+                        <x-home.promo-card :promo="$promo" />
+                    @endforeach
 
                 </div>
             </div>
         </div>
 
         {{-- ============================================================ --}}
-        {{-- PROPERTIES WE THINK YOU'LL LIKE (Agoda 1:1 Parity)          --}}
+        {{-- PROPERTIES WE THINK YOU'LL LIKE (Pb 1:1 Parity)          --}}
         {{-- ============================================================ --}}
         <div class="mb-4" style="text-align: left;">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -654,91 +571,11 @@
             </div>
 
             <div style="position: relative;">
-                <div id="agodaPropertiesPromoCarousel" style="display: flex; gap: 16px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; -ms-overflow-style: none; padding-bottom: 4px;">
+                <div id="pbPropertiesPromoCarousel" style="display: flex; gap: 16px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; -ms-overflow-style: none; padding-bottom: 4px;">
                     
-                    {{-- Card 1: BWH Hotels (Agoda 1:1 Parity) --}}
-                    <a href="{{ route('search.index') }}" class="text-decoration-none flex-shrink-0" style="display: block; width: 340px; height: 152px; border-radius: 16px; overflow: hidden; position: relative; box-shadow: 0 2px 10px rgba(0,0,0,0.06); transition: transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 18px rgba(0,0,0,0.1)';" onmouseout="this.style.transform='none'; this.style.boxShadow='0 2px 10px rgba(0,0,0,0.06)';">
-                        {{-- Top-left Flagship Store badge --}}
-                        <div style="position: absolute; top: 10px; left: 10px; z-index: 5; background: #fef08a; color: #854d0e; padding: 2.5px 8px; border-radius: 6px; font-size: 10px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.12);">
-                            <i class="fa-solid fa-store" style="font-size: 9px;"></i> Flagship Store
-                        </div>
-
-                        <div style="display: flex; height: 100%; width: 100%;">
-                            {{-- Left side: Sunny beach with umbrellas and sea --}}
-                            <div style="width: 44%; height: 100%; position: relative; overflow: hidden;">
-                                <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80" alt="BWH Hotels Beach" style="width: 100%; height: 100%; object-fit: cover;">
-                            </div>
-
-                            {{-- Right side: Charcoal/navy with BWH logo & text --}}
-                            <div style="width: 56%; height: 100%; background: #242c38; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
-                                <div>
-                                    <div style="color: #ffffff; font-weight: 800; font-size: 11px; letter-spacing: 0.5px; margin-bottom: 6px; display: flex; align-items: center; gap: 5px;">
-                                        <span style="border: 1px solid rgba(255,255,255,0.7); padding: 1px 4px; border-radius: 3px; font-size: 9.5px; font-weight: 800;">BWH</span> Hotels
-                                    </div>
-                                    <div style="color: #ffffff; font-size: 15px; font-weight: 800; line-height: 1.25; margin-bottom: 4px;">
-                                        Discover BWH Hotels
-                                    </div>
-                                    <div style="color: rgba(255,255,255,0.85); font-size: 11px; font-weight: 500; line-height: 1.3;">
-                                        Explore Deals Across Bangladesh
-                                    </div>
-                                </div>
-                                <div style="color: rgba(255,255,255,0.5); font-size: 8.5px;">
-                                    T&amp;Cs apply
-                                </div>
-                            </div>
-                        </div>
-                    </a>
-
-                    {{-- Card 2: Agoda's Top Stays! (Agoda 1:1 Parity) --}}
-                    <a href="{{ route('search.index') }}" class="text-decoration-none flex-shrink-0" style="display: block; width: 340px; height: 152px; border-radius: 16px; overflow: hidden; position: relative; box-shadow: 0 2px 10px rgba(0,0,0,0.06); transition: transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 18px rgba(0,0,0,0.1)';" onmouseout="this.style.transform='none'; this.style.boxShadow='0 2px 10px rgba(0,0,0,0.06)';">
-                        {{-- Background night cityscape --}}
-                        <div style="position: absolute; inset: 0; background: url('https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=600&q=80') center/cover no-repeat;">
-                            <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15, 23, 42, 0.85) 0%, rgba(30, 27, 75, 0.75) 50%, rgba(15, 23, 42, 0.95) 100%);"></div>
-                        </div>
-
-                        <div style="position: relative; z-index: 2; height: 100%; padding: 16px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
-                            {{-- Golden Flagship Deals pill --}}
-                            <div style="display: inline-flex; align-items: center; gap: 5px; background: linear-gradient(90deg, #fef08a, #fde047); color: #713f12; padding: 3px 12px; border-radius: 14px; font-size: 10.5px; font-weight: 800; box-shadow: 0 2px 8px rgba(253, 224, 71, 0.35); margin-bottom: 10px;">
-                                <i class="fa-solid fa-star" style="font-size: 8px;"></i> Flagship Deals <i class="fa-solid fa-star" style="font-size: 8px;"></i>
-                            </div>
-
-                            <div style="color: #ffffff; font-size: 18px; font-weight: 900; letter-spacing: -0.2px; line-height: 1.2; text-shadow: 0 2px 8px rgba(0,0,0,0.5);">
-                                Prime's Top Stays!
-                            </div>
-
-                            <div style="color: rgba(255,255,255,0.65); font-size: 9px; margin-top: 6px;">
-                                T&amp;Cs apply
-                            </div>
-                        </div>
-                    </a>
-
-                    {{-- Card 3: Last Minute Secret Deals --}}
-                    <a href="{{ route('deals') }}" class="text-decoration-none flex-shrink-0" style="display: block; width: 340px; height: 152px; border-radius: 16px; overflow: hidden; position: relative; box-shadow: 0 2px 10px rgba(0,0,0,0.06); transition: transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 18px rgba(0,0,0,0.1)';" onmouseout="this.style.transform='none'; this.style.boxShadow='0 2px 10px rgba(0,0,0,0.06)';">
-                        <div style="position: absolute; top: 10px; left: 10px; z-index: 5; background: #fee2e2; color: #991b1b; padding: 2.5px 8px; border-radius: 6px; font-size: 10px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px;">
-                            <i class="fa-solid fa-fire text-danger" style="font-size: 9px;"></i> Secret Deals
-                        </div>
-                        <div style="display: flex; height: 100%; width: 100%;">
-                            <div style="width: 44%; height: 100%; position: relative; overflow: hidden;">
-                                <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=400&q=80" alt="Secret Deals" style="width: 100%; height: 100%; object-fit: cover;">
-                            </div>
-                            <div style="width: 56%; height: 100%; background: linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%); padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; text-align: left;">
-                                <div>
-                                    <div style="color: #ffffff; font-size: 15px; font-weight: 800; line-height: 1.25; margin-bottom: 4px; margin-top: 18px;">
-                                        Last Minute Deals
-                                    </div>
-                                    <div style="color: #fde047; font-size: 14px; font-weight: 900;">
-                                        Up to 40% OFF
-                                    </div>
-                                    <div style="color: rgba(255,255,255,0.85); font-size: 10.5px; margin-top: 2px;">
-                                        Book Tonight's Best
-                                    </div>
-                                </div>
-                                <div style="color: rgba(255,255,255,0.5); font-size: 8.5px;">
-                                    T&amp;Cs apply
-                                </div>
-                            </div>
-                        </div>
-                    </a>
+                    @foreach($accommodationPromos as $promo)
+                        <x-home.promo-card :promo="$promo" />
+                    @endforeach
 
                 </div>
             </div>
@@ -758,19 +595,15 @@
             </div>
 
             <div style="position: relative;">
-                <div id="agodaIntlDestCarousel" style="display: flex; gap: 14px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; -ms-overflow-style: none; padding-bottom: 6px;">
+                <div id="pbIntlDestCarousel" style="display: flex; gap: 14px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; -ms-overflow-style: none; padding-bottom: 6px;">
                     @php
-                        $bdPopularDests = [
-                            ['name' => 'Cox\'s Bazar', 'region' => 'Chittagong', 'img' => 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=300&q=80', 'count' => 'Beach resorts & hotels'],
-                            ['name' => 'Sajek Valley', 'region' => 'Rangamati', 'img' => 'https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=300&q=80', 'count' => 'Cloud view cottages'],
-                            ['name' => 'Sreemangal', 'region' => 'Moulvibazar', 'img' => 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=300&q=80', 'count' => 'Tea garden eco-stays'],
-                            ['name' => 'Sylhet', 'region' => 'Sylhet', 'img' => 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=300&q=80', 'count' => 'Nature & lake retreats'],
-                            ['name' => 'Bandarban', 'region' => 'Hill Tracts', 'img' => 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=300&q=80', 'count' => 'Mountain peak resorts'],
-                            ['name' => 'Saint Martin', 'region' => 'Bay of Bengal', 'img' => 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=300&q=80', 'count' => 'Coral island beach stays'],
-                            ['name' => 'Kuakata', 'region' => 'Patuakhali', 'img' => 'https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=300&q=80', 'count' => 'Sunrise & sunset hotels'],
-                            ['name' => 'Sundarbans', 'region' => 'Khulna', 'img' => 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=300&q=80', 'count' => 'Luxury ship cruises'],
-                            ['name' => 'Dhaka', 'region' => 'Capital', 'img' => 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=300&q=80', 'count' => '5-Star city luxury'],
-                        ];
+                        $bdPopularDests = collect($destinations ?? [])->map(fn ($d) => [
+                            'name'  => (string) ($d->city ?: $d->name),
+                            'img'   => media_url($d->image_url, asset('images/placeholder-hotel.svg')),
+                            'count' => (int) ($d->live_property_count ?? 0) > 0
+                                ? $d->live_property_count . ' ' . \Illuminate\Support\Str::plural('stay', (int) $d->live_property_count) . ' available'
+                                : 'No stays listed yet',
+                        ])->all();
                     @endphp
                     @foreach($bdPopularDests as $idst)
                     <a href="{{ route('search.index') }}?destination={{ urlencode($idst['name']) }}" class="text-decoration-none flex-shrink-0" style="display: block; width: 170px;">
@@ -857,7 +690,7 @@
                             {{ $dest->name }}
                         </h6>
                         <small style="font-size: 11px; color: #cbd5e1; font-weight: 500;">
-                            {{ $dest->tagline ?? 'Popular Travel Destination' }}
+                            {{ $dest->tagline ?? \Illuminate\Support\Str::limit((string) $dest->description, 40) }}
                         </small>
                     </div>
                 </div>
@@ -1273,7 +1106,7 @@ $activeTypes = array_filter($propertyTypeConfig, fn($k) => ($propertyTypeCounts[
             <div class="col-md-4">
                 <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden" style="transition:transform .2s,box-shadow .2s;" onmouseover="this.style.transform='translateY(-4px)';this.style.boxShadow='0 12px 28px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
                     <a href="{{ route('blog.show', $bPost->slug) }}" class="d-block overflow-hidden" style="height:190px;">
-                        <img src="{{ $bPost->featured_image ?: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80' }}" style="height:100%;width:100%;object-fit:cover;" alt="{{ $bPost->title }}" loading="lazy">
+                        <img src="{{ $bPost->featured_image ?: asset('images/placeholder-hotel.svg') }}" style="height:100%;width:100%;object-fit:cover;" alt="{{ $bPost->title }}" loading="lazy">
                     </a>
                     <div class="card-body p-3.5 d-flex flex-column">
                         <div class="d-flex align-items-center justify-content-between mb-2">
@@ -1308,15 +1141,15 @@ $activeTypes = array_filter($propertyTypeConfig, fn($k) => ($propertyTypeCounts[
     <div class="container">
         <div class="row g-4 text-center text-white">
             <div class="col-6 col-md-3">
-                <div style="font-size:28px;font-weight:900;">{{ number_format($stats['total_properties'] ?? $stats['total'] ?? 29) }}+</div>
+                <div style="font-size:28px;font-weight:900;">{{ number_format($stats['total_properties'] ?? $stats['total'] ?? 0) }}+</div>
                 <div style="font-size:13px;opacity:0.8;">Properties Listed</div>
             </div>
             <div class="col-6 col-md-3">
-                <div style="font-size:28px;font-weight:900;">{{ number_format($stats['destinations'] ?? $destinations->count() ?? 9) }}+</div>
+                <div style="font-size:28px;font-weight:900;">{{ number_format($stats['destinations'] ?? $destinations->count()) }}+</div>
                 <div style="font-size:13px;opacity:0.8;">Destinations</div>
             </div>
             <div class="col-6 col-md-3">
-                <div style="font-size:28px;font-weight:900;">{{ !empty($stats['avg_rating']) ? number_format($stats['avg_rating'], 1) : '8.7' }}</div>
+                <div style="font-size:28px;font-weight:900;">{{ !empty($stats['avg_rating']) ? number_format($stats['avg_rating'], 1) : '—' }}</div>
                 <div style="font-size:13px;opacity:0.8;">Avg. Rating</div>
             </div>
             <div class="col-6 col-md-3">
@@ -1328,10 +1161,10 @@ $activeTypes = array_filter($propertyTypeConfig, fn($k) => ($propertyTypeCounts[
 </section>
 @endif
 {{-- ============================================================ --}}
-{{-- POPULAR HOTEL SEARCHES & KEYWORD HUB (Agoda & Booking.com Exact SEO Semantic Architecture) --}}
+{{-- POPULAR HOTEL SEARCHES & KEYWORD HUB (Pb & Booking.com Exact SEO Semantic Architecture) --}}
 {{-- ============================================================ --}}
 <section class="py-5" style="background: #f8fafc; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0;">
-    <div class="agoda-exact-container">
+    <div class="pb-exact-container">
         <div class="mb-4 text-start">
             <h2 class="fw-bold mb-1 text-dark" style="font-size: 20px; font-family: 'Plus Jakarta Sans', sans-serif;">
                 Popular Hotel Booking Searches in Bangladesh

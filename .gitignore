@@ -27,9 +27,6 @@ Thumbs.db
 Hotel_Data_Collection.*
 prime_aviation
 *.bak
-*.pre_agoda_full_backup
-extracted_agoda.html
-user_agoda_*.html
 test_logos.html
 test_hotels.cjs
 test_properties.php

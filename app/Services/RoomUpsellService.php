@@ -8,7 +8,7 @@ use App\Models\Property;
 use App\Models\Room;
 
 /**
- * RoomUpsellService — Agoda-Style Dynamic Upselling & Room Upgrade Engine.
+ * RoomUpsellService — Pb-Style Dynamic Upselling & Room Upgrade Engine.
  * Recommends high-margin room upgrades and personalized stay add-ons.
  */
 class RoomUpsellService

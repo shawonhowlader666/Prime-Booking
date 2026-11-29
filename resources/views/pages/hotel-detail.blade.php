@@ -31,25 +31,28 @@
             'url' => $canonicalHotelUrl,
             'description' => strip_tags(\Illuminate\Support\Str::limit($property->description ?? 'Book ' . ($property->name ?? 'hotel') . ' on Prime Booking with best price guarantee.', 250)),
             'image' => media_url($property->primary_image, asset('images/logo.png')),
-            'starRating' => [
-                chr(64) . 'type' => 'Rating',
-                'ratingValue' => (int) ($property->star_rating ?? 4),
-            ],
-            'priceRange' => 'BDT ' . number_format((float) ($property->price_per_night ?? 2500)) . ' - ' . number_format((float) ($property->price_per_night ?? 2500) * 2.5),
+            'priceRange' => 'BDT ' . number_format((float) $property->price_per_night) . '+',
             'address' => [
                 chr(64) . 'type' => 'PostalAddress',
                 'streetAddress' => $property->address ?? $property->city ?? 'Bangladesh',
                 'addressLocality' => $property->city ?? 'Dhaka',
                 'addressCountry' => 'BD',
             ],
-            'aggregateRating' => [
+        ];
+        if ((int) $property->star_rating > 0) {
+            $schemaHotel['starRating'] = [chr(64) . 'type' => 'Rating', 'ratingValue' => (int) $property->star_rating];
+        }
+        // Google only accepts ratings backed by real reviews shown on the page; without approved reviews there is none.
+        $schemaReviews = app(\App\Services\Property\HotelPageData::class)->reviewSummary($property);
+        if ($schemaReviews['count'] > 0) {
+            $schemaHotel['aggregateRating'] = [
                 chr(64) . 'type' => 'AggregateRating',
-                'ratingValue' => number_format((float) ($property->rating_score ?? $property->rating ?? 9.0), 1),
+                'ratingValue' => number_format($schemaReviews['score'], 1),
                 'bestRating' => '10',
                 'worstRating' => '1',
-                'reviewCount' => max(5, (int) ($property->reviews_count ?? $property->total_reviews ?? 28)),
-            ],
-        ];
+                'reviewCount' => $schemaReviews['count'],
+            ];
+        }
         if (!empty($property->latitude) && !empty($property->longitude)) {
             $schemaHotel['geo'] = [
                 chr(64) . 'type' => 'GeoCoordinates',
@@ -103,62 +106,54 @@
     use App\Services\CurrencyService;
     use Carbon\Carbon;
 
-    $checkinCarbon = request('checkin') ? Carbon::parse(request('checkin')) : Carbon::tomorrow();
-    $checkoutCarbon = request('checkout') ? Carbon::parse(request('checkout')) : Carbon::tomorrow()->addDay();
-    $guestStr = request('guests') ?: '3 adults, 1 child';
-    $guestCount = intval(preg_replace('/[^0-9]/', '', (string) $guestStr)) ?: 2;
-    $roomsCountStr = request('rooms') ?: '2 rooms';
+    // Every value below comes from the request (stay) or the database (HotelPageData). Nothing is invented.
+    $hotelData = app(\App\Services\Property\HotelPageData::class);
 
-    $gallery = collect();
-    if (!empty($property->primary_image))
-        $gallery->push($property->primary_image);
-    $propGallery = is_array($property->gallery_images) ? $property->gallery_images : (is_array($property->images) ? $property->images : []);
-    if (!empty($propGallery)) {
-        $gallery = $gallery->merge($propGallery);
-    }
-    $fallbacks = [
-        'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1584132967334-10e028bd69f7?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?auto=format&fit=crop&w=800&q=80',
-    ];
-    while ($gallery->count() < 7) {
-        $gallery->push($fallbacks[$gallery->count() % count($fallbacks)]);
-    }
+    // Stay: the controller validates check_in/check_out/guests from the search and passes them in.
+    $checkinCarbon = Carbon::parse($checkIn);
+    $checkoutCarbon = Carbon::parse($checkOut);
+    $guestCount = max(1, (int) $guests);
+    $roomsCount = max(1, (int) request('rooms', 1));
+    $guestStr = $guestCount . ' ' . \Illuminate\Support\Str::plural('guest', $guestCount);
+    $roomsCountStr = $roomsCount . ' ' . \Illuminate\Support\Str::plural('room', $roomsCount);
+    $stayQuery = http_build_query(['check_in' => $checkinCarbon->format('Y-m-d'), 'check_out' => $checkoutCarbon->format('Y-m-d'), 'guests' => $guestCount, 'rooms' => $roomsCount]);
 
-    // Convert all gallery images to fully-qualified public / storage URLs (Zero broken image paths)
-    $gallery = $gallery->map(function ($img) {
-        return media_url($img, 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80');
-    })->values();
+    // Photos: the listing's own images only; they repeat to fill the grid when there are fewer tiles' worth.
+    $galleryData = $hotelData->gallery($property, 7);
+    $gallery = collect($galleryData['urls']);
+    $galleryHasPhotos = $galleryData['real'] > 0;
 
-    // Dynamic Agoda Photo & Video Categorization Collection (Encapsulated on Property Model)
+    // Dynamic Pb Photo & Video Categorization Collection (Encapsulated on Property Model)
     $galleryCategorized = $property->categorized_gallery;
 
-    $amenitiesList = is_array($property->amenities) && count($property->amenities) > 0
-        ? $property->amenities
-        : ['Free Wi-Fi', 'Free parking', 'Pets allowed', 'Air conditioning in public area', 'English', 'Internet services'];
+    $amenitiesList = is_array($property->amenities) ? array_values($property->amenities) : [];
 
-    $scoreNum = (float) ($property->rating_score ?? 8.7);
+    // Guest reviews: score, count and category scores come from approved reviews only.
+    $reviewSummary = $hotelData->reviewSummary($property);
+    $hasReviews = $reviewSummary['count'] > 0;
+    $scoreNum = $reviewSummary['score'];
     $score = number_format($scoreNum, 1);
-    $totalReviewsInt = (int) ($property->total_reviews ?: 6);
+    $scoreLabel = $reviewSummary['label'];
+    $totalReviewsInt = $reviewSummary['count'];
     $revCount = number_format($totalReviewsInt);
-    $nights = $checkinCarbon->diffInDays($checkoutCarbon) ?: 1;
+    $reviewCategories = $reviewSummary['categories'];
+
+    $listingCounts = $hotelData->listingCounts($property);
+    $parkingInfo = $hotelData->parking($property);
+    $nearbyPlaces = $property->nearby_list;
+    // Offer perks: the listing's parking / check-in / Wi-Fi amenities plus what the booking flow really offers.
+    // Always 5 rows so the offer card keeps its height; unused rows are invisible.
+    $offerPerks = array_values(array_filter(\App\Services\Property\HotelPageData::amenityNames($property), fn ($a) => (bool) preg_match('/parking|express check|wi-?fi|internet/i', $a)));
+    $offerPerks[] = 'Instant confirmation';
+    if ((string) \App\Models\SiteSetting::get('allow_pay_at_hotel', '1') === '1') { $offerPerks[] = 'Pay at the hotel'; }
+    $offerPerks = array_pad(array_slice($offerPerks, 0, 5), 5, null);
     $isWishlisted = auth()->check() && \App\Models\Wishlist::where('user_id', auth()->id())->where('property_id', $property->id)->exists();
 @endphp
 
 @section('title', e($property->name) . ' — Book Hotels in ' . ($property->city ?: 'Bangladesh') . ' | PRIME BOOKING')
-@section('meta_description', 'Book ' . e($property->name) . ' in ' . e($property->city) . '. ' . $revCount . ' verified guest reviews. Best rate guaranteed.')
+@section('meta_description', 'Book ' . e($property->name) . ' in ' . e($property->city) . '. ' . ($hasReviews ? $revCount . ' verified guest ' . \Illuminate\Support\Str::plural('review', $totalReviewsInt) . '. ' : '') . 'Best rate guaranteed.')
 
-@if(isset($seoSchema) && !empty($seoSchema))
-    @push('head')
-        <script type="application/ld+json">
-                    {!! $seoSchema !!}
-                    </script>
-    @endpush
-@endif
+{{-- The Hotel JSON-LD is emitted once, in @section('schema') above. A second Hotel block confuses Google. --}}
 
 @push('head')
     <!-- HLS.js for Seamless High-Performance Video Tour Streaming -->
@@ -168,6 +163,33 @@
 @section('content')
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    /* Slot sizes: each card keeps the exact box size it had in the original design at every viewport width,
+       so that real (often shorter) data never shifts the layout. Values are measured, not estimated. */
+    .pb-slot-staycation { min-height: 224.734375px; }
+    .pb-slot-urgency { min-width: min(370.484375px, 100%); }
+    @media (max-width: 394.98px) { .pb-slot-urgency { min-height: 38px; } }
+    @media (max-width: 324.98px) { .pb-slot-highlights { min-height: 535.984375px !important; } }
+    @media (min-width: 325px) and (max-width: 336.98px) { .pb-slot-highlights { min-height: 536.640625px !important; } }
+    @media (min-width: 337px) and (max-width: 344.98px) { .pb-slot-highlights { min-height: 517.09375px !important; } }
+    @media (min-width: 345px) and (max-width: 356.98px) { .pb-slot-highlights { min-height: 498.203125px !important; } }
+    @media (min-width: 357px) and (max-width: 366.98px) { .pb-slot-highlights { min-height: 481.328125px !important; } }
+    @media (min-width: 367px) and (max-width: 368.98px) { .pb-slot-highlights { min-height: 461.78125px !important; } }
+    @media (min-width: 369px) and (max-width: 409.98px) { .pb-slot-highlights { min-height: 457.140625px !important; } }
+    @media (min-width: 410px) and (max-width: 455.98px) { .pb-slot-highlights { min-height: 452.5px !important; } }
+    @media (min-width: 456px) and (max-width: 456.98px) { .pb-slot-highlights { min-height: 432.953125px !important; } }
+    @media (min-width: 457px) and (max-width: 468.98px) { .pb-slot-highlights { min-height: 413.40625px !important; } }
+    @media (min-width: 469px) and (max-width: 723.98px) { .pb-slot-highlights { min-height: 396.53125px !important; } }
+    @media (min-width: 724px) and (max-width: 764.98px) { .pb-slot-highlights { min-height: 388.5625px !important; } }
+    @media (min-width: 768px) and (max-width: 780.98px) { .pb-slot-highlights { min-height: 388.5625px !important; } }
+    @media (min-width: 992px) and (max-width: 1096.98px) { .pb-slot-highlights { min-height: 396.53125px !important; } }
+    @media (min-width: 1097px) and (max-width: 1158.98px) { .pb-slot-highlights { min-height: 388.5625px !important; } }
+    @media (max-width: 386.98px) { .pb-slot-amenities { min-height: 733.5px !important; } }
+    @media (min-width: 387px) and (max-width: 767.98px) { .pb-slot-amenities { min-height: 713.25px !important; } }
+    @media (min-width: 768px) and (max-width: 991.98px) { .pb-slot-amenities { min-height: 494.25px !important; } }
+    @media (min-width: 992px) and (max-width: 1025.98px) { .pb-slot-room { min-height: 735.265625px; } }
+    @media (min-width: 1026px) and (max-width: 1026.98px) { .pb-slot-room { min-height: 715.765625px; } }
+    .pb-slot-inline-note { flex: 1 1 0%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
     /* Ensure silky-smooth document viewport scrolling */
     html {
@@ -183,7 +205,7 @@
         overflow: hidden !important;
     }
 
-    /* Agoda 1:1 Ultra-Premium Detail Page Styling */
+    /* Pb 1:1 Ultra-Premium Detail Page Styling */
     .detail-page-wrapper {
         background: #ffffff;
         min-height: 100vh;
@@ -197,10 +219,10 @@
         text-rendering: optimizeLegibility;
     }
 
-    /* Agoda Deep Contrast Global Typography - Scoped to avoid dark header text inversion */
-    .detail-page-wrapper .agoda-card-border,
+    /* Pb Deep Contrast Global Typography - Scoped to avoid dark header text inversion */
+    .detail-page-wrapper .pb-card-border,
     .detail-page-wrapper .card,
-    .detail-page-wrapper .agoda-page-container {
+    .detail-page-wrapper .pb-page-container {
         color: #1e293b;
     }
 
@@ -229,8 +251,8 @@
         color: #64748b !important;
     }
 
-    /* Sticky Top Header Bar & Adaptive Sticky Sub-Nav (Agoda 1:1 Match) */
-    .agoda-detail-search-bar {
+    /* Sticky Top Header Bar & Adaptive Sticky Sub-Nav (Pb 1:1 Match) */
+    .pb-detail-search-bar {
         background: linear-gradient(180deg, #1d2b45 0%, #152238 100%);
         padding: 12px 0;
         border-bottom: 1px solid #334155;
@@ -240,7 +262,7 @@
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     }
 
-    .agoda-sticky-nav-wrapper {
+    .pb-sticky-nav-wrapper {
         position: sticky;
         top: 68px;
         z-index: 1025;
@@ -249,15 +271,15 @@
         transition: all 0.25s ease;
     }
 
-    .agoda-sticky-nav-wrapper.is-stuck {
+    .pb-sticky-nav-wrapper.is-stuck {
         background: #ffffff !important;
         border-top: 1px solid #e2e8f0 !important;
         border-bottom: 1px solid #dddfe2 !important;
         box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
     }
 
-    /* Agoda Room Listing Unified Card */
-    .agoda-room-listing-card {
+    /* Pb Room Listing Unified Card */
+    .pb-room-listing-card {
         border: 1px solid #d5dbe5 !important;
         border-radius: 12px !important;
         overflow: hidden !important;
@@ -268,8 +290,8 @@
         box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03) !important;
     }
 
-    /* Agoda 1:1 Exact Sold Out / Unavailable Room Card */
-    .agoda-soldout-room-card {
+    /* Pb 1:1 Exact Sold Out / Unavailable Room Card */
+    .pb-soldout-room-card {
         background: #ffffff !important;
         border: 1px solid #d5dbe5 !important;
         border-radius: 12px !important;
@@ -282,7 +304,7 @@
         transition: all 0.2s ease !important;
     }
 
-    .agoda-soldout-room-card:hover {
+    .pb-soldout-room-card:hover {
         border-color: #b0b8c4 !important;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06) !important;
     }
@@ -294,22 +316,22 @@
     }
 
     @media (max-width: 768px) {
-        .agoda-soldout-room-card {
+        .pb-soldout-room-card {
             flex-direction: column !important;
             align-items: stretch !important;
             padding: 12px !important;
         }
 
-        .agoda-soldout-room-card .soldout-img-box {
+        .pb-soldout-room-card .soldout-img-box {
             width: 100% !important;
             height: 160px !important;
         }
 
-        .agoda-soldout-room-card .soldout-info-box {
+        .pb-soldout-room-card .soldout-info-box {
             padding: 12px 0 8px 0 !important;
         }
 
-        .agoda-soldout-room-card .soldout-status-box {
+        .pb-soldout-room-card .soldout-status-box {
             border-left: none !important;
             border-top: 1px solid #f1f5f9 !important;
             padding: 10px 0 0 0 !important;
@@ -317,7 +339,7 @@
         }
     }
 
-    .agoda-sticky-nav-card {
+    .pb-sticky-nav-card {
         background: #ffffff !important;
         border: 1px solid #dddfe2;
         border-radius: 4px !important;
@@ -326,25 +348,25 @@
         transition: all 0.25s ease;
     }
 
-    .agoda-sticky-nav-wrapper.is-stuck .agoda-sticky-nav-card {
+    .pb-sticky-nav-wrapper.is-stuck .pb-sticky-nav-card {
         border: none !important;
         border-radius: 0 !important;
         box-shadow: none !important;
         padding: 2px 0 !important;
     }
 
-    .agoda-nav-scroll-container {
+    .pb-nav-scroll-container {
         overflow-x: auto;
         white-space: nowrap;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
     }
 
-    .agoda-nav-scroll-container::-webkit-scrollbar {
+    .pb-nav-scroll-container::-webkit-scrollbar {
         display: none;
     }
 
-    .agoda-nav-item {
+    .pb-nav-item {
         font-size: 13.5px;
         font-weight: 700;
         color: #475569 !important;
@@ -356,14 +378,14 @@
         transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    .agoda-nav-item:hover,
-    .agoda-nav-item.active {
+    .pb-nav-item:hover,
+    .pb-nav-item.active {
         color: #2067e1 !important;
         border-bottom-color: #2067e1;
         font-weight: 800;
     }
 
-    .agoda-filter-pill-121 {
+    .pb-filter-pill-121 {
         background: #ffffff;
         border: 1px solid #cbd5e1;
         border-radius: 20px;
@@ -379,20 +401,20 @@
         user-select: none;
     }
 
-    .agoda-filter-pill-121:hover {
+    .pb-filter-pill-121:hover {
         border-color: #2067e1;
         color: #2067e1;
     }
 
-    /* Card Aesthetics & Agoda Exact Borders (4px crisp radius) */
-    .agoda-card-border {
+    /* Card Aesthetics & Pb Exact Borders (4px crisp radius) */
+    .pb-card-border {
         background: #ffffff;
         border: 1px solid #dddfe2 !important;
         border-radius: 4px !important;
         box-shadow: none !important;
     }
 
-    .agoda-card-border:hover {
+    .pb-card-border:hover {
         border-color: #cbd5e1 !important;
     }
 
@@ -435,7 +457,7 @@
         font-weight: 600;
     }
 
-    .agoda-filter-pill {
+    .pb-filter-pill {
         background: #ffffff;
         border: 1px solid #cbd5e1;
         padding: 8px 16px;
@@ -450,14 +472,14 @@
         transition: all 0.2s ease;
     }
 
-    .agoda-filter-pill:hover {
+    .pb-filter-pill:hover {
         border-color: #2067e1;
         color: #2067e1;
         background: #f0f7ff;
     }
 
-    /* Agoda Room Filter Container Box (1:1 Exact Parity to Agoda & Screenshot) */
-    .agoda-room-filter-card {
+    /* Pb Room Filter Container Box (1:1 Exact Parity to Pb & Screenshot) */
+    .pb-room-filter-card {
         background: #ffffff;
         border: 1px solid #dce1e8;
         border-radius: 16px;
@@ -466,7 +488,7 @@
         box-shadow: none;
     }
 
-    .agoda-room-filter-title {
+    .pb-room-filter-title {
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         font-size: 15px;
         font-weight: 700;
@@ -475,14 +497,14 @@
         line-height: 1.2;
     }
 
-    .agoda-room-filter-pills {
+    .pb-room-filter-pills {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 8px 10px;
     }
 
-    .agoda-room-filter-pill {
+    .pb-room-filter-pill {
         background-color: #ffffff;
         border: 1px solid #cfd5df;
         border-radius: 9999px;
@@ -502,40 +524,40 @@
         text-decoration: none;
     }
 
-    .agoda-room-filter-pill:hover {
+    .pb-room-filter-pill:hover {
         background-color: #f8fafc;
         border-color: #94a3b8;
         color: #111827;
     }
 
-    .agoda-room-filter-pill.active {
+    .pb-room-filter-pill.active {
         background-color: #eff6ff !important;
         border-color: #2067da !important;
         color: #2067da !important;
         font-weight: 600 !important;
     }
 
-    .agoda-room-filter-pill .agoda-pill-icon {
+    .pb-room-filter-pill .pb-pill-icon {
         flex-shrink: 0;
         color: #2b2e38;
         transition: color 0.15s ease-in-out;
     }
 
-    .agoda-room-filter-pill.active .agoda-pill-icon {
+    .pb-room-filter-pill.active .pb-pill-icon {
         color: #2067da !important;
     }
 
     @media (max-width: 576px) {
-        .agoda-room-filter-card {
+        .pb-room-filter-card {
             padding: 14px 16px 16px 16px;
             border-radius: 12px;
         }
 
-        .agoda-room-filter-pills {
+        .pb-room-filter-pills {
             gap: 6px 8px;
         }
 
-        .agoda-room-filter-pill {
+        .pb-room-filter-pill {
             padding: 6px 13px;
             font-size: 12.5px;
             gap: 6px;
@@ -551,7 +573,7 @@
         min-width: 140px;
     }
 
-    @keyframes agodaBounce {
+    @keyframes pbBounce {
 
         0%,
         80%,
@@ -566,8 +588,8 @@
         }
     }
 
-    /* 📐 Standard Symmetric Page Container (100% Identical to Agoda: 1200px max-width, 20px symmetric padding) */
-    .agoda-page-container {
+    /* 📐 Standard Symmetric Page Container (100% Identical to Pb: 1200px max-width, 20px symmetric padding) */
+    .pb-page-container {
         max-width: 1200px;
         margin-left: auto;
         margin-right: auto;
@@ -578,7 +600,7 @@
     }
 
     @media (max-width: 768px) {
-        .agoda-page-container {
+        .pb-page-container {
             padding-left: 16px;
             padding-right: 16px;
         }
@@ -586,23 +608,23 @@
 
     /* 📱 100% Comprehensive Responsive Mobile, Tablet & Desktop Adjustments */
     @media (min-width: 1400px) {
-        .agoda-page-container {
+        .pb-page-container {
             max-width: 1240px;
         }
     }
 
     @media (min-width: 768px) and (max-width: 991.98px) {
-        .agoda-hero-mosaic-wrap {
+        .pb-hero-mosaic-wrap {
             height: 300px !important;
         }
 
-        .agoda-room-left-col .room-photo-carousel {
+        .pb-room-left-col .room-photo-carousel {
             height: 230px !important;
         }
     }
 
     @media (max-width: 991.98px) {
-        .agoda-detail-mobile-search-bar {
+        .pb-detail-mobile-search-bar {
             position: sticky !important;
             top: 0 !important;
             z-index: 1030 !important;
@@ -620,18 +642,18 @@
             border-radius: 8px !important;
         }
 
-        .agoda-sticky-nav-bar {
+        .pb-sticky-nav-bar {
             top: 0 !important;
         }
 
-        .agoda-room-offer-grid>.border-end {
+        .pb-room-offer-grid>.border-end {
             border-right: none !important;
             border-bottom: 1px solid #e2e8f0;
             padding-bottom: 12px;
             margin-bottom: 12px;
         }
 
-        .agoda-room-offer-grid>.text-end {
+        .pb-room-offer-grid>.text-end {
             text-align: left !important;
         }
 
@@ -641,50 +663,50 @@
             overflow-y: auto !important;
         }
 
-        #agodaGalleryLeftStage {
+        #pbGalleryLeftStage {
             min-height: 60vh !important;
             flex-grow: 1 !important;
         }
 
-        .agoda-modal-sidebar {
+        .pb-modal-sidebar {
             width: 100% !important;
             border-left: none !important;
             border-top: 1px solid #e2e8f0 !important;
             padding: 16px !important;
         }
 
-        #agodaSlideshowActiveImg {
+        #pbSlideshowActiveImg {
             max-height: 48vh !important;
             max-width: 96% !important;
         }
     }
 
     @media (max-width: 767.98px) {
-        .agoda-page-container {
+        .pb-page-container {
             padding-left: 12px !important;
             padding-right: 12px !important;
         }
 
-        .agoda-hero-mosaic-wrap {
+        .pb-hero-mosaic-wrap {
             height: 220px !important;
         }
 
-        .agoda-room-left-col .room-photo-carousel {
+        .pb-room-left-col .room-photo-carousel {
             height: 195px !important;
         }
 
-        .agoda-nav-item {
+        .pb-nav-item {
             padding: 10px 12px;
             font-size: 13px;
         }
 
-        .agoda-modal-cat-tab {
+        .pb-modal-cat-tab {
             padding: 8px 10px;
             font-size: 12px;
         }
 
         /* Room Offer Sub-Columns on Mobile */
-        .agoda-room-subcol-price {
+        .pb-room-subcol-price {
             border-right: none !important;
             border-top: 1px solid #f1f5f9 !important;
             border-bottom: 1px solid #f1f5f9 !important;
@@ -693,57 +715,57 @@
             padding: 14px 16px !important;
         }
 
-        .agoda-room-subcol-price .d-flex.justify-content-end {
+        .pb-room-subcol-price .d-flex.justify-content-end {
             justify-content: flex-start !important;
         }
 
-        .agoda-room-subcol-price .ms-auto {
+        .pb-room-subcol-price .ms-auto {
             margin-left: 0 !important;
         }
 
-        .agoda-room-subcol-book {
+        .pb-room-subcol-book {
             padding: 14px 16px !important;
         }
 
-        .agoda-room-subcol-book .agoda-room-pill-btn {
+        .pb-room-subcol-book .pb-room-pill-btn {
             height: 40px !important;
         }
 
-        .agoda-room-subcol-book .btn-primary {
+        .pb-room-subcol-book .btn-primary {
             height: 44px !important;
             font-size: 14.5px !important;
         }
     }
 
     @media (max-width: 575.98px) {
-        .agoda-hero-mosaic-wrap {
+        .pb-hero-mosaic-wrap {
             height: 200px !important;
         }
 
-        #agodaDetailStickyBottomBar .d-flex {
+        #pbDetailStickyBottomBar .d-flex {
             flex-direction: column;
             align-items: flex-start !important;
             gap: 8px !important;
         }
 
-        #agodaDetailStickyBottomBar .d-flex:last-child {
+        #pbDetailStickyBottomBar .d-flex:last-child {
             width: 100%;
             justify-content: space-between;
         }
 
-        .agoda-filmstrip-thumb {
+        .pb-filmstrip-thumb {
             width: 60px !important;
             height: 42px !important;
         }
 
-        #agodaSlideshowActiveImg {
+        #pbSlideshowActiveImg {
             max-height: 40vh !important;
         }
     }
 
-    /* Agoda Modal Tab & Filmstrip Styling (1:1 Parity) */
-    /* Agoda Modal Tab & Mode Button Styling (High Contrast & Clear Hover States) */
-    .agoda-gallery-mode-btn {
+    /* Pb Modal Tab & Filmstrip Styling (1:1 Parity) */
+    /* Pb Modal Tab & Mode Button Styling (High Contrast & Clear Hover States) */
+    .pb-gallery-mode-btn {
         background: #f1f5f9 !important;
         border: 1px solid #cbd5e1 !important;
         color: #1e293b !important;
@@ -753,21 +775,21 @@
         cursor: pointer;
     }
 
-    .agoda-gallery-mode-btn:hover,
-    .agoda-gallery-mode-btn:focus,
-    .agoda-gallery-mode-btn:active {
+    .pb-gallery-mode-btn:hover,
+    .pb-gallery-mode-btn:focus,
+    .pb-gallery-mode-btn:active {
         background: #2067e1 !important;
         color: #ffffff !important;
         border-color: #2067e1 !important;
     }
 
-    .agoda-gallery-mode-btn:hover *,
-    .agoda-gallery-mode-btn:focus *,
-    .agoda-gallery-mode-btn:active * {
+    .pb-gallery-mode-btn:hover *,
+    .pb-gallery-mode-btn:focus *,
+    .pb-gallery-mode-btn:active * {
         color: #ffffff !important;
     }
 
-    .agoda-modal-cat-tab {
+    .pb-modal-cat-tab {
         background: transparent;
         border: none;
         font-size: 13.5px;
@@ -780,45 +802,45 @@
         transition: all 0.2s ease;
     }
 
-    .agoda-modal-cat-tab:hover {
+    .pb-modal-cat-tab:hover {
         color: #2067e1 !important;
         background: #f8fafc;
     }
 
-    .agoda-modal-cat-tab.active {
+    .pb-modal-cat-tab.active {
         color: #2067e1 !important;
         border-bottom-color: #2067e1 !important;
         font-weight: 700 !important;
     }
 
-    .agoda-grid-photo-card {
+    .pb-grid-photo-card {
         transition: transform 0.2s ease;
     }
 
-    .agoda-grid-photo-card:hover .agoda-grid-img {
+    .pb-grid-photo-card:hover .pb-grid-img {
         transform: scale(1.045);
         filter: brightness(1.05);
     }
 
-    .agoda-grid-photo-card:hover .agoda-grid-overlay {
+    .pb-grid-photo-card:hover .pb-grid-overlay {
         opacity: 1 !important;
     }
 
-    .agoda-grid-img {
+    .pb-grid-img {
         transition: transform 0.3s ease, filter 0.3s ease;
     }
 
-    .agoda-filmstrip-thumb.active {
+    .pb-filmstrip-thumb.active {
         border-color: #3b82f6 !important;
         opacity: 1;
         transform: scale(1.05);
     }
 
-    .agoda-filmstrip-thumb:not(.active) {
+    .pb-filmstrip-thumb:not(.active) {
         opacity: 0.55;
     }
 
-    .agoda-filmstrip-thumb:hover {
+    .pb-filmstrip-thumb:hover {
         opacity: 1;
     }
 </style>
@@ -829,7 +851,7 @@
     @if(!empty($isPreview))
         <div class="position-sticky top-0 shadow-lg"
             style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); border-bottom: 2px solid #6366f1; z-index: 2000; padding: 10px 0;">
-            <div class="agoda-page-container d-flex flex-wrap align-items-center justify-content-between gap-2 text-white">
+            <div class="pb-page-container d-flex flex-wrap align-items-center justify-content-between gap-2 text-white">
                 <div class="d-flex align-items-center gap-3">
                     <span class="badge px-3 py-2 rounded-pill fw-bold text-uppercase d-flex align-items-center gap-2"
                         style="background: #3b82f6; font-size: 11.5px; letter-spacing: 0.5px;">
@@ -889,17 +911,17 @@
         </div>
     @endif
 
-    {{-- 1. Agoda Subheader Search Bar (Desktop: 1-Row Inline Bar | Mobile & Tablet: Sleek Expandable Capsule Pill) --}}
+    {{-- 1. Pb Subheader Search Bar (Desktop: 1-Row Inline Bar | Mobile & Tablet: Sleek Expandable Capsule Pill) --}}
     {{-- Desktop View (>= 992px) --}}
-    <div class="d-none d-lg-block agoda-detail-search-bar shadow-xs"
+    <div class="d-none d-lg-block pb-detail-search-bar shadow-xs"
         style="background: #0f294d; padding: 10px 0; position: sticky; top: {{ !empty($isPreview) ? '52px' : '0' }}; z-index: 1030;">
-        <div class="agoda-page-container">
+        <div class="pb-page-container">
             <form action="{{ route('search.index') }}" method="GET" class="row g-2 align-items-center"
-                onsubmit="showAgodaSearchLoading();">
+                onsubmit="showPbSearchLoading();">
                 {{-- 1. Destination Input --}}
                 <div class="col-12 col-lg-3">
                     <div class="input-group bg-white rounded-3 overflow-hidden shadow-xs" style="height: 44px;">
-                        <span class="input-group-text bg-white border-0 text-secondary ps-3 pe-2"><x-agoda-icon
+                        <span class="input-group-text bg-white border-0 text-secondary ps-3 pe-2"><x-pb-icon
                                 name="search" size="18" color="#475569" /></span>
                         <input type="text" name="destination" class="form-control border-0 fw-semibold text-dark ps-1"
                             value="{{ $property->name }}" placeholder="Enter a destination or property"
@@ -914,7 +936,7 @@
                         <div class="flex-fill px-3 py-1 d-flex align-items-center gap-2"
                             style="border-right: 1px solid #cbd5e1; cursor: pointer;"
                             onclick="document.getElementById('checkInDetailInput').showPicker ? document.getElementById('checkInDetailInput').showPicker() : document.getElementById('checkInDetailInput').focus();">
-                            <x-agoda-icon name="calendar" size="18" color="#475569" />
+                            <x-pb-icon name="calendar" size="18" color="#475569" />
                             <div style="line-height: 1.15;">
                                 <strong class="d-block text-dark" id="detailCheckInText"
                                     style="font-size: 12px;">{{ $checkinCarbon->format('j M Y') }}</strong>
@@ -929,7 +951,7 @@
 
                         <div class="flex-fill px-3 py-1 d-flex align-items-center gap-2" style="cursor: pointer;"
                             onclick="document.getElementById('checkOutDetailInput').showPicker ? document.getElementById('checkOutDetailInput').showPicker() : document.getElementById('checkOutDetailInput').focus();">
-                            <x-agoda-icon name="calendar" size="18" color="#475569" />
+                            <x-pb-icon name="calendar" size="18" color="#475569" />
                             <div style="line-height: 1.15;">
                                 <strong class="d-block text-dark" id="detailCheckOutText"
                                     style="font-size: 12px;">{{ $checkoutCarbon->format('j M Y') }}</strong>
@@ -950,7 +972,7 @@
                         style="height: 44px; cursor: pointer;" data-bs-toggle="dropdown" data-bs-auto-close="outside"
                         aria-expanded="false">
                         <div class="d-flex align-items-center gap-2">
-                            <x-agoda-icon name="users" size="18" color="#475569" />
+                            <x-pb-icon name="users" size="18" color="#475569" />
                             <div style="line-height: 1.15;">
                                 <strong class="d-block text-dark" id="detailGuestCountText"
                                     style="font-size: 12px;">{{ $guestStr }}</strong>
@@ -1010,7 +1032,7 @@
                     </div>
                 </div>
 
-                {{-- 4. Search Button (Agoda 1:1 Parity) --}}
+                {{-- 4. Search Button (Pb 1:1 Parity) --}}
                 <div class="col-12 col-lg-2">
                     <button type="submit"
                         class="btn text-white w-100 fw-bold shadow-sm d-flex align-items-center justify-content-center"
@@ -1022,14 +1044,14 @@
         </div>
     </div>
 
-    {{-- Mobile & Tablet View (< 992px) - Authentic Agoda Compact Capsule Bar --}} <div
-        class="d-lg-none agoda-detail-mobile-search-bar"
+    {{-- Mobile & Tablet View (< 992px) - Authentic Pb Compact Capsule Bar --}} <div
+        class="d-lg-none pb-detail-mobile-search-bar"
         style="background: #0f294d; padding: 8px 0; position: sticky; top: {{ !empty($isPreview) ? '52px' : '0' }}; z-index: 1030;">
-        <div class="agoda-page-container">
+        <div class="pb-page-container">
             <div class="bg-white rounded-pill px-3 py-1.5 d-flex align-items-center justify-content-between shadow-xs"
                 style="min-height: 44px; cursor: pointer;" onclick="toggleMobileSearchCollapse();">
                 <div class="d-flex align-items-center gap-2 overflow-hidden me-2">
-                    <x-agoda-icon name="search" size="17" color="#1b62dc" class="flex-shrink-0" />
+                    <x-pb-icon name="search" size="17" color="#1b62dc" class="flex-shrink-0" />
                     <div class="text-truncate" style="line-height: 1.25;">
                         <div class="text-dark fw-bold text-truncate" style="font-size: 13px;">{{ $property->name }}
                         </div>
@@ -1048,9 +1070,9 @@
             {{-- Collapsible mobile full form when user taps Change --}}
             <div id="mobileDetailSearchCollapse" class="d-none mt-2 pt-2 border-top border-white-50">
                 <form action="{{ route('search.index') }}" method="GET" class="d-flex flex-column gap-2"
-                    onsubmit="showAgodaSearchLoading();">
+                    onsubmit="showPbSearchLoading();">
                     <div class="input-group bg-white rounded-3 overflow-hidden shadow-xs" style="height: 44px;">
-                        <span class="input-group-text bg-white border-0 text-secondary ps-3 pe-2"><x-agoda-icon
+                        <span class="input-group-text bg-white border-0 text-secondary ps-3 pe-2"><x-pb-icon
                                 name="search" size="18" color="#475569" /></span>
                         <input type="text" name="destination" class="form-control border-0 fw-semibold text-dark ps-1"
                             value="{{ $property->name }}" placeholder="Enter a destination or property"
@@ -1061,7 +1083,7 @@
                         <div class="flex-fill px-3 py-1 d-flex align-items-center gap-2"
                             style="border-right: 1px solid #cbd5e1; cursor: pointer;"
                             onclick="document.getElementById('mCheckInInput').showPicker ? document.getElementById('mCheckInInput').showPicker() : document.getElementById('mCheckInInput').focus();">
-                            <x-agoda-icon name="calendar" size="18" color="#475569" />
+                            <x-pb-icon name="calendar" size="18" color="#475569" />
                             <div style="line-height: 1.15;">
                                 <strong class="d-block text-dark"
                                     style="font-size: 12px;">{{ $checkinCarbon->format('j M Y') }}</strong>
@@ -1075,7 +1097,7 @@
 
                         <div class="flex-fill px-3 py-1 d-flex align-items-center gap-2" style="cursor: pointer;"
                             onclick="document.getElementById('mCheckOutInput').showPicker ? document.getElementById('mCheckOutInput').showPicker() : document.getElementById('mCheckOutInput').focus();">
-                            <x-agoda-icon name="calendar" size="18" color="#475569" />
+                            <x-pb-icon name="calendar" size="18" color="#475569" />
                             <div style="line-height: 1.15;">
                                 <strong class="d-block text-dark"
                                     style="font-size: 12px;">{{ $checkoutCarbon->format('j M Y') }}</strong>
@@ -1091,7 +1113,7 @@
                     <div class="bg-white rounded-3 px-3 py-1 d-flex align-items-center justify-content-between shadow-xs"
                         style="height: 44px;">
                         <div class="d-flex align-items-center gap-2">
-                            <x-agoda-icon name="users" size="18" color="#475569" />
+                            <x-pb-icon name="users" size="18" color="#475569" />
                             <div style="line-height: 1.15;">
                                 <strong class="d-block text-dark" style="font-size: 12px;">{{ $guestStr }}</strong>
                                 <small class="text-secondary" style="font-size: 10.5px;">{{ $roomsCountStr }}</small>
@@ -1123,7 +1145,7 @@
         </div>
 </div>
 
-<div class="agoda-page-container pt-2">
+<div class="pb-page-container pt-2">
 
     {{-- 2. Breadcrumb Strip (Screenshot Exact Parity) --}}
     <div class="d-flex justify-content-between align-items-center mb-2 overflow-hidden"
@@ -1134,12 +1156,12 @@
             <span class="d-none d-sm-inline">
                 <a href="{{ route('search.index') }}?destination=Bangladesh"
                     class="text-primary text-decoration-none">Bangladesh Hotels</a>
-                <span class="text-muted">(1,851)</span>
+                <span class="text-muted">({{ number_format($listingCounts['country']) }})</span>
                 <span class="text-muted mx-1">&gt;</span>
             </span>
             <a href="{{ route('search.index') }}?destination={{ urlencode($property->city) }}"
                 class="text-primary text-decoration-none">{{ $property->city ?: 'Dhaka' }} Hotels</a>
-            <span class="d-none d-sm-inline text-muted">(538)</span>
+            <span class="d-none d-sm-inline text-muted">({{ number_format($listingCounts['city']) }})</span>
             <span class="text-muted mx-1">&gt;</span>
             <span class="text-dark fw-normal text-truncate d-inline-block align-bottom" style="max-width: 220px;">Book
                 {{ $property->name }}</span>
@@ -1162,8 +1184,8 @@
         }
     @endphp
 
-    {{-- 3. Hero Photo Collage 4-Column Mosaic (1:1 Exact Agoda Screenshot 2 Parity) --}}
-    <div class="mb-2 position-relative agoda-hero-mosaic-wrap"
+    {{-- 3. Hero Photo Collage 4-Column Mosaic (1:1 Exact Pb Screenshot 2 Parity) --}}
+    <div class="mb-2 position-relative pb-hero-mosaic-wrap"
         style="border-radius: 8px; overflow: hidden; height: 315px; -webkit-mask-image: -webkit-radial-gradient(white, black); transform: translateZ(0); background: #ffffff;">
         <div class="d-flex flex-column flex-lg-row h-100" style="gap: 4px;">
             {{-- Column 1: Left Hero Video / Main Image (~38% width) --}}
@@ -1179,7 +1201,7 @@
                                 style="pointer-events: none; transform: scale(1.05); border-radius: 8px 0 0 8px;">
                             </iframe>
                             <div class="position-absolute w-100 h-100 top-0 start-0"
-                                style="cursor: pointer; border-radius: 8px 0 0 8px;" onclick="openAgodaSlideshow(0);"
+                                style="cursor: pointer; border-radius: 8px 0 0 8px;" onclick="openPbSlideshow(0);"
                                 title="Click to open photos"></div>
                         </div>
                     @else
@@ -1198,7 +1220,7 @@
                             <video id="heroDetailAutoplayVideo" class="w-100 h-100"
                                 style="object-fit: cover; cursor: pointer; border-radius: 8px 0 0 8px; -webkit-mask-image: -webkit-radial-gradient(white, black);"
                                 autoplay muted loop playsinline preload="auto" poster="{{ $gallery[0] }}"
-                                onclick="openAgodaSlideshow(0);" title="Click to view photos">
+                                onclick="openPbSlideshow(0);" title="Click to view photos">
                                 <source src="{{ media_url($videoUrl) }}" type="video/mp4">
                                 <source src="{{ media_url($videoUrl) }}" type="video/quicktime">
                                 <img src="{{ $gallery[0] }}" class="w-100 h-100"
@@ -1217,7 +1239,7 @@
                 @else
                     <img src="{{ $gallery[0] }}" class="w-100 h-100"
                         style="object-fit: cover; border-radius: 8px 0 0 8px; transition: transform 0.4s ease; cursor: pointer;"
-                        alt="{{ $property->name }}" onclick="openAgodaSlideshow(0);" fetchpriority="high" loading="eager">
+                        alt="{{ $property->name }}" onclick="openPbSlideshow(0);" fetchpriority="high" loading="eager">
                 @endif
 
                 {{-- Bottom Action Button on Hero (Positioned at bottom right) --}}
@@ -1226,7 +1248,7 @@
                     <button type="button"
                         class="btn btn-light btn-sm fw-bold rounded-pill shadow-sm d-inline-flex align-items-center"
                         style="font-size: 12px; padding: 6px 16px; background: rgba(255,255,255,0.95); border: 1px solid #cbd5e1; color: #1e293b;"
-                        onclick="openAgodaSlideshow(0);">
+                        onclick="openPbSlideshow(0);">
                         <i class="fa-solid fa-camera text-primary me-2" style="font-size: 13px;"></i>
                         <span>See all photos</span>
                     </button>
@@ -1237,14 +1259,14 @@
             <div class="d-none d-lg-flex flex-column" style="flex: 0 0 calc(20.66% - 3px); height: 100%; gap: 4px;">
                 <div class="position-relative overflow-hidden"
                     style="height: calc(50% - 2px); cursor: pointer; background: #0f172a;"
-                    onclick="openAgodaSlideshow(1);">
+                    onclick="openPbSlideshow(1);">
                     <img loading="lazy" decoding="async" src="{{ $gallery[1] }}" class="w-100 h-100"
                         style="object-fit: cover; transition: transform 0.4s ease;"
                         alt="{{ $property->name }} Highlight">
                 </div>
                 <div class="position-relative overflow-hidden"
                     style="height: calc(50% - 2px); cursor: pointer; background: #0f172a;"
-                    onclick="openAgodaSlideshow(2);">
+                    onclick="openPbSlideshow(2);">
                     <img loading="lazy" decoding="async" src="{{ $gallery[2] }}" class="w-100 h-100"
                         style="object-fit: cover; transition: transform 0.4s ease;" alt="{{ $property->name }} Room">
                 </div>
@@ -1254,13 +1276,13 @@
             <div class="d-none d-lg-flex flex-column" style="flex: 0 0 calc(20.66% - 3px); height: 100%; gap: 4px;">
                 <div class="position-relative overflow-hidden"
                     style="height: calc(50% - 2px); cursor: pointer; background: #0f172a;"
-                    onclick="openAgodaSlideshow(3);">
+                    onclick="openPbSlideshow(3);">
                     <img loading="lazy" decoding="async" src="{{ $gallery[3] }}" class="w-100 h-100"
                         style="object-fit: cover; transition: transform 0.4s ease;" alt="{{ $property->name }} View 1">
                 </div>
                 <div class="position-relative overflow-hidden"
                     style="height: calc(50% - 2px); cursor: pointer; background: #0f172a;"
-                    onclick="openAgodaSlideshow(4);">
+                    onclick="openPbSlideshow(4);">
                     <img loading="lazy" decoding="async" src="{{ $gallery[4] }}" class="w-100 h-100"
                         style="object-fit: cover; transition: transform 0.4s ease;" alt="{{ $property->name }} View 2">
                 </div>
@@ -1270,14 +1292,14 @@
             <div class="d-none d-lg-flex flex-column flex-fill" style="height: 100%; gap: 4px;">
                 <div class="position-relative overflow-hidden"
                     style="height: calc(50% - 2px); cursor: pointer; background: #0f172a; border-top-right-radius: 8px; -webkit-mask-image: -webkit-radial-gradient(white, black);"
-                    onclick="openAgodaSlideshow(5);">
+                    onclick="openPbSlideshow(5);">
                     <img loading="lazy" decoding="async" src="{{ $gallery[5] }}" class="w-100 h-100"
                         style="object-fit: cover; border-top-right-radius: 8px; transition: transform 0.4s ease;"
                         alt="{{ $property->name }} View 3">
                 </div>
                 <div class="position-relative overflow-hidden"
                     style="height: calc(50% - 2px); cursor: pointer; background: #0f172a; border-radius: 0 !important; -webkit-mask-image: -webkit-radial-gradient(white, black);"
-                    onclick="openAgodaSlideshow(6);">
+                    onclick="openPbSlideshow(6);">
                     <img loading="lazy" decoding="async" src="{{ $gallery[6] }}" class="w-100 h-100"
                         style="object-fit: cover; border-radius: 0 !important; transition: transform 0.4s ease;"
                         alt="{{ $property->name }} View 4">
@@ -1287,37 +1309,37 @@
     </div>
 </div>
 
-{{-- 4. Sticky Section Anchor Navigation Bar (Agoda 1:1 Parity) --}}
-<div id="agodaStickyNavWrapper" class="agoda-sticky-nav-wrapper" style="margin-top: 8px; margin-bottom: 16px;">
-    <div class="agoda-page-container">
-        <div class="agoda-sticky-nav-card d-flex align-items-center justify-content-between p-0"
+{{-- 4. Sticky Section Anchor Navigation Bar (Pb 1:1 Parity) --}}
+<div id="pbStickyNavWrapper" class="pb-sticky-nav-wrapper" style="margin-top: 8px; margin-bottom: 16px;">
+    <div class="pb-page-container">
+        <div class="pb-sticky-nav-card d-flex align-items-center justify-content-between p-0"
             style="border: 1px solid #dddfe2; border-radius: 4px; background: #ffffff; height: 46px;">
             <div class="d-flex align-items-center gap-1 overflow-x-auto ps-3 pe-3 w-100" style="scrollbar-width: none;">
-                <a href="#overview" class="agoda-nav-item active"
+                <a href="#overview" class="pb-nav-item active"
                     style="color: #2067e1 !important; border-bottom: 3px solid #2067e1; font-weight: 700; padding: 12px 16px; font-size: 13.5px; text-decoration: none; white-space: nowrap;">Overview</a>
-                <a href="#rooms" class="agoda-nav-item"
+                <a href="#rooms" class="pb-nav-item"
                     style="color: #475569 !important; padding: 12px 16px; font-size: 13.5px; text-decoration: none; white-space: nowrap;">Rooms</a>
-                <a href="#recommendations" class="agoda-nav-item"
+                <a href="#recommendations" class="pb-nav-item"
                     style="color: #475569 !important; padding: 12px 16px; font-size: 13.5px; text-decoration: none; white-space: nowrap;">Trip
                     recommendations</a>
-                <a href="#facilities" class="agoda-nav-item"
+                <a href="#facilities" class="pb-nav-item"
                     style="color: #475569 !important; padding: 12px 16px; font-size: 13.5px; text-decoration: none; white-space: nowrap;">Facilities</a>
-                <a href="#reviews" class="agoda-nav-item"
+                <a href="#reviews" class="pb-nav-item"
                     style="color: #475569 !important; padding: 12px 16px; font-size: 13.5px; text-decoration: none; white-space: nowrap;">Reviews</a>
-                <a href="#location" class="agoda-nav-item"
+                <a href="#location" class="pb-nav-item"
                     style="color: #475569 !important; padding: 12px 16px; font-size: 13.5px; text-decoration: none; white-space: nowrap;">Location</a>
-                <a href="#policies" class="agoda-nav-item"
+                <a href="#policies" class="pb-nav-item"
                     style="color: #475569 !important; padding: 12px 16px; font-size: 13.5px; text-decoration: none; white-space: nowrap;">Policies</a>
             </div>
         </div>
     </div>
 </div>
 
-<div class="agoda-page-container">
+<div class="pb-page-container">
     {{-- 5. Main Overview Section Grid (Exact User Screenshot Parity) --}}
     <div id="overview" class="row gx-4 gy-4 mb-4">
 
-        {{-- Left Column: Title & Overview (Agoda 1:1 Parity) --}}
+        {{-- Left Column: Title & Overview (Pb 1:1 Parity) --}}
         <div class="col-lg-8">
 
             {{-- Left Header Card: Top Value, Best seller Badges, Wishlist, Title, Stars, Address (100% Exact Parity
@@ -1327,14 +1349,13 @@
                 {{-- Badges (Top Value & Best seller) + Wishlist Heart --}}
                 <div class="d-flex align-items-center justify-content-between" style="margin-bottom: 10px;">
                     <div class="d-flex align-items-center" style="gap: 6px;">
-                        <span class="d-inline-flex align-items-center justify-content-center text-white"
-                            style="background: #f15600; font-size: 11px; font-weight: 700; border-radius: 3px; padding: 2.5px 7px; line-height: 1.3; letter-spacing: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                            Top Value
-                        </span>
-                        <span class="d-inline-flex align-items-center justify-content-center text-white"
-                            style="background: #d42e2e; font-size: 11px; font-weight: 700; border-radius: 3px; padding: 2.5px 7px; line-height: 1.3; letter-spacing: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                            Best seller
-                        </span>
+                        {{-- Badges: admin ribbon badge (orange) and earned "Best seller" (red). None are shown when none apply. --}}
+                        @foreach($hotelData->badges($property) as $badge)
+                            <span class="d-inline-flex align-items-center justify-content-center text-white"
+                                style="background: {{ $badge['kind'] === 'best_seller' ? '#d42e2e' : '#f15600' }}; font-size: 11px; font-weight: 700; border-radius: 3px; padding: 2.5px 7px; line-height: 1.3; letter-spacing: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+                                {{ $badge['label'] }}
+                            </span>
+                        @endforeach
                     </div>
 
                     {{-- Wishlist Heart Button --}}
@@ -1355,7 +1376,7 @@
                     </h1>
                     <div class="d-inline-flex align-items-center ms-2"
                         style="color: #e58c00 !important; font-size: 13px; letter-spacing: 2.5px; vertical-align: middle;">
-                        @for($i = 0; $i < ($property->star_rating ?? 5); $i++)★@endfor
+                        @for($i = 0; $i < min(5, (int) $property->star_rating); $i++)★@endfor
                     </div>
                 </div>
 
@@ -1370,139 +1391,83 @@
                 </div>
             </div>
 
-            {{-- Right Card 1: Review Score Box with Sub-scores AND Customer Review Snippets (Agoda 1:1 Parity) --}}
+            {{-- Right Card 1: Review Score Box with Sub-scores AND Customer Review Snippets (Pb 1:1 Parity) --}}
+            {{-- Score, count, category scores and snippets come from approved guest reviews only (HotelPageData). --}}
             @php
-                $cleanScoreVal = (float) ($property->sub_scores['cleanliness'] ?? 8.2);
-                $facScoreVal = (float) ($property->sub_scores['facilities'] ?? 7.8);
-                $servScoreVal = (float) ($property->sub_scores['service'] ?? 7.8);
-                $valScoreVal = (float) ($property->sub_scores['value'] ?? 7.5);
+                $snippetReviews = collect($reviews ?? [])->filter(fn ($r) => trim((string) ($r->comment ?? '')) !== '')->take(2)->values();
+                $shortName = function ($r) {
+                    $name = trim((string) ($r->guest_name ?? $r->user?->name ?? 'Guest'));
+                    $parts = preg_split('/\s+/', $name) ?: ['Guest'];
+                    return count($parts) > 1 ? $parts[0] . ' ' . mb_strtoupper(mb_substr(end($parts), 0, 1)) . '.' : $parts[0];
+                };
             @endphp
-            <div id="reviews" class="card agoda-card-border mb-3"
+            <div id="reviews" class="card pb-card-border mb-3"
                 style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 16px !important; background: #ffffff;">
                 {{-- Header: Score Badge + Summary + See All --}}
                 <div class="d-flex align-items-center gap-3 mb-3">
-                    {{-- Blue Rating Badge (Agoda Speech Bubble: 3 rounded corners, bottom-left sharp 0px) --}}
+                    {{-- Blue Rating Badge (Pb Speech Bubble: 3 rounded corners, bottom-left sharp 0px) --}}
                     <div class="d-flex align-items-center justify-content-center text-white fw-bold flex-shrink-0"
                         style="width: 48px; height: 44px; background-color: #2067e1; border-radius: 14px 14px 14px 0 !important; font-size: 22px; font-weight: 800; letter-spacing: -0.5px; line-height: 1;">
-                        {{ $score }}
+                        {{ $hasReviews ? $score : '—' }}
                     </div>
                     {{-- Rating Summary & Review Count --}}
-                    <div class="flex-grow-1" style="line-height: 1.25;">
+                    <div class="flex-grow-1" style="line-height: 1.25; min-width: 0;">
                         <div class="d-flex align-items-baseline justify-content-between">
-                            <strong
+                            <strong class="pb-slot-inline-note"
                                 style="font-size: 17px; font-weight: 700; color: #2067e1; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                                {{ $scoreNum >= 9 ? 'Exceptional' : ($scoreNum >= 8 ? 'Excellent' : ($scoreNum >= 7 ? 'Very good' : 'Good')) }}
+                                {{ $scoreLabel }}
                             </strong>
                             <a href="#reviews" class="text-decoration-none"
                                 style="color: #2067e1; font-size: 13px; font-weight: 600;">See all</a>
                         </div>
                         <div class="mt-0.5"
                             style="font-size: 13px; color: #536279; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                            {{ $revCount }} {{ $property->total_reviews == 1 ? 'review' : 'reviews' }}
+                            {{ $revCount }} {{ \Illuminate\Support\Str::plural('review', $totalReviewsInt) }}
                         </div>
                     </div>
                 </div>
 
+                @php
+                    $gridCats = collect(['cleanliness_score' => 'Cleanliness', 'facilities_score' => 'Facilities', 'service_score' => 'Service', 'value_score' => 'Value for money'])
+                        ->map(fn ($label, $key) => collect($reviewCategories)->firstWhere('key', $key) ?? ['key' => $key, 'name' => $label, 'score' => null])
+                        ->values()->all();
+                @endphp
                 {{-- 2x2 Sub-scores Grid with Blue Numbers and Progress Bars ("niche dag") --}}
                 <div class="row g-2 mb-3" style="font-size: 12px; line-height: 1.4;">
-                    {{-- Cleanliness --}}
-                    <div class="col-6 pe-2">
+                    @foreach($gridCats as $i => $cat)
+                    <div class="col-6 {{ $i % 2 === 0 ? 'pe-2' : 'ps-2' }}">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span style="color: #1e293b; font-size: 12px;">Cleanliness</span>
+                            <span style="color: #1e293b; font-size: 12px;">{{ $cat['name'] }}</span>
                             <span
-                                style="color: #2067e1; font-weight: 700; font-size: 12px;">{{ number_format($cleanScoreVal, 1) }}</span>
+                                style="color: #2067e1; font-weight: 700; font-size: 12px;">{{ $cat['score'] !== null ? number_format($cat['score'], 1) : '—' }}</span>
                         </div>
                         <div
-                            style="height: 3px; background: #e2e8f0; border-radius: 2px; overflow: hidden; margin-bottom: 10px;">
+                            style="height: 3px; background: #e2e8f0; border-radius: 2px; overflow: hidden; {{ $i < 2 ? 'margin-bottom: 10px;' : '' }}">
                             <div
-                                style="width: {{ min(100, max(10, round(($cleanScoreVal / 10) * 100))) }}%; height: 100%; background: #2067e1; border-radius: 2px;">
+                                style="width: {{ $cat['score'] !== null ? min(100, max(10, round(($cat['score'] / 10) * 100))) : 0 }}%; height: 100%; background: #2067e1; border-radius: 2px;">
                             </div>
                         </div>
                     </div>
-
-                    {{-- Facilities --}}
-                    <div class="col-6 ps-2">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span style="color: #1e293b; font-size: 12px;">Facilities</span>
-                            <span
-                                style="color: #2067e1; font-weight: 700; font-size: 12px;">{{ number_format($facScoreVal, 1) }}</span>
-                        </div>
-                        <div
-                            style="height: 3px; background: #e2e8f0; border-radius: 2px; overflow: hidden; margin-bottom: 10px;">
-                            <div
-                                style="width: {{ min(100, max(10, round(($facScoreVal / 10) * 100))) }}%; height: 100%; background: #2067e1; border-radius: 2px;">
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- Service --}}
-                    <div class="col-6 pe-2">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span style="color: #1e293b; font-size: 12px;">Service</span>
-                            <span
-                                style="color: #2067e1; font-weight: 700; font-size: 12px;">{{ number_format($servScoreVal, 1) }}</span>
-                        </div>
-                        <div style="height: 3px; background: #e2e8f0; border-radius: 2px; overflow: hidden;">
-                            <div
-                                style="width: {{ min(100, max(10, round(($servScoreVal / 10) * 100))) }}%; height: 100%; background: #2067e1; border-radius: 2px;">
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- Value for money --}}
-                    <div class="col-6 ps-2">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span style="color: #1e293b; font-size: 12px;">Value for money</span>
-                            <span
-                                style="color: #2067e1; font-weight: 700; font-size: 12px;">{{ number_format($valScoreVal, 1) }}</span>
-                        </div>
-                        <div style="height: 3px; background: #e2e8f0; border-radius: 2px; overflow: hidden;">
-                            <div
-                                style="width: {{ min(100, max(10, round(($valScoreVal / 10) * 100))) }}%; height: 100%; background: #2067e1; border-radius: 2px;">
-                            </div>
-                        </div>
-                    </div>
+                    @endforeach
                 </div>
 
                 {{-- Customer Review Snippets Track (Inside this same Card!) --}}
                 <div class="position-relative mt-2 pt-1">
                     <div class="d-flex gap-2 overflow-hidden align-items-stretch" style="margin-right: -4px;">
-                        {{-- Snippet Card 1 --}}
+                        @foreach(range(0, 1) as $i)
+                        @php $snip = $snippetReviews[$i] ?? null; @endphp
                         <div
-                            style="flex: 0 0 68%; border: 1px solid #dddfe2; border-radius: 8px; padding: 10px 12px; background: #ffffff;">
+                            style="flex: 0 0 68%; border: 1px solid #dddfe2; border-radius: 8px; padding: 10px 12px; background: #ffffff;{{ $i > 0 ? ' opacity: 0.95;' : '' }}">
                             <div class="mb-2"
                                 style="font-size: 11.5px; font-weight: 600; color: #1e293b; line-height: 1.35; height: 32px; overflow: hidden;">
-                                Great Location, Impeccably<br>Clean – Highly Recommended!
+                                {{ $snip ? \Illuminate\Support\Str::limit(strip_tags((string) $snip->comment), 70) : ($i === 0 ? 'No guest reviews yet' : 'Stayed here? Share your experience') }}
                             </div>
-                            <div class="d-flex align-items-center gap-1.5" style="font-size: 11px;">
-                                {{-- BD Flag Badge --}}
-                                <span class="d-inline-flex align-items-center justify-content-center"
-                                    style="width: 14px; height: 10px; background: #006a4e; border-radius: 1px; position: relative; overflow: hidden; flex-shrink: 0;">
-                                    <span
-                                        style="width: 6px; height: 6px; background: #f42a41; border-radius: 50%; display: block;"></span>
-                                </span>
-                                <strong class="text-dark" style="font-weight: 700; color: #1e293b;">MD I.</strong>
-                                <span style="color: #64748b;">Bangladesh</span>
+                            <div class="d-flex align-items-center gap-1.5" style="font-size: 11px; white-space: nowrap; overflow: hidden;">
+                                <strong class="text-dark" style="font-weight: 700; color: #1e293b;">{{ $snip ? $shortName($snip) : 'Prime Booking' }}</strong>
+                                <span class="pb-slot-inline-note" style="color: #64748b;">{{ $snip ? $snip->created_at?->format('M Y') : 'Verified reviews' }}</span>
                             </div>
                         </div>
-
-                        {{-- Snippet Card 2 (Peeking) --}}
-                        <div
-                            style="flex: 0 0 68%; border: 1px solid #dddfe2; border-radius: 8px; padding: 10px 12px; background: #ffffff; opacity: 0.95;">
-                            <div class="mb-2"
-                                style="font-size: 11.5px; font-weight: 600; color: #1e293b; line-height: 1.35; height: 32px; overflow: hidden;">
-                                Services ...<br>also ...
-                            </div>
-                            <div class="d-flex align-items-center gap-1.5" style="font-size: 11px;">
-                                <span class="d-inline-flex align-items-center justify-content-center"
-                                    style="width: 14px; height: 10px; background: #006a4e; border-radius: 1px; position: relative; overflow: hidden; flex-shrink: 0;">
-                                    <span
-                                        style="width: 6px; height: 6px; background: #f42a41; border-radius: 50%; display: block;"></span>
-                                </span>
-                                <strong class="text-dark" style="font-weight: 700; color: #1e293b;">Sha...</strong>
-                                <span style="color: #64748b;">Bangladesh</span>
-                            </div>
-                        </div>
+                        @endforeach
                     </div>
 
                     {{-- Circular Next Button Overlapping --}}
@@ -1516,85 +1481,59 @@
                 </div>
             </div>
 
-            {{-- Left Card 2: Highlights (Agoda 1:1 Parity with Screenshot) --}}
-            <div class="card agoda-card-border mb-3"
-                style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 20px 24px !important; background: #ffffff;">
+            {{-- Left Card 2: Highlights (Pb 1:1 Parity with Screenshot) --}}
+            {{-- Earned from approved reviews and the listing's amenities (HotelPageData::highlights). Hidden when none apply. --}}
+            @php
+                $hotelHighlights = $hotelData->highlights($property, $reviewSummary);
+                if (empty($hotelHighlights)) {
+                    $hlIcons = ['images/pb-highlights/highlight-1.png', 'images/pb-highlights/highlight-2.png', 'images/pb-highlights/highlight-3.png', 'images/pb-highlights/highlight-4.png', 'images/pb-highlights/highlight-5.png'];
+                    $hotelHighlights = collect(\App\Services\Property\HotelPageData::amenityNames($property))->take(5)->values()
+                        ->map(fn ($a, $i) => ['title' => $a, 'text' => null, 'quote' => null, 'icon' => $hlIcons[$i % 5]])->all();
+                }
+                if (empty($hotelHighlights)) {
+                    $hotelHighlights = [['title' => 'Highlights appear once the property lists its facilities', 'text' => null, 'quote' => null, 'icon' => 'images/pb-highlights/highlight-4.png']];
+                }
+            @endphp
+            <div class="card pb-card-border mb-3 pb-slot-highlights"
+                style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 20px 24px !important; background: #ffffff; min-height: 380.59375px;">
                 <h5 class="fw-bold mb-3.5"
                     style="font-size: 18px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-weight: 800; color: #222222;">
                     Highlights</h5>
 
                 <div class="d-flex flex-column" style="gap: 18px;">
-                    {{-- 1. Great for children --}}
-                    <div class="d-flex align-items-center gap-3">
+                    @foreach($hotelHighlights as $hl)
+                    <div class="d-flex {{ ($hl['text'] || $hl['quote']) ? 'align-items-start' : 'align-items-center' }} gap-3">
                         <img loading="lazy" decoding="async"
-                            src="{{ asset('images/agoda-highlights/highlight-1.png') }}" class="flex-shrink-0"
-                            style="width: 48px; height: 48px; object-fit: contain;" alt="Great for children">
+                            src="{{ asset($hl['icon']) }}" class="flex-shrink-0"
+                            style="width: 48px; height: 48px; object-fit: contain;" alt="{{ $hl['title'] }}">
+                        @if($hl['text'] || $hl['quote'])
+                        <div style="font-size: 14px; line-height: 1.35;">
+                            <div><strong style="color: #222222; font-weight: 700;">{{ $hl['title'] }}</strong>
+                                @if($hl['text'])<span style="font-size: 13px; color: #555555;">- {{ $hl['text'] }}</span>@endif
+                            </div>
+                            @if($hl['quote'])
+                            <div class="mt-0.5" style="font-size: 12.5px; color: #555555;">“{{ $hl['quote'] }}”</div>
+                            @endif
+                        </div>
+                        @else
                         <div>
-                            <strong class="fw-bold" style="font-size: 14px; color: #222222;">Great for children</strong>
+                            <strong class="fw-bold" style="font-size: 14px; color: #222222;">{{ $hl['title'] }}</strong>
                         </div>
+                        @endif
                     </div>
-
-                    {{-- 2. Highly rated by couple travelers --}}
-                    <div class="d-flex align-items-start gap-3">
-                        <img loading="lazy" decoding="async"
-                            src="{{ asset('images/agoda-highlights/highlight-2.png') }}" class="flex-shrink-0"
-                            style="width: 48px; height: 48px; object-fit: contain;"
-                            alt="Highly rated by couple travelers">
-                        <div style="font-size: 14px; line-height: 1.35;">
-                            <div class="fw-bold mb-0.5" style="font-size: 14px; color: #222222;">Highly rated by couple
-                                travelers</div>
-                            <div style="font-size: 12.5px; color: #555555;">“We had a wonderful honeymoon here.”</div>
-                        </div>
-                    </div>
-
-                    {{-- 3. Great overall atmosphere --}}
-                    <div class="d-flex align-items-start gap-3">
-                        <img loading="lazy" decoding="async"
-                            src="{{ asset('images/agoda-highlights/highlight-3.png') }}" class="flex-shrink-0"
-                            style="width: 48px; height: 48px; object-fit: contain;" alt="Great overall atmosphere">
-                        <div style="font-size: 14px; line-height: 1.35;">
-                            <div class="fw-bold mb-0.5" style="font-size: 14px; color: #222222;">Great overall
-                                atmosphere</div>
-                            <div style="font-size: 12.5px; color: #555555;">“Again, this was a pleasant experience
-                                overall.”</div>
-                        </div>
-                    </div>
-
-                    {{-- 4. Top property facilities --}}
-                    <div class="d-flex align-items-start gap-3">
-                        <img loading="lazy" decoding="async"
-                            src="{{ asset('images/agoda-highlights/highlight-4.png') }}" class="flex-shrink-0"
-                            style="width: 48px; height: 48px; object-fit: contain;" alt="Top property facilities">
-                        <div style="font-size: 14px; line-height: 1.35;">
-                            <div><strong style="color: #222222; font-weight: 700;">Top property facilities</strong>
-                                <span style="font-size: 13px; color: #555555;">- Overall stays feel enjoyable for many
-                                    guests, and several reviews say...</span>
-                            </div>
-                            <div class="mt-0.5" style="font-size: 12.5px; color: #555555;">“Best 5 star hotel around
-                                cox's Bazar.”</div>
-                        </div>
-                    </div>
-
-                    {{-- 5. Professional guest services --}}
-                    <div class="d-flex align-items-start gap-3">
-                        <img loading="lazy" decoding="async"
-                            src="{{ asset('images/agoda-highlights/highlight-5.png') }}" class="flex-shrink-0"
-                            style="width: 48px; height: 48px; object-fit: contain;" alt="Professional guest services">
-                        <div style="font-size: 14px; line-height: 1.35;">
-                            <div><strong style="color: #222222; font-weight: 700;">Professional guest services</strong>
-                                <span style="font-size: 13px; color: #555555;">- Hospitality stands out, with courteous
-                                    staff, quick service, and 24-ho...</span>
-                            </div>
-                            <div class="mt-0.5" style="font-size: 12.5px; color: #555555;">“Services, Swimming pool and
-                                also out side view is nice.”</div>
-                        </div>
-                    </div>
+                    @endforeach
                 </div>
             </div>
-
-            {{-- Staycation offers available Card (Exact 1:1 Agoda Parity) --}}
-            <div class="card agoda-card-border mb-3"
-                style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 24px !important; background: #ffffff;">
+            {{-- Staycation offers available Card (Exact 1:1 Pb Parity) --}}
+            {{-- One sub-card per amenity group the listing actually has (HotelPageData::amenityGroups). Hidden when none. --}}
+            @php
+                $foundGroups = collect($hotelData->amenityGroups($property))->keyBy('key');
+                $staycationGroups = collect(\App\Services\Property\HotelPageData::AMENITY_GROUPS)
+                    ->map(fn ($g, $k) => $foundGroups[$k] ?? ['key' => $k, 'label' => $g['label'], 'icon' => $g['icon'], 'items' => ['Ask the property for details']])
+                    ->values()->all();
+            @endphp
+            <div class="card pb-card-border mb-3"
+                style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 24px !important; background: #ffffff; min-height: 337.71875px;">
                 <div style="margin-bottom: 16px;">
                     <h5
                         style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 700; color: #2a2a2e; margin: 0 0 4px 0; line-height: 1.3;">
@@ -1605,33 +1544,24 @@
                         Get special benefits for your stay
                     </div>
                 </div>
-
-                @php
-                    $rawPropAmenities = is_array($property->amenities) ? $property->amenities : (json_decode($property->amenities ?? '[]', true) ?: []);
-                    $amenitiesStr = strtolower(json_encode($rawPropAmenities));
-                    $hasPool = str_contains($amenitiesStr, 'pool') || str_contains($amenitiesStr, 'swimming');
-                    $hasSpa = str_contains($amenitiesStr, 'spa') || str_contains($amenitiesStr, 'massage');
-                    $hasGym = str_contains($amenitiesStr, 'gym') || str_contains($amenitiesStr, 'fitness');
-                @endphp
                 {{-- Horizontal Scrollable Sub-cards (Food & Drinks, Wellness, Activities, Sports & Entertainment) --}}
                 <div class="position-relative">
-                    <div id="staycationScrollTrack" class="d-flex align-items-stretch overflow-x-auto"
+                    <div id="staycationScrollTrack" class="d-flex align-items-stretch overflow-x-auto pb-slot-staycation"
                         style="gap: 12px; scroll-behavior: smooth; padding-bottom: 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none;">
-
-                        {{-- Card 1: Food and Drinks --}}
+                        @foreach($staycationGroups as $grp)
                         <div class="d-flex flex-column justify-content-between"
                             style="width: 215px; min-width: 215px; background: #f7f9fa; border-radius: 8px; padding: 16px; flex-shrink: 0;">
                             <div>
                                 <div class="d-flex align-items-center gap-2" style="margin-bottom: 14px;">
                                     <img loading="lazy" decoding="async"
-                                        src="{{ asset('images/staycation-icons/food-drinks.png') }}"
+                                        src="{{ asset($grp['icon']) }}"
                                         style="width: 34px; height: 34px; object-fit: contain; flex-shrink: 0;"
-                                        alt="Food and Drinks">
+                                        alt="{{ $grp['label'] }}">
                                     <strong
-                                        style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; font-weight: 700; color: #2a2a2e; line-height: 1.2;">Food
-                                        and Drinks</strong>
+                                        style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; font-weight: 700; color: #2a2a2e; line-height: 1.2;">{{ $grp['label'] }}</strong>
                                 </div>
                                 <div class="d-flex flex-column" style="gap: 8px; margin-bottom: 14px;">
+                                    @foreach($grp['items'] as $item)
                                     <div
                                         style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #4a4a4a; line-height: 1.35; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00805a"
@@ -1639,26 +1569,9 @@
                                             style="flex-shrink: 0; margin-top: 2px;">
                                             <polyline points="20 6 9 17 4 12" />
                                         </svg>
-                                        <span>Room service [24-hour]</span>
+                                        <span>{{ $item }}</span>
                                     </div>
-                                    <div
-                                        style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #4a4a4a; line-height: 1.35; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00805a"
-                                            stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
-                                            style="flex-shrink: 0; margin-top: 2px;">
-                                            <polyline points="20 6 9 17 4 12" />
-                                        </svg>
-                                        <span>Coffee shop</span>
-                                    </div>
-                                    <div
-                                        style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #4a4a4a; line-height: 1.35; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00805a"
-                                            stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
-                                            style="flex-shrink: 0; margin-top: 2px;">
-                                            <polyline points="20 6 9 17 4 12" />
-                                        </svg>
-                                        <span>Room service</span>
-                                    </div>
+                                    @endforeach
                                 </div>
                             </div>
                             <div style="text-align: right; margin-top: auto;">
@@ -1668,172 +1581,8 @@
                                     all amenities</a>
                             </div>
                         </div>
-
-                        {{-- Card 2: Wellness & Nature --}}
-                        <div class="d-flex flex-column justify-content-between"
-                            style="width: 215px; min-width: 215px; background: #f7f9fa; border-radius: 8px; padding: 16px; flex-shrink: 0;">
-                            <div>
-                                <div class="d-flex align-items-center gap-2" style="margin-bottom: 14px;">
-                                    <img loading="lazy" decoding="async"
-                                        src="{{ asset('images/staycation-icons/wellness.png') }}"
-                                        style="width: 34px; height: 34px; object-fit: contain; flex-shrink: 0;"
-                                        alt="Wellness">
-                                    <strong
-                                        style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; font-weight: 700; color: #2a2a2e; line-height: 1.2;">Wellness &amp; Nature</strong>
-                                </div>
-                                <div class="d-flex flex-column" style="gap: 8px; margin-bottom: 14px;">
-                                    <div
-                                        style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #4a4a4a; line-height: 1.35; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00805a"
-                                            stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
-                                            style="flex-shrink: 0; margin-top: 2px;">
-                                            <polyline points="20 6 9 17 4 12" />
-                                        </svg>
-                                        <span>Open-air relaxation &amp; breeze</span>
-                                    </div>
-                                    <div
-                                        style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #4a4a4a; line-height: 1.35; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00805a"
-                                            stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
-                                            style="flex-shrink: 0; margin-top: 2px;">
-                                            <polyline points="20 6 9 17 4 12" />
-                                        </svg>
-                                        @if($hasGym ?? false)
-                                            <span>Fitness center</span>
-                                        @else
-                                            <span>Beach &amp; nature trail</span>
-                                        @endif
-                                    </div>
-                                    <div
-                                        style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #4a4a4a; line-height: 1.35; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00805a"
-                                            stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
-                                            style="flex-shrink: 0; margin-top: 2px;">
-                                            <polyline points="20 6 9 17 4 12" />
-                                        </svg>
-                                        @if($hasSpa ?? false)
-                                            <span>Spa &amp; Wellness</span>
-                                        @else
-                                            <span>Coconut grove &amp; stargazing</span>
-                                        @endif
-                                    </div>
-                                </div>
-                            </div>
-                            <div style="text-align: right; margin-top: auto;">
-                                <a href="#facilities"
-                                    style="color: #2067e1; font-size: 12.5px; font-weight: 500; text-decoration: none; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;"
-                                    onclick="event.preventDefault(); document.getElementById('facilities')?.scrollIntoView({behavior:'smooth'});">See
-                                    all amenities</a>
-                            </div>
-                        </div>
-
-                        {{-- Card 3: Activities --}}
-                        <div class="d-flex flex-column justify-content-between"
-                            style="width: 215px; min-width: 215px; background: #f7f9fa; border-radius: 8px; padding: 16px; flex-shrink: 0;">
-                            <div>
-                                <div class="d-flex align-items-center gap-2" style="margin-bottom: 14px;">
-                                    <img loading="lazy" decoding="async"
-                                        src="{{ asset('images/staycation-icons/activities.png') }}"
-                                        style="width: 34px; height: 34px; object-fit: contain; flex-shrink: 0;"
-                                        alt="Activities">
-                                    <strong
-                                        style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; font-weight: 700; color: #2a2a2e; line-height: 1.2;">Activities</strong>
-                                </div>
-                                <div class="d-flex flex-column" style="gap: 8px; margin-bottom: 14px;">
-                                    <div
-                                        style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #4a4a4a; line-height: 1.35; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00805a"
-                                            stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
-                                            style="flex-shrink: 0; margin-top: 2px;">
-                                            <polyline points="20 6 9 17 4 12" />
-                                        </svg>
-                                        @if($hasPool ?? false)
-                                            <span>Swimming pool</span>
-                                        @else
-                                            <span>Direct beach &amp; shore access</span>
-                                        @endif
-                                    </div>
-                                    <div
-                                        style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #4a4a4a; line-height: 1.35; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00805a"
-                                            stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
-                                            style="flex-shrink: 0; margin-top: 2px;">
-                                            <polyline points="20 6 9 17 4 12" />
-                                        </svg>
-                                        <span>On-site beach activity</span>
-                                    </div>
-                                    <div
-                                        style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #4a4a4a; line-height: 1.35; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00805a"
-                                            stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
-                                            style="flex-shrink: 0; margin-top: 2px;">
-                                            <polyline points="20 6 9 17 4 12" />
-                                        </svg>
-                                        <span>Island sunset &amp; sea view</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div style="text-align: right; margin-top: auto;">
-                                <a href="#facilities"
-                                    style="color: #2067e1; font-size: 12.5px; font-weight: 500; text-decoration: none; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;"
-                                    onclick="event.preventDefault(); document.getElementById('facilities')?.scrollIntoView({behavior:'smooth'});">See
-                                    all amenities</a>
-                            </div>
-                        </div>
-
-                        {{-- Card 4: Sports & Entertainment --}}
-                        <div class="d-flex flex-column justify-content-between"
-                            style="width: 215px; min-width: 215px; background: #f7f9fa; border-radius: 8px; padding: 16px; flex-shrink: 0;">
-                            <div>
-                                <div class="d-flex align-items-center gap-2" style="margin-bottom: 14px;">
-                                    <img loading="lazy" decoding="async"
-                                        src="{{ asset('images/staycation-icons/sports.png') }}"
-                                        style="width: 34px; height: 34px; object-fit: contain; flex-shrink: 0;"
-                                        alt="Sports & Entertainment">
-                                    <strong
-                                        style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; font-weight: 700; color: #2a2a2e; line-height: 1.2;">Sports
-                                        &amp; Entertainment</strong>
-                                </div>
-                                <div class="d-flex flex-column" style="gap: 8px; margin-bottom: 14px;">
-                                    <div
-                                        style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #4a4a4a; line-height: 1.35; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00805a"
-                                            stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
-                                            style="flex-shrink: 0; margin-top: 2px;">
-                                            <polyline points="20 6 9 17 4 12" />
-                                        </svg>
-                                        <span>Game room</span>
-                                    </div>
-                                    <div
-                                        style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #4a4a4a; line-height: 1.35; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00805a"
-                                            stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
-                                            style="flex-shrink: 0; margin-top: 2px;">
-                                            <polyline points="20 6 9 17 4 12" />
-                                        </svg>
-                                        <span>Outdoor &amp; beach recreation</span>
-                                    </div>
-                                    <div
-                                        style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #4a4a4a; line-height: 1.35; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00805a"
-                                            stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
-                                            style="flex-shrink: 0; margin-top: 2px;">
-                                            <polyline points="20 6 9 17 4 12" />
-                                        </svg>
-                                        <span>Coastal walking trails</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div style="text-align: right; margin-top: auto;">
-                                <a href="#facilities"
-                                    style="color: #2067e1; font-size: 12.5px; font-weight: 500; text-decoration: none; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;"
-                                    onclick="event.preventDefault(); document.getElementById('facilities')?.scrollIntoView({behavior:'smooth'});">See
-                                    all amenities</a>
-                            </div>
-                        </div>
-
+                        @endforeach
                     </div>
-
                     {{-- Floating Next Carousel Chevron Button --}}
                     <button type="button"
                         class="btn btn-light rounded-circle shadow-sm position-absolute top-50 end-0 translate-middle-y d-flex align-items-center justify-content-center p-0"
@@ -1847,13 +1596,13 @@
                     </button>
                 </div>
             </div>
-
-            {{-- Facilities Card (Exact 1:1 Agoda Parity) --}}
+            {{-- Facilities Card (Exact 1:1 Pb Parity) --}}
             @php
                 $rawPropAmenities = is_array($property->amenities) ? $property->amenities : (json_decode($property->amenities ?? '[]', true) ?: []);
-                $topFacilities = !empty($rawPropAmenities) ? array_slice($rawPropAmenities, 0, 8) : ['Free Wi-Fi', 'Front desk [24-hour]', 'Beachfront', 'Restaurant', 'Balcony / Terrace', 'Daily housekeeping', 'Room service', 'Power backup'];
+                // The listing's own amenities only; the card is hidden when the listing has none.
+                $topFacilities = array_slice(\App\Services\Property\HotelPageData::amenityNames($property), 0, 8) ?: ['Facilities not listed yet'];
             @endphp
-            <div id="facilities" class="card agoda-card-border mb-4"
+            <div id="facilities" class="card pb-card-border mb-4"
                 style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 24px !important; background: #ffffff;">
                 <div class="d-flex align-items-center justify-content-between" style="margin-bottom: 18px;">
                     <h5
@@ -1888,16 +1637,19 @@
         {{-- Right Column Sidebar Widgets --}}
         <div class="col-lg-4 d-flex flex-column">
 
-            {{-- Right Card 1: Sticky Mini Deal Card (Agoda 1:1 Parity with Screenshots 2 & 3) --}}
+            {{-- Right Card 1: Sticky Mini Deal Card (Pb 1:1 Parity with Screenshots 2 & 3) --}}
             @php
+                // Cheapest room on sale; its price is the nightly rate for the selected dates.
                 $firstRoom = $property->rooms->first();
-                $dealPrice = $firstRoom ? $firstRoom->price_per_night : $property->price_per_night;
-                $dealRoomName = $firstRoom ? $firstRoom->name : 'Deluxe Room with Sea View and Balcony';
-                $dealThumb = !empty($firstRoom->images) && is_array($firstRoom->images) && count($firstRoom->images) > 0
-                    ? media_url($firstRoom->images[0])
-                    : ($gallery[1] ?? $gallery[0]);
+                $dealPrice = $firstRoom ? (float) ($roomAvailability[$firstRoom->id]['nightly_rate'] ?? $firstRoom->price_per_night) : (float) $property->price_per_night;
+                $dealRoomName = $firstRoom?->name ?? 'No rooms on sale right now';
+                $dealThumbRaw = $firstRoom && !empty($firstRoom->images) && is_array($firstRoom->images) ? media_url((string) ($firstRoom->images[0] ?? ""), "") : "";
+                $dealThumb = ($dealThumbRaw !== "" && !\App\Services\Property\HotelPageData::isStockPhoto($dealThumbRaw)) ? $dealThumbRaw : ($gallery[1] ?? $gallery[0]);
+                $dealAdults = (int) ($firstRoom->max_adults ?? 0);
+                $dealKids = (int) ($firstRoom->max_children ?? 0);
+                $dealBreakfast = (bool) ($firstRoom->breakfast_included ?? false);
             @endphp
-            <div class="card agoda-card-border mb-3 position-relative"
+            <div class="card pb-card-border mb-3 position-relative"
                 style="border: 1px solid #dddfe2 !important; border-radius: 6px !important; padding: 16px !important; background: #ffffff; box-shadow: 0 1px 4px rgba(0,0,0,0.05);">
                 <div class="d-flex align-items-start justify-content-between gap-3 mb-2">
                     <div>
@@ -1931,16 +1683,17 @@
                             <path
                                 d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
                         </svg>
-                        <span>2 adults</span>
+                        <span>{{ $dealAdults }} {{ \Illuminate\Support\Str::plural('adult', $dealAdults) }}</span>
                     </div>
-                    <div class="d-flex align-items-center gap-1.5" style="color: #16a34a; font-weight: 600;">
+                    {{-- Price is per room, so children within the room's limit add no charge. Space is kept when not offered. --}}
+                    <div class="d-flex align-items-center gap-1.5" style="color: #16a34a; font-weight: 600;{{ $dealKids > 0 ? '' : ' visibility: hidden;' }}">
                         <svg viewBox="0 0 24 24" width="13" height="13" fill="#16a34a">
                             <path
                                 d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
                         </svg>
                         <span>Your kid can stay for FREE!</span>
                     </div>
-                    <div class="d-flex align-items-center gap-1.5" style="color: #16a34a; font-weight: 600;">
+                    <div class="d-flex align-items-center gap-1.5" style="color: #16a34a; font-weight: 600;{{ $dealBreakfast ? '' : ' visibility: hidden;' }}">
                         <svg viewBox="0 0 24 24" width="13" height="13" fill="#16a34a">
                             <path
                                 d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z" />
@@ -1956,16 +1709,16 @@
                 </a>
             </div>
 
-            {{-- Right Card 2: Interactive Location & Map Card (Agoda 1:1 Parity) --}}
-            <div id="sidebarLocationCard" class="card agoda-card-border overflow-hidden mb-4 d-flex flex-column"
-                style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; background: #ffffff;">
+            {{-- Right Card 2: Interactive Location & Map Card (Pb 1:1 Parity) --}}
+            <div id="sidebarLocationCard" class="card pb-card-border overflow-hidden mb-4 d-flex flex-column"
+                style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; background: #ffffff; min-height: 529.1875px;">
                 {{-- Map Preview Container --}}
                 <div style="padding: 12px 12px 0 12px;">
                     <div class="position-relative text-center overflow-hidden"
                         style="height: 130px; border-radius: 4px; background: #eef2f6; cursor: pointer;"
-                        data-bs-toggle="modal" data-bs-target="#hotelDetailMapModal"
+                        data-bs-toggle="modal" data-bs-target="#interactiveMapModal"
                         title="Click to view full interactive map">
-                        {{-- Agoda SVG Road Grid Pattern --}}
+                        {{-- Pb SVG Road Grid Pattern --}}
                         <svg class="w-100 h-100 position-absolute top-0 start-0" style="pointer-events: none;"
                             xmlns="http://www.w3.org/2000/svg">
                             <rect width="100%" height="100%" fill="#f1f5f9" />
@@ -1997,11 +1750,12 @@
 
                 {{-- Card Inner Content (Stretches full height to keep 'See nearby places' anchored to bottom) --}}
                 <div class="d-flex flex-column flex-grow-1" style="padding: 18px 20px 16px 20px;">
+                    {{-- Location score: average of guests' location ratings. Not shown until guests have rated it. --}}
+                    @php $locationCat = collect($reviewCategories)->firstWhere('key', 'location_score'); @endphp
                     <div class="mb-2">
                         <h4 class="fw-bold mb-0"
                             style="font-size: 17px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-weight: 700; color: #111827;">
-                            {{ number_format((float) ($property->location_score ?? 8.8), 1) }}
-                            {{ ($property->location_score ?? 8.8) >= 8.5 ? 'Excellent' : 'Very good' }}
+                            {{ $locationCat ? number_format($locationCat['score'], 1) . ' ' . $locationCat['label'] : '— Not yet rated' }}
                         </h4>
                         <div class="mt-0.5" style="font-size: 12.5px; color: #64748b !important; font-weight: 400;">
                             Location rating score
@@ -2015,10 +1769,10 @@
                             <circle cx="12" cy="8" r="6" />
                             <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
                         </svg>
-                        <span>{{ ($property->location_score ?? 8.8) >= 8.5 ? 'Excellent location' : 'Great location' }}</span>
+                        <span>{{ $locationCat ? $locationCat['label'] . ' location' : 'Location rated by guests after their stay' }}</span>
                     </div>
 
-                    {{-- Parking Row (Agoda 1:1 Match) --}}
+                    {{-- Parking Row (Pb 1:1 Match): shown when the listing's amenities mention parking --}}
                     <div class="d-flex align-items-center justify-content-between py-2.5 border-top"
                         style="font-size: 13px; border-color: #e2e8f0 !important;">
                         <div class="d-flex align-items-center" style="gap: 10px;">
@@ -2033,178 +1787,25 @@
                             <span style="color: #1e293b; font-weight: 600; font-size: 13px;">Parking</span>
                         </div>
                         <span
-                            style="color: #00805a; font-weight: 700; font-size: 13px; letter-spacing: 0.3px;">FREE</span>
+                            style="color: #00805a; font-weight: 700; font-size: 13px; letter-spacing: 0.3px;{{ $parkingInfo ? '' : ' color: #64748b !important;' }}">{{ $parkingInfo ? ($parkingInfo['free'] ? 'FREE' : 'AVAILABLE') : 'NOT LISTED' }}</span>
                     </div>
 
                     <div class="border-top pt-2 d-flex flex-column flex-grow-1 justify-content-between"
                         style="border-color: #e2e8f0 !important;">
                         @php
-                            $propCity = strtolower((string) ($property->city ?? ''));
-                            $propAddress = strtolower((string) ($property->address ?? ''));
-                            $propName = strtolower((string) ($property->name ?? ''));
-                            $nearestLmk = $property->nearest_landmark ?? null;
-
-                            $transportList = [];
-
-                            // 1. If property has nearest_landmark specified in admin/DB, place it first!
-                            if (!empty($nearestLmk)) {
-                                $transportList[] = [
-                                    'name' => $nearestLmk,
-                                    'dist' => '0.2 km',
-                                    'icon' => 'umbrella-beach'
-                                ];
+                            // Places near the hotel as entered by admin/vendor (Property::nearby_list), nearest first.
+                            $iconFor = ['beach' => 'umbrella-beach', 'nature' => 'tree', 'transport' => 'road', 'train' => 'road', 'airport' => 'plane'];
+                            $transportList = array_map(fn ($p) => [
+                                'name' => $p['name'],
+                                'dist' => $p['distance'] ?? '',
+                                'icon' => $iconFor[$p['category']] ?? 'landmark',
+                            ], array_slice($nearbyPlaces, 0, 7));
+                            if (empty($transportList)) {
+                                $transportList = [['name' => 'Nearby places not added yet', 'dist' => '', 'icon' => 'landmark']];
                             }
-
-                            // COX'S BAZAR HOTELS: Distinguish Kolatoli/Sugandha/City Center vs Inani Beach vs Himchari
-                            if (str_contains($propCity, 'cox') || str_contains($propAddress, 'cox') || str_contains($propAddress, 'kolatoli') || str_contains($propAddress, 'inani') || str_contains($propName, 'heritage') || str_contains($propName, 'pearl') || str_contains($propName, 'seagull') || str_contains($propName, 'sayeman')) {
-                                $isInani = str_contains($propAddress, 'inani') || str_contains($propName, 'pearl') || str_contains($propName, 'royal tulip');
-                                $isLaboni = str_contains($propAddress, 'laboni') || str_contains($propName, 'seagull') || str_contains($propName, 'ocean paradise');
-
-                                if ($isInani) {
-                                    // Inani Area
-                                    $landmarks = [
-                                        ['name' => "Inani Beach (Coral Beach)", 'dist' => '0.2 km', 'icon' => 'umbrella-beach'],
-                                        ['name' => "Marine Drive (Inani Section)", 'dist' => '0.3 km', 'icon' => 'road'],
-                                        ['name' => "Himchari National Park", 'dist' => '14.2 km', 'icon' => 'tree'],
-                                        ['name' => "Kolatoli Beach Point", 'dist' => '22.5 km', 'icon' => 'umbrella-beach'],
-                                        ['name' => "Cox's Bazar Airport (CXB)", 'dist' => '26.8 km', 'icon' => 'plane'],
-                                        ['name' => "Laboni Beach Market", 'dist' => '25.0 km', 'icon' => 'umbrella-beach'],
-                                        ['name' => "Shah Amanat International Airport", 'dist' => '145.0 km', 'icon' => 'plane'],
-                                    ];
-                                } elseif ($isLaboni) {
-                                    // Laboni Beach Area
-                                    $landmarks = [
-                                        ['name' => "Laboni Beach Point", 'dist' => '0.2 km', 'icon' => 'umbrella-beach'],
-                                        ['name' => "Burmese Market", 'dist' => '0.8 km', 'icon' => 'landmark'],
-                                        ['name' => "Sugandha Beach Point", 'dist' => '1.2 km', 'icon' => 'umbrella-beach'],
-                                        ['name' => "Cox's Bazar Airport (CXB)", 'dist' => '2.8 km', 'icon' => 'plane'],
-                                        ['name' => "Kolatoli Beach", 'dist' => '2.1 km', 'icon' => 'umbrella-beach'],
-                                        ['name' => "Himchari Waterfall", 'dist' => '10.5 km', 'icon' => 'tree'],
-                                        ['name' => "Inani Beach", 'dist' => '24.5 km', 'icon' => 'umbrella-beach'],
-                                        ['name' => "Shah Amanat International Airport", 'dist' => '122.0 km', 'icon' => 'plane'],
-                                    ];
-                                } else {
-                                    // Kolatoli / Sugandha / Main Hotel Zone (Best Western Heritage, Sayeman, Long Beach, etc.)
-                                    $landmarks = [
-                                        ['name' => "Kolatoli Beach Point", 'dist' => '0.2 km', 'icon' => 'umbrella-beach'],
-                                        ['name' => "Marine Drive Starting Point", 'dist' => '0.3 km', 'icon' => 'road'],
-                                        ['name' => "Sugandha Beach Point", 'dist' => '1.1 km', 'icon' => 'umbrella-beach'],
-                                        ['name' => "Laboni Beach Point", 'dist' => '2.4 km', 'icon' => 'umbrella-beach'],
-                                        ['name' => "Cox's Bazar Airport (CXB)", 'dist' => '3.8 km', 'icon' => 'plane'],
-                                        ['name' => "Himchari National Park", 'dist' => '8.6 km', 'icon' => 'tree'],
-                                        ['name' => "Radiant Fish World", 'dist' => '3.2 km', 'icon' => 'landmark'],
-                                        ['name' => "Inani Beach", 'dist' => '22.4 km', 'icon' => 'umbrella-beach'],
-                                        ['name' => "Shah Amanat International Airport", 'dist' => '125.0 km', 'icon' => 'plane'],
-                                    ];
-                                }
-                            } elseif (str_contains($propCity, 'dhaka') || str_contains($propAddress, 'dhaka') || str_contains($propAddress, 'gulshan') || str_contains($propAddress, 'banani') || str_contains($propAddress, 'uttara')) {
-                                $isGulshan = str_contains($propAddress, 'gulshan') || str_contains($propAddress, 'banani');
-                                $isUttara = str_contains($propAddress, 'uttara') || str_contains($propAddress, 'airport');
-
-                                if ($isGulshan) {
-                                    $landmarks = [
-                                        ['name' => "Gulshan 2 Circle", 'dist' => '0.5 km', 'icon' => 'landmark'],
-                                        ['name' => "Gulshan Lake Park", 'dist' => '0.8 km', 'icon' => 'tree'],
-                                        ['name' => "Banani Road 11 (Dining Hub)", 'dist' => '1.2 km', 'icon' => 'landmark'],
-                                        ['name' => "Jamuna Future Park", 'dist' => '3.8 km', 'icon' => 'landmark'],
-                                        ['name' => "Hatirjheel Promenade", 'dist' => '3.4 km', 'icon' => 'tree'],
-                                        ['name' => "Hazrat Shahjalal International Airport (DAC)", 'dist' => '7.8 km', 'icon' => 'plane'],
-                                        ['name' => "Dhaka Cantonment Station", 'dist' => '5.2 km', 'icon' => 'road'],
-                                        ['name' => "Kamalapur Railway Station", 'dist' => '9.5 km', 'icon' => 'road'],
-                                    ];
-                                } elseif ($isUttara) {
-                                    $landmarks = [
-                                        ['name' => "Hazrat Shahjalal International Airport (DAC)", 'dist' => '2.1 km', 'icon' => 'plane'],
-                                        ['name' => "Uttara Sector 3 Lake Park", 'dist' => '0.9 km', 'icon' => 'tree'],
-                                        ['name' => "Airport Railway Station", 'dist' => '1.8 km', 'icon' => 'road'],
-                                        ['name' => "Jamuna Future Park", 'dist' => '5.5 km', 'icon' => 'landmark'],
-                                        ['name' => "Gulshan 2 Circle", 'dist' => '8.2 km', 'icon' => 'landmark'],
-                                        ['name' => "Dhaka Elevated Expressway", 'dist' => '1.2 km', 'icon' => 'road'],
-                                    ];
-                                } else {
-                                    // Central Dhaka / Dhanmondi / Motijheel / Panthapath
-                                    $landmarks = [
-                                        ['name' => "Dhanmondi Lake", 'dist' => '1.2 km', 'icon' => 'tree'],
-                                        ['name' => "National Parliament House", 'dist' => '2.5 km', 'icon' => 'landmark'],
-                                        ['name' => "Bashundhara City Mall", 'dist' => '1.5 km', 'icon' => 'landmark'],
-                                        ['name' => "Lalbagh Fort", 'dist' => '3.8 km', 'icon' => 'landmark'],
-                                        ['name' => "Kamalapur Railway Station", 'dist' => '4.2 km', 'icon' => 'road'],
-                                        ['name' => "Hazrat Shahjalal International Airport (DAC)", 'dist' => '13.5 km', 'icon' => 'plane'],
-                                    ];
-                                }
-                            } elseif (str_contains($propCity, 'chittagong') || str_contains($propCity, 'chattogram') || str_contains($propAddress, 'chittagong') || str_contains($propAddress, 'chattogram')) {
-                                $landmarks = [
-                                    ['name' => "GEC Circle / Nasirabad", 'dist' => '0.6 km', 'icon' => 'landmark'],
-                                    ['name' => "Chittagong War Cemetery", 'dist' => '1.8 km', 'icon' => 'landmark'],
-                                    ['name' => "Foy's Lake & Concord Amusement Park", 'dist' => '3.5 km', 'icon' => 'tree'],
-                                    ['name' => "Chittagong Railway Station", 'dist' => '2.8 km', 'icon' => 'road'],
-                                    ['name' => "Naval Beach / Karnaphuli River", 'dist' => '8.5 km', 'icon' => 'umbrella-beach'],
-                                    ['name' => "Shah Amanat International Airport (CGP)", 'dist' => '12.4 km', 'icon' => 'plane'],
-                                    ['name' => "Patenga Sea Beach", 'dist' => '14.2 km', 'icon' => 'umbrella-beach'],
-                                ];
-                            } elseif (str_contains($propCity, 'sylhet') || str_contains($propAddress, 'sylhet') || str_contains($propCity, 'sreemangal') || str_contains($propAddress, 'sreemangal')) {
-                                if (str_contains($propCity, 'sreemangal') || str_contains($propAddress, 'sreemangal')) {
-                                    $landmarks = [
-                                        ['name' => "Lawachara National Park", 'dist' => '4.5 km', 'icon' => 'tree'],
-                                        ['name' => "Madhabpur Lake & Tea Estate", 'dist' => '12.0 km', 'icon' => 'tree'],
-                                        ['name' => "Baikka Beel Wetland Sanctuary", 'dist' => '15.5 km', 'icon' => 'tree'],
-                                        ['name' => "Sreemangal Railway Station", 'dist' => '2.2 km', 'icon' => 'road'],
-                                        ['name' => "Osmani International Airport (ZYL)", 'dist' => '88.0 km', 'icon' => 'plane'],
-                                    ];
-                                } else {
-                                    $landmarks = [
-                                        ['name' => "Hazrat Shah Jalal Mazar Sharif", 'dist' => '1.2 km', 'icon' => 'landmark'],
-                                        ['name' => "Keane Bridge & Surma River", 'dist' => '1.8 km', 'icon' => 'landmark'],
-                                        ['name' => "Shah Paran Mazar Sharif", 'dist' => '6.8 km', 'icon' => 'landmark'],
-                                        ['name' => "Osmani International Airport (ZYL)", 'dist' => '7.5 km', 'icon' => 'plane'],
-                                        ['name' => "Malnicherra Tea Estate", 'dist' => '5.2 km', 'icon' => 'tree'],
-                                        ['name' => "Ratargul Swamp Forest", 'dist' => '22.0 km', 'icon' => 'tree'],
-                                        ['name' => "Jaflong Zero Point", 'dist' => '54.0 km', 'icon' => 'umbrella-beach'],
-                                    ];
-                                }
-                            } elseif (str_contains($propCity, 'kuakata') || str_contains($propAddress, 'kuakata')) {
-                                $landmarks = [
-                                    ['name' => "Kuakata Sea Beach (Sunrise Point)", 'dist' => '0.3 km', 'icon' => 'umbrella-beach'],
-                                    ['name' => "Jhaubon & Eco Park", 'dist' => '2.5 km', 'icon' => 'tree'],
-                                    ['name' => "Fatrar Char (Mangrove Forest)", 'dist' => '8.0 km', 'icon' => 'tree'],
-                                    ['name' => "Barishal Airport (BZL)", 'dist' => '102.0 km', 'icon' => 'plane'],
-                                    ['name' => "Hazrat Shahjalal International Airport", 'dist' => '295.0 km', 'icon' => 'plane'],
-                                ];
-                            } else {
-                                $cName = $property->city ?: 'City Center';
-                                $landmarks = [
-                                    ['name' => $cName . " Central Plaza", 'dist' => '0.8 km', 'icon' => 'landmark'],
-                                    ['name' => $cName . " Public Park", 'dist' => '1.5 km', 'icon' => 'tree'],
-                                    ['name' => $cName . " Central Bus Terminal", 'dist' => '2.4 km', 'icon' => 'road'],
-                                    ['name' => $cName . " Main Railway Station", 'dist' => '3.5 km', 'icon' => 'road'],
-                                    ['name' => "Hazrat Shahjalal International Airport (DAC)", 'dist' => '45.0 km', 'icon' => 'plane'],
-                                ];
-                            }
-
-                            foreach ($landmarks as $lm) {
-                                $already = false;
-                                $lmLower = strtolower($lm['name']);
-                                foreach ($transportList as $ex) {
-                                    $exLower = strtolower($ex['name']);
-                                    if (
-                                        $lmLower === $exLower ||
-                                        (str_contains($lmLower, 'kolatoli') && str_contains($exLower, 'kolatoli')) ||
-                                        (str_contains($lmLower, 'inani') && str_contains($exLower, 'inani')) ||
-                                        (str_contains($lmLower, 'laboni') && str_contains($exLower, 'laboni')) ||
-                                        (str_contains($lmLower, 'airport') && str_contains($exLower, 'airport') && str_contains($lmLower, 'cox') && str_contains($exLower, 'cox'))
-                                    ) {
-                                        $already = true;
-                                        break;
-                                    }
-                                }
-                                if (!$already) {
-                                    $transportList[] = $lm;
-                                }
-                            }
-                            $transportList = array_slice($transportList, 0, 7);
                         @endphp
 
-                        {{-- Airports & Transportation List (Exact Agoda Parity) --}}
+                        {{-- Airports & Transportation List (Exact Pb Parity) --}}
                         <div class="d-flex flex-column pt-1"
                             style="font-size: 13px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
                             @foreach($transportList as $tp)
@@ -2256,7 +1857,7 @@
                             <a href="javascript:void(0)"
                                 class="text-decoration-none fw-bold d-inline-flex align-items-center gap-1"
                                 style="color: #0b66c2; font-size: 13.5px;" data-bs-toggle="modal"
-                                data-bs-target="#hotelDetailMapModal">
+                                data-bs-target="#interactiveMapModal">
                                 <span>See nearby places</span>
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0b66c2"
                                     stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -2270,7 +1871,7 @@
         </div>
     </div>
 
-    {{-- 6. Select Your Room Section & Filter Pills (Exact Agoda 1:1 Parity from Screenshot) --}}
+    {{-- 6. Select Your Room Section & Filter Pills (Exact Pb 1:1 Parity from Screenshot) --}}
     <div id="rooms" class="mb-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="fw-bold mb-0"
@@ -2291,7 +1892,7 @@
         </div>
 
         @php
-            // Hotel-Specific Room Feature Discovery Engine (Exact Agoda 1:1 Dynamic Parity)
+            // Hotel-Specific Room Feature Discovery Engine (Exact Pb 1:1 Dynamic Parity)
             $hotelHasNonSmoking = false;
             $hotelHasBreakfast = false;
             $hotelHasFreeCancel = false;
@@ -2307,14 +1908,14 @@
 
             if (!empty($property->rooms) && count($property->rooms) > 0) {
                 foreach ($property->rooms as $rmItem) {
-                    $rSmk = $rmItem->smoking_policy ?: 'Non-smoking';
-                    if (!str_contains(strtolower($rSmk), 'smoking allowed') && !str_contains(strtolower($rSmk), 'permit')) {
+                    $rSmk = (string) $rmItem->smoking_policy;
+                    if ($rSmk !== '' && str_contains(strtolower($rSmk), 'non')) {
                         $hotelHasNonSmoking = true;
                     }
-                    if (boolval($rmItem->breakfast_included ?? true)) {
+                    if ((bool) $rmItem->breakfast_included) {
                         $hotelHasBreakfast = true;
                     }
-                    if (boolval($rmItem->free_cancellation ?? true)) {
+                    if ((bool) ($rmItem->free_cancellation ?? $property->free_cancellation)) {
                         $hotelHasFreeCancel = true;
                     }
                     $bStr = strtolower(($rmItem->bed_type ?: '') . ' ' . ($rmItem->name ?: ''));
@@ -2337,16 +1938,16 @@
                     if (str_contains($vStr, 'garden') || str_contains($vStr, 'park')) {
                         $hotelHasGardenView = true;
                     }
-                    $balcStr = $rmItem->balcony_type ?: 'Private Balcony';
+                    $balcStr = (string) $rmItem->balcony_type;
                     if (!empty($balcStr) && !str_contains(strtolower($balcStr), 'no balcony')) {
                         $hotelHasBalcony = true;
                     }
-                    $adCount = (int) ($rmItem->max_adults ?: 2);
-                    $kdCount = (int) ($rmItem->max_children ?: 1);
+                    $adCount = (int) ($rmItem->max_adults ?: $rmItem->max_guests);
+                    $kdCount = (int) $rmItem->max_children;
                     if ($adCount >= 3 || $kdCount >= 2 || str_contains(strtolower($rmItem->name), 'family') || str_contains(strtolower($rmItem->name), 'triple')) {
                         $hotelHasFamily = true;
                     }
-                    $bathCount = (int) ($rmItem->bathroom_count ?: 1);
+                    $bathCount = (int) $rmItem->bathroom_count;
                     if ($bathCount >= 2 || str_contains(strtolower($rmItem->name), 'suite') || str_contains(strtolower($rmItem->name), '2 bedroom') || str_contains(strtolower($rmItem->name), 'presidential') || str_contains(strtolower($rmItem->name), 'ambassador')) {
                         $hotelHas2Bedrooms = true;
                     }
@@ -2367,17 +1968,17 @@
                 ($hotelHas2Bedrooms ? 1 : 0);
         @endphp
 
-        {{-- Room Filter Container Card (Exact Agoda 1:1 Parity: Dynamic Per-Hotel Filter Pills Matching Screenshot)
+        {{-- Room Filter Container Card (Exact Pb 1:1 Parity: Dynamic Per-Hotel Filter Pills Matching Screenshot)
         --}}
         @if($totalAvailableFilters > 0)
-            <div class="agoda-room-filter-card">
-                <div class="agoda-room-filter-title">Filter</div>
-                <div class="agoda-room-filter-pills" id="roomFilterPillsContainer">
+            <div class="pb-room-filter-card">
+                <div class="pb-room-filter-title">Filter</div>
+                <div class="pb-room-filter-pills" id="roomFilterPillsContainer">
                     @if($hotelHasNonSmoking)
-                        <button type="button" class="agoda-room-filter-pill" data-filter="nonsmoking"
+                        <button type="button" class="pb-room-filter-pill" data-filter="nonsmoking"
                             onclick="toggleRoomFilter('nonsmoking', this)">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round" class="agoda-pill-icon">
+                                stroke-linecap="round" stroke-linejoin="round" class="pb-pill-icon">
                                 <line x1="2" y1="2" x2="22" y2="22"></line>
                                 <path d="M18 8h3a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-3"></path>
                                 <path d="M7 12h7"></path>
@@ -2390,10 +1991,10 @@
                     @endif
 
                     @if($hotelHasBreakfast)
-                        <button type="button" class="agoda-room-filter-pill" data-filter="breakfast"
+                        <button type="button" class="pb-room-filter-pill" data-filter="breakfast"
                             onclick="toggleRoomFilter('breakfast', this)">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round" class="agoda-pill-icon">
+                                stroke-linecap="round" stroke-linejoin="round" class="pb-pill-icon">
                                 <path d="M17 8h1a4 4 0 0 1 0 8h-1"></path>
                                 <path d="M3 8h14v7a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"></path>
                                 <line x1="6" y1="2" x2="6" y2="4"></line>
@@ -2406,10 +2007,10 @@
                     @endif
 
                     @if($hotelHasKingBed)
-                        <button type="button" class="agoda-room-filter-pill" data-filter="kingbed"
+                        <button type="button" class="pb-room-filter-pill" data-filter="kingbed"
                             onclick="toggleRoomFilter('kingbed', this)">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round" class="agoda-pill-icon">
+                                stroke-linecap="round" stroke-linejoin="round" class="pb-pill-icon">
                                 <path d="M3 6v14M21 6v14M3 10h18M3 18h18"></path>
                                 <rect x="5.5" y="11" width="5.5" height="3.5" rx="0.8"></rect>
                                 <rect x="13" y="11" width="5.5" height="3.5" rx="0.8"></rect>
@@ -2419,10 +2020,10 @@
                     @endif
 
                     @if($hotelHasMountainView)
-                        <button type="button" class="agoda-room-filter-pill" data-filter="mountainview"
+                        <button type="button" class="pb-room-filter-pill" data-filter="mountainview"
                             onclick="toggleRoomFilter('mountainview', this)">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round" class="agoda-pill-icon">
+                                stroke-linecap="round" stroke-linejoin="round" class="pb-pill-icon">
                                 <path d="m2 20 7-13 5 8 3-4 5 9H2Z"></path>
                                 <path d="m14 15 2.5-3 4.5 8"></path>
                             </svg>
@@ -2431,10 +2032,10 @@
                     @endif
 
                     @if($hotelHasBalcony)
-                        <button type="button" class="agoda-room-filter-pill" data-filter="balcony"
+                        <button type="button" class="pb-room-filter-pill" data-filter="balcony"
                             onclick="toggleRoomFilter('balcony', this)">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round" class="agoda-pill-icon">
+                                stroke-linecap="round" stroke-linejoin="round" class="pb-pill-icon">
                                 <path d="M3 8h18M3 18h18M5 8v10M9 8v10M13 8v10M17 8v10M21 8v10M3 8V5M21 8V5"></path>
                             </svg>
                             <span>Balcony/terrace</span>
@@ -2442,10 +2043,10 @@
                     @endif
 
                     @if($hotelHasFreeCancel)
-                        <button type="button" class="agoda-room-filter-pill" data-filter="freecancel"
+                        <button type="button" class="pb-room-filter-pill" data-filter="freecancel"
                             onclick="toggleRoomFilter('freecancel', this)">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round" class="agoda-pill-icon">
+                                stroke-linecap="round" stroke-linejoin="round" class="pb-pill-icon">
                                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                                 <polyline points="9 12 11 14 15 10"></polyline>
                             </svg>
@@ -2454,10 +2055,10 @@
                     @endif
 
                     @if($hotelHasQueenBed)
-                        <button type="button" class="agoda-room-filter-pill" data-filter="queenbed"
+                        <button type="button" class="pb-room-filter-pill" data-filter="queenbed"
                             onclick="toggleRoomFilter('queenbed', this)">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round" class="agoda-pill-icon">
+                                stroke-linecap="round" stroke-linejoin="round" class="pb-pill-icon">
                                 <path d="M3 6v14M21 6v14M3 10h18M3 18h18"></path>
                                 <rect x="6" y="11" width="5" height="3.5" rx="0.8"></rect>
                                 <rect x="13" y="11" width="5" height="3.5" rx="0.8"></rect>
@@ -2467,10 +2068,10 @@
                     @endif
 
                     @if($hotelHasTwinBed)
-                        <button type="button" class="agoda-room-filter-pill" data-filter="twinbed"
+                        <button type="button" class="pb-room-filter-pill" data-filter="twinbed"
                             onclick="toggleRoomFilter('twinbed', this)">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round" class="agoda-pill-icon">
+                                stroke-linecap="round" stroke-linejoin="round" class="pb-pill-icon">
                                 <path d="M2 6v14M10 6v14M2 10h8M2 17h8M14 6v14M22 6v14M14 10h8M14 17h8"></path>
                             </svg>
                             <span>Twin Bed</span>
@@ -2478,10 +2079,10 @@
                     @endif
 
                     @if($hotelHasSeaView)
-                        <button type="button" class="agoda-room-filter-pill" data-filter="seaview"
+                        <button type="button" class="pb-room-filter-pill" data-filter="seaview"
                             onclick="toggleRoomFilter('seaview', this)">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round" class="agoda-pill-icon">
+                                stroke-linecap="round" stroke-linejoin="round" class="pb-pill-icon">
                                 <path d="M2 12c2-1 4-1 6 0s4 1 6 0 4-1 6 0"></path>
                                 <path d="M2 17c2-1 4-1 6 0s4 1 6 0 4-1 6 0"></path>
                                 <path d="M12 4a5 5 0 0 0-5 5h10a5 5 0 0 0-5-5z"></path>
@@ -2491,10 +2092,10 @@
                     @endif
 
                     @if($hotelHasGardenView)
-                        <button type="button" class="agoda-room-filter-pill" data-filter="gardenview"
+                        <button type="button" class="pb-room-filter-pill" data-filter="gardenview"
                             onclick="toggleRoomFilter('gardenview', this)">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round" class="agoda-pill-icon">
+                                stroke-linecap="round" stroke-linejoin="round" class="pb-pill-icon">
                                 <path d="M12 10a5 5 0 0 0-5-5H3v2a5 5 0 0 0 5 5h4"></path>
                                 <path d="M12 14a5 5 0 0 1 5-5h4v2a5 5 0 0 1-5 5h-4"></path>
                                 <line x1="12" y1="21" x2="12" y2="10"></line>
@@ -2504,10 +2105,10 @@
                     @endif
 
                     @if($hotelHasFamily)
-                        <button type="button" class="agoda-room-filter-pill" data-filter="family"
+                        <button type="button" class="pb-room-filter-pill" data-filter="family"
                             onclick="toggleRoomFilter('family', this)">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round" class="agoda-pill-icon">
+                                stroke-linecap="round" stroke-linejoin="round" class="pb-pill-icon">
                                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                                 <circle cx="9" cy="7" r="4"></circle>
                                 <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
@@ -2518,10 +2119,10 @@
                     @endif
 
                     @if($hotelHas2Bedrooms)
-                        <button type="button" class="agoda-room-filter-pill" data-filter="twobedrooms"
+                        <button type="button" class="pb-room-filter-pill" data-filter="twobedrooms"
                             onclick="toggleRoomFilter('twobedrooms', this)">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round" class="agoda-pill-icon">
+                                stroke-linecap="round" stroke-linejoin="round" class="pb-pill-icon">
                                 <path d="M18 20V6a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14"></path>
                                 <path d="M2 20h20"></path>
                                 <circle cx="14" cy="12" r="1"></circle>
@@ -2533,32 +2134,38 @@
             </div>
         @endif
 
-        {{-- Agoda Scarcity Sold Out Alert Bar (Screenshot 1:1 Parity) --}}
-        <div class="d-inline-flex align-items-center gap-2 mb-3 px-3 py-1.5 rounded"
+        {{-- Pb Scarcity Sold Out Alert Bar: number of room types with no rooms left for the selected dates --}}
+        @php $soldOutTypes = collect($roomAvailability ?? [])->filter(fn ($a) => !$a['available'])->count(); @endphp
+        <div class="d-inline-flex align-items-center gap-2 mb-3 px-3 py-1.5 rounded pb-slot-urgency"
             style="background: #fff0f0; border: 1px solid #ffe3e3; font-size: 12px; color: #ba2a26; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
             <i class="fa-regular fa-clock" style="color: #ba2a26; font-size: 13px;"></i>
-            <span>Hurry up! 2 room types have already sold out for your dates!</span>
+            @if($soldOutTypes > 0)
+            <span>Hurry up! {{ $soldOutTypes }} {{ \Illuminate\Support\Str::plural('room type', $soldOutTypes) }} {{ $soldOutTypes === 1 ? 'has' : 'have' }} already sold out for your dates!</span>
+            @else
+            @php $openTypes = collect($roomAvailability ?? [])->count(); @endphp
+            <span>Good news! {{ $openTypes }} {{ \Illuminate\Support\Str::plural('room type', $openTypes) }} {{ $openTypes === 1 ? 'is' : 'are' }} still available for your dates!</span>
+            @endif
         </div>
 
-        {{-- Available Rooms List (100% Dynamic from Database - Agoda 1:1 Parity) --}}
+        {{-- Available Rooms List (100% Dynamic from Database - Pb 1:1 Parity) --}}
         <div class="d-flex flex-column" id="available_rooms_list">
             @forelse($property->rooms as $rIdx => $room)
                 @php
                     $rNameLower = strtolower($room->name ?? '');
                     $rViewLower = strtolower((string) ($room->view_type ?? ''));
-                    $rAdults = $room->max_adults ?: 2;
-                    $rKids = $room->max_children ?: 1;
-                    $rSizeStr = $room->formatted_size ?: '37 m²/398 ft²';
-                    $rBedStr = $room->bed_type ?: '2 single beds';
-                    $rView = $room->view_type ?: 'Garden view';
-                    $rSmoking = $room->smoking_policy ?: 'Non-smoking';
-                    $rBalcony = $room->balcony_type ?: 'Private Balcony';
-                    $rBathrooms = $room->bathroom_count ?: 1;
+                    $rAdults = (int) ($room->max_adults ?: $room->max_guests);
+                    $rKids = (int) $room->max_children;
+                    $rSizeStr = (string) $room->formatted_size;
+                    $rBedStr = (string) $room->bed_type;
+                    $rView = (string) $room->view_type;
+                    $rSmoking = (string) $room->smoking_policy;
+                    $rBalcony = (string) $room->balcony_type;
+                    $rBathrooms = (int) $room->bathroom_count;
 
-                    // Filter match booleans (Exact match for the 12 Agoda filters)
-                    $isNonSmoking = !str_contains(strtolower($rSmoking), 'smoking allowed') && !str_contains(strtolower($rSmoking), 'permit');
-                    $hasBreakfast = boolval($room->breakfast_included ?? true);
-                    $hasFreeCancel = boolval($room->free_cancellation ?? true);
+                    // Filter match booleans (Exact match for the 12 Pb filters)
+                    $isNonSmoking = $rSmoking !== '' && str_contains(strtolower($rSmoking), 'non');
+                    $hasBreakfast = (bool) $room->breakfast_included;
+                    $hasFreeCancel = (bool) ($room->free_cancellation ?? $property->free_cancellation);
                     $bedLower = strtolower(($room->bed_type ?: $rBedStr) . ' ' . ($room->name ?: ''));
                     $isQueen = str_contains($bedLower, 'queen');
                     $isKing = str_contains($bedLower, 'king');
@@ -2571,85 +2178,48 @@
                     $isFamily = ($rAdults >= 3 || $rKids >= 2 || str_contains(strtolower($room->name), 'family') || str_contains(strtolower($room->name), 'triple'));
                     $is2Bedrooms = ($rBathrooms >= 2 || str_contains(strtolower($room->name), 'suite') || str_contains(strtolower($room->name), '2 bedroom') || str_contains(strtolower($room->name), 'presidential') || str_contains(strtolower($room->name), 'ambassador'));
 
-                    // Real-Time Dynamic Urgency Stock Engine
-                    $roomStock = isset($room->total_rooms) && $room->total_rooms !== null
-                        ? (int) $room->total_rooms
-                        : (isset($room->available_rooms) && $room->available_rooms !== null ? (int) $room->available_rooms : 5);
+                    // Availability and nightly rate for the selected dates come from the controller
+                    // (InventoryService + DynamicPricingService), the same numbers checkout charges.
+                    $roomAvail = $roomAvailability[$room->id] ?? null;
+                    $availableRoomsLeft = $roomAvail ? ($roomAvail['available'] ? max(1, (int) $roomAvail['rooms_left']) : 0) : 0;
 
-                    $reqCheckIn = request('check_in') ?: request('checkin');
-                    $reqCheckOut = request('check_out') ?: request('checkout');
-                    $bookedCount = 0;
-                    try {
-                        if (\Illuminate\Support\Facades\Schema::hasTable('bookings')) {
-                            $bQuery = \App\Models\Booking::where('room_id', $room->id)
-                                ->whereIn('status', ['confirmed', 'paid', 'approved', 'active']);
-                            if ($reqCheckIn && $reqCheckOut) {
-                                $bQuery->where(function ($q) use ($reqCheckIn, $reqCheckOut) {
-                                    $q->whereBetween('check_in', [$reqCheckIn, $reqCheckOut])
-                                        ->orWhereBetween('check_out', [$reqCheckIn, $reqCheckOut]);
-                                });
-                            }
-                            $bookedCount = $bQuery->count();
-                        }
-                    } catch (\Throwable $e) {
-                        $bookedCount = 0;
-                    }
-                    $availableRoomsLeft = max(0, $roomStock - $bookedCount);
-
-                    // Resolve dynamic photos for this room carousel
-                    $galleryArr = $gallery instanceof \Illuminate\Support\Collection ? $gallery->all() : (array) ($gallery ?? []);
+                    // Room photos: the room's own, then the hotel's own photos. Never stock or third-party images.
+                    $galleryArr = $galleryHasPhotos ? ($gallery instanceof \Illuminate\Support\Collection ? $gallery->all() : (array) $gallery) : [];
                     $rImages = !empty($room->images) && is_array($room->images) && count($room->images) > 0
                         ? $room->images
                         : [];
                     if (empty($rImages) && !empty($galleryArr)) {
                         $rImages = array_slice($galleryArr, ($rIdx * 2) % max(1, count($galleryArr)), 4);
                     }
-                    if (empty($rImages) && !empty($room->primary_image)) {
-                        $rImages = [$room->primary_image];
-                    }
+                    $rImages = array_values(array_filter(array_map(fn ($img) => media_url($img, ''), $rImages), fn ($u) => $u !== '' && !\App\Services\Property\HotelPageData::isStockPhoto($u)));
                     if (empty($rImages)) {
-                        $rImages = ['https://cdn6.agoda.net/images/accommodation/other/default.jpg'];
+                        $rImages = [asset('images/placeholder-hotel.svg')];
                     }
-                    $rImages = array_values(array_map(function ($img) {
-                        return media_url($img, asset('images/agoda/sea_pearl_resort.jpg'));
-                    }, $rImages));
 
-                    // Dynamic Pricing & Discount Calculations
-                    $roomPrice = (float) ($room->price_per_night ?: 3500);
-                    $discountPercent1 = 18;
-                    if (!empty($property->discount_percent) && $property->discount_percent > 0) {
-                        $discountPercent1 = (int) $property->discount_percent;
-                    } elseif (!empty($property->discount_percentage) && $property->discount_percentage > 0) {
-                        $discountPercent1 = (int) $property->discount_percentage;
-                    }
-                    $origPrice1 = round($roomPrice / (1 - ($discountPercent1 / 100)));
-                    $voucher1 = round($roomPrice * 0.14);
+                    // Price: nightly rate for the dates. A discount is shown only when the room has a real original price above it.
+                    $roomPrice = (float) ($roomAvail['nightly_rate'] ?? $room->price_per_night);
+                    $roomOriginal = (float) ($room->original_price ?? 0);
+                    $discountPercent1 = $roomOriginal > $roomPrice && $roomPrice > 0 ? (int) round((1 - $roomPrice / $roomOriginal) * 100) : 0;
+                    $origPrice1 = $discountPercent1 > 0 ? $roomOriginal : $roomPrice;
+                    $voucher1 = 0;
                     $finalPrice1 = $roomPrice;
 
-                    $discountPercent2 = max(10, $discountPercent1 - 1);
-                    $finalPrice2 = round($roomPrice * 1.05);
-                    $origPrice2 = round($finalPrice2 / (1 - ($discountPercent2 / 100)));
-                    $voucher2 = $voucher1;
-
                     $minPropertyPrice = $property->rooms->min('price_per_night');
-                    $isLowestInProperty = ($roomPrice <= $minPropertyPrice);
+                    $isLowestInProperty = ($room->price_per_night <= $minPropertyPrice);
 
-                    // Agoda Dynamic Rate Plans / Offer Display (1 Full-Height Offer vs 2 Stacked Offers)
-                    // If room specifies offers_count in data, respect it.
-                    // Otherwise, provide 2 offers on lead/popular rooms (e.g. index 0, 2) and 1 full-height offer on others, exactly like Agoda!
-                    $hasSecondOffer = true;
-                    if (request()->has('offers')) {
-                        $hasSecondOffer = (request('offers') == '2');
-                    } elseif (isset($room->offers_count) && $room->offers_count !== null) {
-                        $hasSecondOffer = ((int) $room->offers_count >= 2);
-                    } else {
-                        // Alternate between 2 stacked offers and 1 full-height offer (Agoda standard)
-                        $hasSecondOffer = ($rIdx % 2 === 0);
-                    }
+                    // Second offer: the same room and price paid at the hotel, offered when the site allows pay-at-hotel.
+                    // It sits on the rooms where the design shows two offers (alternate rooms).
+                    $payAtHotelAllowed = (string) \App\Models\SiteSetting::get('allow_pay_at_hotel', '1') === '1';
+                    $hasSecondOffer = $payAtHotelAllowed && $rIdx % 2 === 0;
+                    $roomsLeftText = $availableRoomsLeft === 1 ? 'Our last room!' : ($availableRoomsLeft > 1 && $availableRoomsLeft <= 5 ? 'Our last ' . $availableRoomsLeft . '!' : 'Available for your dates');
+                    $discountPercent2 = $discountPercent1;
+                    $finalPrice2 = $finalPrice1;
+                    $origPrice2 = $origPrice1;
+                    $voucher2 = 0;
                 @endphp
                 @if($availableRoomsLeft <= 0 || $room->status === 'sold_out' || $room->status === 'unavailable')
-                    {{-- Agoda 1:1 Exact Carbon-Copy Sold-Out / Unavailable Room Card --}}
-                    <div class="agoda-room-listing-card agoda-soldout-room-card mb-3"
+                    {{-- Pb 1:1 Exact Carbon-Copy Sold-Out / Unavailable Room Card --}}
+                    <div class="pb-room-listing-card pb-soldout-room-card mb-3"
                         data-nonsmoking="{{ $isNonSmoking ? 'true' : 'false' }}"
                         data-breakfast="{{ $hasBreakfast ? 'true' : 'false' }}"
                         data-freecancel="{{ $hasFreeCancel ? 'true' : 'false' }}"
@@ -2660,7 +2230,7 @@
                         data-twobedrooms="{{ $is2Bedrooms ? 'true' : 'false' }}">
 
                         <div class="d-flex align-items-center justify-content-between flex-wrap flex-md-nowrap gap-3 w-100">
-                            {{-- Left: Room Photo (Agoda 1:1 Rounded Thumbnail with Carousel) --}}
+                            {{-- Left: Room Photo (Pb 1:1 Rounded Thumbnail with Carousel) --}}
                             <div class="position-relative flex-shrink-0 rounded overflow-hidden room-photo-carousel soldout-img-box"
                                 id="roomCarousel_{{ $room->id ?? $rIdx }}" data-images='@json($rImages)' data-index="0"
                                 style="width: 220px; height: 135px; border-radius: 8px !important; cursor: pointer;"
@@ -2704,7 +2274,7 @@
                                 </a>
                             </div>
 
-                            {{-- Right: Agoda Exact Sold Out Indicator --}}
+                            {{-- Right: Pb Exact Sold Out Indicator --}}
                             <div class="flex-shrink-0 d-flex align-items-center justify-content-end gap-2 ps-md-3 border-start-md soldout-status-box"
                                 style="min-width: 190px;">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.2"
@@ -2724,7 +2294,7 @@
                         </div>
                     </div>
                 @else
-                    <div class="agoda-room-listing-card mb-4" id="room_card_{{ $room->id ?? $rIdx }}"
+                    <div class="pb-room-listing-card mb-4 pb-slot-room" id="room_card_{{ $room->id ?? $rIdx }}"
                         data-nonsmoking="{{ $isNonSmoking ? 'true' : 'false' }}"
                         data-breakfast="{{ $hasBreakfast ? 'true' : 'false' }}"
                         data-freecancel="{{ $hasFreeCancel ? 'true' : 'false' }}"
@@ -2736,9 +2306,9 @@
 
                         <div class="row g-0 align-items-stretch">
 
-                            {{-- LEFT COLUMN: Standalone White Room Details (Exact Agoda 1:1 Parity - Single 1px Border on
+                            {{-- LEFT COLUMN: Standalone White Room Details (Exact Pb 1:1 Parity - Single 1px Border on
                             Right, ZERO GAP) --}}
-                            <div class="col-lg-4 d-flex flex-column agoda-room-left-col"
+                            <div class="col-lg-4 d-flex flex-column pb-room-left-col"
                                 style="background: #ffffff; padding: 16px;">
                                 <div class="h-100 d-flex flex-column">
                                     {{-- Image Carousel Box (Functional Next Photo Carousel) --}}
@@ -2827,16 +2397,15 @@
 
                                     <div class="mb-1 d-flex align-items-center flex-wrap"
                                         style="font-size: 12.5px; line-height: 1.4; color: #222222; font-weight: 500; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                                        <span>{{ $rSizeStr }}</span>
-                                        <span style="color: #cbd5e1; margin: 0 7px;">|</span>
-                                        <span>Max {{ $rAdults }} adults</span>
-                                        <span style="color: #cbd5e1; margin: 0 7px;">|</span>
-                                        <span>{{ $rBedStr }}</span>
+                                        @foreach(array_values(array_filter([$rSizeStr, $rAdults > 0 ? 'Max ' . $rAdults . ' ' . \Illuminate\Support\Str::plural('adult', $rAdults) : '', $rBedStr])) as $infoIdx => $infoPart)
+                                        @if($infoIdx > 0)<span style="color: #cbd5e1; margin: 0 7px;">|</span>@endif
+                                        <span>{{ $infoPart }}</span>
+                                        @endforeach
                                     </div>
 
-                                    {{-- Agoda Authentic Purple Badges (Dynamic Per Room) --}}
+                                    {{-- Pb Authentic Purple Badges (Dynamic Per Room) --}}
                                     <div class="d-flex flex-wrap align-items-center my-2" style="gap: 6px;">
-                                        @if($isLowestInProperty || $rIdx === 0 || !empty($room->is_recommended))
+                                        @if($isLowestInProperty || !empty($room->is_recommended))
                                             <span
                                                 style="background-color: #873dc2; color: #ffffff; border-radius: 0 !important; padding: 3px 8px; font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; line-height: 1.2;">
                                                 <svg viewBox="0 0 24 24" width="12" height="12" fill="#ffffff"
@@ -2858,84 +2427,48 @@
                                                 </svg>
                                                 Great for Families
                                             </span>
-                                        @elseif($rIdx === 0 || $rIdx === 1 || ($rKids > 0 && $rAdults <= 2))
+                                        @elseif($rKids > 0)
                                             <span
                                                 style="background-color: #873dc2; color: #ffffff; border-radius: 0 !important; padding: 3px 8px; font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; line-height: 1.2;">
                                                 Your kids can stay for FREE!
                                             </span>
                                         @endif
 
-                                        @if(($isKing || $isQueen || str_contains($rNameLower, 'couple') || str_contains($rNameLower, 'sea')) && ($isLowestInProperty || $rIdx === 0 || $rIdx === 3))
-                                            <span
-                                                style="background-color: #873dc2; color: #ffffff; border-radius: 0 !important; padding: 3px 8px; font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; line-height: 1.2;">
-                                                <svg viewBox="0 0 24 24" width="12" height="12" fill="#ffffff"
-                                                    style="display:block; margin-right: 4px;">
-                                                    <path
-                                                        d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
-                                                </svg>
-                                                Preferred by Couples
+                                        @if(!($isLowestInProperty || !empty($room->is_recommended)) && !($isFamily || $rAdults >= 3) && !($rKids > 0))
+                                            <span aria-hidden="true"
+                                                style="visibility: hidden; background-color: #873dc2; color: #ffffff; border-radius: 0 !important; padding: 3px 8px; font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; line-height: 1.2;">
+                                                Recommended
                                             </span>
                                         @endif
                                     </div>
 
-                                    {{-- Agoda Aspect Rating Engine (Matching Agoda 1:1) --}}
+                                    {{-- Pb Aspect Rating Engine (Matching Pb 1:1) --}}
+                                    {{-- Guests' "Room comfort and quality" score from approved reviews; hidden until guests rate it. --}}
                                     @php
                                         $rNameLower = strtolower($room->name ?? '');
                                         $rViewLower = strtolower((string) $rView);
-
-                                        if ($isLowestInProperty || $rIdx === 0) {
-                                            $aspectScore = 8.1;
-                                            $aspectLabel = 'Excellent';
-                                            $aspectName = 'Room comfort';
-                                        } elseif (str_contains($rNameLower, 'sea') || str_contains($rViewLower, 'sea') || str_contains($rViewLower, 'ocean')) {
-                                            $aspectScore = 9.2;
-                                            $aspectLabel = 'Exceptional';
-                                            $aspectName = 'Ocean view & balcony';
-                                        } elseif (str_contains($rNameLower, 'hill') || str_contains($rViewLower, 'hill') || str_contains($rViewLower, 'nature')) {
-                                            $aspectScore = 8.9;
-                                            $aspectLabel = 'Excellent';
-                                            $aspectName = 'Scenic hill view & quietness';
-                                        } elseif (str_contains($rNameLower, 'family') || str_contains($rNameLower, 'triple') || $rAdults >= 3) {
-                                            $aspectScore = 8.8;
-                                            $aspectLabel = 'Excellent';
-                                            $aspectName = 'Spacious family layout';
-                                        } elseif (str_contains($rNameLower, 'executive') || str_contains($rNameLower, 'premier') || str_contains($rNameLower, 'suite')) {
-                                            $aspectScore = 9.5;
-                                            $aspectLabel = 'Exceptional';
-                                            $aspectName = 'VIP hospitality & suite comfort';
-                                        } else {
-                                            $aspectList = [
-                                                ['score' => 8.6, 'label' => 'Excellent', 'name' => 'Room cleanliness & housekeeping'],
-                                                ['score' => 8.8, 'label' => 'Excellent', 'name' => 'Bed comfort & peaceful sleep'],
-                                                ['score' => 8.5, 'label' => 'Excellent', 'name' => 'Room quietness & AC'],
-                                                ['score' => 8.7, 'label' => 'Excellent', 'name' => 'Value for money'],
-                                            ];
-                                            $choice = $aspectList[$rIdx % count($aspectList)];
-                                            $aspectScore = $choice['score'];
-                                            $aspectLabel = $choice['label'];
-                                            $aspectName = $choice['name'];
-                                        }
+                                        $comfortCat = collect($reviewCategories)->firstWhere('key', 'comfort_score');
                                     @endphp
 
-                                    {{-- Agoda Rating Score & Aspect with Thin Dividers --}}
+                                    {{-- Pb Rating Score & Aspect with Thin Dividers --}}
                                     <div
                                         style="border-top: 1px solid #eef2f6; border-bottom: 1px solid #eef2f6; padding: 10px 0; margin: 10px 0;">
                                         <div class="d-flex align-items-center" style="gap: 7px;">
                                             <span
                                                 class="d-inline-flex align-items-center justify-content-center text-white fw-bold"
                                                 style="background: #1668e3; border-radius: 4px; padding: 2px 7px; font-size: 13px; font-weight: 800; line-height: 1.2;">
-                                                {{ number_format((float) $aspectScore, 1) }}
+                                                {{ $comfortCat ? number_format((float) $comfortCat['score'], 1) : '—' }}
                                             </span>
                                             <span style="color: #1668e3; font-size: 14px; font-weight: 700;">
-                                                {{ $aspectLabel }}
+                                                {{ $comfortCat ? $comfortCat['label'] : 'Not yet rated' }}
                                             </span>
                                         </div>
                                         <div style="color: #687282; font-size: 12px; margin-top: 3px; font-weight: 400;">
-                                            {{ $aspectName }}
+                                            Room comfort and quality
                                         </div>
                                     </div>
 
-                                    {{-- 2-Column Clean Amenities Matching Agoda Screenshot 1:1 Identically --}}
+                                    {{-- 2-Column Clean Amenities Matching Pb Screenshot 1:1 Identically --}}
                                     @php
                                         $rawFacs = !empty($room->facilities) && is_array($room->facilities) ? $room->facilities : [];
                                         $standardLeft = [
@@ -2956,13 +2489,20 @@
                                             'Closet'
                                         ];
 
-                                        if (!empty($rawFacs) && count($rawFacs) >= 4) {
-                                            $half = (int) ceil(count($rawFacs) / 2);
-                                            $agodaFacilitiesCol1 = array_slice($rawFacs, 0, $half);
-                                            $agodaFacilitiesCol2 = array_slice($rawFacs, $half);
+                                        // The room's own facilities, plus its view and smoking policy when the listing sets them.
+                                        $roomFacs = array_values(array_filter(array_merge(
+                                            $rView !== '' ? [$rView] : [],
+                                            array_map(fn ($x) => is_array($x) ? (string) ($x['name'] ?? '') : (string) $x, $rawFacs),
+                                            $rSmoking !== '' ? [$rSmoking] : []
+                                        ), fn ($x) => trim($x) !== ''));
+                                        $ownFacs = array_values(array_filter(array_map(fn ($x) => is_array($x) ? (string) ($x['name'] ?? '') : (string) $x, $rawFacs), fn ($x) => trim($x) !== ''));
+                                        if (count($ownFacs) >= 4) {
+                                            $half = (int) ceil(count($ownFacs) / 2);
+                                            $pbFacilitiesCol1 = array_slice($ownFacs, 0, $half);
+                                            $pbFacilitiesCol2 = array_slice($ownFacs, $half);
                                         } else {
-                                            $agodaFacilitiesCol1 = $standardLeft;
-                                            $agodaFacilitiesCol2 = $standardRight;
+                                            $pbFacilitiesCol1 = array_pad(array_slice($roomFacs, 0, 7), 7, null);
+                                            $pbFacilitiesCol2 = array_pad(array_slice($roomFacs, 7, 6), 6, null);
                                         }
 
                                         $detectIcon = function ($str) {
@@ -2999,10 +2539,10 @@
                                     <div class="row g-2"
                                         style="font-size: 12px; color: #222222 !important; line-height: 1.45; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
                                         <div class="col-6 d-flex flex-column" style="gap: 7px;">
-                                            @foreach($agodaFacilitiesCol1 as $facName)
-                                                @php $icon = $detectIcon($facName); @endphp
+                                            @foreach($pbFacilitiesCol1 as $facName)
+                                                @php $icon = $detectIcon((string) $facName); @endphp
                                                 <div class="d-flex align-items-center text-nowrap"
-                                                    style="color: #222222; gap: 8px;">
+                                                    style="color: #222222; gap: 8px;{{ $facName === null ? ' visibility: hidden;' : '' }}">
                                                     @if($icon === 'view')
                                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3d4551"
                                                             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
@@ -3104,15 +2644,15 @@
                                                             <polyline points="20 6 9 17 4 12" />
                                                         </svg>
                                                     @endif
-                                                    <span style="font-weight: 400; color: #222222;">{{ $facName }}</span>
+                                                    <span style="font-weight: 400; color: #222222;">{{ $facName ?? '—' }}</span>
                                                 </div>
                                             @endforeach
                                         </div>
                                         <div class="col-6 d-flex flex-column" style="gap: 7px;">
-                                            @foreach($agodaFacilitiesCol2 as $facName)
-                                                @php $icon = $detectIcon($facName); @endphp
+                                            @foreach($pbFacilitiesCol2 as $facName)
+                                                @php $icon = $detectIcon((string) $facName); @endphp
                                                 <div class="d-flex align-items-center text-nowrap"
-                                                    style="color: #222222; gap: 8px;">
+                                                    style="color: #222222; gap: 8px;{{ $facName === null ? ' visibility: hidden;' : '' }}">
                                                     @if($icon === 'bath')
                                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3d4551"
                                                             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
@@ -3181,7 +2721,7 @@
                                                             <polyline points="20 6 9 17 4 12" />
                                                         </svg>
                                                     @endif
-                                                    <span style="font-weight: 400; color: #222222;">{{ $facName }}</span>
+                                                    <span style="font-weight: 400; color: #222222;">{{ $facName ?? '—' }}</span>
                                                 </div>
                                             @endforeach
                                         </div>
@@ -3189,39 +2729,39 @@
                                 </div>
                             </div>
 
-                            {{-- RIGHT COLUMN: Agoda Offer Cards inside #eff4fc Container (Exact Agoda 1:1 Parity, ZERO GAP)
+                            {{-- RIGHT COLUMN: Pb Offer Cards inside #eff4fc Container (Exact Pb 1:1 Parity, ZERO GAP)
                             --}}
                             <div class="col-lg-8 d-flex flex-column {{ $hasSecondOffer ? 'justify-content-between' : '' }}"
                                 style="background: #eff4fc; padding: 12px; {{ $hasSecondOffer ? 'gap: 12px;' : '' }}">
 
-                                {{-- OFFER 1 CARD (Standalone White Card - Agoda 1:1 Full-Height when Single Offer) --}}
+                                {{-- OFFER 1 CARD (Standalone White Card - Pb 1:1 Full-Height when Single Offer) --}}
                                 <div class="flex-grow-1 {{ $hasSecondOffer ? '' : 'h-100' }} d-flex flex-column justify-content-start"
                                     style="background: #ffffff; border: 1px solid #cdd4de; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.02); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; position: relative;">
-                                    {{-- Agoda Signature Top Banner (100% Full Width across card to the right) --}}
+                                    {{-- Pb Signature Top Banner (100% Full Width across card to the right) --}}
                                     @if(!empty($room->ribbon_badge))
                                         <div
                                             style="background: #c52924; color: #ffffff; font-size: 11.5px; font-weight: 700; padding: 5px 16px; width: 100% !important; display: block; line-height: 1.35; letter-spacing: 0.2px; box-sizing: border-box;">
                                             {{ $room->ribbon_badge }}
                                         </div>
-                                    @elseif($isLowestInProperty || $rIdx === 0)
+                                    @elseif($discountPercent1 > 0 && $isLowestInProperty)
                                         <div
                                             style="background: #c52924; color: #ffffff; font-size: 11.5px; font-weight: 700; padding: 5px 16px; width: 100% !important; display: block; line-height: 1.35; letter-spacing: 0.2px; box-sizing: border-box;">
                                             {{ $discountPercent1 }}% off today! Lowest price available!
                                         </div>
-                                    @elseif($rIdx === 1)
+                                    @elseif($isLowestInProperty && $rIdx === 0)
                                         <div
                                             style="background: #c52924; color: #ffffff; font-size: 11.5px; font-weight: 700; padding: 5px 16px; width: 100% !important; display: block; line-height: 1.35; letter-spacing: 0.2px; box-sizing: border-box;">
-                                            Special Member Deal! Save {{ $discountPercent1 }}%
+                                            Lowest price for your dates!
                                         </div>
-                                    @elseif($rIdx === 2)
+                                    @elseif($discountPercent1 > 0)
                                         <div
                                             style="background: #c52924; color: #ffffff; font-size: 11.5px; font-weight: 700; padding: 5px 16px; width: 100% !important; display: block; line-height: 1.35; letter-spacing: 0.2px; box-sizing: border-box;">
-                                            Prime Exclusive Deal! Save {{ max(10, $discountPercent1 - 2) }}%
+                                            Save {{ $discountPercent1 }}% today
                                         </div>
-                                    @elseif($rIdx === 3)
+                                    @elseif($rIdx >= 1 && $rIdx <= 3)
                                         <div
-                                            style="background: #1e5cb3; color: #ffffff; font-size: 11.5px; font-weight: 700; padding: 5px 16px; width: 100% !important; display: block; line-height: 1.35; letter-spacing: 0.2px; box-sizing: border-box;">
-                                            Best Value for Couples
+                                            style="background: {{ $rIdx === 3 ? '#1e5cb3' : '#c52924' }}; color: #ffffff; font-size: 11.5px; font-weight: 700; padding: 5px 16px; width: 100% !important; display: block; line-height: 1.35; letter-spacing: 0.2px; box-sizing: border-box;">
+                                            {{ $hasFreeCancel ? 'Free cancellation available' : ($hasBreakfast ? 'Breakfast included' : 'Instant confirmation') }}
                                         </div>
                                     @endif
                                     <div class="row g-0 align-items-stretch flex-grow-1 h-100">
@@ -3230,14 +2770,14 @@
                                             style="border-right: 1px solid #d2d9e3; padding: {{ $hasSecondOffer ? '14px 18px' : '16px 20px' }} !important;">
                                             <div class="d-flex align-items-center mb-2"
                                                 style="font-size: 13.5px; font-weight: 700; color: #222222; gap: 8px;">
-                                                <x-agoda-icon name="user" size="14" color="#222222" class="flex-shrink-0" />
+                                                <x-pb-icon name="user" size="14" color="#222222" class="flex-shrink-0" />
                                                 <span>{{ $rAdults }} adults</span>
                                                 <span
                                                     class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
                                                     style="width: 13px; height: 13px; border: 1px solid #737373; color: #737373; font-size: 8.5px; font-weight: 700; margin-left: 2px;">i</span>
                                             </div>
                                             <div class="d-flex align-items-center mb-2"
-                                                style="color: #00805a; font-size: 13px; font-weight: 700; gap: 8px;">
+                                                style="color: #00805a; font-size: 13px; font-weight: 700; gap: 8px;{{ $rKids > 0 ? '' : ' visibility: hidden;' }}">
                                                 <i class="fa-solid fa-child-reaching flex-shrink-0"
                                                     style="font-size: 13px; color: #00805a; width: 14px; text-align: center;"></i>
                                                 <span>Your kids can stay for FREE!</span>
@@ -3254,12 +2794,11 @@
                                                     style="color: #222222; font-size: 13px; gap: 8px;">
                                                     <i class="fa-solid fa-utensils flex-shrink-0"
                                                         style="font-size: 13px; color: #475569; width: 14px; text-align: center;"></i>
-                                                    <span>Breakfast available ({{ \App\Services\CurrencyService::format(15) }} /
-                                                        person)</span>
+                                                    <span>Breakfast not included</span>
                                                 </div>
                                             @endif
 
-                                            @if($room->free_cancellation ?? $property->free_cancellation ?? true)
+                                            @if($hasFreeCancel)
                                                 <div class="d-flex align-items-center mb-2"
                                                     style="color: #00805a; font-size: 13px; font-weight: 700; gap: 8px;">
                                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="#00805a"
@@ -3310,51 +2849,20 @@
                                                 </div>
                                             @endif
 
+                                            {{-- Perks from the listing's amenities (parking, express check-in, Wi-Fi). --}}
+                                            @foreach($offerPerks as $perkIdx => $perk)
                                             <div class="d-flex align-items-center mb-2"
-                                                style="color: #222222; font-size: 13px; gap: 8px;">
+                                                style="color: #222222; {{ $perkIdx === 4 ? 'font-size: 12.5px; font-weight: 700;' : 'font-size: 13px;' }} gap: 8px;{{ $perk ? '' : ' visibility: hidden;' }}">
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#222222"
                                                     stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
                                                     class="flex-shrink-0">
                                                     <polyline points="20 6 9 17 4 12" />
                                                 </svg>
-                                                <span>Parking</span>
+                                                <span>{{ $perk ?? '—' }}</span>
                                             </div>
-                                            <div class="d-flex align-items-center mb-2"
-                                                style="color: #222222; font-size: 13px; gap: 8px;">
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#222222"
-                                                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-                                                    class="flex-shrink-0">
-                                                    <polyline points="20 6 9 17 4 12" />
-                                                </svg>
-                                                <span>Express check-in</span>
-                                            </div>
-                                            <div class="d-flex align-items-center mb-2"
-                                                style="color: #222222; font-size: 13px; gap: 8px;">
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#222222"
-                                                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-                                                    class="flex-shrink-0">
-                                                    <polyline points="20 6 9 17 4 12" />
-                                                </svg>
-                                                <span>Free WiFi</span>
-                                            </div>
-                                            <div class="d-flex align-items-center mb-2"
-                                                style="color: #222222; font-size: 13px; gap: 8px;">
-                                                <i class="fa-solid fa-sack-dollar flex-shrink-0"
-                                                    style="font-size: 13px; color: #222222; width: 14px; text-align: center;"></i>
-                                                <span>Cashback: {{ \App\Services\CurrencyService::format(4) }} (Terms
-                                                    apply)</span>
-                                                <span
-                                                    class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
-                                                    style="width: 13px; height: 13px; border: 1px solid #737373; color: #737373; font-size: 8.5px; font-weight: 700; margin-left: 2px;">i</span>
-                                            </div>
-                                            <div class="d-flex align-items-center mb-2"
-                                                style="color: #222222; font-size: 12.5px; font-weight: 700; gap: 8px;">
-                                                <x-agoda-icon name="tag" size="13" color="#222222" class="flex-shrink-0" />
-                                                <span>PRIME EXCLUSIVE - {{ \App\Services\CurrencyService::format(35) }}
-                                                    off!</span>
-                                            </div>
+                                            @endforeach
                                             <div>
-                                                <a href="javascript:void(0)" class="text-decoration-none agoda-see-details-link"
+                                                <a href="javascript:void(0)" class="text-decoration-none pb-see-details-link"
                                                     style="color: #0b66c2; font-size: 13px; font-weight: 700; cursor: pointer;"
                                                     onclick="openRoomDetailModal('{{ $room->id ?? $rIdx }}', 'rate');">See
                                                     details</a>
@@ -3362,9 +2870,10 @@
                                         </div>
 
                                         {{-- Sub-col 2: Price Breakdown --}}
-                                        <div class="col-md-4 agoda-room-subcol-price text-end d-flex flex-column justify-content-start"
+                                        <div class="col-md-4 pb-room-subcol-price text-end d-flex flex-column justify-content-start"
                                             style="border-right: 1px solid #d2d9e3; padding: {{ $hasSecondOffer ? '14px 18px' : '16px 20px' }} !important;">
                                             @if($isLowestInProperty || $rIdx === 0)
+                                                <div style="display: contents;{{ $discountPercent1 > 0 ? '' : ' visibility: hidden;' }}">
                                                 <div class="d-flex align-items-center justify-content-end gap-1 mb-0.5"
                                                     style="font-size: 12.5px; color: #737373;">
                                                     <span
@@ -3375,51 +2884,60 @@
                                                     <span
                                                         style="color: #ba2a26; font-weight: 700; margin-left: 2px;">-{{ $discountPercent1 }}%</span>
                                                 </div>
+                                                </div>
+                                                <div style="display: contents;{{ ($voucher1 ?? 0) > 0 ? '' : ' visibility: hidden;' }}">
                                                 <div class="d-inline-flex align-items-center gap-1 px-2 py-0.5 rounded mb-2 ms-auto"
                                                     style="background: #e6f7ec; border: 1px solid #b7ebc6; color: #007a50; font-size: 11.5px; font-weight: 700; width: fit-content;">
-                                                    <x-agoda-icon name="cash" size="12" color="#007a50" />
+                                                    <x-pb-icon name="cash" size="12" color="#007a50" />
                                                     {{ \App\Services\CurrencyService::format($voucher1) }} applied
+                                                </div>
                                                 </div>
                                                 <div class="fw-bold"
                                                     style="color: #ba2a26; font-size: 26px; line-height: 1; letter-spacing: -0.5px;">
                                                     <span
                                                         style="font-size: 14px; font-weight: 700; margin-right: 2px;">{{ \App\Services\CurrencyService::currentCode() }}</span><span
-                                                        class="agoda-final-price-num">{{ number_format(\App\Services\CurrencyService::convert($finalPrice1)) }}</span>
+                                                        class="pb-final-price-num">{{ number_format(\App\Services\CurrencyService::convert($finalPrice1)) }}</span>
                                                 </div>
                                             @else
+                                                <div style="display: contents;{{ $discountPercent1 > 0 ? '' : ' visibility: hidden;' }}">
                                                 <div class="d-flex align-items-center justify-content-end gap-1 mb-0.5"
                                                     style="font-size: 12.5px; color: #737373;">
                                                     <span
                                                         style="text-decoration: line-through;">{{ \App\Services\CurrencyService::format($origPrice1) }}</span>
                                                 </div>
+                                                </div>
+                                                <div style="display: contents;{{ ($voucher1 ?? 0) > 0 ? '' : ' visibility: hidden;' }}">
                                                 <div style="font-size: 12px; color: #64748b; margin-bottom: 2px;">Price after
                                                     Cashback</div>
+                                                </div>
+                                                <div style="display: contents;{{ ($voucher1 ?? 0) > 0 ? '' : ' visibility: hidden;' }}">
                                                 <div class="d-inline-flex align-items-center gap-1 px-2 py-0.5 rounded mb-2 ms-auto"
                                                     style="background: #e6f7ec; border: 1px solid #b7ebc6; color: #007a50; font-size: 11.5px; font-weight: 700; width: fit-content;">
-                                                    <x-agoda-icon name="cash" size="12" color="#007a50" />
+                                                    <x-pb-icon name="cash" size="12" color="#007a50" />
                                                     {{ \App\Services\CurrencyService::format($voucher1) }} applied
+                                                </div>
                                                 </div>
                                                 <div class="fw-bold"
                                                     style="color: #222222; font-size: 26px; line-height: 1; letter-spacing: -0.5px;">
                                                     <span
                                                         style="font-size: 14px; font-weight: 700; margin-right: 2px;">{{ \App\Services\CurrencyService::currentCode() }}</span><span
-                                                        class="agoda-final-price-num">{{ number_format(\App\Services\CurrencyService::convert($finalPrice1)) }}</span>
+                                                        class="pb-final-price-num">{{ number_format(\App\Services\CurrencyService::convert($finalPrice1)) }}</span>
                                                 </div>
                                             @endif
-                                            <div class="agoda-price-unit-text"
+                                            <div class="pb-price-unit-text"
                                                 style="font-size: 11.5px; color: #64748b; margin-top: 4px;">Per night before
                                                 taxes &amp; fees</div>
                                         </div>
 
                                         {{-- Sub-col 3: Book Action --}}
-                                        <div class="col-md-3 agoda-room-subcol-book text-end d-flex flex-column align-items-stretch justify-content-start"
+                                        <div class="col-md-3 pb-room-subcol-book text-end d-flex flex-column align-items-stretch justify-content-start"
                                             style="padding: {{ $hasSecondOffer ? '14px 16px' : '16px 18px' }} !important;">
-                                            <div class="mb-2 position-relative agoda-room-selector-wrapper text-start">
+                                            <div class="mb-2 position-relative pb-room-selector-wrapper text-start">
                                                 <button type="button"
-                                                    class="w-100 bg-white d-flex align-items-center justify-content-center gap-2 agoda-room-pill-btn"
+                                                    class="w-100 bg-white d-flex align-items-center justify-content-center gap-2 pb-room-pill-btn"
                                                     style="border: 1px solid #cdd4de; border-radius: 20px; height: 38px; padding: 0 16px; color: #0b66c2; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s ease;"
-                                                    onclick="toggleAgodaRoomDropdown(this, event)">
-                                                    <span class="agoda-room-pill-label">1 room</span>
+                                                    onclick="togglePbRoomDropdown(this, event)">
+                                                    <span class="pb-room-pill-label">1 room</span>
                                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0b66c2"
                                                         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
                                                         class="flex-shrink-0">
@@ -3427,19 +2945,19 @@
                                                     </svg>
                                                 </button>
 
-                                                {{-- Agoda Custom Floating Speech-Bubble Popover --}}
-                                                <div class="agoda-room-dropdown-popover position-absolute d-none"
+                                                {{-- Pb Custom Floating Speech-Bubble Popover --}}
+                                                <div class="pb-room-dropdown-popover position-absolute d-none"
                                                     style="top: calc(100% + 7px); left: 8px; min-width: 140px; background: #ffffff; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.15), 0 1px 4px rgba(0,0,0,0.06); border: 1px solid #eef2f6; z-index: 1050; padding: 6px 0;">
                                                     <div
                                                         style="position: absolute; top: -6px; left: 24px; width: 12px; height: 12px; background: #ffffff; transform: rotate(45deg); border-left: 1px solid #eef2f6; border-top: 1px solid #eef2f6; box-shadow: -2px -2px 3px rgba(0,0,0,0.03);">
                                                     </div>
                                                     <div class="d-flex flex-column" style="position: relative; z-index: 2;">
                                                         @for($num = 1; $num <= 5; $num++)
-                                                            <div class="agoda-room-popover-item d-flex align-items-center gap-2 px-3 py-2"
+                                                            <div class="pb-room-popover-item d-flex align-items-center gap-2 px-3 py-2"
                                                                 style="cursor: pointer; font-size: 14px; transition: background 0.12s ease; {{ $num === 1 ? 'color: #0b66c2; font-weight: 700;' : 'color: #222222; font-weight: 500;' }}"
                                                                 data-value="{{ $num }}"
-                                                                onclick="selectAgodaRoomCount(this, {{ $num }}, '{{ $num }} {{ $num === 1 ? 'room' : 'rooms' }}')">
-                                                                <span class="agoda-item-check"
+                                                                onclick="selectPbRoomCount(this, {{ $num }}, '{{ $num }} {{ $num === 1 ? 'room' : 'rooms' }}')">
+                                                                <span class="pb-item-check"
                                                                     style="width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;"
                                                                     class="flex-shrink-0">
                                                                     @if($num === 1)
@@ -3450,7 +2968,7 @@
                                                                         </svg>
                                                                     @endif
                                                                 </span>
-                                                                <span class="agoda-item-text">{{ $num }}
+                                                                <span class="pb-item-text">{{ $num }}
                                                                     {{ $num === 1 ? 'room' : 'rooms' }}</span>
                                                             </div>
                                                         @endfor
@@ -3459,15 +2977,15 @@
                                             </div>
                                             <div class="d-flex align-items-center gap-2 mb-2">
                                                 <button type="button"
-                                                    class="btn d-flex align-items-center justify-content-center p-0 flex-shrink-0 agoda-room-wishlist-btn"
+                                                    class="btn d-flex align-items-center justify-content-center p-0 flex-shrink-0 pb-room-wishlist-btn"
                                                     style="width: 38px; height: 42px; border: 1px solid #cdd4de; border-radius: 50%; background: #ffffff; transition: transform 0.2s ease, border-color 0.2s ease;"
                                                     title="Save to wishlist" data-property-id="{{ $property->id }}"
                                                     onclick="toggleDetailWishlist(this, {{ $property->id }});">
                                                     <i class="{{ $isWishlisted ? 'fa-solid text-danger' : 'fa-regular' }} fa-heart fs-6"
                                                         style="color: {{ $isWishlisted ? '#dc2626' : '#475569' }};"></i>
                                                 </button>
-                                                <a href="{{ route('booking.form', $property->id) }}?room_id={{ $room->id ?? 101 }}&check_in={{ request('check_in', request('checkin', $checkinCarbon->format('Y-m-d'))) }}&check_out={{ request('check_out', request('checkout', $checkoutCarbon->format('Y-m-d'))) }}&guests={{ request('guests', 2) }}"
-                                                    class="btn flex-grow-1 text-white d-flex flex-column align-items-center justify-content-center agoda-book-btn"
+                                                <a href="{{ route('booking.form', $property->id) }}?room_id={{ $room->id }}&{!! $stayQuery !!}"
+                                                    class="btn flex-grow-1 text-white d-flex flex-column align-items-center justify-content-center pb-book-btn"
                                                     style="background: #1765c7; border-radius: 20px; height: 42px; text-decoration: none; padding: 2px 10px; line-height: 1.15;">
                                                     <span style="font-size: 15px; font-weight: 700;">Book</span>
                                                     <span
@@ -3477,25 +2995,25 @@
                                             <div
                                                 style="font-size: 11.5px; color: #64748b; text-align: center; margin-top: 4px;">
                                                 You won't be charged yet</div>
-                                            @if($isLowestInProperty || $rIdx === 0)
+                                            @if($availableRoomsLeft >= 1 && $availableRoomsLeft <= 5)
                                                 <div
                                                     style="font-size: 11.5px; color: #ba2a26; font-weight: 700; text-align: center; margin-top: 2px;">
-                                                    Our last room!</div>
-                                            @elseif(!$hasSecondOffer && ($room->free_cancellation ?? true))
+                                                    {{ $roomsLeftText }}</div>
+                                            @elseif(!$hasSecondOffer && $hasFreeCancel)
                                                 <div
                                                     style="font-size: 12.5px; color: #00805a; font-weight: 700; text-align: center; margin-top: 2px;">
                                                     + Free Cancellation</div>
                                             @else
                                                 <div
                                                     style="font-size: 11.5px; color: #0b66c2; font-weight: 700; text-align: center; margin-top: 2px;">
-                                                    Popular choice</div>
+                                                    Instant confirmation</div>
                                             @endif
                                         </div>
                                     </div>
                                 </div>
 
                                 @if($hasSecondOffer)
-                                    {{-- OFFER 2 CARD (Standalone White Card - Agoda 1:1) --}}
+                                    {{-- OFFER 2 CARD (Standalone White Card - Pb 1:1) --}}
                                     <div class="flex-grow-1 d-flex flex-column justify-content-start"
                                         style="background: #ffffff; border: 1px solid #cdd4de; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.02); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
                                         <div class="row g-0 align-items-stretch flex-grow-1">
@@ -3504,14 +3022,14 @@
                                                 style="border-right: 1px solid #d2d9e3; padding: 14px 18px !important;">
                                                 <div class="d-flex align-items-center mb-2"
                                                     style="font-size: 13.5px; font-weight: 700; color: #222222; gap: 8px;">
-                                                    <x-agoda-icon name="user" size="14" color="#222222" class="flex-shrink-0" />
+                                                    <x-pb-icon name="user" size="14" color="#222222" class="flex-shrink-0" />
                                                     <span>{{ $rAdults }} adults</span>
                                                     <span
                                                         class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
                                                         style="width: 13px; height: 13px; border: 1px solid #737373; color: #737373; font-size: 8.5px; font-weight: 700; margin-left: 2px;">i</span>
                                                 </div>
                                                 <div class="d-flex align-items-center mb-2"
-                                                    style="color: #00805a; font-size: 13px; font-weight: 700; gap: 8px;">
+                                                    style="color: #00805a; font-size: 13px; font-weight: 700; gap: 8px;{{ $rKids > 0 ? '' : ' visibility: hidden;' }}">
                                                     <i class="fa-solid fa-child-reaching flex-shrink-0"
                                                         style="font-size: 13px; color: #00805a; width: 14px; text-align: center;"></i>
                                                     <span>Your kids can stay for FREE!</span>
@@ -3520,10 +3038,10 @@
                                                     style="color: #00805a; font-size: 13.5px; font-weight: 700; gap: 8px;">
                                                     <i class="fa-solid fa-utensils flex-shrink-0"
                                                         style="font-size: 13px; color: #00805a; width: 14px; text-align: center;"></i>
-                                                    <span>Breakfast included</span>
+                                                    <span>{{ $hasBreakfast ? 'Breakfast included' : 'Breakfast not included' }}</span>
                                                 </div>
                                                 <div class="d-flex align-items-center mb-2"
-                                                    style="color: #00805a; font-size: 13px; font-weight: 700; gap: 8px;">
+                                                    style="color: #00805a; font-size: 13px; font-weight: 700; gap: 8px;{{ $hasFreeCancel ? '' : ' visibility: hidden;' }}">
                                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="#00805a"
                                                         class="flex-shrink-0">
                                                         <path
@@ -3542,54 +3060,23 @@
                                                         class="flex-shrink-0">
                                                         <polyline points="20 6 9 17 4 12" />
                                                     </svg>
-                                                    <span>No payment until
-                                                        {{ \Carbon\Carbon::parse($checkIn)->subDays(3)->format('M d, Y') }}</span>
+                                                    <span>Pay at the hotel on
+                                                        {{ \Carbon\Carbon::parse($checkIn)->format('M d, Y') }}</span>
                                                 </div>
+                                                {{-- Perks from the listing's amenities (parking, express check-in, Wi-Fi). --}}
+                                                @foreach($offerPerks as $perkIdx => $perk)
                                                 <div class="d-flex align-items-center mb-2"
-                                                    style="color: #222222; font-size: 13px; font-weight: 500; gap: 8px;">
+                                                    style="color: #222222; {{ $perkIdx === 4 ? 'font-size: 12.5px; font-weight: 700;' : 'font-size: 13px;' }} gap: 8px;{{ $perk ? '' : ' visibility: hidden;' }}">
                                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#222222"
                                                         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
                                                         class="flex-shrink-0">
                                                         <polyline points="20 6 9 17 4 12" />
                                                     </svg>
-                                                    <span>Parking</span>
+                                                    <span>{{ $perk ?? '—' }}</span>
                                                 </div>
-                                                <div class="d-flex align-items-center mb-2"
-                                                    style="color: #222222; font-size: 13px; font-weight: 500; gap: 8px;">
-                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#222222"
-                                                        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-                                                        class="flex-shrink-0">
-                                                        <polyline points="20 6 9 17 4 12" />
-                                                    </svg>
-                                                    <span>Express check-in</span>
-                                                </div>
-                                                <div class="d-flex align-items-center mb-2"
-                                                    style="color: #222222; font-size: 13px; font-weight: 500; gap: 8px;">
-                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#222222"
-                                                        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-                                                        class="flex-shrink-0">
-                                                        <polyline points="20 6 9 17 4 12" />
-                                                    </svg>
-                                                    <span>Free WiFi</span>
-                                                </div>
-                                                <div class="d-flex align-items-center mb-2"
-                                                    style="color: #222222; font-size: 13px; font-weight: 500; gap: 8px;">
-                                                    <i class="fa-solid fa-sack-dollar flex-shrink-0"
-                                                        style="font-size: 13px; color: #222222; width: 14px; text-align: center;"></i>
-                                                    <span>Cashback: {{ \App\Services\CurrencyService::format(6) }} (Terms
-                                                        apply)</span>
-                                                    <span
-                                                        class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
-                                                        style="width: 13px; height: 13px; border: 1px solid #737373; color: #737373; font-size: 8.5px; font-weight: 700; margin-left: 2px;">i</span>
-                                                </div>
-                                                <div class="d-flex align-items-center mb-2"
-                                                    style="color: #222222; font-size: 12.5px; font-weight: 700; gap: 8px;">
-                                                    <x-agoda-icon name="tag" size="13" color="#222222" class="flex-shrink-0" />
-                                                    <span>PRIME EXCLUSIVE - {{ \App\Services\CurrencyService::format(41) }}
-                                                        off!</span>
-                                                </div>
+                                                @endforeach
                                                 <div>
-                                                    <a href="javascript:void(0)" class="text-decoration-none agoda-see-details-link"
+                                                    <a href="javascript:void(0)" class="text-decoration-none pb-see-details-link"
                                                         style="color: #0b66c2; font-size: 13px; font-weight: 700; cursor: pointer;"
                                                         onclick="openRoomDetailModal('{{ $room->id ?? $rIdx }}', 'rate');">See
                                                         details</a>
@@ -3597,40 +3084,46 @@
                                             </div>
 
                                             {{-- Sub-col 2: Pricing Breakdown --}}
-                                            <div class="col-md-4 agoda-room-subcol-price text-end d-flex flex-column justify-content-start"
+                                            <div class="col-md-4 pb-room-subcol-price text-end d-flex flex-column justify-content-start"
                                                 style="border-right: 1px solid #d2d9e3; padding: 14px 18px !important;">
+                                                <div style="display: contents;{{ $discountPercent1 > 0 ? '' : ' visibility: hidden;' }}">
                                                 <div class="d-flex align-items-center justify-content-end gap-1 mb-0.5"
                                                     style="font-size: 12.5px; color: #737373;">
                                                     <span
                                                         style="text-decoration: line-through;">{{ \App\Services\CurrencyService::format($origPrice2) }}</span>
                                                 </div>
+                                                </div>
+                                                <div style="display: contents;{{ ($voucher1 ?? 0) > 0 ? '' : ' visibility: hidden;' }}">
                                                 <div style="font-size: 12px; color: #64748b; margin-bottom: 2px;">Price after
                                                     Cashback</div>
+                                                </div>
+                                                <div style="display: contents;{{ ($voucher1 ?? 0) > 0 ? '' : ' visibility: hidden;' }}">
                                                 <div class="d-inline-flex align-items-center gap-1 px-2 py-0.5 rounded mb-2 ms-auto"
                                                     style="background: #e6f7ec; border: 1px solid #b7ebc6; color: #007a50; font-size: 11.5px; font-weight: 700; width: fit-content;">
-                                                    <x-agoda-icon name="cash" size="12" color="#007a50" />
+                                                    <x-pb-icon name="cash" size="12" color="#007a50" />
                                                     {{ \App\Services\CurrencyService::format($voucher2) }} applied
+                                                </div>
                                                 </div>
                                                 <div class="fw-bold"
                                                     style="color: #222222; font-size: 26px; line-height: 1; letter-spacing: -0.5px;">
                                                     <span
                                                         style="font-size: 14px; font-weight: 700; margin-right: 2px;">{{ \App\Services\CurrencyService::currentCode() }}</span><span
-                                                        class="agoda-final-price-num">{{ number_format(\App\Services\CurrencyService::convert($finalPrice2)) }}</span>
+                                                        class="pb-final-price-num">{{ number_format(\App\Services\CurrencyService::convert($finalPrice2)) }}</span>
                                                 </div>
-                                                <div class="agoda-price-unit-text"
+                                                <div class="pb-price-unit-text"
                                                     style="font-size: 11.5px; color: #64748b; margin-top: 4px;">Per night before
                                                     taxes &amp; fees</div>
                                             </div>
 
                                             {{-- Sub-col 3: Book Action (2-line Button + Urgency matching Screenshot 2) --}}
-                                            <div class="col-md-3 agoda-room-subcol-book text-end d-flex flex-column align-items-stretch justify-content-start"
+                                            <div class="col-md-3 pb-room-subcol-book text-end d-flex flex-column align-items-stretch justify-content-start"
                                                 style="padding: 14px 16px !important;">
-                                                <div class="mb-2 position-relative agoda-room-selector-wrapper text-start">
+                                                <div class="mb-2 position-relative pb-room-selector-wrapper text-start">
                                                     <button type="button"
-                                                        class="w-100 bg-white d-flex align-items-center justify-content-center gap-2 agoda-room-pill-btn"
+                                                        class="w-100 bg-white d-flex align-items-center justify-content-center gap-2 pb-room-pill-btn"
                                                         style="border: 1px solid #cdd4de; border-radius: 20px; height: 38px; padding: 0 16px; color: #0b66c2; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s ease;"
-                                                        onclick="toggleAgodaRoomDropdown(this, event)">
-                                                        <span class="agoda-room-pill-label">1 room</span>
+                                                        onclick="togglePbRoomDropdown(this, event)">
+                                                        <span class="pb-room-pill-label">1 room</span>
                                                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0b66c2"
                                                             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
                                                             class="flex-shrink-0">
@@ -3638,19 +3131,19 @@
                                                         </svg>
                                                     </button>
 
-                                                    {{-- Agoda Custom Floating Speech-Bubble Popover --}}
-                                                    <div class="agoda-room-dropdown-popover position-absolute d-none"
+                                                    {{-- Pb Custom Floating Speech-Bubble Popover --}}
+                                                    <div class="pb-room-dropdown-popover position-absolute d-none"
                                                         style="top: calc(100% + 7px); left: 8px; min-width: 140px; background: #ffffff; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.15), 0 1px 4px rgba(0,0,0,0.06); border: 1px solid #eef2f6; z-index: 1050; padding: 6px 0;">
                                                         <div
                                                             style="position: absolute; top: -6px; left: 24px; width: 12px; height: 12px; background: #ffffff; transform: rotate(45deg); border-left: 1px solid #eef2f6; border-top: 1px solid #eef2f6; box-shadow: -2px -2px 3px rgba(0,0,0,0.03);">
                                                         </div>
                                                         <div class="d-flex flex-column" style="position: relative; z-index: 2;">
                                                             @for($num = 1; $num <= 5; $num++)
-                                                                <div class="agoda-room-popover-item d-flex align-items-center gap-2 px-3 py-2"
+                                                                <div class="pb-room-popover-item d-flex align-items-center gap-2 px-3 py-2"
                                                                     style="cursor: pointer; font-size: 14px; transition: background 0.12s ease; {{ $num === 1 ? 'color: #0b66c2; font-weight: 700;' : 'color: #222222; font-weight: 500;' }}"
                                                                     data-value="{{ $num }}"
-                                                                    onclick="selectAgodaRoomCount(this, {{ $num }}, '{{ $num }} {{ $num === 1 ? 'room' : 'rooms' }}')">
-                                                                    <span class="agoda-item-check"
+                                                                    onclick="selectPbRoomCount(this, {{ $num }}, '{{ $num }} {{ $num === 1 ? 'room' : 'rooms' }}')">
+                                                                    <span class="pb-item-check"
                                                                         style="width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;"
                                                                         class="flex-shrink-0">
                                                                         @if($num === 1)
@@ -3661,7 +3154,7 @@
                                                                             </svg>
                                                                         @endif
                                                                     </span>
-                                                                    <span class="agoda-item-text">{{ $num }}
+                                                                    <span class="pb-item-text">{{ $num }}
                                                                         {{ $num === 1 ? 'room' : 'rooms' }}</span>
                                                                 </div>
                                                             @endfor
@@ -3670,15 +3163,15 @@
                                                 </div>
                                                 <div class="d-flex align-items-center gap-2 mb-2">
                                                     <button type="button"
-                                                        class="btn d-flex align-items-center justify-content-center p-0 flex-shrink-0 agoda-room-wishlist-btn"
+                                                        class="btn d-flex align-items-center justify-content-center p-0 flex-shrink-0 pb-room-wishlist-btn"
                                                         style="width: 38px; height: 42px; border: 1px solid #cdd4de; border-radius: 50%; background: #ffffff; transition: transform 0.2s ease, border-color 0.2s ease;"
                                                         title="Save to wishlist" data-property-id="{{ $property->id }}"
                                                         onclick="toggleDetailWishlist(this, {{ $property->id }});">
                                                         <i class="{{ $isWishlisted ? 'fa-solid text-danger' : 'fa-regular' }} fa-heart fs-6"
                                                             style="color: {{ $isWishlisted ? '#dc2626' : '#475569' }};"></i>
                                                     </button>
-                                                    <a href="{{ route('booking.form', $property->id) }}?room_id={{ $room->id ?? 101 }}&check_in={{ request('check_in', request('checkin', $checkinCarbon->format('Y-m-d'))) }}&check_out={{ request('check_out', request('checkout', $checkoutCarbon->format('Y-m-d'))) }}&guests={{ request('guests', 2) }}"
-                                                        class="btn flex-grow-1 text-white d-flex flex-column align-items-center justify-content-center agoda-book-btn"
+                                                    <a href="{{ route('booking.form', $property->id) }}?room_id={{ $room->id }}&{!! $stayQuery !!}"
+                                                        class="btn flex-grow-1 text-white d-flex flex-column align-items-center justify-content-center pb-book-btn"
                                                         style="background: #1765c7; border-radius: 20px; height: 42px; text-decoration: none; padding: 2px 10px; line-height: 1.15;">
                                                         <span style="font-size: 15px; font-weight: 700;">Book</span>
                                                         <span style="font-size: 11px; font-weight: 600; opacity: 0.95;">Pay
@@ -3687,16 +3180,10 @@
                                                 </div>
                                                 <div
                                                     style="font-size: 13px; color: #00805a; font-weight: 700; text-align: center; margin-top: 4px;">
-                                                    + Free Cancellation</div>
-                                                @if($isLowestInProperty || $rIdx === 0)
-                                                    <div
-                                                        style="font-size: 11.5px; color: #ba2a26; font-weight: 700; text-align: center; margin-top: 2px;">
-                                                        Our last 4!</div>
-                                                @else
-                                                    <div
-                                                        style="font-size: 11.5px; color: #0b66c2; font-weight: 700; text-align: center; margin-top: 2px;">
-                                                        Limited availability</div>
-                                                @endif
+                                                    {{ $hasFreeCancel ? '+ Free Cancellation' : '+ Pay at the hotel' }}</div>
+                                                <div
+                                                    style="font-size: 11.5px; color: {{ $availableRoomsLeft >= 1 && $availableRoomsLeft <= 5 ? '#ba2a26' : '#0b66c2' }}; font-weight: 700; text-align: center; margin-top: 2px;">
+                                                    {{ $roomsLeftText }}</div>
                                             </div>
                                         </div>
                                     </div>
@@ -3706,31 +3193,25 @@
                     </div>
                 @endif
 
-                {{-- Agoda 1:1 Exact Parity Room Features & Amenities Modal (Matches User Screenshot 2 Exactly) --}}
+                {{-- Pb 1:1 Exact Parity Room Features & Amenities Modal (Matches User Screenshot 2 Exactly) --}}
                 @php
-                    $sqm = (int) ($room->room_size_sqm ?: 38);
+                    // Room details exactly as entered by the admin/vendor; "—" when a detail was not given.
+                    $sqm = (int) $room->room_size_sqm;
                     $sqft = round($sqm * 10.7639);
-                    $rSizeStrClean = "{$sqm} m²/{$sqft} ft²";
+                    $rSizeStrClean = $sqm > 0 ? "{$sqm} m²/{$sqft} ft²" : '—';
 
-                    $rBedStrClean = strtolower($room->bed_type ?: '1 king bed');
+                    $rBedStrClean = $room->bed_type ? strtolower($room->bed_type) : '—';
 
-                    $vLower = strtolower($room->view_type . ' ' . $room->name);
-                    if (str_contains($vLower, 'mountain') || str_contains($vLower, 'hill')) {
-                        $rViewDisplay = 'Mountain view';
-                    } elseif (str_contains($vLower, 'sea') || str_contains($vLower, 'ocean') || str_contains($vLower, 'beach')) {
-                        $rViewDisplay = 'Sea view';
-                    } elseif (str_contains($vLower, 'garden')) {
-                        $rViewDisplay = 'Garden view';
-                    } else {
-                        $rViewDisplay = 'City view';
-                    }
+                    $rViewDisplay = $room->view_type ? ucfirst(strtolower($room->view_type)) : '—';
 
-                    $hasBathtub = str_contains(strtolower($room->name . ' ' . json_encode($room->bathroom_features ?? []) . ' ' . json_encode($room->facilities ?? [])), 'bathtub') || str_contains(strtolower($room->name), 'bath');
-                    $hasBalcony = !empty($room->balcony_type) && !str_contains(strtolower($room->balcony_type), 'no balcony');
-                    $rSmokingClean = (!empty($room->smoking_policy) && !str_contains(strtolower($room->smoking_policy), 'permit')) ? 'Non-smoking' : 'Non-smoking';
+                    $rBathText = strtolower(json_encode($room->bathroom_features ?? []) . ' ' . json_encode($room->facilities ?? []));
+                    $hasBathtub = str_contains($rBathText, 'bathtub') || str_contains($rBathText, 'bath tub');
+                    $rBathDisplay = $hasBathtub ? 'Bathtub' : (str_contains($rBathText, 'shower') ? 'Shower' : '—');
+                    $hasBalcony = !empty($room->balcony_type) && !preg_match('/\bno\b|window/i', $room->balcony_type);
+                    $rSmokingClean = $room->smoking_policy ? ucfirst(strtolower($room->smoking_policy)) : '—';
                 @endphp
 
-                <div class="modal fade agoda-room-detail-modal" id="roomDetailModal_{{ $room->id ?? $rIdx }}" tabindex="-1"
+                <div class="modal fade pb-room-detail-modal" id="roomDetailModal_{{ $room->id ?? $rIdx }}" tabindex="-1"
                     role="dialog" aria-hidden="true" style="z-index: 100060 !important;"
                     onclick="if(event.target === this) closeRoomDetailModal('{{ $room->id ?? $rIdx }}');">
                     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"
@@ -3738,8 +3219,8 @@
                         <div class="modal-content border-0 position-relative shadow-lg"
                             style="border-radius: 16px; background: #ffffff; max-height: calc(100vh - 3rem); overflow: hidden; box-shadow: 0 16px 50px rgba(0,0,0,0.25) !important;">
 
-                            {{-- Agoda Blue ✕ Close Button (Direct Click Handled & Hover State) --}}
-                            <button type="button" class="btn p-0 border-0 position-absolute agoda-modal-close-btn"
+                            {{-- Pb Blue ✕ Close Button (Direct Click Handled & Hover State) --}}
+                            <button type="button" class="btn p-0 border-0 position-absolute pb-modal-close-btn"
                                 onclick="closeRoomDetailModal('{{ $room->id ?? $rIdx }}');" title="Close" aria-label="Close"
                                 style="top: 18px; right: 22px; background: transparent; color: #0b66c2; line-height: 1; cursor: pointer; z-index: 1060; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 50%;">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0b66c2"
@@ -3750,17 +3231,17 @@
                                 </svg>
                             </button>
 
-                            {{-- Modal Body: Fully scrollable with custom Agoda scrollbar and generous bottom padding --}}
+                            {{-- Modal Body: Fully scrollable with custom Pb scrollbar and generous bottom padding --}}
                             <div class="modal-body p-4 p-md-5"
                                 style="overflow-y: auto; max-height: calc(100vh - 3.5rem); padding: 32px 36px 40px 36px !important; overscroll-behavior: contain;">
 
-                                {{-- Room Title (Exact Agoda Typography) --}}
+                                {{-- Room Title (Exact Pb Typography) --}}
                                 <h3 class="fw-bold mb-3"
                                     style="font-size: 22px; color: #2a2a2e; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing: -0.2px; line-height: 1.3; padding-right: 42px;">
                                     {{ $room->name }}
                                 </h3>
 
-                                {{-- Featured amenities (Exact Agoda Header & Horizontal Chips Row) --}}
+                                {{-- Featured amenities (Exact Pb Header & Horizontal Chips Row) --}}
                                 <div class="mb-4">
                                     <h6 class="fw-bold mb-2.5"
                                         style="font-size: 15px; color: #2a2a2e; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
@@ -3824,12 +3305,12 @@
                                                     d="M4 12h16a2 2 0 0 1 2 2v2a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4v-2a2 2 0 0 1 2-2z" />
                                                 <path d="M6 12V5a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v2" />
                                             </svg>
-                                            <span>{{ $hasBathtub ? 'Bathtub' : 'Shower' }}</span>
+                                            <span>{{ $rBathDisplay }}</span>
                                         </div>
                                     </div>
                                 </div>
 
-                                {{-- Agoda 2-Column Amenities List (Exact 7 Categories & Indented Items Matching Screenshot
+                                {{-- Pb 2-Column Amenities List (Exact 7 Categories & Indented Items Matching Screenshot
                                 2) --}}
                                 <div class="row g-4"
                                     style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
@@ -4009,12 +3490,12 @@
             @endforelse
         </div>
     </div>
-</div> {{-- End of Rooms agoda-page-container --}}
+</div> {{-- End of Rooms pb-page-container --}}
 
 {{-- Main Lower Page Container (About us, Plan your journey, Facilities, Location, Policies, FAQs) --}}
-<div class="agoda-page-container">
+<div class="pb-page-container">
 
-    {{-- 6. About us Section Card (Agoda 1:1 Exact Parity) --}}
+    {{-- 6. About us Section Card (Pb 1:1 Exact Parity) --}}
     <div class="card bg-white mb-4"
         style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 18px 20px !important;">
         <h5 class="fw-bold text-dark mb-2"
@@ -4033,7 +3514,7 @@
         </div>
     </div>
 
-    {{-- 7. Plan your journey to your hotel (Agoda 1:1 Exact Parity) --}}
+    {{-- 7. Plan your journey to your hotel (Pb 1:1 Exact Parity) --}}
     <div class="mb-4">
         <h5 class="fw-bold text-dark mb-1"
             style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 17.5px; font-weight: 800;">
@@ -4048,7 +3529,7 @@
                 <div class="card bg-white h-100 d-flex flex-column justify-content-between"
                     style="border: 1px solid #dddfe2 !important; border-radius: 10px !important; padding: 20px 22px !important;">
                     <div>
-                        {{-- Chauffeur & Car Graphic (Agoda Exact 1:1) --}}
+                        {{-- Chauffeur & Car Graphic (Pb Exact 1:1) --}}
                         <div class="mb-3" style="height: 52px;">
                             <svg width="105" height="52" viewBox="0 0 120 60" fill="none"
                                 xmlns="http://www.w3.org/2000/svg">
@@ -4104,7 +3585,7 @@
                 <div class="card bg-white h-100 d-flex flex-column justify-content-between"
                     style="border: 1px solid #dddfe2 !important; border-radius: 10px !important; padding: 20px 22px !important;">
                     <div>
-                        {{-- Silver Sedan Graphic (Agoda Exact 1:1) --}}
+                        {{-- Silver Sedan Graphic (Pb Exact 1:1) --}}
                         <div class="mb-3" style="height: 52px;">
                             <svg width="105" height="52" viewBox="0 0 120 60" fill="none"
                                 xmlns="http://www.w3.org/2000/svg">
@@ -4149,7 +3630,7 @@
                 </div>
             </div>
         </div>
-        {{-- 8. Insider Deals Sign-in Banner (Agoda 1:1 Screenshot Parity) --}}
+        {{-- 8. Insider Deals Sign-in Banner (Pb 1:1 Screenshot Parity) --}}
         <div class="p-3 mb-4" style="background: #f4f4f5; border-radius: 4px !important;">
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
                 <div class="d-flex align-items-center gap-3">
@@ -4178,7 +3659,7 @@
                         <button type="button"
                             class="btn text-dark fw-bold border-0 p-0 bg-transparent d-flex align-items-center gap-1.5"
                             style="font-size: 13.5px; color: #000000 !important;" data-bs-toggle="modal"
-                            data-bs-target="#agodaAuthModal">
+                            data-bs-target="#pbAuthModal">
                             <span>Sign in now</span>
                             <span
                                 class="d-inline-flex align-items-center justify-content-center rounded-circle bg-dark text-white ms-1"
@@ -4197,7 +3678,7 @@
             </div>
         </div>
 
-        {{-- 9. More about the property Feature Section (Agoda 1:1 Exact Screenshot Parity) --}}
+        {{-- 9. More about the property Feature Section (Pb 1:1 Exact Screenshot Parity) --}}
         <div class="card bg-white mb-4 shadow-none border-0" style="background: transparent !important;">
             <div class="row g-4 align-items-start">
                 {{-- Left Column: Property Featured Image with 8px Rounded Corners --}}
@@ -4259,16 +3740,16 @@
             </div>
         </div>
 
-        {{-- 10. Categorized Amenities & Facilities Section (Agoda 1:1 Carbon Copy Screenshot Parity) --}}
-        <div id="facilities" class="card bg-white mb-4 shadow-none"
-            style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 22px 24px !important;">
+        {{-- 10. Categorized Amenities & Facilities Section (Pb 1:1 Carbon Copy Screenshot Parity) --}}
+        <div id="facilities" class="card bg-white mb-4 shadow-none pb-slot-amenities"
+            style="min-height: 305.5px; border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 22px 24px !important;">
             <div class="d-flex justify-content-between align-items-baseline mb-4">
                 <h4 class="fw-bold text-dark mb-0"
                     style="font-size: 18px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif; color: #0f172a;">
                     Amenities and facilities</h4>
                 <div class="text-end">
-                    <strong class="d-block" style="color: #2067e1; font-size: 13.5px; font-weight: 800;">Exceptional
-                        {{ number_format((float) ($property->sub_scores['facilities'] ?? 10.0), 1) }}</strong>
+                    <strong class="d-block" style="color: #2067e1; font-size: 13.5px; font-weight: 800;">@php $facCat = collect($reviewCategories)->firstWhere('key', 'facilities_score'); @endphp
+                        {{ $facCat ? $facCat['label'] . ' ' . number_format($facCat['score'], 1) : '' }}</strong>
                     <span class="text-secondary" style="font-size: 11.5px; color: #64748b;">Facilities</span>
                 </div>
             </div>
@@ -4430,7 +3911,7 @@
 
 
 
-        {{-- 13. Reviews Section Card (Agoda 1:1 Exact Carbon Copy Parity) --}}
+        {{-- 13. Reviews Section Card (Pb 1:1 Exact Carbon Copy Parity) --}}
         <div id="reviews" class="card bg-white mb-4 shadow-none"
             style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 24px 28px !important;">
             {{-- Top Header Row: Title & Verified Badge --}}
@@ -4450,124 +3931,61 @@
                 </div>
             </div>
 
-            {{-- Agoda 1:1 Score & Sub-scores Section --}}
+            {{-- Pb 1:1 Score & Sub-scores Section --}}
+            {{-- Everything here comes from approved guest reviews (HotelPageData::reviewSummary). --}}
             <div class="row g-4 align-items-center mb-4">
-                {{-- Left: Agoda Blue Speech Bubble Score Badge --}}
+                {{-- Left: Pb Blue Speech Bubble Score Badge --}}
                 <div class="col-lg-2 col-md-3 text-start">
                     <div class="position-relative d-inline-block">
                         <div class="d-flex align-items-center justify-content-center text-white fw-bold shadow-xs"
                             style="width: 82px; height: 62px; background-color: #2067e1; border-radius: 18px 18px 18px 0 !important; font-size: 32px; font-weight: 800; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                            {{ round((float) $score) ?: 10 }}
+                            {{ $hasReviews ? $score : '—' }}
                         </div>
                     </div>
                     <div class="mt-2">
                         <strong class="d-block text-dark" style="font-size: 15px; font-weight: 800;">
-                            {{ $scoreNum >= 9 ? 'Exceptional' : ($scoreNum >= 8 ? 'Excellent' : 'Very Good') }}
+                            {{ $scoreLabel }}
                         </strong>
                         <span class="d-flex align-items-center gap-1 mt-0.5"
                             style="font-size: 12.5px; color: #2067e1; font-weight: 600;">
                             <i class="fa-solid fa-circle-check" style="font-size: 13px;"></i>
-                            <span>From {{ $revCount }} {{ $totalReviewsInt === 1 ? 'review' : 'reviews' }}</span>
+                            <span>From {{ $revCount }} {{ \Illuminate\Support\Str::plural('review', $totalReviewsInt) }}</span>
                         </span>
                     </div>
                 </div>
 
-                {{-- Right: 6 Agoda Green Sub-score Bars (2 Columns x 3 Rows) --}}
+                {{-- Right: Pb Green Sub-score Bars (2 Columns) --}}
                 <div class="col-lg-10 col-md-9">
+                    @php
+                        $allCats = collect(\App\Services\Property\HotelPageData::REVIEW_CATEGORIES)
+                            ->map(fn ($label, $key) => collect($reviewCategories)->firstWhere('key', $key) ?? ['key' => $key, 'name' => $label, 'score' => null])
+                            ->values()->all();
+                    @endphp
                     <div class="row g-x-5 g-y-3" style="font-size: 13px;">
-                        @php
-                            $subClean = $property->sub_scores['cleanliness'] ?? 10.0;
-                            $subLoc = $property->sub_scores['location'] ?? 10.0;
-                            $subService = $property->sub_scores['service'] ?? 10.0;
-                            $subFacilities = $property->sub_scores['facilities'] ?? 10.0;
-                            $subComfort = $property->sub_scores['room_comfort_and_quality'] ?? 10.0;
-                            $subValue = $property->sub_scores['value'] ?? 10.0;
-                        @endphp
-
-                        {{-- Left Subscore Column --}}
-                        <div class="col-md-6 d-flex flex-column gap-3 pe-md-4">
+                        @foreach(array_chunk($allCats, 3) as $colIdx => $catCol)
+                        <div class="col-md-6 d-flex flex-column gap-3 {{ $colIdx === 0 ? 'pe-md-4' : 'ps-md-4' }}">
+                            @foreach($catCol as $cat)
                             <div>
                                 <div class="d-flex justify-content-between mb-1">
-                                    <span style="color: #334155; font-weight: 500;">Cleanliness</span>
+                                    <span style="color: #334155; font-weight: 500;">{{ $cat['name'] }}</span>
                                     <strong
-                                        style="color: #137333; font-weight: 700;">{{ number_format((float) $subClean, 1) }}</strong>
+                                        style="color: #137333; font-weight: 700;">{{ $cat['score'] !== null ? number_format((float) $cat['score'], 1) : '—' }}</strong>
                                 </div>
                                 <div class="progress" style="height: 4px; background: #e2e8f0; border-radius: 2px;">
                                     <div class="progress-bar"
-                                        style="width: {{ min(100, round((float) $subClean * 10)) }}%; background-color: #137333 !important;">
+                                        style="width: {{ $cat['score'] !== null ? min(100, round((float) $cat['score'] * 10)) : 0 }}%; background-color: #137333 !important;">
                                     </div>
                                 </div>
                             </div>
-                            <div>
-                                <div class="d-flex justify-content-between mb-1">
-                                    <span style="color: #334155; font-weight: 500;">Location</span>
-                                    <strong
-                                        style="color: #137333; font-weight: 700;">{{ number_format((float) $subLoc, 1) }}</strong>
-                                </div>
-                                <div class="progress" style="height: 4px; background: #e2e8f0; border-radius: 2px;">
-                                    <div class="progress-bar"
-                                        style="width: {{ min(100, round((float) $subLoc * 10)) }}%; background-color: #137333 !important;">
-                                    </div>
-                                </div>
-                            </div>
-                            <div>
-                                <div class="d-flex justify-content-between mb-1">
-                                    <span style="color: #334155; font-weight: 500;">Service</span>
-                                    <strong
-                                        style="color: #137333; font-weight: 700;">{{ number_format((float) $subService, 1) }}</strong>
-                                </div>
-                                <div class="progress" style="height: 4px; background: #e2e8f0; border-radius: 2px;">
-                                    <div class="progress-bar"
-                                        style="width: {{ min(100, round((float) $subService * 10)) }}%; background-color: #137333 !important;">
-                                    </div>
-                                </div>
-                            </div>
+                            @endforeach
                         </div>
-
-                        {{-- Right Subscore Column --}}
-                        <div class="col-md-6 d-flex flex-column gap-3 ps-md-4">
-                            <div>
-                                <div class="d-flex justify-content-between mb-1">
-                                    <span style="color: #334155; font-weight: 500;">Facilities</span>
-                                    <strong
-                                        style="color: #137333; font-weight: 700;">{{ number_format((float) $subFacilities, 1) }}</strong>
-                                </div>
-                                <div class="progress" style="height: 4px; background: #e2e8f0; border-radius: 2px;">
-                                    <div class="progress-bar"
-                                        style="width: {{ min(100, round((float) $subFacilities * 10)) }}%; background-color: #137333 !important;">
-                                    </div>
-                                </div>
-                            </div>
-                            <div>
-                                <div class="d-flex justify-content-between mb-1">
-                                    <span style="color: #334155; font-weight: 500;">Room comfort and quality</span>
-                                    <strong
-                                        style="color: #137333; font-weight: 700;">{{ number_format((float) $subComfort, 1) }}</strong>
-                                </div>
-                                <div class="progress" style="height: 4px; background: #e2e8f0; border-radius: 2px;">
-                                    <div class="progress-bar"
-                                        style="width: {{ min(100, round((float) $subComfort * 10)) }}%; background-color: #137333 !important;">
-                                    </div>
-                                </div>
-                            </div>
-                            <div>
-                                <div class="d-flex justify-content-between mb-1">
-                                    <span style="color: #334155; font-weight: 500;">Value for money</span>
-                                    <strong
-                                        style="color: #137333; font-weight: 700;">{{ number_format((float) $subValue, 1) }}</strong>
-                                </div>
-                                <div class="progress" style="height: 4px; background: #e2e8f0; border-radius: 2px;">
-                                    <div class="progress-bar"
-                                        style="width: {{ min(100, round((float) $subValue * 10)) }}%; background-color: #137333 !important;">
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        @endforeach
                     </div>
+
                 </div>
             </div>
 
-            {{-- Agoda Guest Type Dropdown Filter (Exact Screenshot Parity) --}}
+            {{-- Pb Guest Type Dropdown Filter (Exact Screenshot Parity) --}}
             <div class="mb-3 position-relative" style="max-width: 100%;">
                 <div class="position-relative">
                     <span class="position-absolute bg-white px-1 fw-semibold"
@@ -4578,19 +3996,11 @@
                         onchange="filterReviewsByGuestType(this.value);"
                         style="border: 1.5px solid #2067e1; border-radius: 8px !important; min-height: 48px; font-size: 13.5px; color: #1e293b; padding-left: 14px; cursor: pointer;">
                         <option value="all" selected>All guests ({{ $revCount }})</option>
-                        <option value="couples">Couples
-                            ({{ number_format(max(1, (int) round($totalReviewsInt * 0.6))) }})</option>
-                        <option value="solo">Solo travelers
-                            ({{ number_format(max(1, (int) round($totalReviewsInt * 0.2))) }})</option>
-                        <option value="family">Families
-                            ({{ number_format(max(1, (int) round($totalReviewsInt * 0.2))) }})</option>
-                        <option value="business">Business travelers
-                            ({{ number_format(max(1, (int) round($totalReviewsInt * 0.1))) }})</option>
                     </select>
                 </div>
             </div>
 
-            {{-- Sort By Row (Agoda 1:1 Screenshot Parity) --}}
+            {{-- Sort By Row (Pb 1:1 Screenshot Parity) --}}
             <div class="d-flex align-items-center justify-content-end gap-2 mb-4">
                 <span class="text-dark fw-bold" style="font-size: 13px;">Sort by</span>
                 <select class="form-select form-select-sm shadow-none" id="reviewSortSelect"
@@ -4603,110 +4013,50 @@
                 </select>
             </div>
 
-            {{-- Verified Guest Reviews List (Agoda 1:1 Carbon Copy Format) --}}
+            {{-- Verified Guest Reviews List (Pb 1:1 Carbon Copy Format) --}}
             <div class="d-flex flex-column gap-4 border-top pt-4" id="verifiedReviewsContainer">
                 @php
-                    $guestList = $reviews ?? $property->reviews ?? [];
+                    $guestList = collect($reviews ?? []);
                 @endphp
 
-                @if(!empty($guestList) && count($guestList) > 0)
-                    @foreach($guestList as $rev)
-                        @php
-                            $rScore = number_format((float) ($rev->rating ?? 10.0), 1);
-                            $rType = $rev->guest_type ?? ($rev->traveler_type ?? 'Business traveler');
-                            $rTitle = !empty($rev->title) ? $rev->title : 'Exceptional stay! Beautiful 5-star style interior, spotless apartment, smooth check-in, great location, and an amazing host.';
-                        @endphp
-                        <div class="row g-4 align-items-start verified-review-card pb-3"
-                            data-guest-type="{{ strtolower($rType) }}" data-score="{{ (float) ($rev->rating ?? 10.0) }}">
-                            {{-- Left Column: Score, Author & Traveler Tag --}}
-                            <div class="col-lg-3 col-md-4">
-                                <h5 class="fw-bold text-primary mb-2"
-                                    style="font-size: 17.5px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif; color: #2067e1 !important;">
-                                    {{ $rScore }} {{ (float) $rScore >= 9 ? 'Exceptional' : 'Excellent' }}
-                                </h5>
-                                <div class="d-flex align-items-center gap-1.5 text-dark fw-bold mb-1" style="font-size: 13px;">
-                                    <i class="fa-solid fa-globe text-secondary" style="font-size: 12px;"></i>
-                                    <span>{{ $rev->user->name ?? 'Rashed' }}</span>
-                                </div>
-                                <div class="d-flex align-items-center gap-1.5 text-secondary"
-                                    style="font-size: 12px; color: #64748b;">
-                                    <i class="fa-regular fa-id-badge" style="font-size: 12px;"></i>
-                                    <span>{{ $rType }}</span>
-                                </div>
-                            </div>
-
-                            {{-- Right Column: Agoda Light Grey Quote Card with Green Plus & Helpful Links --}}
-                            <div class="col-lg-9 col-md-8">
-                                <div class="p-3.5 rounded-3 bg-light"
-                                    style="background: #f8fafc !important; border: 1px solid #f1f5f9; border-radius: 10px !important;">
-                                    {{-- Quote Header --}}
-                                    <strong class="d-block text-dark mb-2.5"
-                                        style="font-size: 13.5px; font-weight: 700; line-height: 1.4; color: #0f172a;">
-                                        “{{ $rTitle }}”
-                                    </strong>
-
-                                    {{-- Comment with Green Plus Icon (Agoda Signature) --}}
-                                    <div class="d-flex align-items-start gap-2.5 text-secondary mb-3"
-                                        style="font-size: 12.5px; line-height: 1.6; color: #334155;">
-                                        <span
-                                            class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0 text-white mt-0.5"
-                                            style="width: 17px; height: 17px; background-color: #16a34a; font-size: 10px; font-weight: 900;">
-                                            <i class="fa-solid fa-plus"></i>
-                                        </span>
-                                        <div>
-                                            {{ $rev->comment ?: 'The apartment was exceptionally clean and exactly as shown in the photos. The interior was beautifully designed with a luxurious 5-star hotel feel, making our stay both comfortable and relaxing. The location was convenient, and the host was friendly, responsive, and helpful throughout our stay. Check-in was smooth, and all the essential amenities were provided. We truly enjoyed our time here and would highly recommend this property to anyone looking for a premium stay.' }}
-                                        </div>
-                                    </div>
-
-                                    {{-- Review Date --}}
-                                    <div class="text-secondary" style="font-size: 11.5px; color: #64748b;">
-                                        Reviewed {{ $rev->created_at ? $rev->created_at->format('F d, Y') : 'July 05, 2026' }}
-                                    </div>
-                                </div>
-
-                                {{-- Helpful Feedback Links (Agoda 1:1 Screenshot Parity) --}}
-                                <div class="d-flex justify-content-end align-items-center gap-2 mt-2"
-                                    style="font-size: 12px; color: #334155;">
-                                    <span>Did you find this review helpful?</span>
-                                    <a href="javascript:void(0)" class="fw-bold text-decoration-none" style="color: #2067e1;"
-                                        onclick="this.textContent='Thank you!';">Yes</a>
-                                    <span class="text-muted">|</span>
-                                    <a href="javascript:void(0)" class="fw-bold text-decoration-none" style="color: #2067e1;"
-                                        onclick="this.textContent='Noted';">No</a>
-                                </div>
-                            </div>
-                        </div>
-                    @endforeach
-                @else
-                    {{-- Default Dynamic Carbon Copy Fallback Review --}}
-                    <div class="row g-4 align-items-start verified-review-card pb-3" data-guest-type="business"
-                        data-score="10.0">
-                        {{-- Left Column --}}
+                @forelse($guestList as $rev)
+                    @php
+                        // Ratings are 1-5 stars; the site shows the 10-point equivalent.
+                        $rScoreNum = round(min(10, (float) $rev->rating * 2), 1);
+                        $rScore = number_format($rScoreNum, 1);
+                        $rComment = trim(strip_tags((string) $rev->comment));
+                        $rTitle = \Illuminate\Support\Str::limit(preg_split('/(?<=[.!?])\s+/', $rComment)[0] ?? $rComment, 110);
+                        $rAuthor = trim((string) ($rev->guest_name ?: ($rev->user->name ?? ''))) ?: 'Verified guest';
+                    @endphp
+                    <div class="row g-4 align-items-start verified-review-card pb-3"
+                        data-guest-type="all" data-score="{{ $rScoreNum }}" data-helpful="{{ (int) $rev->helpful_count }}"
+                        data-date="{{ $rev->created_at?->timestamp }}">
+                        {{-- Left Column: Score, Author --}}
                         <div class="col-lg-3 col-md-4">
                             <h5 class="fw-bold text-primary mb-2"
                                 style="font-size: 17.5px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif; color: #2067e1 !important;">
-                                10.0 Exceptional
+                                {{ $rScore }} {{ \App\Services\Property\HotelPageData::scoreLabel($rScoreNum) }}
                             </h5>
                             <div class="d-flex align-items-center gap-1.5 text-dark fw-bold mb-1" style="font-size: 13px;">
                                 <i class="fa-solid fa-globe text-secondary" style="font-size: 12px;"></i>
-                                <span>Rashed</span>
-                            </div>
-                            <div class="d-flex align-items-center gap-1.5 text-secondary"
-                                style="font-size: 12px; color: #64748b;">
-                                <i class="fa-regular fa-id-badge" style="font-size: 12px;"></i>
-                                <span>Business traveler</span>
+                                <span>{{ $rAuthor }}</span>
                             </div>
                         </div>
 
-                        {{-- Right Column --}}
+                        {{-- Right Column: Pb Light Grey Quote Card with Green Plus & Helpful Links --}}
                         <div class="col-lg-9 col-md-8">
                             <div class="p-3.5 rounded-3 bg-light"
                                 style="background: #f8fafc !important; border: 1px solid #f1f5f9; border-radius: 10px !important;">
+                                @if($rTitle !== '')
+                                {{-- Quote Header --}}
                                 <strong class="d-block text-dark mb-2.5"
                                     style="font-size: 13.5px; font-weight: 700; line-height: 1.4; color: #0f172a;">
-                                    “Exceptional stay! Beautiful 5-star style interior, spotless apartment, smooth check-in,
-                                    great location, and an amazing host.”
+                                    “{{ $rTitle }}”
                                 </strong>
+                                @endif
+
+                                @if($rComment !== '')
+                                {{-- Comment with Green Plus Icon (Pb Signature) --}}
                                 <div class="d-flex align-items-start gap-2.5 text-secondary mb-3"
                                     style="font-size: 12.5px; line-height: 1.6; color: #334155;">
                                     <span
@@ -4715,38 +4065,80 @@
                                         <i class="fa-solid fa-plus"></i>
                                     </span>
                                     <div>
-                                        The apartment was exceptionally clean and exactly as shown in the photos. The
-                                        interior was beautifully designed with a luxurious 5-star hotel feel, making our
-                                        stay both comfortable and relaxing. The location was convenient, and the host was
-                                        friendly, responsive, and helpful throughout our stay. Check-in was smooth, and all
-                                        the essential amenities were provided. We truly enjoyed our time here and would
-                                        highly recommend this property to anyone looking for a premium stay.
+                                        {{ $rComment }}
                                     </div>
                                 </div>
+                                @endif
+
+                                @if(!empty($rev->vendor_reply))
+                                <div class="text-secondary mb-2" style="font-size: 12px; border-left: 3px solid #cbd5e1; padding-left: 10px;">
+                                    <strong class="text-dark">Response from the property:</strong> {{ $rev->vendor_reply }}
+                                </div>
+                                @endif
 
                                 {{-- Review Date --}}
                                 <div class="text-secondary" style="font-size: 11.5px; color: #64748b;">
-                                    Reviewed July 05, 2026
+                                    Reviewed {{ $rev->created_at?->format('F d, Y') }}
                                 </div>
                             </div>
 
-                            {{-- Helpful Feedback Links (Agoda 1:1 Screenshot Parity) --}}
+                            {{-- Helpful Feedback Links: saved through reviews.vote --}}
                             <div class="d-flex justify-content-end align-items-center gap-2 mt-2"
                                 style="font-size: 12px; color: #334155;">
                                 <span>Did you find this review helpful?</span>
                                 <a href="javascript:void(0)" class="fw-bold text-decoration-none" style="color: #2067e1;"
-                                    onclick="this.textContent='Thank you!';">Yes</a>
+                                    onclick="voteReview(this, {{ $rev->id }}, 'helpful');">Yes</a>
                                 <span class="text-muted">|</span>
                                 <a href="javascript:void(0)" class="fw-bold text-decoration-none" style="color: #2067e1;"
-                                    onclick="this.textContent='Noted';">No</a>
+                                    onclick="voteReview(this, {{ $rev->id }}, 'unhelpful');">No</a>
                             </div>
                         </div>
                     </div>
-                @endif
+                @empty
+                    <div class="text-secondary" style="font-size: 13.5px; min-height: 335px;">
+                        No reviews yet. Guests who stay here can review the property after check-out.
+                        Category scores appear once guests rate their stay.
+                    </div>
+                @endforelse
             </div>
+            <script>
+                // Saves a helpful / not helpful vote for a review (one vote per review per session).
+                function voteReview(el, id, type) {
+                    const token = document.querySelector('meta[name="csrf-token"]')?.content;
+                    fetch('{{ url('/reviews') }}/' + id + '/vote', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token },
+                        body: JSON.stringify({ type: type })
+                    }).then(r => r.json()).then(d => {
+                        el.textContent = d.success ? (type === 'helpful' ? 'Thank you!' : 'Noted') : (d.message || 'Already voted');
+                    }).catch(() => { el.textContent = 'Try again'; });
+                }
+
+                // Re-orders the review cards already on the page by date, score or helpful votes.
+                function sortReviewsList(mode) {
+                    const box = document.getElementById('verifiedReviewsContainer');
+                    if (!box) return;
+                    const cards = Array.from(box.querySelectorAll('.verified-review-card'));
+                    const num = (el, key) => parseFloat(el.dataset[key] || '0');
+                    const by = {
+                        recent:  (a, b) => num(b, 'date') - num(a, 'date'),
+                        highest: (a, b) => num(b, 'score') - num(a, 'score'),
+                        lowest:  (a, b) => num(a, 'score') - num(b, 'score'),
+                        helpful: (a, b) => num(b, 'helpful') - num(a, 'helpful'),
+                    }[mode] || null;
+                    if (by) cards.sort(by).forEach(c => box.appendChild(c));
+                }
+
+                // Shows the review cards for a guest type ("all" shows every card).
+                function filterReviewsByGuestType(type) {
+                    document.querySelectorAll('#verifiedReviewsContainer .verified-review-card').forEach(c => {
+                        c.style.display = (type === 'all' || c.dataset.guestType === type) ? '' : 'none';
+                    });
+                }
+            </script>
         </div>
 
-        {{-- Check in. Step out. Experiences Banner (Agoda 1:1 Exact Carbon Copy Parity) --}}
+        {{-- Check in. Step out. Experiences Banner (Pb 1:1 Exact Carbon Copy Parity) --}}
         <div class="card bg-white mb-4 shadow-none overflow-hidden"
             style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; min-height: 240px;">
             <div class="row g-0 align-items-stretch" style="min-height: 240px;">
@@ -4775,7 +4167,7 @@
                     </div>
                 </div>
 
-                {{-- Right Interactive Map with Agoda Floating Property Pin Card --}}
+                {{-- Right Interactive Map with Pb Floating Property Pin Card --}}
                 <div class="col-lg-7 col-md-6 position-relative p-0 overflow-hidden"
                     style="min-height: 240px; background: #e5e3df;">
                     {{-- OpenStreetMap Universal Interactive Map Embed (100% Reliable, Never Blocked) --}}
@@ -4790,13 +4182,13 @@
                         allowfullscreen src="{{ $osmEmbedUrl }}">
                     </iframe>
 
-                    {{-- Agoda Floating White Property Card Pin on Map --}}
+                    {{-- Pb Floating White Property Card Pin on Map --}}
                     <div class="position-absolute top-50 start-50 translate-middle shadow-lg rounded-2 bg-white d-flex align-items-center gap-2 p-1.5 pe-3"
                         style="z-index: 10; border: 1px solid #cbd5e1; max-width: 90%; pointer-events: auto;">
-                        <img src="{{ media_url($gallery[0] ?? $property->primary_image, 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=120&q=80') }}"
+                        <img src="{{ $gallery[0] }}"
                             alt="{{ $property->name }}"
                             style="width: 54px; height: 42px; object-fit: cover; border-radius: 4px; flex-shrink: 0;"
-                            onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=120&q=80';">
+                            onerror="this.onerror=null; this.src='{{ asset('images/placeholder-hotel.svg') }}';">
                         <div style="line-height: 1.25;">
                             <strong class="d-block text-dark text-truncate"
                                 style="font-size: 12.5px; font-weight: 700; max-width: 260px;">
@@ -4804,12 +4196,11 @@
                             </strong>
                             <div class="d-flex align-items-center gap-1.5 mt-0.5" style="font-size: 11px;">
                                 <span class="text-warning">
-                                    @for($i = 0; $i < max(1, min(5, (int) ($property->star_rating ?? 3))); $i++)★@endfor
+                                    @for($i = 0; $i < min(5, (int) $property->star_rating); $i++)★@endfor
                                 </span>
                                 <span class="text-muted">|</span>
                                 <span
-                                    class="text-secondary fw-semibold">{{ $scoreNum >= 9 ? 'Exceptional' : 'Excellent' }}
-                                    {{ number_format((float) ($property->sub_scores['location'] ?? $scoreNum), 1) }}</span>
+                                    class="text-secondary fw-semibold">{{ $hasReviews ? $scoreLabel . ' ' . $score : $scoreLabel }}</span>
                             </div>
                         </div>
                     </div>
@@ -4818,7 +4209,7 @@
         </div>
 
         {{-- 13. Property Facilities & Amenities (Full Dynamic Grid) --}}
-        <div id="facilities" class="card agoda-card-border p-4 mb-4">
+        <div id="facilities" class="card pb-card-border p-4 mb-4">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h5 class="fw-bold text-dark mb-0"
                     style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px;">
@@ -4922,16 +4313,15 @@
                     <div class="position-absolute top-50 start-50 translate-middle" style="z-index: 10;">
                         <div class="bg-white rounded-3 shadow-md p-2 d-flex align-items-center gap-2"
                             style="border: 1px solid #cbd5e1; width: 260px;">
-                            <img src="{{ media_url($gallery[0] ?? $property->primary_image, 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=120&q=80') }}"
+                            <img src="{{ $gallery[0] }}"
                                 class="rounded-2" style="width: 45px; height: 45px; object-fit: cover; flex-shrink: 0;"
                                 alt="{{ $property->name }}"
-                                onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=120&q=80';">
+                                onerror="this.onerror=null; this.src='{{ asset('images/placeholder-hotel.svg') }}';">
                             <div class="text-truncate">
                                 <strong class="d-block text-dark text-truncate"
                                     style="font-size: 12px; max-width: 180px;">{{ $property->name }}</strong>
                                 <small class="text-primary fw-bold" style="font-size: 11px;">|
-                                    {{ $scoreNum >= 9 ? 'Exceptional' : 'Excellent' }}
-                                    {{ number_format((float) ($property->rating_score ?? 8.9), 1) }}</small>
+                                    {{ $hasReviews ? $scoreLabel . ' ' . $score : $scoreLabel }}</small>
                             </div>
                         </div>
                         <div class="text-center mt-1">
@@ -4951,18 +4341,8 @@
                 Top destinations in Bangladesh</h5>
             <div class="d-flex gap-3 overflow-x-auto pb-2" style="scrollbar-width: thin;">
                 @php
-                    $destinations = [
-                        ['name' => 'Cox\'s Bazar', 'tag' => 'Beach resort capital', 'img' => 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80'],
-                        ['name' => 'Sajek Valley', 'tag' => 'Kingdom of clouds', 'img' => 'https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=400&q=80'],
-                        ['name' => 'Sylhet', 'tag' => 'Tea gardens & lakes', 'img' => 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=400&q=80'],
-                        ['name' => 'Sreemangal', 'tag' => 'Rainforest stays', 'img' => 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=400&q=80'],
-                        ['name' => 'Bandarban', 'tag' => 'Misty hill peaks', 'img' => 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=400&q=80'],
-                        ['name' => 'Saint Martin', 'tag' => 'Coral island paradise', 'img' => 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=400&q=80'],
-                        ['name' => 'Kuakata', 'tag' => 'Sunrise & sunset beach', 'img' => 'https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=400&q=80'],
-                        ['name' => 'Sundarbans', 'tag' => 'Mangrove safari cruise', 'img' => 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=400&q=80'],
-                        ['name' => 'Dhaka', 'tag' => 'Capital & 5-star hotels', 'img' => 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=400&q=80'],
-                        ['name' => 'Rangamati', 'tag' => 'Kaptai lake & hills', 'img' => 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80'],
-                    ];
+                    // Admin-managed Featured Destinations (HotelPageData::destinations)
+                        $destinations = $hotelData->destinations(10);
                 @endphp
                 @foreach($destinations as $dest)
                     <a href="{{ route('search.index') }}?destination={{ urlencode($dest['name']) }}"
@@ -4983,7 +4363,7 @@
         </div>
 
         {{-- 14. Real-Time Location & Interactive Map Section (Screenshot Parity) --}}
-        <div id="location" class="card agoda-card-border p-4 mb-4">
+        <div id="location" class="card pb-card-border p-4 mb-4">
             <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                 <div>
                     <h5 class="fw-bold text-dark mb-0"
@@ -5051,6 +4431,7 @@
                                 <i class="fa-solid fa-person-walking text-primary flex-shrink-0"
                                     style="width: 18px; font-size: 15px; text-align: center;"></i>
                                 <span>Proximity &amp; Travel Highlights:</span>
+                                @if(empty($property->proximity_breakdown))<span class="text-secondary fw-normal pb-slot-inline-note">Not listed yet</span>@endif
                             </div>
                             <div class="d-flex flex-column gap-2">
                                 @foreach($property->proximity_breakdown as $prox)
@@ -5115,10 +4496,10 @@
                         {{-- Floating Custom Pin Banner on Map --}}
                         <div class="position-absolute bottom-0 start-0 m-3 p-2.5 bg-white rounded-3 shadow border d-flex align-items-center gap-2.5"
                             style="z-index: 10; max-width: 85%;">
-                            <img src="{{ media_url($gallery[0] ?? $property->primary_image, 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=120&q=80') }}"
+                            <img src="{{ $gallery[0] }}"
                                 style="width: 40px; height: 40px; border-radius: 6px; object-fit: cover; flex-shrink: 0;"
                                 alt="{{ $property->name }}"
-                                onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=120&q=80';">
+                                onerror="this.onerror=null; this.src='{{ asset('images/placeholder-hotel.svg') }}';">
                             <div class="text-truncate">
                                 <strong class="d-block text-dark text-truncate"
                                     style="font-size: 13px;">{{ $property->name }}</strong>
@@ -5137,7 +4518,7 @@
         </div>
 
         {{-- 15. Property Policies & House Rules Section (Screenshot Parity) --}}
-        <div id="policies" class="card agoda-card-border p-4 mb-4">
+        <div id="policies" class="card pb-card-border p-4 mb-4">
             <h5 class="fw-bold text-dark mb-3" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px;">
                 <i class="fa-solid fa-shield-halved text-primary me-2"></i> Property Policies &amp; House Rules
             </h5>
@@ -5199,7 +4580,7 @@
                 </div>
             </div>
 
-            {{-- Agoda Parity: Some Helpful Facts --}}
+            {{-- Pb Parity: Some Helpful Facts --}}
             <div class="mt-4 pt-3 border-top">
                 <h6 class="fw-bold text-dark mb-3" style="font-size: 15px;">Some helpful facts</h6>
                 <div class="row g-3">
@@ -5568,19 +4949,8 @@
             <div class="position-relative">
                 <div class="d-flex gap-3 overflow-x-auto pb-2" style="scrollbar-width: none;">
                     @php
-                        $places = [
-                            ['name' => "Cox's Bazar", 'img' => 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=400&q=80'],
-                            ['name' => 'Sylhet', 'img' => 'https://images.unsplash.com/photo-1588668214407-6ea9a6d8c272?auto=format&fit=crop&w=400&q=80'],
-                            ['name' => 'Saint Martin', 'img' => 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80'],
-                            ['name' => 'Sreemangal', 'img' => 'https://images.unsplash.com/photo-1596701062351-8c2c14d1fdd0?auto=format&fit=crop&w=400&q=80'],
-                            ['name' => 'Sajek Valley', 'img' => 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=400&q=80'],
-                            ['name' => 'Bandarban', 'img' => 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80'],
-                            ['name' => 'Rangamati', 'img' => 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=400&q=80'],
-                            ['name' => 'Kuakata', 'img' => 'https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=400&q=80'],
-                            ['name' => 'Sundarbans', 'img' => 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=400&q=80'],
-                            ['name' => 'Chittagong', 'img' => 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=400&q=80'],
-                            ['name' => 'Dhaka', 'img' => 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=400&q=80'],
-                        ];
+                        // Admin-managed Featured Destinations (HotelPageData::destinations)
+                        $places = $hotelData->destinations(12);
                     @endphp
                     @foreach($places as $pl)
                         <a href="{{ route('search.index') }}?destination={{ urlencode($pl['name']) }}"
@@ -5613,18 +4983,8 @@
             <div class="position-relative">
                 <div class="d-flex gap-3 overflow-x-auto pb-2" style="scrollbar-width: none;">
                     @php
-                        $trending = [
-                            ['city' => "Cox's Bazar", 'division' => 'Chittagong Division', 'img' => 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=400&q=80'],
-                            ['city' => 'Dhaka', 'division' => 'Dhaka Division', 'img' => 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=400&q=80'],
-                            ['city' => 'Sylhet', 'division' => 'Sylhet Division', 'img' => 'https://images.unsplash.com/photo-1588668214407-6ea9a6d8c272?auto=format&fit=crop&w=400&q=80'],
-                            ['city' => 'Chittagong', 'division' => 'Chittagong Division', 'img' => 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=400&q=80'],
-                            ['city' => 'Sreemangal', 'division' => 'Moulvibazar', 'img' => 'https://images.unsplash.com/photo-1596701062351-8c2c14d1fdd0?auto=format&fit=crop&w=400&q=80'],
-                            ['city' => 'Bandarban', 'division' => 'Hill Tracts', 'img' => 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80'],
-                            ['city' => 'Rangamati', 'division' => 'Kaptai Lake', 'img' => 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=400&q=80'],
-                            ['city' => 'Kuakata', 'division' => 'Patuakhali', 'img' => 'https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=400&q=80'],
-                            ['city' => 'Rajshahi', 'division' => 'Rajshahi Division', 'img' => 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=400&q=80'],
-                            ['city' => 'Khulna', 'division' => 'Khulna Division', 'img' => 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=400&q=80'],
-                        ];
+                        // Admin-managed Featured Destinations (HotelPageData::destinations)
+                        $trending = collect($hotelData->destinations(12))->sortByDesc('count')->values()->map(fn ($d) => ['city' => $d['name'], 'division' => number_format($d['count']) . ' ' . \Illuminate\Support\Str::plural('property', $d['count']), 'img' => $d['img']])->all();
                     @endphp
                     @foreach($trending as $trend)
                         <a href="{{ route('search.index') }}?destination={{ urlencode($trend['city']) }}"
@@ -5651,7 +5011,7 @@
             </div>
         </div>
 
-        {{-- 15. Frequently Asked Questions (Agoda FAQ Accordion Parity) --}}
+        {{-- 15. Frequently Asked Questions (Pb FAQ Accordion Parity) --}}
         <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white" id="faqs">
             <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
                 <div>
@@ -5754,15 +5114,15 @@
 
 </div>
 </div>
-{{-- AGODA 1:1 EXACT PHOTO GALLERY LIGHTBOX MODAL (OFFICIAL AGODA SPEC) --}}
-<style id="agodaOfficialModalStyles">
+{{-- PB 1:1 EXACT PHOTO GALLERY LIGHTBOX MODAL (OFFICIAL PB SPEC) --}}
+<style id="pbOfficialModalStyles">
     #galleryModal {
         z-index: 100050 !important;
         padding: 0 !important;
         background-color: rgba(0, 0, 0, 0.76) !important;
     }
 
-    .agoda-room-detail-modal,
+    .pb-room-detail-modal,
     #interactiveMapModal,
     #priceAlertModal,
     #compareRoomsModal {
@@ -5782,8 +5142,8 @@
     body.modal-open .toast-container,
     body.modal-open .social-proof-toast-wrapper,
     body.modal-open .btn-floating,
-    body.modal-open .agoda-fab-container,
-    body.modal-open .agoda-floating-bottom-bar,
+    body.modal-open .pb-fab-container,
+    body.modal-open .pb-floating-bottom-bar,
     body.modal-open .position-fixed.bottom-0 {
         display: none !important;
         opacity: 0 !important;
@@ -5814,8 +5174,8 @@
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
     }
 
-    /* Agoda Header Bar */
-    .agoda-gal-header {
+    /* Pb Header Bar */
+    .pb-gal-header {
         background-color: #ffffff;
         min-height: 52px;
         height: 52px;
@@ -5828,7 +5188,7 @@
         z-index: 20;
     }
 
-    .agoda-gal-pill-btn {
+    .pb-gal-pill-btn {
         background: #ffffff;
         border: 1px solid rgba(94, 107, 130, 0.32);
         border-radius: 999px;
@@ -5846,12 +5206,12 @@
         flex-shrink: 0;
     }
 
-    .agoda-gal-pill-btn:hover {
+    .pb-gal-pill-btn:hover {
         background: #f8fafc;
         border-color: #2067da;
     }
 
-    .agoda-gal-tab-list {
+    .pb-gal-tab-list {
         display: flex;
         align-items: center;
         gap: 4px;
@@ -5861,11 +5221,11 @@
         margin-left: 12px;
     }
 
-    .agoda-gal-tab-list::-webkit-scrollbar {
+    .pb-gal-tab-list::-webkit-scrollbar {
         display: none;
     }
 
-    .agoda-gal-tab-item {
+    .pb-gal-tab-item {
         background: transparent;
         border: none;
         border-bottom: 2px solid transparent;
@@ -5880,17 +5240,17 @@
         align-items: center;
     }
 
-    .agoda-gal-tab-item:hover {
+    .pb-gal-tab-item:hover {
         color: #2067da;
     }
 
-    .agoda-gal-tab-item.active {
+    .pb-gal-tab-item.active {
         color: #2067da;
         font-weight: 700;
         border-bottom: 2px solid #2067da;
     }
 
-    .agoda-gal-header-cta {
+    .pb-gal-header-cta {
         background: #2067da;
         color: #ffffff;
         border: none;
@@ -5907,11 +5267,11 @@
         transition: background 0.15s ease;
     }
 
-    .agoda-gal-header-cta:hover {
+    .pb-gal-header-cta:hover {
         background: #1952af;
     }
 
-    .agoda-gal-close-btn {
+    .pb-gal-close-btn {
         width: 32px;
         height: 32px;
         border-radius: 999px;
@@ -5927,12 +5287,12 @@
         flex-shrink: 0;
     }
 
-    .agoda-gal-close-btn:hover {
+    .pb-gal-close-btn:hover {
         background: rgba(32, 103, 218, 0.08);
     }
 
-    /* Agoda Stage (Slideshow Mode) */
-    .agoda-gal-stage-wrapper {
+    /* Pb Stage (Slideshow Mode) */
+    .pb-gal-stage-wrapper {
         flex: 1;
         min-height: 0;
         position: relative;
@@ -5943,7 +5303,7 @@
         overflow: hidden;
     }
 
-    .agoda-gal-stage-img {
+    .pb-gal-stage-img {
         max-width: 100%;
         max-height: 100%;
         width: auto;
@@ -5954,7 +5314,7 @@
         user-select: none;
     }
 
-    .agoda-gal-nav-arrow {
+    .pb-gal-nav-arrow {
         position: absolute;
         top: 50%;
         transform: translateY(-50%);
@@ -5973,20 +5333,20 @@
         transition: transform 0.15s ease, background 0.15s ease;
     }
 
-    .agoda-gal-nav-arrow:hover {
+    .pb-gal-nav-arrow:hover {
         background: #f8fafc;
         transform: translateY(-50%) scale(1.05);
     }
 
-    .agoda-gal-nav-arrow.prev {
+    .pb-gal-nav-arrow.prev {
         left: 8px;
     }
 
-    .agoda-gal-nav-arrow.next {
+    .pb-gal-nav-arrow.next {
         right: 8px;
     }
 
-    .agoda-gal-stage-caption {
+    .pb-gal-stage-caption {
         position: absolute;
         bottom: 0;
         left: 0;
@@ -6005,8 +5365,8 @@
         box-sizing: border-box;
     }
 
-    /* Agoda Filmstrip (Bottom Bar) */
-    .agoda-gal-filmstrip-bar {
+    /* Pb Filmstrip (Bottom Bar) */
+    .pb-gal-filmstrip-bar {
         background-color: #141922;
         height: 76px;
         padding: 6px 16px;
@@ -6018,7 +5378,7 @@
         position: relative;
     }
 
-    .agoda-gal-filmstrip-toggle {
+    .pb-gal-filmstrip-toggle {
         width: 76px;
         height: 64px;
         flex-shrink: 0;
@@ -6035,17 +5395,17 @@
         transition: background 0.15s ease;
     }
 
-    .agoda-gal-filmstrip-toggle:hover {
+    .pb-gal-filmstrip-toggle:hover {
         background: #2a3442;
     }
 
-    .agoda-gal-filmstrip-toggle span {
+    .pb-gal-filmstrip-toggle span {
         font-size: 11px;
         font-weight: 600;
         color: #cbd5e1;
     }
 
-    .agoda-gal-filmstrip-track {
+    .pb-gal-filmstrip-track {
         display: flex;
         align-items: center;
         gap: 10px;
@@ -6056,11 +5416,11 @@
         scroll-behavior: smooth;
     }
 
-    .agoda-gal-filmstrip-track::-webkit-scrollbar {
+    .pb-gal-filmstrip-track::-webkit-scrollbar {
         display: none;
     }
 
-    .agoda-gal-thumb {
+    .pb-gal-thumb {
         width: 98px;
         height: 64px;
         flex-shrink: 0;
@@ -6074,24 +5434,24 @@
         background: #000;
     }
 
-    .agoda-gal-thumb:hover {
+    .pb-gal-thumb:hover {
         opacity: 0.95;
     }
 
-    .agoda-gal-thumb.active {
+    .pb-gal-thumb.active {
         border: 2px solid #2067da !important;
         opacity: 1 !important;
         box-shadow: 0 4px 10px rgba(4, 7, 10, 0.4);
     }
 
-    .agoda-gal-thumb img {
+    .pb-gal-thumb img {
         width: 100%;
         height: 100%;
         object-fit: cover;
         display: block;
     }
 
-    .agoda-gal-filmstrip-next-btn {
+    .pb-gal-filmstrip-next-btn {
         position: absolute;
         right: 12px;
         top: 50%;
@@ -6111,12 +5471,12 @@
         transition: transform 0.15s ease;
     }
 
-    .agoda-gal-filmstrip-next-btn:hover {
+    .pb-gal-filmstrip-next-btn:hover {
         transform: translateY(-50%) scale(1.08);
     }
 
-    /* Agoda Grid View Mode (When toggled to Grid) */
-    .agoda-gal-grid-wrapper {
+    /* Pb Grid View Mode (When toggled to Grid) */
+    .pb-gal-grid-wrapper {
         flex: 1;
         min-height: 0;
         background-color: #f8fafc;
@@ -6124,13 +5484,13 @@
         padding: 20px;
     }
 
-    .agoda-gal-grid-container {
+    .pb-gal-grid-container {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
         gap: 12px;
     }
 
-    .agoda-gal-grid-card {
+    .pb-gal-grid-card {
         border-radius: 6px;
         overflow: hidden;
         position: relative;
@@ -6141,19 +5501,19 @@
         transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .agoda-gal-grid-card:hover {
+    .pb-gal-grid-card:hover {
         transform: translateY(-2px);
         box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
     }
 
-    .agoda-gal-grid-card img {
+    .pb-gal-grid-card img {
         width: 100%;
         height: 100%;
         object-fit: cover;
         display: block;
     }
 
-    /* Mobile Responsive: Strict 2 items per row like Agoda */
+    /* Mobile Responsive: Strict 2 items per row like Pb */
     @media (max-width: 768px) {
         #galleryModal .modal-dialog {
             width: 100% !important;
@@ -6168,16 +5528,16 @@
             height: 100% !important;
         }
 
-        .agoda-gal-grid-wrapper {
+        .pb-gal-grid-wrapper {
             padding: 8px !important;
         }
 
-        .agoda-gal-grid-container {
+        .pb-gal-grid-container {
             grid-template-columns: repeat(2, 1fr) !important;
             gap: 6px !important;
         }
 
-        .agoda-gal-grid-card {
+        .pb-gal-grid-card {
             border-radius: 4px !important;
             aspect-ratio: 4 / 3 !important;
         }
@@ -6188,13 +5548,13 @@
     <div class="modal-dialog">
         <div class="modal-content">
 
-            {{-- AGODA HEADER BAR --}}
-            <div class="agoda-gal-header">
+            {{-- PB HEADER BAR --}}
+            <div class="pb-gal-header">
                 <div class="d-flex align-items-center flex-grow-1 overflow-hidden pe-2">
                     {{-- Toggle Pill Button: [ ⊞ Gallery ] or [ 🖼 Slideshow view ] --}}
-                    <button type="button" class="agoda-gal-pill-btn" id="agodaGalToggleBtn"
-                        onclick="toggleAgodaViewMode();">
-                        <span id="agodaGalToggleIcon"
+                    <button type="button" class="pb-gal-pill-btn" id="pbGalToggleBtn"
+                        onclick="togglePbViewMode();">
+                        <span id="pbGalToggleIcon"
                             style="width: 15px; height: 15px; display: inline-flex; align-items: center;">
                             <svg style="width:15px;height:15px;fill:currentColor;" version="1.1"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -6209,61 +5569,40 @@
                                 </defs>
                             </svg>
                         </span>
-                        <span id="agodaGalToggleText">Gallery</span>
+                        <span id="pbGalToggleText">Gallery</span>
                     </button>
 
-                    {{-- Agoda Category Tabs --}}
-                    <div class="agoda-gal-tab-list" id="agodaGalTabsRow">
-                        <button type="button" class="agoda-gal-tab-item active" data-cat="all"
-                            onclick="filterAgodaGallery('all', this);">
+                    {{-- Pb Category Tabs --}}
+                    <div class="pb-gal-tab-list" id="pbGalTabsRow">
+                        <button type="button" class="pb-gal-tab-item active" data-cat="all"
+                            onclick="filterPbGallery('all', this);">
                             All ({{ count($galleryCategorized['all']) }})
                         </button>
                         @if(count($galleryCategorized['videos']) > 0)
-                            <button type="button" class="agoda-gal-tab-item" data-cat="videos"
-                                onclick="filterAgodaGallery('videos', this);">
+                            <button type="button" class="pb-gal-tab-item" data-cat="videos"
+                                onclick="filterPbGallery('videos', this);">
                                 Video ({{ count($galleryCategorized['videos']) }})
                             </button>
                         @endif
-                        @if(count($galleryCategorized['rooms']) > 0)
-                            <button type="button" class="agoda-gal-tab-item" data-cat="rooms"
-                                onclick="filterAgodaGallery('rooms', this);">
-                                Rooms ({{ count($galleryCategorized['rooms']) }})
+                        {{-- Rooms, Property views, then the admin "Photo categories" in list order ("Other" last). --}}
+                        @foreach(array_unique(array_merge(['rooms', 'property_views'], array_keys($galleryCategorized['labels']))) as $galTabKey)
+                            @if(count($galleryCategorized[$galTabKey] ?? []) > 0)
+                            <button type="button" class="pb-gal-tab-item" data-cat="{{ $galTabKey }}"
+                                onclick="filterPbGallery('{{ $galTabKey }}', this);">
+                                {{ $galleryCategorized['labels'][$galTabKey] }} ({{ count($galleryCategorized[$galTabKey]) }})
                             </button>
-                        @endif
-                        @if(count($galleryCategorized['property_views']) > 0)
-                            <button type="button" class="agoda-gal-tab-item" data-cat="property_views"
-                                onclick="filterAgodaGallery('property_views', this);">
-                                Property views ({{ count($galleryCategorized['property_views']) }})
-                            </button>
-                        @endif
-                        @if(count($galleryCategorized['facilities']) > 0)
-                            <button type="button" class="agoda-gal-tab-item" data-cat="facilities"
-                                onclick="filterAgodaGallery('facilities', this);">
-                                Facilities ({{ count($galleryCategorized['facilities']) }})
-                            </button>
-                        @endif
-                        @if(count($galleryCategorized['dining']) > 0)
-                            <button type="button" class="agoda-gal-tab-item" data-cat="dining"
-                                onclick="filterAgodaGallery('dining', this);">
-                                Dining ({{ count($galleryCategorized['dining']) }})
-                            </button>
-                        @endif
-                        @if(count($galleryCategorized['other'] ?? []) > 0)
-                            <button type="button" class="agoda-gal-tab-item" data-cat="other"
-                                onclick="filterAgodaGallery('other', this);">
-                                Other ({{ count($galleryCategorized['other']) }})
-                            </button>
-                        @endif
+                            @endif
+                        @endforeach
                     </div>
                 </div>
 
-                {{-- Right Side: Agoda Enter dates CTA & Close Button ✕ --}}
+                {{-- Right Side: Pb Enter dates CTA & Close Button ✕ --}}
                 <div class="d-flex align-items-center flex-shrink-0">
-                    <button type="button" class="agoda-gal-header-cta"
+                    <button type="button" class="pb-gal-header-cta"
                         onclick="document.querySelector('#available_rooms_list')?.scrollIntoView({behavior: 'smooth'}); bootstrap.Modal.getInstance(document.getElementById('galleryModal'))?.hide();">
                         Enter dates
                     </button>
-                    <button type="button" class="agoda-gal-close-btn" data-bs-dismiss="modal" aria-label="Close">
+                    <button type="button" class="pb-gal-close-btn" data-bs-dismiss="modal" aria-label="Close">
                         <span style="width: 18px; height: 18px; display: inline-flex; align-items: center;">
                             <svg style="width:18px;height:18px;fill:currentColor;" version="1.1"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -6276,14 +5615,14 @@
                 </div>
             </div>
 
-            {{-- 1. SLIDESHOW VIEW (Default Agoda 1:1 view) --}}
-            <div id="agodaSlideshowSection" class="w-100 flex-grow-1 d-flex flex-column" style="min-height: 0;">
+            {{-- 1. SLIDESHOW VIEW (Default Pb 1:1 view) --}}
+            <div id="pbSlideshowSection" class="w-100 flex-grow-1 d-flex flex-column" style="min-height: 0;">
 
                 {{-- Main Photo Stage --}}
-                <div class="agoda-gal-stage-wrapper">
+                <div class="pb-gal-stage-wrapper">
                     {{-- Previous Chevron Button --}}
-                    <button type="button" class="agoda-gal-nav-arrow prev" id="agodaGalPrevBtn"
-                        onclick="navigateAgodaSlide(-1);" aria-label="Previous image">
+                    <button type="button" class="pb-gal-nav-arrow prev" id="pbGalPrevBtn"
+                        onclick="navigatePbSlide(-1);" aria-label="Previous image">
                         <span style="width: 16px; height: 16px; display: inline-flex; align-items: center;">
                             <svg style="width:16px;height:16px;fill:currentColor;" version="1.1"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -6295,8 +5634,8 @@
                     </button>
 
                     {{-- Next Chevron Button --}}
-                    <button type="button" class="agoda-gal-nav-arrow next" id="agodaGalNextBtn"
-                        onclick="navigateAgodaSlide(1);" aria-label="Next image">
+                    <button type="button" class="pb-gal-nav-arrow next" id="pbGalNextBtn"
+                        onclick="navigatePbSlide(1);" aria-label="Next image">
                         <span style="width: 16px; height: 16px; display: inline-flex; align-items: center;">
                             <svg style="width:16px;height:16px;fill:currentColor;" version="1.1"
                                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -6313,40 +5652,40 @@
                         $initIsVideo = !empty($initItem) && (($initItem['type'] ?? '') === 'video');
                         $initImg = $initIsVideo ? ($initItem['poster'] ?? ($galleryCategorized['all'][1]['url'] ?? '')) : ($initItem['url'] ?? '');
                     @endphp
-                    <img id="agodaActiveStagePhoto" src="{{ $initImg }}"
-                        class="agoda-gal-stage-img {{ $initIsVideo ? 'd-none' : '' }}" alt="Hotel Photo">
+                    <img id="pbActiveStagePhoto" src="{{ $initImg }}"
+                        class="pb-gal-stage-img {{ $initIsVideo ? 'd-none' : '' }}" alt="Hotel Photo">
 
                     {{-- Active Stage Video Container --}}
-                    <div id="agodaActiveStageVideoWrap"
+                    <div id="pbActiveStageVideoWrap"
                         class="{{ $initIsVideo ? '' : 'd-none' }} w-100 h-100 position-relative d-flex align-items-center justify-content-center"
-                        style="background: #000; cursor: pointer;" onclick="toggleAgodaActiveVideo(event)">
-                        <video id="agodaActiveStageVideo" src="{{ $initIsVideo ? $initItem['url'] : '' }}"
+                        style="background: #000; cursor: pointer;" onclick="togglePbActiveVideo(event)">
+                        <video id="pbActiveStageVideo" src="{{ $initIsVideo ? $initItem['url'] : '' }}"
                             poster="{{ $initItem['poster'] ?? '' }}" controls playsinline muted autoplay preload="auto"
                             style="width: 100%; height: 100%; max-height: calc(87vh - 128px); object-fit: contain; background: #000; display: block;">
                         </video>
                         {{-- Prominent Play Overlay Button when Paused --}}
-                        <div id="agodaVideoPlayOverlay"
+                        <div id="pbVideoPlayOverlay"
                             class="position-absolute top-50 start-50 translate-middle d-none align-items-center justify-content-center text-white"
                             style="width: 72px; height: 72px; border-radius: 50%; background: rgba(0,0,0,0.68); box-shadow: 0 4px 20px rgba(0,0,0,0.5); pointer-events: none; z-index: 5;">
                             <i class="fa-solid fa-play fa-2x ms-1" style="color: #ffffff;"></i>
                         </div>
                     </div>
 
-                    {{-- Agoda Black Translucent Caption Bar with Exact Agoda Counter (e.g. 3 / 69) --}}
-                    <div class="agoda-gal-stage-caption">
-                        <span id="agodaStageCaptionText"
+                    {{-- Pb Black Translucent Caption Bar with Exact Pb Counter (e.g. 3 / 69) --}}
+                    <div class="pb-gal-stage-caption">
+                        <span id="pbStageCaptionText"
                             style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 80%;">{{ $initItem['title'] ?? $property->name }}</span>
-                        <span id="agodaStageCounterText"
+                        <span id="pbStageCounterText"
                             class="badge bg-dark bg-opacity-75 text-white fw-semibold px-2.5 py-1 ms-auto flex-shrink-0"
                             style="font-size:12.5px; font-family:-apple-system,BlinkMacSystemFont,sans-serif; letter-spacing:0.5px;">1
                             / {{ count($galleryCategorized['all']) }}</span>
                     </div>
                 </div>
 
-                {{-- Agoda Filmstrip (Bottom Bar) --}}
-                <div class="agoda-gal-filmstrip-bar">
+                {{-- Pb Filmstrip (Bottom Bar) --}}
+                <div class="pb-gal-filmstrip-bar">
                     {{-- Left Dark Gallery Button --}}
-                    <button type="button" class="agoda-gal-filmstrip-toggle" onclick="toggleAgodaViewMode();"
+                    <button type="button" class="pb-gal-filmstrip-toggle" onclick="togglePbViewMode();"
                         title="View all photos in Grid">
                         <span
                             style="width: 16px; height: 16px; display: inline-flex; align-items: center; color: #cbd5e1;">
@@ -6367,11 +5706,11 @@
                     </button>
 
                     {{-- Filmstrip Thumbnails Track --}}
-                    <div class="agoda-gal-filmstrip-track" id="agodaFilmstripTrack">
+                    <div class="pb-gal-filmstrip-track" id="pbFilmstripTrack">
                         @foreach($galleryCategorized['all'] as $fIdx => $fItem)
-                            <div class="agoda-gal-thumb @if($fIdx === 0) active @endif" data-index="{{ $fIdx }}"
+                            <div class="pb-gal-thumb @if($fIdx === 0) active @endif" data-index="{{ $fIdx }}"
                                 data-cat="{{ $fItem['cat_key'] }}" data-room-id="{{ $fItem['room_id'] ?? '' }}"
-                                onclick="openAgodaSlideshow({{ $fIdx }});">
+                                onclick="openPbSlideshow({{ $fIdx }});">
                                 <img src="{{ !empty($fItem['thumb']) ? $fItem['thumb'] : ($fItem['poster'] ?? $fItem['url']) }}"
                                     alt="{{ $fItem['title'] }}" loading="lazy">
                                 @if(($fItem['type'] ?? '') === 'video')
@@ -6385,8 +5724,8 @@
                     </div>
 
                     {{-- Right Scroll Arrow for Filmstrip Track --}}
-                    <button type="button" class="agoda-gal-filmstrip-next-btn"
-                        onclick="document.getElementById('agodaFilmstripTrack').scrollBy({left: 300, behavior: 'smooth'});"
+                    <button type="button" class="pb-gal-filmstrip-next-btn"
+                        onclick="document.getElementById('pbFilmstripTrack').scrollBy({left: 300, behavior: 'smooth'});"
                         aria-label="Scroll thumbnails right">
                         <span style="width: 16px; height: 16px; display: inline-flex; align-items: center;">
                             <svg style="width:16px;height:16px;fill:currentColor;" version="1.1"
@@ -6399,12 +5738,12 @@
                 </div>
             </div>
 
-            {{-- 2. GRID VIEW (Agoda Grid View Mode) --}}
-            <div id="agodaGridSection" class="agoda-gal-grid-wrapper d-none">
-                <div class="agoda-gal-grid-container" id="agodaGridCardsTrack">
+            {{-- 2. GRID VIEW (Pb Grid View Mode) --}}
+            <div id="pbGridSection" class="pb-gal-grid-wrapper d-none">
+                <div class="pb-gal-grid-container" id="pbGridCardsTrack">
                     @foreach($galleryCategorized['all'] as $gIdx => $gItem)
-                        <div class="agoda-gal-grid-card" data-cat="{{ $gItem['cat_key'] }}"
-                            data-room-id="{{ $gItem['room_id'] ?? '' }}" onclick="openAgodaSlideshow({{ $gIdx }});">
+                        <div class="pb-gal-grid-card" data-cat="{{ $gItem['cat_key'] }}"
+                            data-room-id="{{ $gItem['room_id'] ?? '' }}" onclick="openPbSlideshow({{ $gIdx }});">
                             <img src="{{ !empty($gItem['thumb']) ? $gItem['thumb'] : ($gItem['poster'] ?? $gItem['url']) }}"
                                 alt="{{ $gItem['title'] }}" loading="lazy">
                             @if(($gItem['type'] ?? '') === 'video')
@@ -6422,7 +5761,7 @@
     </div>
 </div>
 
-{{-- Interactive Real-Time Location & Google Maps Modal (Agoda Parity) --}}
+{{-- Interactive Real-Time Location & Google Maps Modal (Pb Parity) --}}
 <div class="modal fade" id="interactiveMapModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
@@ -6466,22 +5805,22 @@
                 @endphp
                 <iframe src="{{ $finalMapUrl }}" class="w-100 h-100 border-0" allowfullscreen loading="lazy"></iframe>
 
-                {{-- Floating Property Mini Card (Agoda Style) --}}
+                {{-- Floating Property Mini Card (Pb Style) --}}
                 <div class="position-absolute top-0 start-0 m-3 bg-white p-3 rounded-3 shadow-lg border"
                     style="max-width: 320px; z-index: 10; border-color: #cbd5e1 !important;">
                     <div class="d-flex gap-2.5">
-                        <img src="{{ media_url($gallery[0] ?? $property->primary_image, 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=120&q=80') }}"
+                        <img src="{{ $gallery[0] }}"
                             class="rounded-2" style="width: 70px; height: 60px; object-fit: cover; flex-shrink: 0;"
                             alt="{{ $property->name }}"
-                            onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=120&q=80';">
+                            onerror="this.onerror=null; this.src='{{ asset('images/placeholder-hotel.svg') }}';">
                         <div>
                             <strong class="d-block text-dark fw-bold"
                                 style="font-size: 13px; line-height: 1.2;">{{ Str::limit($property->name, 26) }}</strong>
                             <div class="text-warning small mb-1" style="font-size: 11px;">
-                                @for($i = 0; $i < max(1, min(5, (int) ($property->star_rating ?? 3))); $i++)★@endfor
+                                @for($i = 0; $i < min(5, (int) $property->star_rating); $i++)★@endfor
                             </div>
-                            <span class="badge bg-success" style="font-size: 10px;">{{ $score }}
-                                {{ $scoreNum >= 9 ? 'Exceptional' : 'Excellent' }}</span>
+                            @if($hasReviews)<span class="badge bg-success" style="font-size: 10px;">{{ $score }}
+                                {{ $scoreLabel }}</span>@endif
                         </div>
                     </div>
                     <div class="mt-2.5 pt-2 border-top text-secondary small" style="font-size: 11.5px;">
@@ -6500,7 +5839,7 @@
     </div>
 </div>
 
-{{-- Dedicated High-Definition Video Tour Modal (Agoda & Booking.com Parity) --}}
+{{-- Dedicated High-Definition Video Tour Modal (Pb & Booking.com Parity) --}}
 @if($hasVideo)
     <div class="modal fade" id="videoTourModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered">
@@ -6792,7 +6131,7 @@
 
     // ─── Smooth Scroll Spy for Sticky Sub-Nav Bar ───
     document.addEventListener('DOMContentLoaded', function () {
-        const navLinks = document.querySelectorAll('.agoda-nav-item');
+        const navLinks = document.querySelectorAll('.pb-nav-item');
         const sections = document.querySelectorAll('div[id]');
 
         window.addEventListener('scroll', function () {
@@ -6813,26 +6152,26 @@
         });
     });
 
-    // ─── Agoda 1:1 Dual-Mode Gallery Manager ───
-    const agodaGalleryItems = @json($galleryCategorized['all']);
-    let agodaGalleryCurrentIdx = 0;
-    let agodaGalleryMode = 'slideshow'; // Default to Slideshow matching 1:1 screenshot
-    let agodaGalleryActiveCat = 'all';
+    // ─── Pb 1:1 Dual-Mode Gallery Manager ───
+    const pbGalleryItems = @json($galleryCategorized['all']);
+    let pbGalleryCurrentIdx = 0;
+    let pbGalleryMode = 'slideshow'; // Default to Slideshow matching 1:1 screenshot
+    let pbGalleryActiveCat = 'all';
 
-    function toggleAgodaGalleryMode() {
-        if (agodaGalleryMode === 'grid') {
-            setAgodaGalleryMode('slideshow');
+    function togglePbGalleryMode() {
+        if (pbGalleryMode === 'grid') {
+            setPbGalleryMode('slideshow');
         } else {
-            setAgodaGalleryMode('grid');
+            setPbGalleryMode('grid');
         }
     }
 
-    function setAgodaGalleryMode(mode) {
-        agodaGalleryMode = mode;
-        const gridView = document.getElementById('agodaGalleryGridView');
-        const slideView = document.getElementById('agodaGallerySlideshowView');
-        const modeText = document.getElementById('agodaGalleryModeText');
-        const modeIcon = document.getElementById('agodaGalleryModeIcon');
+    function setPbGalleryMode(mode) {
+        pbGalleryMode = mode;
+        const gridView = document.getElementById('pbGalleryGridView');
+        const slideView = document.getElementById('pbGallerySlideshowView');
+        const modeText = document.getElementById('pbGalleryModeText');
+        const modeIcon = document.getElementById('pbGalleryModeIcon');
 
         if (mode === 'slideshow') {
             if (gridView) gridView.classList.add('d-none');
@@ -6842,7 +6181,7 @@
             }
             if (modeText) modeText.textContent = 'Gallery';
             if (modeIcon) modeIcon.className = 'fa-solid fa-table-cells text-primary';
-            renderAgodaSlideshow(agodaGalleryCurrentIdx);
+            renderPbSlideshow(pbGalleryCurrentIdx);
         } else {
             if (slideView) {
                 slideView.classList.remove('d-flex');
@@ -6854,23 +6193,23 @@
         }
     }
 
-    // Official Agoda Modal State & Functionality
-    window.agodaGalleryCurrentIdx = 0;
-    window.agodaGalleryActiveCat = 'all';
-    window.agodaGalleryMode = 'slideshow'; // 'slideshow' | 'grid'
+    // Official Pb Modal State & Functionality
+    window.pbGalleryCurrentIdx = 0;
+    window.pbGalleryActiveCat = 'all';
+    window.pbGalleryMode = 'slideshow'; // 'slideshow' | 'grid'
 
-    function toggleAgodaViewMode(forceMode) {
+    function togglePbViewMode(forceMode) {
         if (forceMode) {
-            window.agodaGalleryMode = forceMode;
+            window.pbGalleryMode = forceMode;
         } else {
-            window.agodaGalleryMode = (window.agodaGalleryMode === 'slideshow') ? 'grid' : 'slideshow';
+            window.pbGalleryMode = (window.pbGalleryMode === 'slideshow') ? 'grid' : 'slideshow';
         }
 
-        const slideshowSec = document.getElementById('agodaSlideshowSection');
-        const gridSec = document.getElementById('agodaGridSection');
-        const toggleText = document.getElementById('agodaGalToggleText');
+        const slideshowSec = document.getElementById('pbSlideshowSection');
+        const gridSec = document.getElementById('pbGridSection');
+        const toggleText = document.getElementById('pbGalToggleText');
 
-        if (window.agodaGalleryMode === 'grid') {
+        if (window.pbGalleryMode === 'grid') {
             if (slideshowSec) slideshowSec.classList.add('d-none');
             if (gridSec) gridSec.classList.remove('d-none');
             if (toggleText) toggleText.textContent = 'Slideshow view';
@@ -6881,7 +6220,7 @@
         }
     }
 
-    function openAgodaSlideshow(index, category = 'all') {
+    function openPbSlideshow(index, category = 'all') {
         const modalEl = document.getElementById('galleryModal');
         if (modalEl) {
             if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
@@ -6895,26 +6234,26 @@
             }
         }
 
-        toggleAgodaViewMode('slideshow');
+        togglePbViewMode('slideshow');
 
         // If regular category is selected, hide the specific room tab if active
         if (category && !category.startsWith('room_')) {
-            const roomTab = document.getElementById('agodaGalRoomSpecificTab');
+            const roomTab = document.getElementById('pbGalRoomSpecificTab');
             if (roomTab) roomTab.style.display = 'none';
         }
 
         if (category && category !== 'all') {
-            const catTab = document.querySelector('.agoda-gal-tab-item[data-cat="' + category + '"]');
+            const catTab = document.querySelector('.pb-gal-tab-item[data-cat="' + category + '"]');
             if (catTab) {
-                filterAgodaGallery(category, catTab);
+                filterPbGallery(category, catTab);
                 return;
             }
         }
 
-        renderAgodaSlideshow(index);
+        renderPbSlideshow(index);
     }
 
-    // Agoda 1:1 Room Features & Amenities Modal Opener & Closer (Bulletproof, No Sticking)
+    // Pb 1:1 Room Features & Amenities Modal Opener & Closer (Bulletproof, No Sticking)
     window.openRoomDetailModal = function (roomId) {
         const modalEl = document.getElementById('roomDetailModal_' + roomId);
         if (!modalEl) {
@@ -6973,15 +6312,15 @@
     // Global ESC key listener to safely dismiss room modal
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' || e.keyCode === 27) {
-            document.querySelectorAll('.agoda-room-detail-modal.show, .agoda-room-detail-modal[style*="display: block"]').forEach(m => {
+            document.querySelectorAll('.pb-room-detail-modal.show, .pb-room-detail-modal[style*="display: block"]').forEach(m => {
                 const rId = m.id.replace('roomDetailModal_', '');
                 closeRoomDetailModal(rId);
             });
         }
     });
 
-    // Agoda Room-Specific Gallery Opener: opens official gallery filtered to this room
-    window.openAgodaRoomGallery = function (roomId, roomName) {
+    // Pb Room-Specific Gallery Opener: opens official gallery filtered to this room
+    window.openPbRoomGallery = function (roomId, roomName) {
         const modalEl = document.getElementById('galleryModal');
         if (modalEl) {
             if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
@@ -6995,15 +6334,15 @@
             }
         }
 
-        toggleAgodaViewMode('slideshow');
+        togglePbViewMode('slideshow');
 
-        window.agodaGalleryActiveRoomName = roomName;
+        window.pbGalleryActiveRoomName = roomName;
         const rIdStr = String(roomId);
 
         // Find all thumbnails matching this room
-        let matchingThumbs = Array.from(document.querySelectorAll(`.agoda-gal-thumb[data-room-id="${rIdStr}"]`));
+        let matchingThumbs = Array.from(document.querySelectorAll(`.pb-gal-thumb[data-room-id="${rIdStr}"]`));
         if (matchingThumbs.length === 0 && roomName) {
-            matchingThumbs = Array.from(document.querySelectorAll('.agoda-gal-thumb')).filter(t => {
+            matchingThumbs = Array.from(document.querySelectorAll('.pb-gal-thumb')).filter(t => {
                 const img = t.querySelector('img');
                 return img && img.alt && img.alt.toLowerCase().includes(roomName.toLowerCase());
             });
@@ -7012,14 +6351,14 @@
         const roomCount = matchingThumbs.length;
 
         // Manage Dynamic Room Tab Pill in Tabs Row
-        const tabsRow = document.getElementById('agodaGalTabsRow');
-        let roomTab = document.getElementById('agodaGalRoomSpecificTab');
+        const tabsRow = document.getElementById('pbGalTabsRow');
+        let roomTab = document.getElementById('pbGalRoomSpecificTab');
         if (!roomTab && tabsRow) {
             roomTab = document.createElement('button');
             roomTab.type = 'button';
-            roomTab.id = 'agodaGalRoomSpecificTab';
-            roomTab.className = 'agoda-gal-tab-item';
-            const roomsTab = tabsRow.querySelector('.agoda-gal-tab-item[data-cat="rooms"]');
+            roomTab.id = 'pbGalRoomSpecificTab';
+            roomTab.className = 'pb-gal-tab-item';
+            const roomsTab = tabsRow.querySelector('.pb-gal-tab-item[data-cat="rooms"]');
             if (roomsTab && roomsTab.nextSibling) {
                 tabsRow.insertBefore(roomTab, roomsTab.nextSibling);
             } else {
@@ -7035,12 +6374,12 @@
             roomTab.style.display = 'inline-flex';
             roomTab.style.alignItems = 'center';
             roomTab.onclick = function () {
-                filterAgodaGallery(catKey, this, rIdStr, roomName);
+                filterPbGallery(catKey, this, rIdStr, roomName);
             };
         }
 
         // Update Top Right Header CTA Button to "Book this room"
-        const headerCta = document.querySelector('.agoda-gal-header-cta');
+        const headerCta = document.querySelector('.pb-gal-header-cta');
         if (headerCta) {
             headerCta.innerHTML = `<i class="fa-solid fa-check me-1"></i> Book this room`;
             headerCta.onclick = function () {
@@ -7051,15 +6390,15 @@
             };
         }
 
-        filterAgodaGallery(catKey, roomTab, rIdStr, roomName);
+        filterPbGallery(catKey, roomTab, rIdStr, roomName);
     };
 
-    function toggleAgodaActiveVideo(e) {
+    function togglePbActiveVideo(e) {
         if (e && e.target && e.target.tagName === 'VIDEO' && e.offsetY > e.target.clientHeight - 45) {
             return; // clicked native controls bar
         }
-        const v = document.getElementById('agodaActiveStageVideo');
-        const overlay = document.getElementById('agodaVideoPlayOverlay');
+        const v = document.getElementById('pbActiveStageVideo');
+        const overlay = document.getElementById('pbVideoPlayOverlay');
         if (!v) return;
         if (v.paused) {
             v.play().catch(() => { });
@@ -7070,37 +6409,37 @@
         }
     }
 
-    function renderAgodaSlideshow(index) {
-        if (!agodaGalleryItems || agodaGalleryItems.length === 0) return;
+    function renderPbSlideshow(index) {
+        if (!pbGalleryItems || pbGalleryItems.length === 0) return;
         if (index < 0) index = 0;
-        if (index >= agodaGalleryItems.length) index = agodaGalleryItems.length - 1;
+        if (index >= pbGalleryItems.length) index = pbGalleryItems.length - 1;
 
-        window.agodaGalleryCurrentIdx = index;
-        const item = agodaGalleryItems[index];
+        window.pbGalleryCurrentIdx = index;
+        const item = pbGalleryItems[index];
 
-        const activeImg = document.getElementById('agodaActiveStagePhoto');
-        const videoWrap = document.getElementById('agodaActiveStageVideoWrap');
-        const activeVideo = document.getElementById('agodaActiveStageVideo');
-        const videoOverlay = document.getElementById('agodaVideoPlayOverlay');
-        const captionText = document.getElementById('agodaStageCaptionText');
-        const prevBtn = document.getElementById('agodaGalPrevBtn');
-        const nextBtn = document.getElementById('agodaGalNextBtn');
+        const activeImg = document.getElementById('pbActiveStagePhoto');
+        const videoWrap = document.getElementById('pbActiveStageVideoWrap');
+        const activeVideo = document.getElementById('pbActiveStageVideo');
+        const videoOverlay = document.getElementById('pbVideoPlayOverlay');
+        const captionText = document.getElementById('pbStageCaptionText');
+        const prevBtn = document.getElementById('pbGalPrevBtn');
+        const nextBtn = document.getElementById('pbGalNextBtn');
 
-        // Agoda shows ONLY the room or photo title cleanly in the caption
+        // Pb shows ONLY the room or photo title cleanly in the caption
         if (captionText) {
-            if (window.agodaGalleryActiveCat && window.agodaGalleryActiveCat.startsWith('room_') && window.agodaGalleryActiveRoomName) {
-                captionText.textContent = window.agodaGalleryActiveRoomName;
+            if (window.pbGalleryActiveCat && window.pbGalleryActiveCat.startsWith('room_') && window.pbGalleryActiveRoomName) {
+                captionText.textContent = window.pbGalleryActiveRoomName;
             } else {
                 captionText.textContent = item.title || item.category || '{{ addslashes($property->name) }}';
             }
         }
 
         // Check position among visible thumbnails in current tab
-        const visibleThumbs = Array.from(document.querySelectorAll('.agoda-gal-thumb')).filter(el => el.style.display !== 'none');
+        const visibleThumbs = Array.from(document.querySelectorAll('.pb-gal-thumb')).filter(el => el.style.display !== 'none');
         const visibleIndices = visibleThumbs.map(el => parseInt(el.getAttribute('data-index')));
         const currentPos = visibleIndices.indexOf(index);
 
-        const counterText = document.getElementById('agodaStageCounterText');
+        const counterText = document.getElementById('pbStageCounterText');
         if (counterText && visibleIndices.length > 0) {
             const curNum = (currentPos >= 0) ? (currentPos + 1) : 1;
             counterText.textContent = curNum + ' / ' + visibleIndices.length;
@@ -7146,24 +6485,24 @@
             }
         }
 
-        // Highlight active thumbnail with Agoda's blue border
-        document.querySelectorAll('.agoda-gal-thumb').forEach(el => el.classList.remove('active'));
-        const activeThumb = document.querySelector('.agoda-gal-thumb[data-index="' + index + '"]');
+        // Highlight active thumbnail with Pb's blue border
+        document.querySelectorAll('.pb-gal-thumb').forEach(el => el.classList.remove('active'));
+        const activeThumb = document.querySelector('.pb-gal-thumb[data-index="' + index + '"]');
         if (activeThumb) {
             activeThumb.classList.add('active');
             activeThumb.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
         }
     }
 
-    function navigateAgodaSlide(delta) {
-        const visibleThumbs = Array.from(document.querySelectorAll('.agoda-gal-thumb')).filter(el => el.style.display !== 'none');
+    function navigatePbSlide(delta) {
+        const visibleThumbs = Array.from(document.querySelectorAll('.pb-gal-thumb')).filter(el => el.style.display !== 'none');
         if (visibleThumbs.length === 0) return;
 
         const visibleIndices = visibleThumbs.map(el => parseInt(el.getAttribute('data-index')));
-        let currentPos = visibleIndices.indexOf(window.agodaGalleryCurrentIdx);
+        let currentPos = visibleIndices.indexOf(window.pbGalleryCurrentIdx);
 
         if (currentPos === -1) {
-            renderAgodaSlideshow(visibleIndices[0]);
+            renderPbSlideshow(visibleIndices[0]);
             return;
         }
 
@@ -7171,19 +6510,19 @@
         if (newPos < 0) newPos = 0;
         if (newPos >= visibleIndices.length) newPos = visibleIndices.length - 1;
 
-        renderAgodaSlideshow(visibleIndices[newPos]);
+        renderPbSlideshow(visibleIndices[newPos]);
     }
 
-    function nextAgodaSlide() { navigateAgodaSlide(1); }
-    function prevAgodaSlide() { navigateAgodaSlide(-1); }
+    function nextPbSlide() { navigatePbSlide(1); }
+    function prevPbSlide() { navigatePbSlide(-1); }
 
-    function filterAgodaGallery(catKey, tabElement, roomId = null, roomName = null) {
-        window.agodaGalleryActiveCat = catKey;
-        document.querySelectorAll('.agoda-gal-tab-item').forEach(t => t.classList.remove('active'));
+    function filterPbGallery(catKey, tabElement, roomId = null, roomName = null) {
+        window.pbGalleryActiveCat = catKey;
+        document.querySelectorAll('.pb-gal-tab-item').forEach(t => t.classList.remove('active'));
         if (tabElement) {
             tabElement.classList.add('active');
         } else {
-            const matchTab = document.querySelector('.agoda-gal-tab-item[data-cat="' + catKey + '"]');
+            const matchTab = document.querySelector('.pb-gal-tab-item[data-cat="' + catKey + '"]');
             if (matchTab) matchTab.classList.add('active');
         }
 
@@ -7191,7 +6530,7 @@
         const targetRoomId = roomId || (isRoomSpecific ? catKey.replace('room_', '') : null);
 
         // Reset Header CTA button if user switches back to general categories
-        const headerCta = document.querySelector('.agoda-gal-header-cta');
+        const headerCta = document.querySelector('.pb-gal-header-cta');
         if (!isRoomSpecific && headerCta) {
             headerCta.textContent = 'Enter dates';
             headerCta.onclick = function () {
@@ -7200,10 +6539,10 @@
             };
         }
 
-        const hasDirectIdMatch = isRoomSpecific && targetRoomId && document.querySelectorAll(`.agoda-gal-thumb[data-room-id="${targetRoomId}"]`).length > 0;
+        const hasDirectIdMatch = isRoomSpecific && targetRoomId && document.querySelectorAll(`.pb-gal-thumb[data-room-id="${targetRoomId}"]`).length > 0;
 
         // Filter Grid View cards
-        document.querySelectorAll('.agoda-gal-grid-card').forEach(card => {
+        document.querySelectorAll('.pb-gal-grid-card').forEach(card => {
             const c = card.getAttribute('data-cat');
             const rId = card.getAttribute('data-room-id');
             let show = false;
@@ -7221,7 +6560,7 @@
 
         // Filter Filmstrip thumbs
         let firstVisibleIdx = null;
-        document.querySelectorAll('.agoda-gal-thumb').forEach(thumb => {
+        document.querySelectorAll('.pb-gal-thumb').forEach(thumb => {
             const c = thumb.getAttribute('data-cat');
             const rId = thumb.getAttribute('data-room-id');
             let show = false;
@@ -7245,20 +6584,20 @@
         });
 
         // Scroll filmstrip to beginning
-        const filmstrip = document.getElementById('agodaFilmstripTrack');
+        const filmstrip = document.getElementById('pbFilmstripTrack');
         if (filmstrip) filmstrip.scrollLeft = 0;
 
         // Auto jump to first image/video in this category
         if (firstVisibleIdx !== null) {
-            renderAgodaSlideshow(firstVisibleIdx);
+            renderPbSlideshow(firstVisibleIdx);
         }
     }
 
     // Modal show/hide event listeners
     document.addEventListener('DOMContentLoaded', function () {
         const galModal = document.getElementById('galleryModal');
-        const activeVideo = document.getElementById('agodaActiveStageVideo');
-        const videoOverlay = document.getElementById('agodaVideoPlayOverlay');
+        const activeVideo = document.getElementById('pbActiveStageVideo');
+        const videoOverlay = document.getElementById('pbVideoPlayOverlay');
 
         if (activeVideo && videoOverlay) {
             activeVideo.addEventListener('play', function () {
@@ -7274,7 +6613,7 @@
 
         if (galModal) {
             galModal.addEventListener('shown.bs.modal', function () {
-                renderAgodaSlideshow(window.agodaGalleryCurrentIdx || 0);
+                renderPbSlideshow(window.pbGalleryCurrentIdx || 0);
             });
             galModal.addEventListener('hidden.bs.modal', function () {
                 if (activeVideo) {
@@ -7289,9 +6628,9 @@
         const modal = document.getElementById('galleryModal');
         if (!modal || !modal.classList.contains('show')) return;
         if (e.key === 'ArrowLeft') {
-            navigateAgodaSlide(-1);
+            navigatePbSlide(-1);
         } else if (e.key === 'ArrowRight') {
-            navigateAgodaSlide(1);
+            navigatePbSlide(1);
         }
     });
 
@@ -7319,21 +6658,21 @@
         }
     }
 
-    // Keyboard Arrow Keys Navigation for Agoda Slideshow
+    // Keyboard Arrow Keys Navigation for Pb Slideshow
     document.addEventListener('keydown', function (e) {
         const modal = document.getElementById('galleryModal');
         if (!modal || !modal.classList.contains('show')) return;
 
-        if (agodaGalleryMode === 'slideshow') {
-            if (e.key === 'ArrowLeft') prevAgodaSlide();
-            if (e.key === 'ArrowRight') nextAgodaSlide();
+        if (pbGalleryMode === 'slideshow') {
+            if (e.key === 'ArrowLeft') prevPbSlide();
+            if (e.key === 'ArrowRight') nextPbSlide();
         }
     });
 
     // Mobile Touch Swipe Gesture Support
     let touchStartX = 0;
     let touchEndX = 0;
-    const slideshowContainer = document.getElementById('agodaGallerySlideshowView');
+    const slideshowContainer = document.getElementById('pbGallerySlideshowView');
     if (slideshowContainer) {
         slideshowContainer.addEventListener('touchstart', function (e) {
             touchStartX = e.changedTouches[0].screenX;
@@ -7348,10 +6687,10 @@
     function handleSwipeGesture() {
         const threshold = 45;
         if (touchEndX < touchStartX - threshold) {
-            nextAgodaSlide(); // Swiped Left -> Next Image
+            nextPbSlide(); // Swiped Left -> Next Image
         }
         if (touchEndX > touchStartX + threshold) {
-            prevAgodaSlide(); // Swiped Right -> Prev Image
+            prevPbSlide(); // Swiped Right -> Prev Image
         }
     }
 
@@ -7688,4 +7027,4 @@
     </div>
 </div>
 
-@endsectioneta
+@endsection

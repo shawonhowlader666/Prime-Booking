@@ -107,7 +107,7 @@ class PropertyRepository
                 'total_properties' => $total,
                 'total_bookings'   => \App\Models\Booking::count(),
                 'destinations'     => Property::active()->distinct()->count('city'),
-                'avg_rating'       => round((float) (Property::active()->avg('rating_score') ?: 4.8), 1),
+                'avg_rating'       => ($avg = Property::active()->where('total_reviews', '>', 0)->avg('rating_score')) ? round((float) $avg, 1) : null,
             ];
         });
     }
@@ -367,6 +367,12 @@ class PropertyRepository
         // If multiple guest ratings selected, use the strictest (min) value
         if (!empty($guestRating)) {
             $query->minRating((float) min($guestRating));
+        }
+
+        // ── Location score filter (admin-entered location_score) ────────
+        $locationRating = array_map('floatval', (array) ($params['location_rating'] ?? []));
+        if (!empty($locationRating)) {
+            $query->whereNotNull('location_score')->where('location_score', '>=', (float) min($locationRating));
         }
 
         // ── Star rating filter ──────────────────────────────────────────

@@ -2,12 +2,12 @@
 
 return [
     'colors' => [
-        'primary' => '#5392f9',      // Agoda Primary Blue
-        'primary_dark' => '#1350a0', // Agoda Deep Blue
-        'navy' => '#002d72',         // Agoda Dark Navy
+        'primary' => '#5392f9',      // Pb Primary Blue
+        'primary_dark' => '#1350a0', // Pb Deep Blue
+        'navy' => '#002d72',         // Pb Dark Navy
         'accent' => '#f59e0b',       // Golden Rating Amber
-        'deal_red' => '#d91b42',     // Agoda Urgent Deal Red
-        'sky_light' => '#f0f5ff',    // Agoda Soft Blue Background Accent
+        'deal_red' => '#d91b42',     // Pb Urgent Deal Red
+        'sky_light' => '#f0f5ff',    // Pb Soft Blue Background Accent
         'bg_light' => '#f8f9fa',     // Main Soft Gray Background
         'card_bg' => '#ffffff',      // Pure White Card
         'text_dark' => '#2a2a2a',    // Dark Heading Text

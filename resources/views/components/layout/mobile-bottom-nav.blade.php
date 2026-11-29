@@ -1,4 +1,4 @@
-<!-- Agoda Native App Bottom Navigation Bar (Visible only on Mobile & Mobile Devices < 768px) -->
+<!-- Pb Native App Bottom Navigation Bar (Visible only on Mobile & Mobile Devices < 768px) -->
 <div class="d-flex d-md-none position-fixed bottom-0 start-0 end-0 bg-white border-top shadow-lg justify-content-around align-items-center py-2 px-1" 
      style="z-index: 1050; border-top: 1px solid #e2e8f0 !important; background: #ffffff !important; backdrop-filter: blur(10px);">
 
@@ -33,7 +33,7 @@
         <span style="font-size: 10px; font-weight: 700;">Bookings</span>
     </a>
     @else
-    <button type="button" data-bs-toggle="modal" data-bs-target="#agodaAuthModal" class="btn p-0 text-decoration-none d-flex flex-column align-items-center flex-fill py-1 border-0 bg-transparent text-secondary" style="color: #64748b !important;">
+    <button type="button" data-bs-toggle="modal" data-bs-target="#pbAuthModal" class="btn p-0 text-decoration-none d-flex flex-column align-items-center flex-fill py-1 border-0 bg-transparent text-secondary" style="color: #64748b !important;">
         <i class="fa-solid fa-circle-user fs-5 mb-1"></i>
         <span style="font-size: 10px; font-weight: 700;">Account</span>
     </button>

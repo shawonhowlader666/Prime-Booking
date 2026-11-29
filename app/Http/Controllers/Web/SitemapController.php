@@ -77,7 +77,7 @@ class SitemapController extends Controller
                 ],
             ];
 
-            // High Volume Destination Pages (Agoda & GoZayaan Search Ranking Top Landing Pages)
+            // High Volume Destination Pages (Pb & GoZayaan Search Ranking Top Landing Pages)
             // High Volume Destination Pages (Full Bangladesh Nationwide Coverage)
             $topDestinations = [
                 // Chittagong Division & Tourist Belts

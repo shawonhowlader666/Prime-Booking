@@ -1,7 +1,7 @@
-<!-- Agoda.com 100% Exact Matching Search Engine Widget with Lowered Floating Capsule Tab Pod -->
+<!-- Prime Booking 100% Exact Matching Search Engine Widget with Lowered Floating Capsule Tab Pod -->
 <style>
-    /* Slim Compact Agoda Tab Buttons */
-    .agoda-tab-btn {
+    /* Slim Compact Pb Tab Buttons */
+    .pb-tab-btn {
         background: transparent;
         border: none;
         outline: none;
@@ -19,19 +19,19 @@
         flex-shrink: 0;
         text-decoration: none;
     }
-    .agoda-tab-btn.active {
+    .pb-tab-btn.active {
         color: #2067e1;
         font-weight: 700;
         border-bottom-color: #2067e1;
     }
-    .agoda-tab-btn:hover:not(.active) {
+    .pb-tab-btn:hover:not(.active) {
         color: #1e293b;
         background-color: #f8fafc;
         border-radius: 10px;
     }
 
     /* Floating Capsule Tab Container (Centered) */
-    .agoda-tabs-wrapper {
+    .pb-tabs-wrapper {
         position: relative;
         top: 14px;
         margin: 0 auto -14px auto;
@@ -40,7 +40,7 @@
         justify-content: center;
         width: 100%;
     }
-    .agoda-tabs-container {
+    .pb-tabs-container {
         background-color: #ffffff;
         border-radius: 14px;
         display: inline-flex;
@@ -54,12 +54,12 @@
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
     }
-    .agoda-tabs-container::-webkit-scrollbar {
+    .pb-tabs-container::-webkit-scrollbar {
         display: none;
     }
 
-    /* Main Search Card — Pure Clean White (100% Agoda Matching) */
-    .agoda-search-card {
+    /* Main Search Card — Pure Clean White (100% Pb Matching) */
+    .pb-search-card {
         background-color: #ffffff;
         border-radius: 16px;
         padding: 24px 36px 44px 36px;
@@ -71,7 +71,7 @@
     }
 
     /* Input Buttons (Height: 58px) — Pure Crisp White (btn ektu sada) */
-    .agoda-input-btn {
+    .pb-input-btn {
         width: 100%;
         background-color: #ffffff !important;
         border: 1px solid #d5d9e0;
@@ -87,26 +87,26 @@
         outline: none;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
     }
-    .agoda-input-btn:hover {
+    .pb-input-btn:hover {
         border-color: #2067e1;
         box-shadow: 0 2px 8px rgba(32, 103, 225, 0.12);
     }
-    .agoda-input-btn.active-border {
+    .pb-input-btn.active-border {
         border: 2px solid #2067e1;
         box-shadow: 0 2px 10px rgba(32, 103, 225, 0.16);
     }
 
-    .agoda-nights-pill {
+    .pb-nights-pill {
         transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
         user-select: none;
     }
     @media (max-width: 768px) {
-        .agoda-nights-pill {
+        .pb-nights-pill {
             display: none !important;
         }
     }
 
-    .agoda-recent-pill {
+    .pb-recent-pill {
         background: #f0f5fc;
         border-radius: 10px;
         padding: 12px 14px;
@@ -117,11 +117,11 @@
         align-items: flex-start;
         justify-content: space-between;
     }
-    .agoda-recent-pill:hover {
+    .pb-recent-pill:hover {
         background-color: #e2eeff;
     }
 
-    .agoda-popover-item {
+    .pb-popover-item {
         display: flex;
         align-items: center;
         gap: 12px;
@@ -130,11 +130,11 @@
         cursor: pointer;
         transition: background 0.15s ease;
     }
-    .agoda-popover-item:hover {
+    .pb-popover-item:hover {
         background-color: #f0f7ff;
     }
 
-    .agoda-stepper-btn {
+    .pb-stepper-btn {
         width: 34px;
         height: 34px;
         border-radius: 50%;
@@ -150,20 +150,20 @@
         transition: all 0.2s ease;
         outline: none;
     }
-    .agoda-stepper-btn:hover:not(:disabled) {
+    .pb-stepper-btn:hover:not(:disabled) {
         background-color: #f0f7ff;
         border-color: #1a56be;
         transform: scale(1.05);
     }
-    .agoda-stepper-btn:disabled {
+    .pb-stepper-btn:disabled {
         opacity: 0.4;
         cursor: not-allowed;
         border-color: #cbd5e1;
         color: #94a3b8;
     }
 
-    /* Agoda Blue SEARCH Button */
-    .agoda-search-submit-btn {
+    /* Pb Blue SEARCH Button */
+    .pb-search-submit-btn {
         position: absolute;
         bottom: -22px;
         left: 50%;
@@ -183,7 +183,7 @@
         z-index: 10;
         transition: all 0.2s ease;
     }
-    .agoda-search-submit-btn:hover {
+    .pb-search-submit-btn:hover {
         background-color: #1a56be;
         box-shadow: 0 8px 22px rgba(32, 103, 225, 0.55);
         transform: translateX(-50%) translateY(-2px);
@@ -191,7 +191,7 @@
 
     /* Mobile Responsive Optimizations (< 768px) */
     @media (max-width: 768px) {
-        .agoda-tabs-wrapper {
+        .pb-tabs-wrapper {
             margin-left: 0 !important;
             top: 8px !important;
             margin-bottom: -8px !important;
@@ -200,7 +200,7 @@
             justify-content: flex-start !important;
             padding: 0 4px !important;
         }
-        .agoda-tabs-container {
+        .pb-tabs-container {
             width: 100% !important;
             display: flex !important;
             flex-wrap: nowrap !important;
@@ -209,29 +209,29 @@
             padding: 4px 6px !important;
             gap: 4px !important;
         }
-        .agoda-tab-btn {
+        .pb-tab-btn {
             padding: 6px 10px !important;
             font-size: 12px !important;
             white-space: nowrap !important;
             flex-shrink: 0 !important;
         }
-        .agoda-search-card {
+        .pb-search-card {
             padding: 16px 12px 38px 12px !important;
             border-radius: 14px !important;
         }
-        .agoda-input-btn {
+        .pb-input-btn {
             height: 52px !important;
             padding: 8px 12px !important;
             gap: 8px !important;
         }
-        .agoda-search-submit-btn {
+        .pb-search-submit-btn {
             width: calc(100% - 24px) !important;
             max-width: 100% !important;
             font-size: 14px !important;
             height: 44px !important;
             bottom: -22px !important;
         }
-        #agodaDestinationPopoverCard, #agodaCalendarPopoverCard, #agodaGuestsPopoverCard {
+        #pbDestinationPopoverCard, #pbCalendarPopoverCard, #pbGuestsPopoverCard {
             left: 0 !important;
             width: 100% !important;
             max-width: calc(100vw - 20px) !important;
@@ -240,39 +240,39 @@
 </style>
 
 <!-- Click Outside Dismiss Overlay (Zero Blur, 100% Sharp & Clean) -->
-<div id="agodaSearchBackdropOverlay" style="display: none; position: fixed; inset: 0; background: transparent; z-index: 9; cursor: default;"></div>
+<div id="pbSearchBackdropOverlay" style="display: none; position: fixed; inset: 0; background: transparent; z-index: 9; cursor: default;"></div>
 
-<div id="agodaSearchBarWrapper" style="max-width: 1140px; margin: 0 auto 38px auto; position: relative; z-index: 1000; text-align: left !important;">
+<div id="pbSearchBarWrapper" style="max-width: 1140px; margin: 0 auto 38px auto; position: relative; z-index: 1000; text-align: left !important;">
 
     <!-- Top White Floating Capsule Tab Pod Container -->
-    <div class="agoda-tabs-wrapper">
-        <div class="agoda-tabs-container">
+    <div class="pb-tabs-wrapper">
+        <div class="pb-tabs-container">
             @php
                 $activeTabType = strtolower((string)request('search_type', request('type', 'hotel')));
             @endphp
-            <button type="button" class="agoda-tab-btn {{ in_array($activeTabType, ['hotel', 'all', '']) ? 'active' : '' }}" id="tabHotels">
+            <button type="button" class="pb-tab-btn {{ in_array($activeTabType, ['hotel', 'all', '']) ? 'active' : '' }}" id="tabHotels">
                 <i class="fa-solid fa-building text-primary" style="font-size: 13px;"></i> {{ __('Hotels') }}
             </button>
-            <button type="button" class="agoda-tab-btn {{ in_array($activeTabType, ['homes', 'home', 'apartment', 'villa']) ? 'active' : '' }}" id="tabHomes">
+            <button type="button" class="pb-tab-btn {{ in_array($activeTabType, ['homes', 'home', 'apartment', 'villa']) ? 'active' : '' }}" id="tabHomes">
                 <i class="fa-solid fa-house-chimney text-primary" style="font-size: 13px;"></i> {{ __('Homes & Apts') }}
             </button>
-            <button type="button" class="agoda-tab-btn {{ in_array($activeTabType, ['sundarban', 'sundarbans', 'sundarban_ship', 'sundarbans_ship', 'ship']) ? 'active' : '' }}" id="tabSundarbanShip">
+            <button type="button" class="pb-tab-btn {{ in_array($activeTabType, ['sundarban', 'sundarbans', 'sundarban_ship', 'sundarbans_ship', 'ship']) ? 'active' : '' }}" id="tabSundarbanShip">
                 <i class="fa-solid fa-ship text-primary" style="font-size: 13px;"></i> {{ __('Sundarbans Ship') }}
             </button>
-            <button type="button" class="agoda-tab-btn {{ in_array($activeTabType, ['tanguar', 'tanguar_haor', 'tanguar_houseboat', 'houseboat']) ? 'active' : '' }}" id="tabTanguarHouseboat">
+            <button type="button" class="pb-tab-btn {{ in_array($activeTabType, ['tanguar', 'tanguar_haor', 'tanguar_houseboat', 'houseboat']) ? 'active' : '' }}" id="tabTanguarHouseboat">
                 <i class="fa-solid fa-sailboat text-primary" style="font-size: 13px;"></i> {{ __('Tanguar Haor Houseboat') }}
             </button>
-            <button type="button" class="agoda-tab-btn {{ in_array($activeTabType, ['homestay', 'homestays', 'home_stay']) ? 'active' : '' }}" id="tabHomeStay">
+            <button type="button" class="pb-tab-btn {{ in_array($activeTabType, ['homestay', 'homestays', 'home_stay']) ? 'active' : '' }}" id="tabHomeStay">
                 <i class="fa-solid fa-house-user text-primary" style="font-size: 13px;"></i> {{ __('Home Stay') }}
             </button>
-            <button type="button" class="agoda-tab-btn {{ in_array($activeTabType, ['airport', 'transfer']) ? 'active' : '' }}" id="tabAirport">
+            <button type="button" class="pb-tab-btn {{ in_array($activeTabType, ['airport', 'transfer']) ? 'active' : '' }}" id="tabAirport">
                 <i class="fa-solid fa-car text-primary" style="font-size: 13px;"></i> {{ __('Airport Transfer') }}
             </button>
         </div>
     </div>
 
     <!-- Main Search Card Body -->
-    <div class="agoda-search-card">
+    <div class="pb-search-card">
         
         @php
             $rawCheckIn = request('check_in', date('Y-m-d'));
@@ -287,8 +287,8 @@
         @endphp
 
         <!-- Form 1: Standard Hotel / Homes / Long Stays Search Form -->
-        <form action="{{ route('search.index') }}" method="GET" id="agodaFormStandard" onsubmit="return validateAndSubmitAgodaSearch(event);">
-            <input type="hidden" name="search_type" id="agodaSearchTypeInput" value="{{ request('search_type', request('type', 'hotel')) }}">
+        <form action="{{ route('search.index') }}" method="GET" id="pbFormStandard" onsubmit="return validateAndSubmitPbSearch(event);">
+            <input type="hidden" name="search_type" id="pbSearchTypeInput" value="{{ request('search_type', request('type', 'hotel')) }}">
             <input type="hidden" name="check_in" id="inputCheckIn" value="{{ $rawCheckIn }}">
             <input type="hidden" name="check_out" id="inputCheckOut" value="{{ $rawCheckOut }}">
             <input type="hidden" name="guests" id="inputGuests" value="{{ $defaultAdults }}">
@@ -296,27 +296,27 @@
             <input type="hidden" name="children" id="inputChildren" value="{{ $defaultChildren }}">
             <input type="hidden" name="entire_home" id="inputEntireHome" value="{{ request('entire_home', 0) }}">
                 
-                <!-- Row 1: Destination Input Button Box (Agoda 1:1 Clean Parity) -->
-                <div id="agodaDestinationRowWrapper" style="margin-top: 14px; margin-bottom: 22px; position: relative; z-index: 10000;">
-                    <div class="agoda-input-btn active-border" id="agodaDestinationBoxTrigger">
+                <!-- Row 1: Destination Input Button Box (Pb 1:1 Clean Parity) -->
+                <div id="pbDestinationRowWrapper" style="margin-top: 14px; margin-bottom: 22px; position: relative; z-index: 10000;">
+                    <div class="pb-input-btn active-border" id="pbDestinationBoxTrigger">
                         <i class="fa-solid fa-magnifying-glass" style="font-size: 1.3rem; color: #64748b;"></i>
                         <div style="width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                            <input type="text" id="agodaDestinationInput" name="destination" style="width: 100%; border: none; outline: none; background: transparent; font-size: 16px; font-weight: 600; color: #1e293b;" placeholder="{{ __('Enter a destination or property') }}" value="{{ request('destination', '') }}" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false">
+                            <input type="text" id="pbDestinationInput" name="destination" style="width: 100%; border: none; outline: none; background: transparent; font-size: 16px; font-weight: 600; color: #1e293b;" placeholder="{{ __('Enter a destination or property') }}" value="{{ request('destination', '') }}" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false">
                             <input type="hidden" name="lat" id="homeGpsLatInput" value="{{ request('lat') }}">
                             <input type="hidden" name="lng" id="homeGpsLngInput" value="{{ request('lng') }}">
-                            <i class="fa-solid fa-circle-xmark text-secondary" id="agodaClearDestinationBtn" style="cursor: pointer; font-size: 1.1rem; display: {{ request('destination') ? 'inline-block' : 'none' }};" title="Clear destination"></i>
+                            <i class="fa-solid fa-circle-xmark text-secondary" id="pbClearDestinationBtn" style="cursor: pointer; font-size: 1.1rem; display: {{ request('destination') ? 'inline-block' : 'none' }};" title="Clear destination"></i>
                         </div>
                     </div>
 
-                    <!-- Destination Autocomplete Popover Card — Agoda 1:1 Exact Parity (100% Full Width) -->
-                    <div id="agodaDestinationPopoverCard" style="display: none; position: absolute; top: 68px; left: 0; right: 0; width: 100%; background: #ffffff; border-radius: 12px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.16); padding: 0; z-index: 10001; border: 1px solid #e2e8f0; text-align: left !important;">
-                        <!-- Agoda Speech/SMS Bubble Pointer Notch -->
+                    <!-- Destination Autocomplete Popover Card — Pb 1:1 Exact Parity (100% Full Width) -->
+                    <div id="pbDestinationPopoverCard" style="display: none; position: absolute; top: 68px; left: 0; right: 0; width: 100%; background: #ffffff; border-radius: 12px; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.16); padding: 0; z-index: 10001; border: 1px solid #e2e8f0; text-align: left !important;">
+                        <!-- Pb Speech/SMS Bubble Pointer Notch -->
                         <div style="position: absolute; top: -8px; left: 36px; width: 14px; height: 14px; background: #ffffff; transform: rotate(45deg); border-top: 1px solid #e2e8f0; border-left: 1px solid #e2e8f0; z-index: 10002;"></div>
                         <!-- DEFAULT STATE: Smart Popover — localStorage pills + DB city grid + "Book another place" CTA -->
-                        <div id="agodaStaticSearchSuggestions" style="text-align: left !important;">
+                        <div id="pbStaticSearchSuggestions" style="text-align: left !important;">
 
-                            <!-- ⓪ Agoda 1:1 GPS Current Location Direct Pick Item -->
-                            <div onclick="useHomeCurrentLocation(event)" class="agoda-popover-item" style="padding: 14px 28px 10px; cursor: pointer; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #f1f5f9; transition: background 0.12s ease;" onmouseover="this.style.background='#f0f7ff'" onmouseout="this.style.background='transparent'">
+                            <!-- ⓪ Pb 1:1 GPS Current Location Direct Pick Item -->
+                            <div onclick="useHomeCurrentLocation(event)" class="pb-popover-item" style="padding: 14px 28px 10px; cursor: pointer; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #f1f5f9; transition: background 0.12s ease;" onmouseover="this.style.background='#f0f7ff'" onmouseout="this.style.background='transparent'">
                                 <div style="width: 38px; height: 38px; border-radius: 50%; background: #e0edff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                                     <i class="fa-solid fa-location-crosshairs text-primary" style="font-size: 17px;"></i>
                                 </div>
@@ -362,7 +362,7 @@
                                                     ->map(function($r) {
                                                         $rawImg = $r->img ? trim($r->img) : null;
                                                         if (!$rawImg) {
-                                                            $img = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=120&q=80';
+                                                            $img = asset('images/placeholder-hotel.svg');
                                                         } elseif (str_starts_with($rawImg, 'http')) {
                                                             $img = $rawImg;
                                                         } elseif (str_starts_with(ltrim($rawImg, '/'), 'storage/')) {
@@ -419,7 +419,7 @@
                                             }, $bdDbCities);
                                             @endphp
                                             @foreach($liveBdCities as $c)
-                                            <div data-destination="{{ $c['name'] }}" onclick="selectDestination(this.getAttribute('data-destination'))" class="agoda-popover-item" style="display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 6px 8px; border-radius: 6px; transition: background 0.15s ease;" onmouseover="this.style.background='#f0f7ff'" onmouseout="this.style.background='transparent'">
+                                            <div data-destination="{{ $c['name'] }}" onclick="selectDestination(this.getAttribute('data-destination'))" class="pb-popover-item" style="display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 6px 8px; border-radius: 6px; transition: background 0.15s ease;" onmouseover="this.style.background='#f0f7ff'" onmouseout="this.style.background='transparent'">
                                                 <img src="{{ $c['img'] }}" style="width: 42px; height: 42px; border-radius: 8px; object-fit: cover; flex-shrink: 0;" loading="lazy" alt="{{ $c['name'] }}">
                                                 <div style="font-size: 13.5px; color: #1e293b; line-height: 1.25;"><span style="font-weight: 700;">{{ $c['name'] }}</span> <span style="font-weight: 400; color: #64748b; font-size: 12.5px;">({{ $c['count'] }})</span></div>
                                             </div>
@@ -434,14 +434,14 @@
                                             <div style="display: flex; flex-direction: column; gap: 10px;">
                                                 @if(count($remainingBdCities) > 0)
                                                     @foreach($remainingBdCities as $rem)
-                                                    <div data-destination="{{ $rem['name'] }}" onclick="selectDestination(this.getAttribute('data-destination'))" class="agoda-popover-item" style="cursor: pointer; padding: 6px 8px; border-radius: 6px; transition: background 0.15s ease;" onmouseover="this.style.background='#f0f7ff'" onmouseout="this.style.background='transparent'">
+                                                    <div data-destination="{{ $rem['name'] }}" onclick="selectDestination(this.getAttribute('data-destination'))" class="pb-popover-item" style="cursor: pointer; padding: 6px 8px; border-radius: 6px; transition: background 0.15s ease;" onmouseover="this.style.background='#f0f7ff'" onmouseout="this.style.background='transparent'">
                                                         <div style="font-size: 13.5px; color: #1e293b; line-height: 1.25;"><span style="font-weight: 700;">{{ $rem['name'] }}</span> <span style="color: #64748b; font-weight: 400; font-size: 12.5px;">({{ number_format($rem['count']) }})</span></div>
                                                         <div style="font-size: 11px; color: #78716c; margin-top: 1px;">{!! $natureTags[$rem['name']] ?? 'Scenic nature &bull; Holiday stay' !!}</div>
                                                     </div>
                                                     @endforeach
                                                 @else
                                                     @foreach($fallbackNature as $fn)
-                                                    <div data-destination="{{ $fn['name'] }}" onclick="selectDestination(this.getAttribute('data-destination'))" class="agoda-popover-item" style="cursor: pointer; padding: 6px 8px; border-radius: 6px; transition: background 0.15s ease;" onmouseover="this.style.background='#f0f7ff'" onmouseout="this.style.background='transparent'">
+                                                    <div data-destination="{{ $fn['name'] }}" onclick="selectDestination(this.getAttribute('data-destination'))" class="pb-popover-item" style="cursor: pointer; padding: 6px 8px; border-radius: 6px; transition: background 0.15s ease;" onmouseover="this.style.background='#f0f7ff'" onmouseout="this.style.background='transparent'">
                                                         <div style="font-size: 13.5px; color: #1e293b; line-height: 1.25;"><span style="font-weight: 700;">{{ $fn['name'] }}</span> <span style="color: #64748b; font-weight: 400; font-size: 12.5px;">({{ number_format($fn['count']) }})</span></div>
                                                         <div style="font-size: 11px; color: #78716c; margin-top: 1px;">{!! $fn['desc'] !!}</div>
                                                     </div>
@@ -456,7 +456,7 @@
                                 </div>
                             </div>
 
-                            <!-- ③ "Book another place to stay" CTA — Agoda Exact (shown if prior search in localStorage) -->
+                            <!-- ③ "Book another place to stay" CTA — Pb Exact (shown if prior search in localStorage) -->
                             <div id="pbBookAnotherCta" style="display: none; border-top: 1px solid #f1f5f9; padding: 14px 28px; cursor: pointer; transition: background 0.15s;" onmouseover="this.style.background='#f5f8ff'" onmouseout="this.style.background='transparent'">
                                 <div style="font-size: 13.5px; font-weight: 700; color: #1e293b; margin-bottom: 2px;">Book another place to stay</div>
                                 <div style="font-size: 12px; color: #64748b; margin-bottom: 6px;">We have unlocked the best deals with Trip Savings</div>
@@ -470,7 +470,7 @@
                         </div>
 
                         <!-- LIVE TYPING STATE: Shown when user types -->
-                        <div id="agodaLiveSearchResultsContainer" style="display: none; max-height: 480px; overflow-y: auto; padding: 6px 0;"></div>
+                        <div id="pbLiveSearchResultsContainer" style="display: none; max-height: 480px; overflow-y: auto; padding: 6px 0;"></div>
 
                     </div>
 
@@ -484,7 +484,7 @@
                     <div style="display: flex; gap: 10px; width: 100%; position: relative; align-items: center;">
                         
                         <!-- Separate Button 1: Check-in Date Button -->
-                        <button type="button" class="agoda-input-btn" id="btnCheckInDate" style="flex: 1; min-width: 0;">
+                        <button type="button" class="pb-input-btn" id="btnCheckInDate" style="flex: 1; min-width: 0;">
                             <i class="fa-solid fa-calendar-days" style="font-size: 1.25rem; color: #2067e1; flex-shrink: 0;"></i>
                             <div style="overflow: hidden; text-align: left;">
                                 <span id="displayCheckInDate" style="font-weight: 700; color: #1e293b; display: block; font-size: 15px; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis;">{{ date('j M Y', strtotime($rawCheckIn)) }}</span>
@@ -492,14 +492,14 @@
                             </div>
                         </button>
 
-                        <!-- Agoda Central Connecting Floating Nights Pill -->
-                        <div class="agoda-nights-pill" id="agodaNightsPill" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 20px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: #1e293b; box-shadow: 0 2px 8px rgba(0,0,0,0.08); pointer-events: none; white-space: nowrap;">
+                        <!-- Pb Central Connecting Floating Nights Pill -->
+                        <div class="pb-nights-pill" id="pbNightsPill" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 20px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: #1e293b; box-shadow: 0 2px 8px rgba(0,0,0,0.08); pointer-events: none; white-space: nowrap;">
                             <i class="fa-regular fa-moon" style="color: #2067e1; font-size: 11px;"></i>
-                            <span id="agodaNightsCount">{{ $initNights }} {{ $initNights === 1 ? 'night' : 'nights' }}</span>
+                            <span id="pbNightsCount">{{ $initNights }} {{ $initNights === 1 ? 'night' : 'nights' }}</span>
                         </div>
 
                         <!-- Separate Button 2: Check-out Date Button -->
-                        <button type="button" class="agoda-input-btn" id="btnCheckOutDate" style="flex: 1; min-width: 0;">
+                        <button type="button" class="pb-input-btn" id="btnCheckOutDate" style="flex: 1; min-width: 0;">
                             <i class="fa-solid fa-calendar-days" style="font-size: 1.25rem; color: #2067e1; flex-shrink: 0;"></i>
                             <div style="overflow: hidden; text-align: left;">
                                 <span id="displayCheckOutDate" style="font-weight: 700; color: #1e293b; display: block; font-size: 15px; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis;">{{ date('j M Y', strtotime($rawCheckOut)) }}</span>
@@ -510,11 +510,11 @@
                     </div>
 
                     <!-- Dual Month Interactive Calendar Popover Card (Anchored 6px below date buttons) -->
-                    <div id="agodaCalendarPopoverCard" style="display: none; position: absolute; top: 68px; left: 0; width: 680px; max-width: 94vw; background: #ffffff !important; opacity: 1 !important; border-radius: 16px; box-shadow: 0 14px 40px rgba(0,0,0,0.22); padding: 24px; z-index: 99999; border: 1px solid #e2e8f0;">
-                        <!-- Dynamic Triangle Notch (Agoda SMS/Speech Bubble Notch) -->
+                    <div id="pbCalendarPopoverCard" style="display: none; position: absolute; top: 68px; left: 0; width: 680px; max-width: 94vw; background: #ffffff !important; opacity: 1 !important; border-radius: 16px; box-shadow: 0 14px 40px rgba(0,0,0,0.22); padding: 24px; z-index: 99999; border: 1px solid #e2e8f0;">
+                        <!-- Dynamic Triangle Notch (Pb SMS/Speech Bubble Notch) -->
                         <div id="calendarPointerTriangle" style="position: absolute; top: -8px; left: 60px; width: 14px; height: 14px; background: #ffffff; transform: rotate(45deg); border-top: 1px solid #e2e8f0; border-left: 1px solid #e2e8f0; z-index: 100000; transition: left 0.2s ease;"></div>
 
-                        <!-- Top Tabs: Calendar | I'm flexible (Agoda Screenshot Parity) -->
+                        <!-- Top Tabs: Calendar | I'm flexible (Pb Screenshot Parity) -->
                         <div style="display: flex; gap: 32px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 20px;">
                             <button type="button" id="tabCalendarMode" onclick="switchCalendarTab('calendar')" style="background: transparent; border: none; color: #2067e1; font-weight: 700; font-size: 15px; border-bottom: 3px solid #2067e1; padding-bottom: 10px; cursor: pointer; transition: all 0.15s ease;">{{ __('Calendar') }}</button>
                             <button type="button" id="tabFlexibleMode" onclick="switchCalendarTab('flexible')" style="background: transparent; border: none; color: #64748b; font-weight: 600; font-size: 15px; border-bottom: 3px solid transparent; padding-bottom: 10px; cursor: pointer; transition: all 0.15s ease;">{{ __("I'm flexible") }}</button>
@@ -525,19 +525,19 @@
                             <!-- Navigation Header -->
                             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
                                 <button type="button" id="btnPrevMonth" onclick="prevCalendarMonth()" style="border: none; background: transparent; color: #64748b; font-size: 1.1rem; cursor: pointer; padding: 4px 10px;"><i class="fa-solid fa-chevron-left"></i></button>
-                                <div style="display: flex; width: 90%; justify-content: space-around;" id="agodaCalendarNavTitle">
+                                <div style="display: flex; width: 90%; justify-content: space-around;" id="pbCalendarNavTitle">
                                     <!-- Dynamic Month Titles -->
                                 </div>
                                 <button type="button" id="btnNextMonth" onclick="nextCalendarMonth()" style="border: none; background: transparent; color: #64748b; font-size: 1.1rem; cursor: pointer; padding: 4px 10px;"><i class="fa-solid fa-chevron-right"></i></button>
                             </div>
 
                             <!-- Calendar Dynamic Grid Section -->
-                            <div style="display: flex; gap: 32px;" id="agodaCalendarDynamicGrid">
-                                <!-- Dynamically generated via renderAgodaDynamicCalendar() -->
+                            <div style="display: flex; gap: 32px;" id="pbCalendarDynamicGrid">
+                                <!-- Dynamically generated via renderPbDynamicCalendar() -->
                             </div>
                         </div>
 
-                        <!-- View 2: I'm flexible View (Agoda Screenshot 1:1 Parity) -->
+                        <!-- View 2: I'm flexible View (Pb Screenshot 1:1 Parity) -->
                         <div id="flexibleModeView" style="display: none; text-align: left !important;">
                             <!-- Section 1: How long do you want to stay? -->
                             <div style="margin-bottom: 24px;">
@@ -589,7 +589,7 @@
 
                 <!-- Box 2: Guests & Rooms Separate Button Container -->
                 <div class="col-md-5" style="position: relative;">
-                    <button type="button" class="agoda-input-btn" id="agodaGuestBoxTrigger">
+                    <button type="button" class="pb-input-btn" id="pbGuestBoxTrigger">
                         <i class="fa-solid fa-user-group" style="font-size: 1.25rem; color: #2067e1; flex-shrink: 0;"></i>
                         <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left;">
                             <div>
@@ -601,8 +601,8 @@
                     </button>
 
                     <!-- Interactive Occupancy Stepper Popover Card (Anchored 6px below guest button) -->
-                    <div id="agodaGuestsPopoverCard" style="display: none; position: absolute; top: 68px; right: 0; width: 320px; background: #ffffff; border-radius: 12px; box-shadow: 0 14px 36px rgba(0,0,0,0.22); padding: 22px; z-index: 99999; border: 1px solid #e2e8f0;">
-                        <!-- Triangle Notch (Agoda SMS/Speech Bubble Notch) -->
+                    <div id="pbGuestsPopoverCard" style="display: none; position: absolute; top: 68px; right: 0; width: 320px; background: #ffffff; border-radius: 12px; box-shadow: 0 14px 36px rgba(0,0,0,0.22); padding: 22px; z-index: 99999; border: 1px solid #e2e8f0;">
+                        <!-- Triangle Notch (Pb SMS/Speech Bubble Notch) -->
                         <div style="position: absolute; top: -8px; right: 28px; width: 14px; height: 14px; background: #ffffff; transform: rotate(45deg); border-top: 1px solid #e2e8f0; border-left: 1px solid #e2e8f0; z-index: 100000;"></div>
 
                         <!-- Item 1: Rooms -->
@@ -611,12 +611,12 @@
                                 <span style="font-weight: 700; color: #1e293b; font-size: 15px; display: block;">{{ __('Rooms') }}</span>
                             </div>
                             <div style="display: flex; align-items: center; gap: 14px;">
-                                <button type="button" class="agoda-stepper-btn" id="btnMinusRoom" {{ $defaultRooms <= 1 ? 'disabled' : '' }}>-</button>
+                                <button type="button" class="pb-stepper-btn" id="btnMinusRoom" {{ $defaultRooms <= 1 ? 'disabled' : '' }}>-</button>
                                 <span style="font-weight: 700; font-size: 16px; color: #1e293b; width: 16px; text-align: center;" id="valRooms">{{ $defaultRooms }}</span>
-                                <button type="button" class="agoda-stepper-btn" id="btnPlusRoom">+</button>
+                                <button type="button" class="pb-stepper-btn" id="btnPlusRoom">+</button>
                             </div>
 
-                            <!-- Agoda Tooltip Callout next to Room row (Image 5 Exact Parity) -->
+                            <!-- Pb Tooltip Callout next to Room row (Image 5 Exact Parity) -->
                             <div class="d-none d-lg-block" style="position: absolute; left: calc(100% + 14px); top: 0; width: 220px; background: #1e293b; color: #ffffff; padding: 11px 14px; border-radius: 6px; font-size: 12px; line-height: 1.35; font-weight: 500; box-shadow: 0 4px 14px rgba(0,0,0,0.25); z-index: 100001; pointer-events: none; text-align: left;">
                                 <div style="position: absolute; left: -5px; top: 14px; width: 10px; height: 10px; background: #1e293b; transform: rotate(45deg);"></div>
                                 Search for 1 room to see all multi-bedroom properties that can fit your entire group
@@ -630,9 +630,9 @@
                                 <small style="color: #64748b; font-size: 12px;">{{ __('Ages 18 or above') }}</small>
                             </div>
                             <div style="display: flex; align-items: center; gap: 14px;">
-                                <button type="button" class="agoda-stepper-btn" id="btnMinusAdult" {{ $defaultAdults <= 1 ? 'disabled' : '' }}>-</button>
+                                <button type="button" class="pb-stepper-btn" id="btnMinusAdult" {{ $defaultAdults <= 1 ? 'disabled' : '' }}>-</button>
                                 <span style="font-weight: 700; font-size: 16px; color: #1e293b; width: 16px; text-align: center;" id="valAdults">{{ $defaultAdults }}</span>
-                                <button type="button" class="agoda-stepper-btn" id="btnPlusAdult">+</button>
+                                <button type="button" class="pb-stepper-btn" id="btnPlusAdult">+</button>
                             </div>
                         </div>
 
@@ -643,9 +643,9 @@
                                 <small style="color: #64748b; font-size: 12px;">{{ __('Ages 0-17') }}</small>
                             </div>
                             <div style="display: flex; align-items: center; gap: 14px;">
-                                <button type="button" class="agoda-stepper-btn" id="btnMinusChild" {{ $defaultChildren <= 0 ? 'disabled' : '' }}>-</button>
+                                <button type="button" class="pb-stepper-btn" id="btnMinusChild" {{ $defaultChildren <= 0 ? 'disabled' : '' }}>-</button>
                                 <span style="font-weight: 700; font-size: 16px; color: #1e293b; width: 16px; text-align: center;" id="valChildren">{{ $defaultChildren }}</span>
-                                <button type="button" class="agoda-stepper-btn" id="btnPlusChild">+</button>
+                                <button type="button" class="pb-stepper-btn" id="btnPlusChild">+</button>
                             </div>
                         </div>
 
@@ -664,25 +664,25 @@
 
             </div>
 
-            <!-- Row 3: Agoda Checkbox (Exact 1:1 Parity) -->
+            <!-- Row 3: Pb Checkbox (Exact 1:1 Parity) -->
             <div style="display: flex; align-items: center; margin-left: 2px; margin-top: 10px; margin-bottom: 22px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                    <input type="checkbox" id="entireHomesAgodaMatchExact100" {{ request('entire_home') ? 'checked' : '' }} onchange="document.getElementById('inputEntireHome').value = this.checked ? 1 : 0;" style="width: 18px; height: 18px; border: 1px solid #94a3b8; border-radius: 4px; cursor: pointer; accent-color: #2067e1;">
-                    <label for="entireHomesAgodaMatchExact100" style="font-size: 13.5px; color: #475569; font-weight: 400; cursor: pointer; margin: 0; user-select: none;">
+                    <input type="checkbox" id="entireHomesPbMatchExact100" {{ request('entire_home') ? 'checked' : '' }} onchange="document.getElementById('inputEntireHome').value = this.checked ? 1 : 0;" style="width: 18px; height: 18px; border: 1px solid #94a3b8; border-radius: 4px; cursor: pointer; accent-color: #2067e1;">
+                    <label for="entireHomesPbMatchExact100" style="font-size: 13.5px; color: #475569; font-weight: 400; cursor: pointer; margin: 0; user-select: none;">
                         {{ __('Show me only entire homes and apartments') }}
                     </label>
                 </div>
             </div>
 
-            <!-- Row 4: Agoda Blue SEARCH Button -->
-            <button type="submit" class="agoda-search-submit-btn">
+            <!-- Row 4: Pb Blue SEARCH Button -->
+            <button type="submit" class="pb-search-submit-btn">
                 <i class="fa-solid fa-magnifying-glass" style="margin-right: 8px;"></i> SEARCH
             </button>
 
         </form>
 
         <!-- Form 2: Dedicated Airport Transfer Search Form (Exact Screenshot 4 Parity) -->
-        <form action="{{ route('services') }}" method="GET" id="agodaFormAirport" style="display: none;" onsubmit="return validateAndSubmitAgodaTransfer(event);">
+        <form action="{{ route('services') }}" method="GET" id="pbFormAirport" style="display: none;" onsubmit="return validateAndSubmitPbTransfer(event);">
             <input type="hidden" name="type" value="transfer">
 
             <!-- Sub Toggle Pills: From Airport | To Airport -->
@@ -698,27 +698,27 @@
             <!-- Row 1: Pick-up airport + High Priority Overlapping Swap Icon + Destination location -->
             <div style="display: flex; align-items: center; gap: 2px; margin-bottom: 18px; position: relative;">
                 <!-- Left: Pick-up airport (Full Rounded Border Radius) -->
-                <div class="agoda-input-btn" style="flex: 1; border-radius: 10px;">
+                <div class="pb-input-btn" style="flex: 1; border-radius: 10px;">
                     <i class="fa-solid fa-plane-arrival" style="font-size: 1.2rem; color: #2067e1;"></i>
-                    <input type="text" id="agodaPickupInput" name="pickup" style="width: 100%; border: none; outline: none; background: transparent; font-size: 14px; font-weight: 500; color: #1e293b;" placeholder="Pick-up airport (e.g. Hazrat Shahjalal International)">
+                    <input type="text" id="pbPickupInput" name="pickup" style="width: 100%; border: none; outline: none; background: transparent; font-size: 14px; font-weight: 500; color: #1e293b;" placeholder="Pick-up airport (e.g. Hazrat Shahjalal International)">
                 </div>
 
                 <!-- Center Swap Button ⇄ (High Priority z-index: 10, Floating Center) -->
-                <button type="button" id="agodaSwapBtn" style="width: 38px; height: 38px; border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff; color: #2067e1; font-weight: 700; font-size: 14px; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; position: relative; z-index: 10; margin-left: -20px; margin-right: -20px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); transition: all 0.2s ease;" title="Swap Pick-up and Destination">
+                <button type="button" id="pbSwapBtn" style="width: 38px; height: 38px; border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff; color: #2067e1; font-weight: 700; font-size: 14px; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; position: relative; z-index: 10; margin-left: -20px; margin-right: -20px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); transition: all 0.2s ease;" title="Swap Pick-up and Destination">
                     <i class="fa-solid fa-arrow-right-arrow-left"></i>
                 </button>
 
                 <!-- Right: Destination location (Full Rounded Border Radius) -->
-                <div class="agoda-input-btn" style="flex: 1; border-radius: 10px;">
+                <div class="pb-input-btn" style="flex: 1; border-radius: 10px;">
                     <i class="fa-solid fa-location-dot" style="font-size: 1.2rem; color: #2067e1;"></i>
-                    <input type="text" id="agodaDropoffInput" name="dropoff" style="width: 100%; border: none; outline: none; background: transparent; font-size: 14px; font-weight: 500; color: #1e293b;" placeholder="Destination location or hotel name">
+                    <input type="text" id="pbDropoffInput" name="dropoff" style="width: 100%; border: none; outline: none; background: transparent; font-size: 14px; font-weight: 500; color: #1e293b;" placeholder="Destination location or hotel name">
                 </div>
             </div>
 
             <!-- Row 2: Pick-up date & time + Passenger counter -->
             <div style="display: flex; gap: 16px; margin-bottom: 24px;">
                 <!-- Left: Date & Time -->
-                <div class="agoda-input-btn" style="flex: 1;">
+                <div class="pb-input-btn" style="flex: 1;">
                     <i class="fa-solid fa-calendar-days" style="font-size: 1.2rem; color: #64748b;"></i>
                     <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
                         <div>
@@ -732,7 +732,7 @@
                 </div>
 
                 <!-- Right: Passenger Counter -->
-                <div class="agoda-input-btn" style="flex: 1;">
+                <div class="pb-input-btn" style="flex: 1;">
                     <i class="fa-solid fa-user-group" style="font-size: 1.2rem; color: #64748b;"></i>
                     <div>
                         <span style="font-weight: 700; color: #1e293b; display: block; font-size: 14px; line-height: 1.2;">1 passenger</span>
@@ -741,7 +741,7 @@
             </div>
 
             <!-- Row 3: Blue SEARCH button -->
-            <button type="submit" class="agoda-search-submit-btn">
+            <button type="submit" class="pb-search-submit-btn">
                 Search
             </button>
         </form>
@@ -863,10 +863,10 @@ window.pbClearRecentSearches = function(e) {
 // ════════════════════════════════════════════════════════════════
 function selectDestination(name) {
     if (!name) return;
-    const input    = document.getElementById('agodaDestinationInput');
-    const popover  = document.getElementById('agodaDestinationPopoverCard');
-    const backdrop = document.getElementById('agodaSearchBackdropOverlay');
-    const clearBtn = document.getElementById('agodaClearDestinationBtn');
+    const input    = document.getElementById('pbDestinationInput');
+    const popover  = document.getElementById('pbDestinationPopoverCard');
+    const backdrop = document.getElementById('pbSearchBackdropOverlay');
+    const clearBtn = document.getElementById('pbClearDestinationBtn');
 
     if (input) {
         input.value = name;
@@ -895,7 +895,7 @@ function selectDestination(name) {
         }).catch(() => {});
     } catch(e) {}
 
-    // Advance focus to Dates Picker smoothly (Agoda Exact 1:1 Flow as requested!)
+    // Advance focus to Dates Picker smoothly (Pb Exact 1:1 Flow as requested!)
     setTimeout(() => {
         const btnIn = document.getElementById('btnCheckInDate');
         if (btnIn) {
@@ -912,8 +912,8 @@ let currentNavYear  = new Date(checkInVal).getFullYear() || new Date().getFullYe
 let currentNavMonth = new Date(checkInVal).getMonth() || new Date().getMonth();
 
 function updateNightsPill() {
-    const pill = document.getElementById('agodaNightsPill');
-    const countEl = document.getElementById('agodaNightsCount');
+    const pill = document.getElementById('pbNightsPill');
+    const countEl = document.getElementById('pbNightsCount');
     if (!pill || !countEl || !checkInVal || !checkOutVal) return;
 
     const dIn = new Date(checkInVal);
@@ -985,10 +985,10 @@ window.setQuickDateRange = function(type) {
     }
 
     updateNightsPill();
-    renderAgodaDynamicCalendar();
+    renderPbDynamicCalendar();
 
-    const calendarCard = document.getElementById('agodaCalendarPopoverCard');
-    const backdrop = document.getElementById('agodaSearchBackdropOverlay');
+    const calendarCard = document.getElementById('pbCalendarPopoverCard');
+    const backdrop = document.getElementById('pbSearchBackdropOverlay');
     if (calendarCard) calendarCard.style.display = 'none';
     if (backdrop) backdrop.style.display = 'none';
 };
@@ -999,7 +999,7 @@ function prevCalendarMonth() {
         currentNavMonth = 11;
         currentNavYear--;
     }
-    renderAgodaDynamicCalendar();
+    renderPbDynamicCalendar();
 }
 
 function nextCalendarMonth() {
@@ -1008,12 +1008,12 @@ function nextCalendarMonth() {
         currentNavMonth = 0;
         currentNavYear++;
     }
-    renderAgodaDynamicCalendar();
+    renderPbDynamicCalendar();
 }
 
-function renderAgodaDynamicCalendar() {
-    const headerTitle = document.getElementById('agodaCalendarNavTitle');
-    const calendarGrid = document.getElementById('agodaCalendarDynamicGrid');
+function renderPbDynamicCalendar() {
+    const headerTitle = document.getElementById('pbCalendarNavTitle');
+    const calendarGrid = document.getElementById('pbCalendarDynamicGrid');
     if (!calendarGrid) return;
 
     const month1Date = new Date(currentNavYear, currentNavMonth, 1);
@@ -1041,7 +1041,7 @@ function buildSingleMonthHtml(year, month) {
     const totalDays = new Date(year, month + 1, 0).getDate();
     const todayStr = new Date().toISOString().split('T')[0];
 
-    let offset = firstDayIndex; // Sunday is 0 (Exact Agoda Screenshot 2 Parity)
+    let offset = firstDayIndex; // Sunday is 0 (Exact Pb Screenshot 2 Parity)
 
     let html = `
         <div style="display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-weight: 700; color: #475569; font-size: 13px; margin-bottom: 10px;">
@@ -1095,8 +1095,8 @@ function selectCalendarDay(dateStr, formattedStr, dayName) {
     const inputOut = document.getElementById('inputCheckOut');
     const btnIn = document.getElementById('btnCheckInDate');
     const btnOut = document.getElementById('btnCheckOutDate');
-    const calendarCard = document.getElementById('agodaCalendarPopoverCard');
-    const backdrop = document.getElementById('agodaSearchBackdropOverlay');
+    const calendarCard = document.getElementById('pbCalendarPopoverCard');
+    const backdrop = document.getElementById('pbSearchBackdropOverlay');
 
     if (!isSelectingCheckOut || dateStr <= checkInVal) {
         checkInVal = dateStr;
@@ -1124,7 +1124,7 @@ function selectCalendarDay(dateStr, formattedStr, dayName) {
         if (btnIn) btnIn.classList.remove('active-border');
         if (calendarCard) calendarCard.style.display = 'none';
 
-        // AUTOMATIC ADVANCE (Agoda Exact 1:1 Flow as requested!):
+        // AUTOMATIC ADVANCE (Pb Exact 1:1 Flow as requested!):
         // Automatically open the Guests & Rooms popover!
         setTimeout(() => {
             if (guestTrigger) {
@@ -1133,11 +1133,11 @@ function selectCalendarDay(dateStr, formattedStr, dayName) {
         }, 120);
     }
     updateNightsPill();
-    renderAgodaDynamicCalendar();
+    renderPbDynamicCalendar();
 }
 
 // ════════════════════════════════════════════════════════════════
-// Agoda "I'm flexible" Tab Handlers — 100% Screenshot Parity
+// Pb "I'm flexible" Tab Handlers — 100% Screenshot Parity
 // ════════════════════════════════════════════════════════════════
 let flexibleStayDays = 7; // Default 1 week
 let selectedFlexibleMonths = []; // Array of { year, month }
@@ -1319,13 +1319,13 @@ window.applyFlexibleSelection = function() {
     }
 
     updateNightsPill();
-    renderAgodaDynamicCalendar();
+    renderPbDynamicCalendar();
 
-    const popover = document.getElementById('agodaCalendarPopoverCard');
+    const popover = document.getElementById('pbCalendarPopoverCard');
     if (popover) popover.style.display = 'none';
 
     // Automatic Advance to Guests on flexible select
-    const guestTrigger = document.getElementById('agodaGuestBoxTrigger');
+    const guestTrigger = document.getElementById('pbGuestBoxTrigger');
     setTimeout(() => {
         if (guestTrigger) guestTrigger.click();
     }, 120);
@@ -1333,22 +1333,22 @@ window.applyFlexibleSelection = function() {
 
 document.addEventListener('DOMContentLoaded', function() {
     updateNightsPill();
-    renderAgodaDynamicCalendar();
-    const backdrop = document.getElementById('agodaSearchBackdropOverlay');
-    const searchWrapper = document.getElementById('agodaSearchBarWrapper');
+    renderPbDynamicCalendar();
+    const backdrop = document.getElementById('pbSearchBackdropOverlay');
+    const searchWrapper = document.getElementById('pbSearchBarWrapper');
 
-    const destTrigger = document.getElementById('agodaDestinationBoxTrigger');
-    const destInput = document.getElementById('agodaDestinationInput');
-    const destCard = document.getElementById('agodaDestinationPopoverCard');
+    const destTrigger = document.getElementById('pbDestinationBoxTrigger');
+    const destInput = document.getElementById('pbDestinationInput');
+    const destCard = document.getElementById('pbDestinationPopoverCard');
 
     const btnCheckIn = document.getElementById('btnCheckInDate');
     const btnCheckOut = document.getElementById('btnCheckOutDate');
-    const guestTrigger = document.getElementById('agodaGuestBoxTrigger');
+    const guestTrigger = document.getElementById('pbGuestBoxTrigger');
 
     // Swap Button Handler (Pick-up ⇄ Drop-off)
-    const swapBtn = document.getElementById('agodaSwapBtn');
-    const pickupInput = document.getElementById('agodaPickupInput');
-    const dropoffInput = document.getElementById('agodaDropoffInput');
+    const swapBtn = document.getElementById('pbSwapBtn');
+    const pickupInput = document.getElementById('pbPickupInput');
+    const dropoffInput = document.getElementById('pbDropoffInput');
 
     if (swapBtn && pickupInput && dropoffInput) {
         swapBtn.addEventListener('click', function() {
@@ -1364,8 +1364,8 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    const calendarCard = document.getElementById('agodaCalendarPopoverCard');
-    const guestsCard = document.getElementById('agodaGuestsPopoverCard');
+    const calendarCard = document.getElementById('pbCalendarPopoverCard');
+    const guestsCard = document.getElementById('pbGuestsPopoverCard');
     const calendarTriangle = document.getElementById('calendarPointerTriangle');
 
     let currentRooms = {{ $defaultRooms }};
@@ -1429,7 +1429,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (btnMinusAdult) btnMinusAdult.disabled = (currentAdults <= 1);
         if (btnMinusChild) btnMinusChild.disabled = (currentChildren <= 0);
 
-        // Agoda Image 5 Dynamic Child Age Selector
+        // Pb Image 5 Dynamic Child Age Selector
         const childContainer = document.getElementById('childAgeContainer');
         if (childContainer) {
             if (currentChildren > 0) {
@@ -1491,7 +1491,7 @@ document.addEventListener('DOMContentLoaded', function() {
                            (destInput && destInput.contains(e.target));
 
         // Check if pointer event occurred inside calendar trigger / popover
-        const dateBoxTrigger = document.getElementById('agodaDateBoxTrigger');
+        const dateBoxTrigger = document.getElementById('pbDateBoxTrigger');
         const insideCal = (btnCheckIn && btnCheckIn.contains(e.target)) ||
                           (btnCheckOut && btnCheckOut.contains(e.target)) ||
                           (dateBoxTrigger && dateBoxTrigger.contains(e.target)) ||
@@ -1572,11 +1572,11 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // DOM Element Declarations
-    const searchTypeInput = document.getElementById('agodaSearchTypeInput');
-    const formHotels = document.getElementById('agodaFormStandard');
-    const formAirport = document.getElementById('agodaFormAirport');
+    const searchTypeInput = document.getElementById('pbSearchTypeInput');
+    const formHotels = document.getElementById('pbFormStandard');
+    const formAirport = document.getElementById('pbFormAirport');
 
-    // Agoda-Exact Live Typing Autocomplete Handler with AbortController for Lightning Speed
+    // Pb-Exact Live Typing Autocomplete Handler with AbortController for Lightning Speed
     let searchDebounce = null;
     let searchAbortController = null;
     if (destInput) {
@@ -1590,8 +1590,8 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             const query = e.target.value.trim();
             const currentType = searchTypeInput ? searchTypeInput.value : 'hotel';
-            const staticBox = document.getElementById('agodaStaticSearchSuggestions');
-            const liveBox   = document.getElementById('agodaLiveSearchResultsContainer');
+            const staticBox = document.getElementById('pbStaticSearchSuggestions');
+            const liveBox   = document.getElementById('pbLiveSearchResultsContainer');
 
             if (query.length === 0) {
                 if (staticBox) staticBox.style.display = 'block';
@@ -1638,13 +1638,13 @@ document.addEventListener('DOMContentLoaded', function() {
             }, 120); // 120ms ultra-fast snappy debounce
         });
 
-        // Keyboard Navigation (Arrow Down / Up / Enter) — Agoda / Google Standard
+        // Keyboard Navigation (Arrow Down / Up / Enter) — Pb / Google Standard
         let currentKeyboardIndex = -1;
         destInput.addEventListener('keydown', function(e) {
-            const liveBox = document.getElementById('agodaLiveSearchResultsContainer');
+            const liveBox = document.getElementById('pbLiveSearchResultsContainer');
             if (!liveBox || liveBox.style.display === 'none') return;
 
-            const items = liveBox.querySelectorAll('.agoda-popover-item');
+            const items = liveBox.querySelectorAll('.pb-popover-item');
             if (!items.length) return;
 
             if (e.key === 'ArrowDown') {
@@ -1684,7 +1684,7 @@ document.addEventListener('DOMContentLoaded', function() {
             alert("Geolocation is not supported by your browser.");
             return;
         }
-        const destInput = document.getElementById('agodaDestinationInput');
+        const destInput = document.getElementById('pbDestinationInput');
         const icon = document.getElementById('homeGpsIcon');
         const origPlaceholder = destInput ? destInput.placeholder : '';
         if (destInput) destInput.placeholder = "Detecting your GPS location...";
@@ -1715,9 +1715,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 .catch(() => {})
                 .finally(() => {
                     if (icon) icon.className = "fa-solid fa-location-crosshairs text-primary";
-                    const popover = document.getElementById('agodaDestinationPopoverCard');
+                    const popover = document.getElementById('pbDestinationPopoverCard');
                     if (popover) popover.style.display = 'none';
-                    const form = document.getElementById('agodaFormStandard');
+                    const form = document.getElementById('pbFormStandard');
                     if (form) form.submit();
                 });
         }, function(err) {
@@ -1727,7 +1727,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 .then(data => {
                     const city = data.city || data.principalSubdivision || "Dhaka";
                     if (destInput) destInput.value = city;
-                    const form = document.getElementById('agodaFormStandard');
+                    const form = document.getElementById('pbFormStandard');
                     if (form) form.submit();
                 })
                 .catch(() => {
@@ -1762,9 +1762,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function renderLiveSuggestions(data, query) {
-        const container = document.getElementById('agodaLiveSearchResultsContainer');
-        const card = document.getElementById('agodaDestinationPopoverCard');
-        const staticBox = document.getElementById('agodaStaticSearchSuggestions');
+        const container = document.getElementById('pbLiveSearchResultsContainer');
+        const card = document.getElementById('pbDestinationPopoverCard');
+        const staticBox = document.getElementById('pbStaticSearchSuggestions');
         if (!container || !card) return;
 
         // Ensure popover card is displayed and floating
@@ -1775,7 +1775,7 @@ document.addEventListener('DOMContentLoaded', function() {
         let html = '';
         const lq = query.trim().toLowerCase();
 
-        // ── 0. Matching Recent Searches from localStorage (Agoda Image 2 Parity) ──
+        // ── 0. Matching Recent Searches from localStorage (Pb Image 2 Parity) ──
         try {
             const stored = JSON.parse(localStorage.getItem(PB_SEARCH_KEY) || '[]');
             const matchingRecent = stored.filter(item => {
@@ -1787,7 +1787,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const safeName = rec.destination.replace(/'/g, "\\'");
                 const highlighted = highlightMatch(rec.destination, query);
                 html += `
-                    <div class="agoda-popover-item" onclick="selectDestination('${safeName}')" style="padding: 10px 22px; cursor: pointer; display: flex; align-items: center; gap: 16px; transition: background 0.12s ease;" onmouseover="this.style.background='#f5f8ff'" onmouseout="this.style.background='transparent'">
+                    <div class="pb-popover-item" onclick="selectDestination('${safeName}')" style="padding: 10px 22px; cursor: pointer; display: flex; align-items: center; gap: 16px; transition: background 0.12s ease;" onmouseover="this.style.background='#f5f8ff'" onmouseout="this.style.background='transparent'">
                         <i class="fa-regular fa-clock" style="font-size: 16px; color: #2a2a2e; width: 22px; text-align: center; flex-shrink: 0;"></i>
                         <div style="flex: 1; min-width: 0; text-align: left;">
                             <div style="font-size: 14px; color: #2a2a2e; font-weight: 400; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
@@ -1799,7 +1799,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         } catch(e) {}
 
-        // ── 1. City / Location Suggestions (100% Live DB from API — Agoda Image 2 & 3) ───────
+        // ── 1. City / Location Suggestions (100% Live DB from API — Pb Image 2 & 3) ───────
         let allLocations = data.locations || [];
         if (allLocations.length === 0) {
             allLocations = matchClientCities(query || '');
@@ -1816,7 +1816,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const bnSpan = loc.bn_name ? `<span style="color:#64748b; font-size:12px; font-weight:400; margin-left:6px;">(${loc.bn_name})</span>` : '';
 
                 html += `
-                    <div class="agoda-popover-item" onclick="selectDestination('${safeTitle}')" style="padding: 10px 22px; cursor: pointer; display: flex; align-items: center; gap: 16px; transition: background 0.12s ease;" onmouseover="this.style.background='#f5f8ff'" onmouseout="this.style.background='transparent'">
+                    <div class="pb-popover-item" onclick="selectDestination('${safeTitle}')" style="padding: 10px 22px; cursor: pointer; display: flex; align-items: center; gap: 16px; transition: background 0.12s ease;" onmouseover="this.style.background='#f5f8ff'" onmouseout="this.style.background='transparent'">
                         <i class="fa-solid fa-location-dot" style="font-size: 16px; color: #2067e1; width: 22px; text-align: center; flex-shrink: 0;"></i>
                         <div style="flex: 1; min-width: 0; text-align: left;">
                             <div style="font-size: 14px; color: #2a2a2e; font-weight: 500; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
@@ -1829,7 +1829,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
 
-        // ── 2. Matching Properties (Agoda Image 2 & 3: Bed Icon, clean row, subtitle "Property") ───
+        // ── 2. Matching Properties (Pb Image 2 & 3: Bed Icon, clean row, subtitle "Property") ───
         const properties = data.properties || [];
         if (properties.length > 0) {
             properties.slice(0, 8).forEach(p => {
@@ -1839,7 +1839,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const highlightedPropTitle = highlightMatch(fullPropTitle, query);
 
                 html += `
-                    <div class="agoda-popover-item" onclick="selectDestination('${safeFullTitle}')" style="padding: 10px 22px; cursor: pointer; display: flex; align-items: center; gap: 16px; transition: background 0.12s ease;" onmouseover="this.style.background='#f5f8ff'" onmouseout="this.style.background='transparent'">
+                    <div class="pb-popover-item" onclick="selectDestination('${safeFullTitle}')" style="padding: 10px 22px; cursor: pointer; display: flex; align-items: center; gap: 16px; transition: background 0.12s ease;" onmouseover="this.style.background='#f5f8ff'" onmouseout="this.style.background='transparent'">
                         <i class="fa-solid fa-bed" style="font-size: 15px; color: #2a2a2e; width: 22px; text-align: center; flex-shrink: 0;"></i>
                         <div style="flex: 1; min-width: 0; text-align: left;">
                             <div style="font-size: 14px; color: #2a2a2e; font-weight: 400; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
@@ -1911,7 +1911,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (btnPlusChild) btnPlusChild.addEventListener('click', function(e) { e.stopPropagation(); currentChildren++; updateUI(); });
     if (btnMinusChild) btnMinusChild.addEventListener('click', function(e) { e.stopPropagation(); if (currentChildren > 0) { currentChildren--; updateUI(); } });
 
-    // Tab switching script matching Agoda 100% exact screenshots
+    // Tab switching script matching Pb 100% exact screenshots
     const tabHotels = document.getElementById('tabHotels');
     const tabHomes = document.getElementById('tabHomes');
     const tabSundarbanShip = document.getElementById('tabSundarbanShip');
@@ -1948,22 +1948,22 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (tabHotels) tabHotels.addEventListener('click', function() {
         setActiveTab(tabHotels, 'hotel', 'HOTELS, RESORTS & HOSTELS IN BANGLADESH', false);
-        const destInput = document.getElementById('agodaDestinationInput');
+        const destInput = document.getElementById('pbDestinationInput');
         if (destInput) destInput.placeholder = "{{ __('Enter a destination or property') }}";
     });
     if (tabHomes) tabHomes.addEventListener('click', function() {
         setActiveTab(tabHomes, 'homes', 'VACATION HOMES & APARTMENTS IN BANGLADESH', false);
-        const destInput = document.getElementById('agodaDestinationInput');
+        const destInput = document.getElementById('pbDestinationInput');
         if (destInput) destInput.placeholder = "{{ __('Enter destination, apartment, or villa') }}";
-        const checkbox = document.getElementById('entireHomesAgodaMatchExact100');
+        const checkbox = document.getElementById('entireHomesPbMatchExact100');
         const inputEntire = document.getElementById('inputEntireHome');
         if (checkbox) checkbox.checked = true;
         if (inputEntire) inputEntire.value = 1;
     });
     if (tabSundarbanShip) tabSundarbanShip.addEventListener('click', function() {
         setActiveTab(tabSundarbanShip, 'sundarban_ship', 'SUNDARBANS SHIP & CRUISE PACKAGES', false);
-        const destInput = document.getElementById('agodaDestinationInput');
-        const clearBtn = document.getElementById('agodaClearDestinationBtn');
+        const destInput = document.getElementById('pbDestinationInput');
+        const clearBtn = document.getElementById('pbClearDestinationBtn');
         const latInput = document.getElementById('homeGpsLatInput');
         const lngInput = document.getElementById('homeGpsLngInput');
         if (latInput) latInput.value = '';
@@ -1974,13 +1974,13 @@ document.addEventListener('DOMContentLoaded', function() {
             destInput.focus();
         }
         if (clearBtn) clearBtn.style.display = 'inline-block';
-        const destCard = document.getElementById('agodaDestinationPopoverCard');
+        const destCard = document.getElementById('pbDestinationPopoverCard');
         if (destCard) destCard.style.display = 'none';
     });
     if (tabTanguarHouseboat) tabTanguarHouseboat.addEventListener('click', function() {
         setActiveTab(tabTanguarHouseboat, 'tanguar_houseboat', 'TANGUAR HAOR LUXURY HOUSEBOATS', false);
-        const destInput = document.getElementById('agodaDestinationInput');
-        const clearBtn = document.getElementById('agodaClearDestinationBtn');
+        const destInput = document.getElementById('pbDestinationInput');
+        const clearBtn = document.getElementById('pbClearDestinationBtn');
         const latInput = document.getElementById('homeGpsLatInput');
         const lngInput = document.getElementById('homeGpsLngInput');
         if (latInput) latInput.value = '';
@@ -1991,12 +1991,12 @@ document.addEventListener('DOMContentLoaded', function() {
             destInput.focus();
         }
         if (clearBtn) clearBtn.style.display = 'inline-block';
-        const destCard = document.getElementById('agodaDestinationPopoverCard');
+        const destCard = document.getElementById('pbDestinationPopoverCard');
         if (destCard) destCard.style.display = 'none';
     });
     if (tabHomeStay) tabHomeStay.addEventListener('click', function() {
         setActiveTab(tabHomeStay, 'homestay', 'VILLAGE HOMESTAYS & LOCAL COTTAGES', false);
-        const destInput = document.getElementById('agodaDestinationInput');
+        const destInput = document.getElementById('pbDestinationInput');
         if (destInput) {
             destInput.placeholder = "{{ __('Enter city, village, or area for homestay') }}";
             destInput.focus();
@@ -2029,9 +2029,9 @@ document.addEventListener('DOMContentLoaded', function() {
     updateUI();
 });
 
-/* ─── Agoda Empty Destination Interceptor & Validator (Exact Screenshot Parity) ─── */
-function validateAndSubmitAgodaSearch(e) {
-    const destInput = document.getElementById('agodaDestinationInput');
+/* ─── Pb Empty Destination Interceptor & Validator (Exact Screenshot Parity) ─── */
+function validateAndSubmitPbSearch(e) {
+    const destInput = document.getElementById('pbDestinationInput');
     const destVal = destInput ? destInput.value.trim() : '';
     const latInput = document.getElementById('homeGpsLatInput');
     const hasGps = latInput && latInput.value.trim() !== '';
@@ -2041,35 +2041,35 @@ function validateAndSubmitAgodaSearch(e) {
             e.preventDefault();
             e.stopPropagation();
         }
-        if (typeof window.showAgodaEmptyDestinationModal === 'function') {
-            window.showAgodaEmptyDestinationModal();
+        if (typeof window.showPbEmptyDestinationModal === 'function') {
+            window.showPbEmptyDestinationModal();
         }
         return false;
     }
 
-    if (typeof window.showAgodaSearchLoading === 'function') {
-        window.showAgodaSearchLoading();
+    if (typeof window.showPbSearchLoading === 'function') {
+        window.showPbSearchLoading();
     }
     return true;
 }
 
-function validateAndSubmitAgodaTransfer(e) {
-    const pickup = document.getElementById('agodaPickupInput')?.value.trim();
-    const dropoff = document.getElementById('agodaDropoffInput')?.value.trim();
+function validateAndSubmitPbTransfer(e) {
+    const pickup = document.getElementById('pbPickupInput')?.value.trim();
+    const dropoff = document.getElementById('pbDropoffInput')?.value.trim();
 
     if (!pickup && !dropoff) {
         if (e) {
             e.preventDefault();
             e.stopPropagation();
         }
-        if (typeof window.showAgodaEmptyDestinationModal === 'function') {
-            window.showAgodaEmptyDestinationModal();
+        if (typeof window.showPbEmptyDestinationModal === 'function') {
+            window.showPbEmptyDestinationModal();
         }
         return false;
     }
 
-    if (typeof window.showAgodaSearchLoading === 'function') {
-        window.showAgodaSearchLoading();
+    if (typeof window.showPbSearchLoading === 'function') {
+        window.showPbSearchLoading();
     }
     return true;
 }

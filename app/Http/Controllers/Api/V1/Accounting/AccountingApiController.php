@@ -365,7 +365,7 @@ class AccountingApiController extends Controller
 
     /**
      * GET /api/v1/accounts/analytics/yield
-     * Agoda YCS / Booking.com Yield & Revenue Management Analytics (ADR, RevPAR, Occupancy).
+     * Pb YCS / Booking.com Yield & Revenue Management Analytics (ADR, RevPAR, Occupancy).
      */
     public function yieldAnalytics(Request $request): JsonResponse
     {

@@ -52,13 +52,46 @@
                 <div class="col-md-6">
                     <label class="form-label" style="font-size:12.5px; font-weight:600; color:#1e293b; margin-bottom:5px;">Icon / Emoji</label>
                     <input type="text" name="icon" class="form-control"
-                        value="{{ old('icon', $promotion?->icon) }}" placeholder="🏨 ✈️ 🎯" maxlength="10" style="font-size:13px; border-radius:4px; height:38px; padding:0 12px;">
+                        value="{{ old('icon', $promotion?->icon) }}" placeholder="fa-solid fa-plane  or  🏨" maxlength="60" style="font-size:13px; border-radius:4px; height:38px; padding:0 12px;">
                 </div>
 
                 <div class="col-md-6">
                     <label class="form-label" style="font-size:12.5px; font-weight:600; color:#1e293b; margin-bottom:5px;">Image URL (optional background)</label>
                     <input type="url" name="image_url" class="form-control"
                         value="{{ old('image_url', $promotion?->image_url) }}" placeholder="https://...jpg" style="font-size:13px; border-radius:4px; height:38px; padding:0 12px;">
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" style="font-size:12.5px; font-weight:600; color:#1e293b; margin-bottom:5px;">Home Card Layout</label>
+                    <select name="layout" class="form-select" style="font-size:13px; border-radius:4px; height:38px; padding:0 12px;">
+                        @foreach(\App\Models\Promotion::LAYOUTS as $lk => $lv)
+                            <option value="{{ $lk }}" @selected(old('layout', $promotion?->layout ?? 'split') === $lk)>{{ $lv }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" style="font-size:12.5px; font-weight:600; color:#1e293b; margin-bottom:5px;">Offer Line</label>
+                    <input type="text" name="highlight" class="form-control"
+                        value="{{ old('highlight', $promotion?->highlight) }}" placeholder="From [{min_price}]  ·  Up to {max_discount} OFF" maxlength="120" style="font-size:13px; border-radius:4px; height:38px; padding:0 12px;">
+                    <small class="text-muted" style="font-size:11px;">[text] is shown large. Live values: {min_price} (uses Target City), {max_discount}, {package_count}. A token with no real value hides the line.</small>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" style="font-size:12.5px; font-weight:600; color:#1e293b; margin-bottom:5px;">Small Print</label>
+                    <input type="text" name="fine_print" class="form-control"
+                        value="{{ old('fine_print', $promotion?->fine_print) }}" placeholder="T&amp;Cs apply" maxlength="80" style="font-size:13px; border-radius:4px; height:38px; padding:0 12px;">
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" style="font-size:12.5px; font-weight:600; color:#1e293b; margin-bottom:5px;">Badge Icon (Font Awesome)</label>
+                    <input type="text" name="icon_secondary" class="form-control"
+                        value="{{ old('icon_secondary', $promotion?->icon_secondary) }}" placeholder="fa-solid fa-globe" maxlength="60" style="font-size:13px; border-radius:4px; height:38px; padding:0 12px;">
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label" style="font-size:12.5px; font-weight:600; color:#1e293b; margin-bottom:5px;">Advanced Style (JSON, optional)</label>
+                    <textarea name="extra" class="form-control font-monospace" rows="2" style="font-size:12px; border-radius:4px;" placeholder='{"highlight_size": 16, "badge_color": "#854d0e", "highlight_fallback": "Today&#39;s best prices"}'>{{ old('extra', $promotion?->extra ? json_encode($promotion->extra, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : '') }}</textarea>
                 </div>
             </div>
         </div>

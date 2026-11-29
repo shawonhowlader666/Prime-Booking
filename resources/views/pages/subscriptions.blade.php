@@ -5,8 +5,8 @@
 
 @section('content')
 <style>
-/* Agoda 1:1 3D Card Hover Elevation & Smooth Physics */
-.agoda-subscription-card {
+/* Pb 1:1 3D Card Hover Elevation & Smooth Physics */
+.pb-subscription-card {
     background: #ffffff;
     border: 1px solid #e2e8f0 !important;
     border-radius: 12px !important;
@@ -14,7 +14,7 @@
     transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     transform: translateZ(0);
 }
-.agoda-subscription-card:hover {
+.pb-subscription-card:hover {
     transform: translateY(-2.5px);
     box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
     border-color: #cbd5e1 !important;
@@ -30,13 +30,13 @@
                 <x-user-sidebar activePage="subscription" />
             </div>
 
-            {{-- Right Column: 100% 1:1 Parity with Agoda Payments and Subscriptions Screenshot --}}
+            {{-- Right Column: 100% 1:1 Parity with Pb Payments and Subscriptions Screenshot --}}
             <div class="col-lg-9 col-md-8">
                 
                 {{-- ── SECTION 1: PAYMENT METHODS ── --}}
                 <h3 class="fw-bold text-dark mb-3" style="font-size: 22px; letter-spacing: -0.3px;">Payment methods</h3>
                 
-                <div class="agoda-subscription-card p-4 mb-5">
+                <div class="pb-subscription-card p-4 mb-5">
                     <div class="d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-2">
                             <span class="text-dark fw-semibold" style="font-size: 15px;">Save my credit card information</span>
@@ -59,7 +59,7 @@
                 <h3 class="fw-bold text-dark mb-3" style="font-size: 22px; letter-spacing: -0.3px;">Email subscriptions</h3>
                 
                 {{-- Newsletter Frequency Radio Row (1:1 Exact Parity) --}}
-                <div class="agoda-subscription-card p-4 mb-3">
+                <div class="pb-subscription-card p-4 mb-3">
                     <div class="fw-bold text-dark mb-3" style="font-size: 14.5px;">Newsletter</div>
                     <div class="d-flex flex-wrap align-items-center gap-4 gap-md-5">
                         <label class="d-flex align-items-center gap-2 m-0" style="cursor: pointer; font-size: 14.5px; color: #334155;">
@@ -85,7 +85,7 @@
                 </div>
 
                 {{-- Booking Assist Reminders Switch --}}
-                <div class="agoda-subscription-card p-4 mb-3">
+                <div class="pb-subscription-card p-4 mb-3">
                     <div class="d-flex align-items-center justify-content-between">
                         <span class="text-dark fw-semibold" style="font-size: 14.5px;">I would like to receive booking assist reminders</span>
                         <div class="d-flex align-items-center gap-3">
@@ -99,8 +99,8 @@
                     </div>
                 </div>
 
-                {{-- Agoda Promotions Email Switch --}}
-                <div class="agoda-subscription-card p-4 mb-3">
+                {{-- Pb Promotions Email Switch --}}
+                <div class="pb-subscription-card p-4 mb-3">
                     <div class="d-flex align-items-center justify-content-between">
                         <span class="text-dark fw-semibold" style="font-size: 14.5px;">I would like to receive emails about Prime promotions</span>
                         <div class="d-flex align-items-center gap-3">
@@ -115,7 +115,7 @@
                 </div>
 
                 {{-- Upcoming Trip Offers Switch (1:1 Exact Parity) --}}
-                <div class="agoda-subscription-card p-4 mb-3">
+                <div class="pb-subscription-card p-4 mb-3">
                     <div class="d-flex align-items-center justify-content-between">
                         <span class="text-dark fw-semibold" style="font-size: 14.5px;">I would like to know about information and offers related to my upcoming trip</span>
                         <div class="d-flex align-items-center gap-3">

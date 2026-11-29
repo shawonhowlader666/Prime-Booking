@@ -9,6 +9,6 @@ Composer Version: 2.9.5
 Database Engine: MySQL 8.0 / MariaDB (DB_CONNECTION=mysql, Port: 3306)
 Frontend Architecture: Blade Templating + Custom CSS / Bootstrap 5 / Tailwind CSS + Vanilla JS / Alpine.js
 Coding Standards: PSR-12, Service-Repository Pattern, Eager Loading, Redis Caching Ready
-Primary Target Scale: 10M+ Users, Sub-50ms DB Queries, Agoda Parity UI/UX
+Primary Target Scale: 10M+ Users, Sub-50ms DB Queries, pixel-stable OTA UI/UX
 ===================================================================
 

@@ -11,7 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * YieldAnalyticsService — Agoda YCS / Booking.com Revenue Management Engine.
+ * YieldAnalyticsService — Pb YCS / Booking.com Revenue Management Engine.
  * Calculates Occupancy Rate (%), ADR (Average Daily Rate), RevPAR (Revenue Per Available Room),
  * and Booking Lead Time.
  */

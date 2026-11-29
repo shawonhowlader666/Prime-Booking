@@ -6,16 +6,16 @@
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://docker.com)
 [![License](https://img.shields.io/badge/License-MIT-blue.style=for-the-badge)](#)
 
-**PRIME BOOKING** is an enterprise-grade Travel & Air Mobility SaaS platform engineered with Agoda-level feature parity, multi-tenant vendor property management, live domestic flight booking, multi-currency price conversion, and real-time AJAX search autocomplete.
+**PRIME BOOKING** is an enterprise-grade Travel & Air Mobility SaaS platform engineered with Pb-level feature parity, multi-tenant vendor property management, live domestic flight booking, multi-currency price conversion, and real-time AJAX search autocomplete.
 
 ---
 
 ## 🌟 Key Platform Features
 
-### 🏨 Agoda-Grade Hotel & Resort Booking System
-- **10-Point Agoda Rating Scale**: Standardized review score calculations (9.4 Excellent, 8.8 Very Good).
+### 🏨 Pb-Grade Hotel & Resort Booking System
+- **10-Point Pb Rating Scale**: Standardized review score calculations (9.4 Excellent, 8.8 Very Good).
 - **Dynamic Popular Area Pills**: Automatic area recommendations per searched city (Cox's Bazar, Kuakata, Sylhet, Dhaka).
-- **Agoda Photo Collage Grid**: Interactive 5-grid hero photo galleries with lightbox modal previews.
+- **Pb Photo Collage Grid**: Interactive 5-grid hero photo galleries with lightbox modal previews.
 - **Filter Badge Counters**: Live count calculation matching search criteria across stars, prices, and amenities.
 
 ### ✈️ Domestic Flight Ticket Booking Engine

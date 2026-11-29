@@ -3509,7 +3509,7 @@
                 onclick="const d = document.getElementById('fullAboutUsDesc'); if(d) d.classList.toggle('d-none');">Read
                 more</a>
             <div id="fullAboutUsDesc" class="d-none mt-2 text-secondary" style="font-size: 13px; line-height: 1.55;">
-                {!! $property->description ?: 'This property is dedicated to providing guests with premium comfort, modern conveniences, and warm hospitality for an unforgettable stay.' !!}
+                {!! safe_html($property->description) ?: '—' !!}
             </div>
         </div>
     </div>
@@ -3733,7 +3733,7 @@
                         <div id="fullMoreAboutPropertyDesc"
                             class="d-none mt-2 p-3 bg-light rounded-3 text-secondary border"
                             style="font-size: 12.5px; line-height: 1.6;">
-                            {!! $property->description ?: 'This property is committed to delivering a superior guest experience with dedicated staff, spotless rooms, and round-the-clock assistance.' !!}
+                            {!! safe_html($property->description) ?: '—' !!}
                         </div>
                     </div>
                 </div>

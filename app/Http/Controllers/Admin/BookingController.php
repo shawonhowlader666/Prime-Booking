@@ -136,19 +136,58 @@ class BookingController extends Controller
     public function updatePayment(Request $request, $id)
     {
         $request->validate([
-            'payment_status' => 'required|string|in:pending,paid,refunded,failed,unpaid',
+            'payment_status'   => 'required|string|in:pending,paid,refunded,failed,unpaid',
+            'refund_reference' => 'nullable|string|max:100|required_if:payment_status,refunded',
+        ], [
+            'refund_reference.required_if' => 'Enter the gateway or bank reference of the refund you sent.',
         ]);
 
-        $booking = Booking::with('property')->findOrFail($id);
-        $oldPayment = $booking->payment_status;
-        $booking->update(['payment_status' => $request->payment_status]);
+        $new = $request->payment_status;
 
-        // Auto-sync accounting ledger
-        if ($request->payment_status === 'paid' && $oldPayment !== 'paid') {
-            \App\Services\AccountingService::recordBookingLedger($booking, $booking->payment_method ?? 'bkash');
-        } elseif ($request->payment_status === 'refunded' && $oldPayment !== 'refunded') {
-            \App\Services\AccountingService::recordRefundLedger($booking, null, 'Payment marked as Refunded');
+        // Lock the booking so a double click cannot write the ledger twice.
+        $result = DB::transaction(function () use ($id, $new, $request) {
+            $booking = Booking::with('property')->lockForUpdate()->findOrFail($id);
+            $old = $booking->payment_status;
+
+            if ($old === $new) {
+                return ['error' => 'The payment is already ' . str_replace('_', ' ', $new) . '.'];
+            }
+
+            // Money that was received or returned is in the ledger. Moving it back to
+            // pending/unpaid/failed would leave the books wrong, so only forward steps are allowed.
+            $allowed = match ($old) {
+                'paid'           => ['refunded'],
+                'refund_pending' => ['refunded'],
+                'refunded'       => [],
+                default          => ['paid', 'pending', 'unpaid', 'failed'],
+            };
+            if (! in_array($new, $allowed, true)) {
+                return ['error' => 'A ' . str_replace('_', ' ', $old) . ' payment cannot be changed to ' . $new . '.'];
+            }
+
+            $update = ['payment_status' => $new];
+            if ($new === 'refunded') {
+                $update['refund_reference'] = trim((string) $request->refund_reference);
+                $update['refunded_at'] = now();
+            }
+            $booking->update($update);
+
+            if ($new === 'paid') {
+                \App\Services\AccountingService::recordBookingLedger($booking, $booking->payment_method ?? 'cash');
+            } elseif ($new === 'refunded' && $old === 'paid') {
+                // A refund_pending booking already had its refund entry written when it was cancelled.
+                \App\Services\AccountingService::recordRefundLedger($booking, null, 'Refund sent: ' . $update['refund_reference']);
+            }
+
+            return ['booking' => $booking, 'old' => $old];
+        });
+
+        if (isset($result['error'])) {
+            return back()->with('error', $result['error']);
         }
+
+        $booking = $result['booking'];
+        $oldPayment = $result['old'];
 
         // Activity audit log
         try {

@@ -282,9 +282,16 @@
                         <select name="payment_status" class="form-select mb-3" style="height:36px; font-size:13px;">
                             <option value="paid" {{ ($booking->payment_status) == 'paid' ? 'selected' : '' }}>Paid</option>
                             <option value="pending" {{ ($booking->payment_status) == 'pending' ? 'selected' : '' }}>Pending</option>
+                            @if($booking->payment_status === 'refund_pending')
+                            <option value="refund_pending" selected disabled>Refund Pending</option>
+                            @endif
                             <option value="refunded" {{ ($booking->payment_status) == 'refunded' ? 'selected' : '' }}>Refunded</option>
                             <option value="failed" {{ ($booking->payment_status) == 'failed' ? 'selected' : '' }}>Failed</option>
                         </select>
+                        <label class="form-label mb-1" style="font-size:11px; font-weight:600; color:#8c8c8c;">REFUND REFERENCE</label>
+                        <input type="text" name="refund_reference" maxlength="100" class="form-control mb-1" style="height:36px; font-size:13px;"
+                               value="{{ old('refund_reference', $booking->refund_reference) }}" placeholder="Gateway or bank transaction ID">
+                        <div class="mb-3" style="font-size:11px; color:#8c8c8c;">Required when marking a payment as refunded.</div>
                         <button type="submit" class="btn-export-csv w-100 style-btn" style="justify-content:center; padding:8px;">
                             Update Payment <i class="fa-solid fa-credit-card ms-1"></i>
                         </button>

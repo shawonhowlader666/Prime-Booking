@@ -162,7 +162,7 @@ class BookingLifecycleService
         $refund ??= $this->cancellationTerms($booking)['refundable'];
         $wasPaid = $booking->payment_status === 'paid';
 
-        $paymentStatus = $wasPaid ? ($refund ? 'refunded' : 'paid') : ($booking->isOfflinePayment() ? $booking->payment_status : 'cancelled');
+        $paymentStatus = $wasPaid ? ($refund ? 'refund_pending' : 'paid') : ($booking->isOfflinePayment() ? $booking->payment_status : 'cancelled');
 
         $done = $this->release($booking, 'cancelled', $paymentStatus, $reason, requireAwaitingPayment: false);
 

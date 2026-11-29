@@ -34,3 +34,30 @@ if (!function_exists('per_page')) {
         return in_array($requested, [10, 15, 20, 25, 50, 100], true) ? $requested : $default;
     }
 }
+
+if (!function_exists('safe_html')) {
+    /**
+     * Rich text entered by vendors or admins, reduced to safe formatting tags.
+     * Scripts, event handlers, iframes, styles and javascript: links are removed,
+     * so a listing description can never run code in a guest's or admin's browser.
+     */
+    function safe_html(?string $html): string
+    {
+        $html = (string) $html;
+        if (trim($html) === '') {
+            return '';
+        }
+
+        static $sanitizer = null;
+        $sanitizer ??= new \Symfony\Component\HtmlSanitizer\HtmlSanitizer(
+            (new \Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig())
+                ->allowSafeElements()
+                ->forceAttribute('a', 'rel', 'noopener noreferrer nofollow')
+                ->allowLinkSchemes(['http', 'https', 'mailto', 'tel'])
+                ->allowMediaSchemes(['http', 'https'])
+                ->withMaxInputLength(200000)
+        );
+
+        return $sanitizer->sanitize($html);
+    }
+}

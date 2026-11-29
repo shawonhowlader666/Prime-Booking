@@ -190,7 +190,7 @@
                     <code>{{ $page->key }}</code> | <span class="badge bg-secondary" style="font-size:10.5px;">{{ ucfirst($page->group) }}</span>
                 </div>
                 <div class="p-3 bg-white border rounded">
-                    {!! $page->content ?: '<p class="text-muted italic">No content written yet.</p>' !!}
+                    {!! safe_html($page->content) ?: '<p class="text-muted italic">No content written yet.</p>' !!}
                 </div>
             </div>
             <div class="modal-footer d-flex justify-content-between" style="border-top:1px solid #e2e8f0; padding:12px 20px;">

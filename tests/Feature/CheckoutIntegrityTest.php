@@ -216,8 +216,10 @@ class CheckoutIntegrityTest extends TestCase
 
         $this->app->detectEnvironment(fn () => 'production');
 
-        $this->post(route('payment.ssl.sandbox-execute', $ref))->assertNotFound();
-        $this->post(route('payment.bkash.sandbox-execute', $ref))->assertNotFound();
+        // A valid CSRF token, so the request reaches the production guard itself.
+        $this->withSession(['_token' => 'csrf-test']);
+        $this->post(route('payment.ssl.sandbox-execute', $ref), ['_token' => 'csrf-test'])->assertNotFound();
+        $this->post(route('payment.bkash.sandbox-execute', $ref), ['_token' => 'csrf-test'])->assertNotFound();
         $this->get(route('payment.bkash.callback', ['paymentID' => 'BKASH-DEMO-123', 'status' => 'success', 'reference' => $ref]));
         $this->postJson('/api/v1/payment/callback/bkash', ['tran_id' => $ref, 'status' => 'success'])->assertStatus(400);
 
@@ -382,5 +384,66 @@ class CheckoutIntegrityTest extends TestCase
 
         $this->actingAs($other)->get(route('vendor.rooms.ical.export', $this->room->id))->assertForbidden();
         $this->actingAs($other)->post(route('vendor.rooms.ical.import', $this->room->id), ['ics_url' => 'https://example.com/a.ics'])->assertForbidden();
+    }
+
+    public function test_cancelled_paid_booking_waits_for_a_real_refund(): void
+    {
+        $booking = Booking::create([
+            'booking_reference' => 'RF-' . Str::upper(Str::random(6)), 'property_id' => $this->property->id, 'room_id' => $this->room->id,
+            'guest_name' => 'G', 'guest_email' => 'g@example.com', 'guest_phone' => '01700000000',
+            'check_in' => $this->in, 'check_out' => $this->out, 'guests' => 1, 'nights' => 2,
+            'total_price' => 10000, 'total_amount' => 10000, 'currency' => 'BDT',
+            'payment_method' => 'sslcommerz', 'payment_status' => 'paid', 'status' => 'confirmed',
+        ]);
+
+        app(BookingLifecycleService::class)->cancel($booking, 'test', true);
+        $booking->refresh();
+
+        // Not "refunded" until the money has actually been sent back.
+        $this->assertSame('refund_pending', $booking->payment_status);
+        $this->assertSame(1, AccountingLedger::where('booking_id', $booking->id)->where('type', 'refund')->count());
+
+        $admin = User::create([
+            'name' => 'Admin', 'email' => 'a_' . Str::random(6) . '@example.com',
+            'password' => bcrypt('Secret123!'), 'role' => 'admin', 'status' => 'active',
+        ]);
+
+        // A reference is required, and a pending refund cannot be turned back into "paid".
+        $this->actingAs($admin)->post(route('admin.bookings.update-payment', $booking->id), ['payment_status' => 'refunded'])
+            ->assertSessionHasErrors('refund_reference');
+        $this->actingAs($admin)->post(route('admin.bookings.update-payment', $booking->id), ['payment_status' => 'paid']);
+        $this->assertSame('refund_pending', $booking->fresh()->payment_status);
+
+        $this->actingAs($admin)->post(route('admin.bookings.update-payment', $booking->id), ['payment_status' => 'refunded', 'refund_reference' => 'SSL-RF-123']);
+        $this->actingAs($admin)->post(route('admin.bookings.update-payment', $booking->id), ['payment_status' => 'refunded', 'refund_reference' => 'SSL-RF-123']);
+
+        $booking->refresh();
+        $this->assertSame('refunded', $booking->payment_status);
+        $this->assertSame('SSL-RF-123', $booking->refund_reference);
+        $this->assertNotNull($booking->refunded_at);
+        // Still exactly one refund entry: confirming the refund does not write it again.
+        $this->assertSame(1, AccountingLedger::where('booking_id', $booking->id)->where('type', 'refund')->count());
+    }
+
+    public function test_admin_cannot_move_a_paid_booking_back_to_unpaid(): void
+    {
+        $booking = Booking::create([
+            'booking_reference' => 'PD-' . Str::upper(Str::random(6)), 'property_id' => $this->property->id, 'room_id' => $this->room->id,
+            'guest_name' => 'G', 'guest_email' => 'g@example.com', 'guest_phone' => '01700000000',
+            'check_in' => $this->in, 'check_out' => $this->out, 'guests' => 1, 'nights' => 2,
+            'total_price' => 10000, 'total_amount' => 10000, 'currency' => 'BDT',
+            'payment_method' => 'pay_at_hotel', 'payment_status' => 'pending', 'status' => 'confirmed',
+        ]);
+        $admin = User::create([
+            'name' => 'Admin', 'email' => 'a_' . Str::random(6) . '@example.com',
+            'password' => bcrypt('Secret123!'), 'role' => 'admin', 'status' => 'active',
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.bookings.update-payment', $booking->id), ['payment_status' => 'paid']);
+        $this->actingAs($admin)->post(route('admin.bookings.update-payment', $booking->id), ['payment_status' => 'paid']);
+        $this->actingAs($admin)->post(route('admin.bookings.update-payment', $booking->id), ['payment_status' => 'pending']);
+
+        $this->assertSame('paid', $booking->fresh()->payment_status);
+        $this->assertSame(1, AccountingLedger::where('booking_id', $booking->id)->where('type', '!=', 'refund')->count());
     }
 }

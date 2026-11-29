@@ -22,7 +22,7 @@ class Booking extends Model
         'special_requests',
         'coupon_code', 'discount_amount', 'commission_rate', 'commission_amount', 'vendor_payout_amount', 'vendor_payout',
         'vip_discount_amount', 'points_redeemed', 'points_discount_amount', 'addons_total',
-        'payment_expires_at', 'cancelled_at',
+        'payment_expires_at', 'cancelled_at', 'refund_reference', 'refunded_at',
         'created_at', 'updated_at',
     ];
 
@@ -37,6 +37,7 @@ class Booking extends Model
         'created_at'     => 'datetime',
         'payment_expires_at' => 'datetime',
         'cancelled_at'   => 'datetime',
+        'refunded_at'    => 'datetime',
     ];
 
     /** Payment methods settled at the property, not through an online gateway. */

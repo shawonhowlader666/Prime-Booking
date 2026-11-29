@@ -70,7 +70,7 @@
         @endif
 
         <div class="blog-article-content" style="font-size: 16px; line-height: 1.8; color: #1e293b;">
-            {!! $post->content !!}
+            {!! safe_html($post->content) !!}
         </div>
 
         {{-- Author Tag Box --}}

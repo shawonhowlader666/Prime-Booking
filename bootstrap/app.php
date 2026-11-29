@@ -23,7 +23,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'auth/*/callback',
             'auth/*/redirect',
-            'payment/*',
+            // Only the gateways' server-to-server and browser-return endpoints.
+            // Our own sandbox forms carry a CSRF token and stay protected.
+            'payment/ssl/success',
+            'payment/ssl/fail',
+            'payment/ssl/cancel',
+            'payment/ssl/ipn',
+            'payment/bkash/callback',
         ]);
 
         // ── Web Middleware Stack ──────────────────────────────────────────

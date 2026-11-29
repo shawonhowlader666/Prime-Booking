@@ -59,6 +59,7 @@
                         <option value="all" {{ request('payment_status') == 'all' ? 'selected' : '' }}>All Payments</option>
                         <option value="paid" {{ request('payment_status') == 'paid' ? 'selected' : '' }}>Paid / Verified</option>
                         <option value="pending" {{ request('payment_status') == 'pending' ? 'selected' : '' }}>Unpaid / Pending</option>
+                        <option value="refund_pending" {{ request('payment_status') == 'refund_pending' ? 'selected' : '' }}>Refund Pending</option>
                         <option value="refunded" {{ request('payment_status') == 'refunded' ? 'selected' : '' }}>Refunded</option>
                     </select>
                 </div>

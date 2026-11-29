@@ -314,7 +314,7 @@
                         </div>
 
                         <div class="p-2 bg-primary bg-opacity-10 text-primary rounded-2 text-center small fw-semibold">
-                            <i class="fa-solid fa-shield-halved me-1"></i> Best Price Guarantee Included
+                            <i class="fa-solid fa-shield-halved me-1"></i> {{ price_guarantee() ? 'Best Price Guarantee Included' : 'Secure Checkout via SSLCommerz' }}
                         </div>
 
                     </div>

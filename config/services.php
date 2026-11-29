@@ -86,7 +86,6 @@ return [
 
     'catalog' => [
         // Hard-coded sample hotels shown when a search has no real results. Never enable in production.
-        'demo_listings' => env('DEMO_LISTINGS', false),
     ],
 
     'indexnow' => [

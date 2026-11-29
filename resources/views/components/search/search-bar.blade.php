@@ -375,41 +375,26 @@
                                                     ->toArray();
                                             });
 
-                                            // Filter out any accidental non-BD destinations and keep 100% Bangladesh stays
-                                            $intlCityNames = ['Singapore', 'Kuala Lumpur', 'Bangkok', 'Dubai', 'Makkah', 'London', 'Paris', 'New York'];
-                                            $bdDbCities = array_values(array_filter($allDbCities, fn($c) => !in_array($c['name'], $intlCityNames)));
+                                            // Bangladesh cities only: the place registry says which names are abroad.
+                                            $geo = app(\App\Services\Geo\BangladeshLocationService::class);
+                                            $bdDbCities = array_values(array_filter($allDbCities, fn($c) => ($geo->placeInfo($c['name'])['group'] ?? null) !== 'international'));
 
                                             $liveBdCities = array_slice($bdDbCities, 0, 6);
                                             $remainingBdCities = array_slice($bdDbCities, 6);
 
-                                            // Fallback nature destinations if database has few cities
-                                            $fallbackNature = [
-                                                ['name' => 'Sajek Valley', 'count' => 12, 'desc' => 'Cloud valley &bull; Scenic cottages'],
-                                                ['name' => 'Bandarban', 'count' => 18, 'desc' => 'Mountain peaks &bull; Hill resorts'],
-                                                ['name' => 'Sreemangal', 'count' => 15, 'desc' => 'Tea gardens &bull; Eco-lodges'],
-                                                ['name' => 'Saint Martin', 'count' => 10, 'desc' => 'Coral island &bull; Ocean view stays'],
-                                                ['name' => 'Kuakata', 'count' => 14, 'desc' => 'Sunrise &amp; sunset beach hotels'],
-                                                ['name' => 'Sundarbans', 'count' => 8, 'desc' => 'Mangrove forest &bull; Luxury ship cruise'],
-                                            ];
-
-                                            $natureTags = [
-                                                'Sajek'       => 'Cloud valley &bull; Scenic hills',
-                                                'Sajek Valley'=> 'Cloud valley &bull; Scenic hills',
-                                                'Bandarban'   => 'Mountain peaks &bull; Trekking',
-                                                'Rangamati'   => 'Kaptai lake &bull; Island stays',
-                                                'Sundarban'   => 'Mangrove forest &bull; River safari',
-                                                'Sundarbans'  => 'Mangrove forest &bull; River cruise',
-                                                'Tanguar Haor'=> 'Haor wetlands &bull; Luxury houseboat',
-                                                'Sunamganj'   => 'Tanguar Haor &bull; Houseboats',
-                                                'Kuakata'     => 'Panoramic beach &bull; Sunrise &amp; Sunset',
-                                                'Sylhet'      => 'Tea gardens &bull; Nature lakes',
-                                                'Cox\'s Bazar'=> 'Longest beach &bull; Ocean view',
-                                                'Dhaka'       => 'Capital city &bull; Business &amp; Luxury',
-                                                'Chittagong'  => 'Port city &bull; Foy\'s Lake &amp; Hills',
-                                                'Sreemangal'  => 'Tea capital &bull; Eco resort stay',
-                                                'Saint Martin'=> 'Coral island &bull; Beach cottages',
-                                            ];
-
+                                            // Few cities listed yet: suggest the registry's popular destinations with their
+                                            // real property counts (0 until a property there is listed). No invented numbers.
+                                            $fallbackNature = [];
+                                            if (count($remainingBdCities) === 0) {
+                                                $listedCounts = [];
+                                                foreach ($allDbCities as $c) { $listedCounts[mb_strtolower($c['name'])] = $c['count']; }
+                                                $shown = array_map(fn($c) => mb_strtolower($c['name']), $liveBdCities);
+                                                foreach ($geo->loadData()['tourist_spots'] ?? [] as $spot) {
+                                                    if (empty($spot['is_popular']) || in_array(mb_strtolower($spot['name']), $shown, true)) { continue; }
+                                                    $fallbackNature[] = ['name' => $spot['name'], 'count' => $listedCounts[mb_strtolower($spot['name'])] ?? 0];
+                                                    if (count($fallbackNature) === 6) { break; }
+                                                }
+                                            }
                                             $allLiveCitiesForJs = array_map(function($c) {
                                                 return [
                                                     'city' => $c['name'],
@@ -436,14 +421,14 @@
                                                     @foreach($remainingBdCities as $rem)
                                                     <div data-destination="{{ $rem['name'] }}" onclick="selectDestination(this.getAttribute('data-destination'))" class="pb-popover-item" style="cursor: pointer; padding: 6px 8px; border-radius: 6px; transition: background 0.15s ease;" onmouseover="this.style.background='#f0f7ff'" onmouseout="this.style.background='transparent'">
                                                         <div style="font-size: 13.5px; color: #1e293b; line-height: 1.25;"><span style="font-weight: 700;">{{ $rem['name'] }}</span> <span style="color: #64748b; font-weight: 400; font-size: 12.5px;">({{ number_format($rem['count']) }})</span></div>
-                                                        <div style="font-size: 11px; color: #78716c; margin-top: 1px;">{!! $natureTags[$rem['name']] ?? 'Scenic nature &bull; Holiday stay' !!}</div>
+                                                        <div style="font-size: 11px; color: #78716c; margin-top: 1px;">{{ $geo->placeLabel($rem['name']) ?? 'Bangladesh' }}</div>
                                                     </div>
                                                     @endforeach
                                                 @else
                                                     @foreach($fallbackNature as $fn)
                                                     <div data-destination="{{ $fn['name'] }}" onclick="selectDestination(this.getAttribute('data-destination'))" class="pb-popover-item" style="cursor: pointer; padding: 6px 8px; border-radius: 6px; transition: background 0.15s ease;" onmouseover="this.style.background='#f0f7ff'" onmouseout="this.style.background='transparent'">
                                                         <div style="font-size: 13.5px; color: #1e293b; line-height: 1.25;"><span style="font-weight: 700;">{{ $fn['name'] }}</span> <span style="color: #64748b; font-weight: 400; font-size: 12.5px;">({{ number_format($fn['count']) }})</span></div>
-                                                        <div style="font-size: 11px; color: #78716c; margin-top: 1px;">{!! $fn['desc'] !!}</div>
+                                                        <div style="font-size: 11px; color: #78716c; margin-top: 1px;">{{ $geo->placeLabel($fn['name']) ?? 'Bangladesh' }}</div>
                                                     </div>
                                                     @endforeach
                                                 @endif

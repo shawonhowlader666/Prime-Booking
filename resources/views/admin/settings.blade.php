@@ -340,6 +340,13 @@
                                         <label class="form-check-label fw-bold ms-1" style="font-size:12px;" for="checkPayAtHotel">Allow "Pay at the hotel" option</label>
                                     </div>
                                 </div>
+                                <div class="col-md-6">
+                                    <div class="form-check form-switch pt-2">
+                                        <input class="form-check-input" type="checkbox" name="price_guarantee_enabled" id="checkPriceGuarantee" {{ ($siteSettings['price_guarantee_enabled'] ?? '0') == '1' ? 'checked' : '' }}>
+                                        <label class="form-check-label fw-bold ms-1" style="font-size:12px;" for="checkPriceGuarantee">We offer a price-match guarantee</label>
+                                    </div>
+                                    <small class="text-muted" style="font-size:11px;">Shows "Best price guarantee" / "We price match" on the site. Turn on only if guests who find a lower price really get the difference refunded.</small>
+                                </div>
                             </div>
                         </div>
                     </div>

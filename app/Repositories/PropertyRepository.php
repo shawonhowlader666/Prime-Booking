@@ -172,14 +172,6 @@ class PropertyRepository
                 }
             }
 
-            $apiProperties = [];
-            // Sample listings are for local demos only. A live site never shows hotels it cannot sell.
-            if (config('services.catalog.demo_listings') && $paginator->isEmpty() && !empty($params['destination'])) {
-                $apiService = new \App\Services\External\HotelSearchApiService();
-                $apiProperties = $apiService->searchLiveHotels((string) $params['destination'], $perPage);
-                $items = $apiProperties;
-            }
-
             return [
                 'total_count'         => count($items) > 0 ? max($paginator->total(), count($items)) : 0,
                 'current_page'        => $paginator->currentPage(),
@@ -190,7 +182,7 @@ class PropertyRepository
                 // Aliases for views & API compatibility
                 'merged_results'      => $items,
                 'database_properties' => $paginator->items(),
-                'api_properties'      => $apiProperties,
+                'api_properties'      => [],
                 'radius_expanded'     => $radiusExpanded,
                 'original_radius_km'  => $radiusKm,
                 'expanded_radius_km'  => $expandedRadius,
@@ -582,74 +574,8 @@ class PropertyRepository
             ])
             ->find($id);
 
-        if ($dbProp || !config('services.catalog.demo_listings')) {
-            return $dbProp;
-        }
-
-        // Fallback check against curated API properties
-        $apiHotels = \App\Services\External\HotelSearchApiService::getCuratedRealBdHotels('all');
-        $matched = collect($apiHotels)->firstWhere('id', $id);
-
-        if ($matched) {
-            $isObj = is_object($matched);
-            $getId = $isObj ? $matched->id : $matched['id'];
-            $getName = $isObj ? $matched->name : $matched['name'];
-            $getCity = $isObj ? $matched->city : $matched['city'];
-            $getAddress = $isObj ? ($matched->address ?? ($getCity . ', Bangladesh')) : ($matched['address'] ?? ($getCity . ', Bangladesh'));
-            $getPrice = $isObj ? ($matched->price_per_night ?? $matched->price ?? 5000) : ($matched['price_per_night'] ?? $matched['price'] ?? 5000);
-            $getRating = $isObj ? ($matched->rating_score ?? $matched->rating ?? 9.0) : ($matched['rating_score'] ?? $matched['rating'] ?? 9.0);
-            $getReviews = $isObj ? ($matched->total_reviews ?? $matched->reviews_count ?? 100) : ($matched['total_reviews'] ?? $matched['reviews_count'] ?? 100);
-            $getStar = $isObj ? ($matched->star_rating ?? 5) : ($matched['star_rating'] ?? 5);
-            $getDesc = $isObj ? ($matched->description ?? 'Ultra-luxury accommodation offering premier amenities, scenic ocean/city views, and world-class hospitality.') : ($matched['description'] ?? 'Ultra-luxury accommodation offering premier amenities, scenic ocean/city views, and world-class hospitality.');
-            $getPrimaryImg = $isObj ? ($matched->primary_image ?? '') : ($matched['primary_image'] ?? '');
-            $getImages = $isObj ? ($matched->images ?? []) : ($matched['images'] ?? []);
-            $getAmenities = $isObj ? ($matched->amenities ?? $matched->facilities ?? ['Free Wi-Fi', 'Free parking', 'Swimming pool', 'Air conditioning', 'Restaurant', 'Spa']) : ($matched['facilities'] ?? $matched['amenities'] ?? ['Free Wi-Fi', 'Free parking', 'Swimming pool', 'Air conditioning', 'Restaurant', 'Spa']);
-
-            $p = new Property([
-                'id' => $getId,
-                'name' => $getName,
-                'slug' => \Illuminate\Support\Str::slug($getName),
-                'city' => $getCity,
-                'address' => $getAddress,
-                'price_per_night' => $getPrice,
-                'rating_score' => $getRating,
-                'total_reviews' => $getReviews,
-                'star_rating' => $getStar,
-                'description' => $getDesc,
-                'primary_image' => $getPrimaryImg,
-                'images' => $getImages,
-                'amenities' => $getAmenities,
-            ]);
-
-            $r1 = new \App\Models\Room([
-                'id' => $getId * 10 + 1,
-                'property_id' => $getId,
-                'name' => 'Deluxe King Room',
-                'bed_type' => '1 King Bed',
-                'max_adults' => 2,
-                'max_children' => 1,
-                'room_size_sqm' => 42,
-                'price_per_night' => $getPrice,
-                'breakfast_included' => true,
-                'free_cancellation' => true,
-            ]);
-            $r2 = new \App\Models\Room([
-                'id' => $getId * 10 + 2,
-                'property_id' => $getId,
-                'name' => 'Executive Suite with Sea/City View',
-                'bed_type' => '1 Super King Bed',
-                'max_adults' => 3,
-                'max_children' => 2,
-                'room_size_sqm' => 68,
-                'price_per_night' => round($getPrice * 1.35),
-                'breakfast_included' => true,
-                'free_cancellation' => true,
-            ]);
-            $p->setRelation('rooms', collect([$r1, $r2]));
-            return $p;
-        }
-
-        return null;
+        // Only real, active listings. Sample hotels are never shown.
+        return $dbProp;
     }
 
     /**

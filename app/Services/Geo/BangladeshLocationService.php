@@ -454,6 +454,63 @@ class BangladeshLocationService
         return $index[$key] ?? null;
     }
 
+    /**
+     * Registry facts about a place name, for honest labels: its group
+     * (district / tourist_spot / upazila / international / division), district,
+     * division and country. Null when the place is not in the registry.
+     *
+     * @return array{name:string, group:string, district:?string, division:?string, country:string}|null
+     */
+    public function placeInfo(?string $input): ?array
+    {
+        $key = self::matchKey((string) $input);
+        if ($key === '') {
+            return null;
+        }
+
+        static $info = null;
+        if ($info === null) {
+            $info = [];
+            $data = $this->loadData();
+            $groups = ['districts' => 'district', 'tourist_spots' => 'tourist_spot', 'upazilas' => 'upazila', 'international' => 'international', 'divisions' => 'division'];
+            foreach ($groups as $group => $type) {
+                foreach ($data[$group] ?? [] as $place) {
+                    $row = [
+                        'name'     => $place['name'],
+                        'group'    => $type,
+                        'district' => $type === 'district' ? $place['name'] : ($place['district'] ?? null),
+                        'division' => $type === 'division' ? $place['name'] : ($place['division'] ?? null),
+                        'country'  => $place['country'] ?? 'Bangladesh',
+                    ];
+                    foreach (array_merge([$place['name'] ?? '', $place['bn_name'] ?? ''], $place['aliases'] ?? []) as $name) {
+                        $k = self::matchKey((string) $name);
+                        if ($k !== '' && ! isset($info[$k])) {
+                            $info[$k] = $row;
+                        }
+                    }
+                }
+            }
+        }
+
+        return $info[$key] ?? null;
+    }
+
+    /** "Cox's Bazar District, Chattogram Division" style label from the registry; null when unknown. */
+    public function placeLabel(?string $input): ?string
+    {
+        $p = $this->placeInfo($input);
+        if (! $p) {
+            return null;
+        }
+
+        return match ($p['group']) {
+            'international' => $p['country'],
+            'division'      => $p['name'] . ' Division',
+            'district'      => $p['division'] ? "{$p['division']} Division" : 'Bangladesh',
+            default         => trim(($p['district'] ? "{$p['district']} District" : '') . ($p['division'] ? ", {$p['division']} Division" : ''), ', ') ?: 'Bangladesh',
+        };
+    }
+
     /** Case, spacing and punctuation-insensitive comparison key; Bangla letters are kept. */
     private static function matchKey(string $value): string
     {

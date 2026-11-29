@@ -549,7 +549,7 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td>Best price guarantee</td>
+                            <td>{{ price_guarantee() ? 'Best price guarantee' : 'All taxes shown upfront' }}</td>
                             <td><i class="fa-solid fa-check text-dark fw-bold" style="font-size: 15px;"></i></td>
                             <td><i class="fa-solid fa-check text-muted"></i></td>
                             <td><i class="fa-solid fa-check text-muted"></i></td>

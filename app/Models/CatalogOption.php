@@ -39,6 +39,10 @@ class CatalogOption extends Model
     public const PETS_POLICY      = 'pets_policy';
     public const GALLERY_CATEGORY = 'gallery_category';
     public const RIBBON_BADGE     = 'ribbon_badge';
+    public const PROPERTY_TYPE    = 'property_type';
+
+    /** Lists whose listings store the option's key (slug), not its label: renaming changes only the label. */
+    public const KEYED = [self::GALLERY_CATEGORY, self::PROPERTY_TYPE];
 
     /**
      * Every list the forms use, in the order the admin "Listing options" page shows them.
@@ -47,6 +51,7 @@ class CatalogOption extends Model
      * @var array<string, array{label: string, help: string, vendor: bool}>
      */
     public const GROUPS = [
+        self::PROPERTY_TYPE    => ['label' => 'Property types',      'help' => 'Types offered in the hotel form and used by search filters. The key never changes; rename the label freely.', 'vendor' => false],
         self::ROOM_NAME        => ['label' => 'Room names',          'help' => 'Room type names offered when adding a room, e.g. "Deluxe Double Room".', 'vendor' => true],
         self::BED_TYPE         => ['label' => 'Bed types',           'help' => 'Bed configurations, e.g. "1 King Bed or 2 Twin Beds".', 'vendor' => true],
         self::VIEW_TYPE        => ['label' => 'Room views',          'help' => 'What guests see from the room, e.g. "Sea View".', 'vendor' => true],
@@ -99,6 +104,7 @@ class CatalogOption extends Model
         self::PETS_POLICY      => [Property::class, 'pets_policy', 'one'],
         self::RIBBON_BADGE     => [Property::class, 'ribbon_badge', 'one'],
         self::GALLERY_CATEGORY => [Property::class, 'images', 'gallery'],
+        self::PROPERTY_TYPE    => [Property::class, 'type', 'key'],
     ];
 
     protected $fillable = ['group', 'label', 'slug', 'icon', 'sort_order', 'is_active', 'created_by'];
@@ -122,6 +128,11 @@ class CatalogOption extends Model
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderBy('sort_order')->orderBy('label');
+    }
+
+    public function isKeyed(): bool
+    {
+        return in_array($this->group, self::KEYED, true);
     }
 
     public function isBuiltInGalleryTab(): bool

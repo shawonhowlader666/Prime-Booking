@@ -85,3 +85,15 @@ if (!function_exists('tel_href')) {
         return 'tel:' . preg_replace('/(?!^\+)[^\d]/', '', trim($phone));
     }
 }
+
+if (!function_exists('price_guarantee')) {
+    /**
+     * Whether Prime Booking offers a price-match / best price guarantee
+     * (Admin → Settings → Booking). Off until the owner switches it on, so the site
+     * never promises a refund of the difference that is not really given.
+     */
+    function price_guarantee(): bool
+    {
+        return (string) \App\Models\SiteSetting::get('price_guarantee_enabled', '0') === '1';
+    }
+}

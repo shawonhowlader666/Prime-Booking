@@ -245,7 +245,7 @@
     {{-- 4. Centered Interstitial Modal Dialog ("Just a moment!") --}}
     <div class="pb-interstitial-dialog">
         <div class="pb-mascot-parachute-wrap">
-            <img src="{{ asset('images/pb/agoji-parachute.gif') }}" alt="Prime Booking" />
+            <img src="{{ asset('images/pb/search-loader.svg') }}" alt="" width="72" height="72" />
         </div>
         <h3 class="pb-interstitial-title">Just a moment!</h3>
         <p class="pb-interstitial-desc">We're finding great stays for your dates and destination.</p>

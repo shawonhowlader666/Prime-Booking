@@ -71,11 +71,12 @@
                         @php $curType = $v('type'); @endphp
                         <select id="f_type" name="type" class="form-select @error('type') is-invalid @enderror" required>
                             <option value="" disabled @selected(!$curType)>Choose type…</option>
-                            @foreach(Form::TYPES as $val => $lbl)
-                                <option value="{{ $val }}" @selected(strtolower((string) $curType) === $val)>{{ $lbl }}</option>
+                            @php $typeOptions = $catalog->options(Opt::PROPERTY_TYPE); @endphp
+                            @foreach($typeOptions as $to)
+                                <option value="{{ $to->slug }}" @selected(strtolower((string) $curType) === $to->slug)>{{ $to->label }}</option>
                             @endforeach
-                            @if($curType && !array_key_exists(strtolower($curType), Form::TYPES))
-                                <option value="{{ $curType }}" selected>{{ $curType }}</option>
+                            @if($curType && !$typeOptions->contains('slug', strtolower((string) $curType)))
+                                <option value="{{ $curType }}" selected>{{ $catalog->all(Opt::PROPERTY_TYPE)->firstWhere('slug', strtolower((string) $curType))?->label ?? $curType }}</option>
                             @endif
                         </select>
                         @error('type')<div class="invalid-feedback">{{ $message }}</div>@enderror

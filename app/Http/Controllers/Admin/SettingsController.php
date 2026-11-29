@@ -41,6 +41,7 @@ class SettingsController extends Controller
             'max_guests_per_booking'    => SiteSetting::get('max_guests_per_booking', '8'),
             'cancellation_free_hours'   => SiteSetting::get('cancellation_free_hours', '24'),
             'allow_pay_at_hotel'        => SiteSetting::get('allow_pay_at_hotel', '1'),
+            'price_guarantee_enabled'   => SiteSetting::get('price_guarantee_enabled', '0'),
             'search_banner_coupon_code' => SiteSetting::get('search_banner_coupon_code', ''),
 
             // VIP Tiers
@@ -205,6 +206,7 @@ class SettingsController extends Controller
         SiteSetting::set('maintenance_mode', $request->has('maintenance_mode') ? '1' : '0');
         SiteSetting::set('new_registrations', $request->has('new_registrations') ? '1' : '0');
         SiteSetting::set('allow_pay_at_hotel', $request->has('allow_pay_at_hotel') ? '1' : '0');
+        SiteSetting::set('price_guarantee_enabled', $request->has('price_guarantee_enabled') ? '1' : '0');
         SiteSetting::set('payment_bkash_enabled', $request->has('enable_bkash') ? '1' : '0');
         SiteSetting::set('payment_nagad_enabled', $request->has('enable_nagad') ? '1' : '0');
         SiteSetting::set('payment_card_enabled', $request->has('enable_card') ? '1' : '0');

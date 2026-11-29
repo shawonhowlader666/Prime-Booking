@@ -29,7 +29,7 @@
             chr(64) . 'type' => in_array(strtolower($property->type ?? ''), ['resort', 'villa', 'motel']) ? ucfirst(strtolower($property->type)) : 'Hotel',
             'name' => $property->name ?? 'Hotel',
             'url' => $canonicalHotelUrl,
-            'description' => strip_tags(\Illuminate\Support\Str::limit($property->description ?? 'Book ' . ($property->name ?? 'hotel') . ' on Prime Booking with best price guarantee.', 250)),
+            'description' => strip_tags(\Illuminate\Support\Str::limit($property->description ?? 'Book ' . ($property->name ?? 'hotel') . ' on Prime Booking.', 250)),
             'image' => media_url($property->primary_image, asset('images/logo.png')),
             'priceRange' => 'BDT ' . number_format((float) $property->price_per_night) . '+',
             'address' => [
@@ -1887,7 +1887,7 @@
                     <polyline points="9.5 8.5 11 10 14.5 6.5" />
                     <path d="M8.2 13.5L6 20.5l6-3 6 3-2.2-7" />
                 </svg>
-                <span style="color: #2067da;">We price match!</span>
+                <span style="color: #2067da;">{{ price_guarantee() ? 'We price match!' : 'Clear pricing' }}</span>
             </a>
         </div>
 

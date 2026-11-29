@@ -201,7 +201,7 @@ class CatalogService
         $this->eachListing($group, function ($model, $value, string $shape) use ($group, &$counts) {
             $ids = [];
             foreach ($this->valuesOf($value, $shape) as $v) {
-                $hit = $shape === 'gallery'
+                $hit = in_array($shape, ['gallery', 'key'], true)
                     ? $this->all($group)->firstWhere('slug', $v)
                     : $this->find($group, $v);
                 if ($hit) {
@@ -227,7 +227,7 @@ class CatalogService
             return $option;
         }
 
-        if ($option->group === CatalogOption::GALLERY_CATEGORY) {
+        if ($option->isKeyed()) {
             $option->update(['label' => $label]);
             $this->flush();
 
@@ -266,7 +266,7 @@ class CatalogService
 
         $group   = $from->group;
         $changed = $this->replaceInListings($group, function (string $v) use ($group, $from, $into) {
-            if ($group === CatalogOption::GALLERY_CATEGORY) {
+            if ($from->isKeyed()) {
                 return $v === $from->slug ? $into->slug : null;
             }
 
@@ -294,7 +294,7 @@ class CatalogService
         $changed = 0;
         $this->eachListing($group, function ($model, $value, string $shape, string $column) use ($map, &$changed) {
             $new = match ($shape) {
-                'one'     => is_string($value) && $value !== '' ? ($map($value) ?? $value) : $value,
+                'one', 'key' => is_string($value) && $value !== '' ? ($map($value) ?? $value) : $value,
                 'many'    => $this->dedupe(array_map(fn ($v) => is_string($v) ? ($map($v) ?? $v) : $v, (array) $value)),
                 'gallery' => array_map(function ($item) use ($map) {
                     if (is_array($item) && is_string($item['category'] ?? null)) {
@@ -326,7 +326,7 @@ class CatalogService
             foreach ($rows as $row) {
                 // Raw value: model accessors (e.g. room image URLs) must not leak into what is written back.
                 $raw = $row->getAttributes()[$column] ?? null;
-                $value = $shape === 'one' ? $raw : (is_string($raw) ? json_decode($raw, true) : $raw);
+                $value = in_array($shape, ['one', 'key'], true) ? $raw : (is_string($raw) ? json_decode($raw, true) : $raw);
                 $fn($row, $value, $shape, $column);
             }
         });
@@ -336,7 +336,7 @@ class CatalogService
     private function valuesOf(mixed $value, string $shape): array
     {
         return match ($shape) {
-            'one'     => is_string($value) && $value !== '' ? [$value] : [],
+            'one', 'key' => is_string($value) && $value !== '' ? [$value] : [],
             'many'    => array_values(array_filter((array) $value, 'is_string')),
             'gallery' => array_values(array_filter(array_map(fn ($i) => is_array($i) ? ($i['category'] ?? null) : null, (array) $value), 'is_string')),
         };
@@ -373,6 +373,19 @@ class CatalogService
         $sort = 0;
         foreach (['property_views' => 'Property views', 'rooms' => 'Rooms', 'facilities' => 'Facilities', 'dining' => 'Dining', 'other' => 'Other'] as $key => $label) {
             $this->add(CatalogOption::GALLERY_CATEGORY, $label, null, $sort += 10, $key);
+        }
+
+        // Property types: the types the hotel form has always offered (their keys are stored on
+        // listings and read by search), plus any other type a listing already uses.
+        $sort = 0;
+        foreach (\App\Services\Property\PropertyFormService::LEGACY_TYPES as $key => $label) {
+            $this->add(CatalogOption::PROPERTY_TYPE, $label, null, $sort += 10, $key);
+        }
+        foreach (Property::query()->whereNotNull('type')->where('type', '!=', '')->distinct()->pluck('type') as $type) {
+            $key = strtolower(trim((string) $type));
+            if (! $this->all(CatalogOption::PROPERTY_TYPE)->firstWhere('slug', $key)) {
+                $this->add(CatalogOption::PROPERTY_TYPE, ucwords(str_replace(['_', '-'], ' ', $key)), null, null, $key);
+            }
         }
 
         // Legacy amenity master list.

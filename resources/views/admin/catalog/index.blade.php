@@ -9,7 +9,7 @@
     use App\Models\CatalogOption as Opt;
     $meta = Opt::GROUPS[$group];
     $others = $options->pluck('label', 'id');
-    $isGallery = $group === Opt::GALLERY_CATEGORY;
+    $isGallery = in_array($group, Opt::KEYED, true);
 @endphp
 
 @section('content')

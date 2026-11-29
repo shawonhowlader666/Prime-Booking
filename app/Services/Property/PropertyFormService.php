@@ -27,7 +27,8 @@ use Illuminate\Validation\Rule;
  */
 class PropertyFormService
 {
-    public const TYPES = [
+    /** The types offered before property types became an admin list; used once to seed it. */
+    public const LEGACY_TYPES = [
         'hotel' => 'Hotel', 'resort' => 'Resort', 'apartment' => 'Serviced apartment', 'homestay' => 'Homestay',
         'guesthouse' => 'Guest house', 'villa' => 'Villa', 'cottage' => 'Cottage', 'hostel' => 'Hostel',
         'houseboat' => 'Houseboat / Cruise ship',
@@ -66,7 +67,11 @@ class PropertyFormService
 
         $rules = [
             'name'              => ['required', 'string', 'min:3', 'max:255', $this->uniqueListingRule($property)],
-            'type'              => ['required', 'string', 'max:50'],
+            // Active types from Admin → Listing options, plus the listing's current type.
+            'type'              => ['required', 'string', 'max:50', Rule::in(array_values(array_filter(array_merge(
+                $this->catalog->options(CatalogOption::PROPERTY_TYPE)->pluck('slug')->all(),
+                [$property?->type],
+            ))))],
             'city'              => 'required|string|max:120',
             'star_rating'       => 'required|integer|min:0|max:5',
             'address'           => 'required|string|max:255',
@@ -155,7 +160,7 @@ class PropertyFormService
 
         $attrs = [
             'name'            => CatalogOption::cleanLabel((string) $request->input('name')) ?: trim((string) $request->input('name')),
-            'type'            => trim((string) $request->input('type', $property?->type ?? 'hotel')),
+            'type'            => trim((string) $request->input('type', $property?->type)),
             'city'            => $this->city($request->input('city', $property?->city)),
             'star_rating'     => (int) $request->input('star_rating', $property?->star_rating ?? 0),
             'address'         => trim((string) $request->input('address', $property?->address)),

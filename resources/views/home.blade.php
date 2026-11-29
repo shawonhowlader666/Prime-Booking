@@ -74,7 +74,7 @@
 
             // Fallback static slides if no destinations in DB yet
             $staticSlides = [
-                ['img' => asset('images/bd_hero_slide1.png'), 'title' => 'HOTELS, RESORTS & HOMES — BEST PRICE GUARANTEED'],
+                ['img' => asset('images/bd_hero_slide1.png'), 'title' => price_guarantee() ? 'HOTELS, RESORTS & HOMES — BEST PRICE GUARANTEED' : 'HOTELS, RESORTS & HOMES — BOOK SECURELY ONLINE'],
                 ['img' => asset('images/bd_hero_slide2.png'), 'title' => 'DISCOVER SYLHET TEA GARDENS & RESORTS'],
                 ['img' => asset('images/bd_hero_slide3.png'), 'title' => 'SAJEK VALLEY MOUNTAIN & ECO RESORTS'],
                 ['img' => asset('images/bd_hero_slide4.png'), 'title' => 'LUXURY RESORT STAYS NEAR YOU'],
@@ -886,7 +886,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
                         <div class="d-flex flex-wrap gap-3" style="font-size:13px;font-weight:700;color:#1e293b;">
-                            <div class="d-flex align-items-center gap-1"><span style="color:#22c55e;font-size:14px;">✔</span> Best price guarantee</div>
+                            <div class="d-flex align-items-center gap-1"><span style="color:#22c55e;font-size:14px;">✔</span> {{ price_guarantee() ? 'Best price guarantee' : 'All taxes shown upfront' }}</div>
                             @if($vipDiscount > 0)
                             <div class="d-flex align-items-center gap-1"><span style="color:#22c55e;font-size:14px;">✔</span> VIP deals up to {{ $vipDiscount }}% off</div>
                             @endif

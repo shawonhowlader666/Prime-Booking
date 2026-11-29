@@ -29,7 +29,7 @@ Reply to me in Bangla. Work through the backlog below in order and keep going wi
   - `net.js <paths…>` — failed requests, JS errors and external hosts per page.
   - `allh.js <ids> 1440,390` — key section heights for many hotels.
 - Checkout `/book/108?room_id=115&…` creates a 20-minute room hold on each load. After many test loads, clear local test holds: `RoomHold::where('room_id',115)->where('created_at','>=',now()->subHours(3))->delete()`.
-- Run `php vendor/bin/phpunit` after every step. Last run: **133 tests green**.
+- Run `php vendor/bin/phpunit` after every step. Last run: **154 tests green**.
 
 ## Done (uncommitted, on `master`)
 
@@ -59,22 +59,40 @@ Reply to me in Bangla. Work through the backlog below in order and keep going wi
 - `tests/Feature/AdminVendorRouteSweepTest.php`: every admin/vendor GET page for admin, super admin, vendor; every POST/PUT/DELETE with empty body and missing ids; guest/customer/vendor role isolation; cross-vendor access. 146 tests green.
 - Still not covered by tests: submitting each admin/vendor form with *valid* data (only empty/invalid input is swept).
 
+**Session 5 (committed on `hardening/session-1-3`, not pushed; 154 tests green):**
+- **Critical security**: admin login had a backdoor — it created/re-activated `admin.primebooking.bd@gmail.com` as super admin and reset its password to `Prime@Booking,2026` (also printed and auto-filled on the admin login page; the vendor login printed `vendor@primebooking.com` / `password`). All removed: exact e-mail match only, one generic error, no role or password ever set by signing in (password or Google/Facebook), old migration/seeder no longer contain a password. Covered by `tests/Feature/LoginSecurityTest.php`. **On live these passwords are probably still active — the owner must change them (see "Owner actions").**
+- Reward partners (backlog 1 done): `reward_partners` table, `App\Models\RewardPartner`, Admin → VIP & Loyalty → **Reward Partners** (`/admin/reward-partners`: add, edit, logo PNG/JPG/WebP, order, hide, delete). Modal shows Prime + active partners only, live pills/counts; `/pointsmax/link` accepts only offered codes and takes the name from the DB. Duplicate `/pointsmax/programs` route removed. Tests: `RewardPartnerTest`, updated `PointsMaxLoyaltyTest`.
+- Price guarantee (backlog 2 claims done): `price_guarantee()` helper, Admin → Settings → Booking → "We offer a price-match guarantee" (default OFF; off shows same-size honest text) on checkout, booking form, hotel page, home, search title, VIP page.
+- Fake/static data removed: mobile menu showed "Shawon ." + "VIP Bronze" to every visitor (now the real user / "Sign in"); search popover invented 6 destinations with fake counts and static subtitles (now DB counts + registry labels via `BangladeshLocationService::placeInfo()/placeLabel()`); search social meta hard-coded to Cox's Bazar; demo listing fallback (`HotelSearchApiService`, fake rooms) deleted; developer HTML comment with name/phone removed; unused fake Google account chooser view deleted; support phone/e-mail everywhere read via `support_phone()` / `support_email()` from settings.
+- Agoji gif replaced by `public/images/pb/search-loader.svg` (same 72px box).
+- Property types are a Listing options list (`CatalogOption::PROPERTY_TYPE`, keyed like gallery tabs: label editable, key fixed), seeded by migration `2026_12_01_000002` with the existing nine types; form + validation read it.
+- Local DB only: migrations `2026_12_01_000001/2` ran.
+
+## Owner actions (not done by Claude — need the owner)
+
+1. **Change passwords on live now**: `php artisan users:set-password admin.primebooking.bd@gmail.com` and the same for every admin/vendor account that may still use `password` (locally: admin@primebooking.com, admin@primeavn.com, vendor@primebooking.com, vendor@primeavn.com). Also set `ADMIN_LOGIN_SLUG` in the live `.env` (the default `pb-control-gate-99` is in the public repo).
+2. Push the branch `hardening/session-1-3`; then on live (after a DB backup): `php artisan migrate --force` (2026_11_29_*, 2026_11_30_*, 2026_12_01_*), `php artisan catalog:sync`, `php artisan reviews:sync-ratings`, `php artisan optimize:clear`.
+3. Live `.env`: `APP_ENV=production`, `APP_DEBUG=false`, a real `MAIL_MAILER`.
+4. Decide whether to switch on the price-match guarantee (Settings → Booking) and add reward partners.
+
 ## Backlog, in order
 
-1. **Reward partners (decided: admin-managed, only Prime for now)**: `components/modals/rewards-program-modal.blade.php` lists 20+ airline/bank/telco programmes with invented "Earn N / stay" rates. Create a `reward_partners` table + admin CRUD (name, code, category, rate text, placeholder, logo upload, sort, active). Render Prime Rewards (rate from settings) + active DB partners; seed nothing else. Check what the modal's "link programme" action does in JS/backend.
-2. **Checkout leftovers**: "We price match / Find it for less" and "BEST PRICE GUARANTEE … refund the difference" are policy claims — make them settings (with the owner's confirmation) or remove; `Room` 46 m² default; verify `$pbBadge` label casing.
-3. **Admin and vendor completeness** (hotel + room forms done in session 3; remaining): property type is still a fixed list because search filters on it — make it a catalog list together with `PropertyRepository` type filters; Featured Destinations (only 5 exist; the home and hotel rows need ≥9 to fill), coupons, site settings (`allow_pay_at_hotel` and the banner coupon are already in Settings → Booking). Bulk image/video upload. Fill or delete the empty controllers under `Admin/*` and `Vendor/*` with Policies and Form Requests.
-4. **Backend core**: 252 empty PHP files in `app/`. Implement or delete: events/listeners, notifications (booking confirmation, cancellation, payment receipt, review request, payout), Policies, `PermissionMiddleware`, `RateLimiterMiddleware`, exceptions, refund flow, Redis/Horizon readiness. CSRF exemption already narrowed (session 4). Search-bar `$natureTags` / `$fallbackNature` in `components/search/search-bar.blade.php` are static text — replace with data.
-5. **SEO and quality**: canonical/hreflang, sitemap, accessibility (keyboard and ARIA on clickable divs), performance budget, error monitoring. Note: `hotel-detail.blade.php` defines `@section('title')` twice (lines ~18 and ~153; the first wins). The layout `<meta name="author">` contains a personal name and phone number — ask the owner.
-6. ~~Dangerous one-off commands~~ — deleted in session 4.
-7. At the end: `graphify update .`, full test suite, visual parity run on all main pages at 1440 and 390 (and the 320→1440 scan for hotel and search), Bangla summary, then ask before committing.
+1. **Property type search filters**: `PropertyRepository::resolveTypeAliases()` and the "Entire homes" filter still use fixed type lists; a type an admin adds is not filterable in the search sidebar. Read groups/aliases from the catalog. Also check `FilterAggregator` type counts.
+2. **Checkout leftover**: `Room` 46 m² default; verify `$pbBadge` label casing.
+3. **Static SEO copy**: the home page "Welcome to Prime Booking…" paragraph names other hotels ("Sea Pearl", "Ocean Paradise") and claims ("most trusted", "zero hidden fees") — make it a CMS/setting text. Footer developer credit (name + phone) — ask the owner whether to keep it.
+4. **Admin and vendor completeness**: Featured Destinations (only 5 exist; rows need ≥9); bulk image/video upload; submit every admin/vendor form with *valid* data in tests (the sweep only sends empty/invalid input).
+5. **Backend core**: ~268 empty PHP files in `app/`, `config/`, `database/seeders/`, `routes/admin.php`, `routes/vendor.php`. Delete the unused ones (check each is not referenced, e.g. providers in `bootstrap/providers.php`); implement what is needed: notifications (payment receipt, review request, vendor new-booking, payout), Policies, refund via gateway API (now manual `refund_pending` → admin enters reference).
+6. **SEO and quality**: canonical/hreflang, sitemap, accessibility (keyboard and ARIA on clickable divs), performance budget, error monitoring. `hotel-detail.blade.php` defines `@section('title')` twice (lines ~18 and ~153).
+7. 8 PHPUnit deprecations (`@test` doc-comments → attributes).
+8. At the end: `graphify update .`, full test suite, visual parity run on all main pages at 1440 and 390 (and the 320→1440 scan for hotel and search), Bangla summary, then ask before committing.
 
 ## Decisions already taken by the owner
 
 - Self-host and rename everything Agoda (no Agoda name anywhere).
 - Promo cards → admin Promotions, numbers live or neutral.
-- Search loading mascot gif (`public/images/pb/agoji-parachute.gif`, Agoda's "Agoji") → replace with a neutral animation of the same box size. **Not done yet.**
+- Search loading mascot → replaced (session 5).
 - location_score 8.8 → NULL (done locally; ask before live).
 - `reviews:sync-ratings` → done locally; ask before live.
-- Reward partners → admin-managed, only Prime now (backlog 1).
+- Reward partners → admin-managed (done, session 5).
 - Card fields → same-size note pointing to SSLCommerz (done).
+- "Do whatever is best": commit locally on the branch is allowed; pushing, deploying and anything on live still needs asking.

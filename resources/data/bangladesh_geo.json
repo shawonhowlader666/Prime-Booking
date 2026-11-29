@@ -1,6 +1,6 @@
 {
-    "version": "1.0.0",
-    "last_updated": "2026-11-16 14:49:40",
+    "version": "1.1.0",
+    "last_updated": "2026-11-29 21:09:12",
     "divisions": [
         {
             "id": "1",
@@ -10,7 +10,10 @@
         {
             "id": "2",
             "name": "Chattogram",
-            "bn_name": "চট্টগ্রাম"
+            "bn_name": "চট্টগ্রাম",
+            "aliases": [
+                "Chittagong"
+            ]
         },
         {
             "id": "3",
@@ -35,7 +38,10 @@
         {
             "id": "7",
             "name": "Barishal",
-            "bn_name": "বরিশাল"
+            "bn_name": "বরিশাল",
+            "aliases": [
+                "Barisal"
+            ]
         },
         {
             "id": "8",
@@ -106,7 +112,10 @@
             "division": "Dhaka",
             "lat": 23.9322,
             "lng": 90.7154,
-            "is_popular": false
+            "is_popular": false,
+            "aliases": [
+                "Narshingdi"
+            ]
         },
         {
             "name": "Faridpur",
@@ -154,7 +163,11 @@
             "division": "Chattogram",
             "lat": 22.3569,
             "lng": 91.7832,
-            "is_popular": true
+            "is_popular": true,
+            "aliases": [
+                "Chittagong",
+                "Ctg"
+            ]
         },
         {
             "name": "Cox's Bazar",
@@ -162,7 +175,11 @@
             "division": "Chattogram",
             "lat": 21.4272,
             "lng": 91.9782,
-            "is_popular": true
+            "is_popular": true,
+            "aliases": [
+                "Coxsbazar",
+                "Cox Bazar"
+            ]
         },
         {
             "name": "Cumilla",
@@ -170,7 +187,10 @@
             "division": "Chattogram",
             "lat": 23.4682,
             "lng": 91.1788,
-            "is_popular": true
+            "is_popular": true,
+            "aliases": [
+                "Comilla"
+            ]
         },
         {
             "name": "Feni",
@@ -186,7 +206,10 @@
             "division": "Chattogram",
             "lat": 23.9571,
             "lng": 91.1119,
-            "is_popular": false
+            "is_popular": false,
+            "aliases": [
+                "B. Baria"
+            ]
         },
         {
             "name": "Noakhali",
@@ -210,7 +233,10 @@
             "division": "Chattogram",
             "lat": 22.9425,
             "lng": 90.8412,
-            "is_popular": false
+            "is_popular": false,
+            "aliases": [
+                "Laxmipur"
+            ]
         },
         {
             "name": "Bandarban",
@@ -218,7 +244,10 @@
             "division": "Chattogram",
             "lat": 22.1953,
             "lng": 92.2184,
-            "is_popular": true
+            "is_popular": true,
+            "aliases": [
+                "Bandarbon"
+            ]
         },
         {
             "name": "Rangamati",
@@ -226,7 +255,10 @@
             "division": "Chattogram",
             "lat": 22.7324,
             "lng": 92.2985,
-            "is_popular": true
+            "is_popular": true,
+            "aliases": [
+                "Rangamati Hill District"
+            ]
         },
         {
             "name": "Khagrachhari",
@@ -234,7 +266,10 @@
             "division": "Chattogram",
             "lat": 23.1193,
             "lng": 91.9847,
-            "is_popular": true
+            "is_popular": true,
+            "aliases": [
+                "Khagrachari"
+            ]
         },
         {
             "name": "Sylhet",
@@ -250,7 +285,10 @@
             "division": "Sylhet",
             "lat": 24.4829,
             "lng": 91.7774,
-            "is_popular": true
+            "is_popular": true,
+            "aliases": [
+                "Maulvibazar"
+            ]
         },
         {
             "name": "Habiganj",
@@ -290,7 +328,10 @@
             "division": "Khulna",
             "lat": 23.1664,
             "lng": 89.2081,
-            "is_popular": false
+            "is_popular": false,
+            "aliases": [
+                "Jessore"
+            ]
         },
         {
             "name": "Satkhira",
@@ -362,7 +403,10 @@
             "division": "Rajshahi",
             "lat": 24.8465,
             "lng": 89.3777,
-            "is_popular": true
+            "is_popular": true,
+            "aliases": [
+                "Bogra"
+            ]
         },
         {
             "name": "Pabna",
@@ -410,7 +454,11 @@
             "division": "Rajshahi",
             "lat": 24.5965,
             "lng": 88.2776,
-            "is_popular": false
+            "is_popular": false,
+            "aliases": [
+                "Chapai Nawabganj",
+                "Chapainababganj"
+            ]
         },
         {
             "name": "Rangpur",
@@ -482,7 +530,10 @@
             "division": "Barishal",
             "lat": 22.701,
             "lng": 90.3535,
-            "is_popular": true
+            "is_popular": true,
+            "aliases": [
+                "Barisal"
+            ]
         },
         {
             "name": "Patuakhali",
@@ -522,7 +573,11 @@
             "division": "Barishal",
             "lat": 22.6406,
             "lng": 90.1987,
-            "is_popular": false
+            "is_popular": false,
+            "aliases": [
+                "Jhalokati",
+                "Jhalakati"
+            ]
         },
         {
             "name": "Mymensingh",
@@ -546,7 +601,10 @@
             "division": "Mymensingh",
             "lat": 24.8709,
             "lng": 90.7279,
-            "is_popular": false
+            "is_popular": false,
+            "aliases": [
+                "Netrakona"
+            ]
         },
         {
             "name": "Sherpur",
@@ -600,7 +658,7 @@
         },
         {
             "name": "Sajek Valley",
-            "bn_name": "সাজেক ভ্যালি (মেঘের উপত্যকা)",
+            "bn_name": "সাজেক ভ্যালি",
             "district": "Rangamati",
             "division": "Chattogram",
             "lat": 23.382,
@@ -679,14 +737,18 @@
             "is_popular": true
         },
         {
-            "name": "Bholaganj (Sada Pathor)",
+            "name": "Bholaganj Sada Pathor",
             "bn_name": "ভোলাগঞ্জ সাদা পাথর",
             "district": "Sylhet",
             "division": "Sylhet",
             "lat": 25.1524,
             "lng": 91.7589,
             "type": "nature",
-            "is_popular": true
+            "is_popular": true,
+            "aliases": [
+                "Sada Pathor",
+                "Bholaganj"
+            ]
         },
         {
             "name": "Nilgiri",
@@ -749,24 +811,31 @@
             "is_popular": true
         },
         {
-            "name": "Tetulia (Kanchenjunga View)",
+            "name": "Tetulia",
             "bn_name": "তেঁতুলিয়া কাঞ্চনজঙ্ঘা ভিউ",
             "district": "Panchagarh",
             "division": "Rangpur",
             "lat": 26.4947,
             "lng": 88.3414,
             "type": "mountain_view",
-            "is_popular": true
+            "is_popular": true,
+            "aliases": [
+                "Tentulia",
+                "Kanchenjunga View"
+            ]
         },
         {
-            "name": "Sompur Mahavihara (Paharpur)",
+            "name": "Sompur Mahavihara",
             "bn_name": "সোমপুর মহাবিহার পাহাড়পুর",
             "district": "Naogaon",
             "division": "Rajshahi",
             "lat": 25.0315,
             "lng": 88.9769,
             "type": "heritage",
-            "is_popular": true
+            "is_popular": true,
+            "aliases": [
+                "Paharpur"
+            ]
         },
         {
             "name": "Mahasthangarh",
@@ -811,14 +880,1263 @@
     ],
     "upazilas": [
         {
-            "name": "Dhanmondi",
-            "bn_name": "ধানমন্ডি",
-            "district": "Dhaka",
-            "division": "Dhaka"
+            "name": "Amtali",
+            "bn_name": "আমতলী",
+            "district": "Barguna",
+            "division": "Barishal",
+            "lat": 22.146503,
+            "lng": 90.270037
         },
         {
-            "name": "Gulshan",
-            "bn_name": "গুলশান",
+            "name": "Bamna",
+            "bn_name": "বামনা",
+            "district": "Barguna",
+            "division": "Barishal",
+            "lat": 22.27233,
+            "lng": 90.057296
+        },
+        {
+            "name": "Barguna Sadar",
+            "bn_name": "বরগুনা সদর",
+            "district": "Barguna",
+            "division": "Barishal",
+            "lat": 22.12685,
+            "lng": 90.101696
+        },
+        {
+            "name": "Betagi",
+            "bn_name": "বেতাগী",
+            "district": "Barguna",
+            "division": "Barishal",
+            "lat": 22.348185,
+            "lng": 90.14936
+        },
+        {
+            "name": "Patharghata",
+            "bn_name": "পাথরঘাটা",
+            "district": "Barguna",
+            "division": "Barishal",
+            "lat": 22.08968,
+            "lng": 89.959429
+        },
+        {
+            "name": "Taltali",
+            "bn_name": "তালতলি",
+            "district": "Barguna",
+            "division": "Barishal",
+            "lat": 21.967595,
+            "lng": 90.100588
+        },
+        {
+            "name": "Agailjhara",
+            "bn_name": "আগৈলঝাড়া",
+            "district": "Barishal",
+            "division": "Barishal",
+            "lat": 22.967643,
+            "lng": 90.140472
+        },
+        {
+            "name": "Babuganj",
+            "bn_name": "বাবুগঞ্জ",
+            "district": "Barishal",
+            "division": "Barishal",
+            "lat": 22.824616,
+            "lng": 90.312726
+        },
+        {
+            "name": "Bakerganj",
+            "bn_name": "বাকেরগঞ্জ",
+            "district": "Barishal",
+            "division": "Barishal",
+            "lat": 22.554782,
+            "lng": 90.390075
+        },
+        {
+            "name": "Banaripara",
+            "bn_name": "বানারীপাড়া",
+            "district": "Barishal",
+            "division": "Barishal",
+            "lat": 22.811187,
+            "lng": 90.129167
+        },
+        {
+            "name": "Barishal Sadar (Kotwali)",
+            "bn_name": "বরিশাল সদর",
+            "district": "Barishal",
+            "division": "Barishal",
+            "aliases": [
+                "Barishal Sadar"
+            ],
+            "lat": 22.714811,
+            "lng": 90.4096
+        },
+        {
+            "name": "Gaurnadi",
+            "bn_name": "গৌরনদী",
+            "district": "Barishal",
+            "division": "Barishal",
+            "aliases": [
+                "Gournadi"
+            ],
+            "lat": 22.969815,
+            "lng": 90.242853
+        },
+        {
+            "name": "Hijla",
+            "bn_name": "হিজলা",
+            "district": "Barishal",
+            "division": "Barishal",
+            "aliases": [
+                "Hizla"
+            ],
+            "lat": 22.962802,
+            "lng": 90.551824
+        },
+        {
+            "name": "Mehendiganj",
+            "bn_name": "মেহেন্দীগঞ্জ",
+            "district": "Barishal",
+            "division": "Barishal",
+            "lat": 22.815971,
+            "lng": 90.519015
+        },
+        {
+            "name": "Muladi",
+            "bn_name": "মুলাদী",
+            "district": "Barishal",
+            "division": "Barishal",
+            "lat": 22.955149,
+            "lng": 90.376
+        },
+        {
+            "name": "Ujirpur",
+            "bn_name": "উজিরপুর",
+            "district": "Barishal",
+            "division": "Barishal",
+            "aliases": [
+                "Wazirpur"
+            ],
+            "lat": 22.865749,
+            "lng": 90.164973
+        },
+        {
+            "name": "Bhola Sadar",
+            "bn_name": "ভোলা সদর",
+            "district": "Bhola",
+            "division": "Barishal",
+            "lat": 22.707235,
+            "lng": 90.63054
+        },
+        {
+            "name": "Borhanuddin",
+            "bn_name": "বোরহানউদ্দিন",
+            "district": "Bhola",
+            "division": "Barishal",
+            "lat": 22.485409,
+            "lng": 90.71538
+        },
+        {
+            "name": "Charfasson",
+            "bn_name": "চরফ্যাশন",
+            "district": "Bhola",
+            "division": "Barishal",
+            "aliases": [
+                "Char Fasson"
+            ],
+            "lat": 22.044862,
+            "lng": 90.724599
+        },
+        {
+            "name": "Daulatkhan",
+            "bn_name": "দৌলতখান",
+            "district": "Bhola",
+            "division": "Barishal",
+            "lat": 22.642087,
+            "lng": 90.745479
+        },
+        {
+            "name": "Lalmohan",
+            "bn_name": "লালমোহন",
+            "district": "Bhola",
+            "division": "Barishal",
+            "lat": 22.302344,
+            "lng": 90.77137
+        },
+        {
+            "name": "Monpura",
+            "bn_name": "মনপুরা দ্বীপ",
+            "district": "Bhola",
+            "division": "Barishal",
+            "lat": 22.222165,
+            "lng": 90.943081
+        },
+        {
+            "name": "Tazumuddin",
+            "bn_name": "তজুমদ্দিন",
+            "district": "Bhola",
+            "division": "Barishal",
+            "lat": 22.452548,
+            "lng": 90.859818
+        },
+        {
+            "name": "Jhalokathi Sadar",
+            "bn_name": "ঝালকাঠি সদর",
+            "district": "Jhalokathi",
+            "division": "Barishal",
+            "lat": 22.679779,
+            "lng": 90.192753
+        },
+        {
+            "name": "Kanthalia",
+            "bn_name": "কাঠালিয়া",
+            "district": "Jhalokathi",
+            "division": "Barishal",
+            "lat": 22.419413,
+            "lng": 90.102061
+        },
+        {
+            "name": "Nalchhity",
+            "bn_name": "নলছিটি",
+            "district": "Jhalokathi",
+            "division": "Barishal",
+            "lat": 22.601028,
+            "lng": 90.27149
+        },
+        {
+            "name": "Rajapur",
+            "bn_name": "রাজাপুর",
+            "district": "Jhalokathi",
+            "division": "Barishal",
+            "lat": 22.549658,
+            "lng": 90.130944
+        },
+        {
+            "name": "Bauphal",
+            "bn_name": "বাউফল",
+            "district": "Patuakhali",
+            "division": "Barishal",
+            "lat": 22.437347,
+            "lng": 90.546485
+        },
+        {
+            "name": "Dashmina",
+            "bn_name": "দশমিনা",
+            "district": "Patuakhali",
+            "division": "Barishal",
+            "lat": 22.250761,
+            "lng": 90.554286
+        },
+        {
+            "name": "Dumki",
+            "bn_name": "দুমকি",
+            "district": "Patuakhali",
+            "division": "Barishal",
+            "lat": 22.448255,
+            "lng": 90.37305
+        },
+        {
+            "name": "Galachipa",
+            "bn_name": "গলাচিপা",
+            "district": "Patuakhali",
+            "division": "Barishal",
+            "lat": 22.147805,
+            "lng": 90.460518
+        },
+        {
+            "name": "Kalapara",
+            "bn_name": "কলাপাড়া",
+            "district": "Patuakhali",
+            "division": "Barishal",
+            "aliases": [
+                "Kalapara (Kuakata)"
+            ],
+            "lat": 21.933709,
+            "lng": 90.221687
+        },
+        {
+            "name": "Mirzaganj",
+            "bn_name": "মির্জাগঞ্জ",
+            "district": "Patuakhali",
+            "division": "Barishal",
+            "lat": 22.355509,
+            "lng": 90.217406
+        },
+        {
+            "name": "Patuakhali Sadar",
+            "bn_name": "পটুয়াখালী সদর",
+            "district": "Patuakhali",
+            "division": "Barishal",
+            "lat": 22.334533,
+            "lng": 90.329315
+        },
+        {
+            "name": "Rangabali",
+            "bn_name": "রাঙ্গাবালী",
+            "district": "Patuakhali",
+            "division": "Barishal",
+            "lat": 21.93162,
+            "lng": 90.430461
+        },
+        {
+            "name": "Bhandaria",
+            "bn_name": "ভান্ডারিয়া",
+            "district": "Pirojpur",
+            "division": "Barishal",
+            "lat": 22.451824,
+            "lng": 90.019748
+        },
+        {
+            "name": "Indurkani",
+            "bn_name": "ইন্দুরকানী",
+            "district": "Pirojpur",
+            "division": "Barishal",
+            "lat": 22.46621,
+            "lng": 89.965249
+        },
+        {
+            "name": "Kawkhali",
+            "bn_name": "কাউখালী",
+            "district": "Pirojpur",
+            "division": "Barishal",
+            "lat": 22.606251,
+            "lng": 90.05726
+        },
+        {
+            "name": "Mathbaria",
+            "bn_name": "মঠবাড়ীয়া",
+            "district": "Pirojpur",
+            "division": "Barishal",
+            "lat": 22.282909,
+            "lng": 89.94928
+        },
+        {
+            "name": "Nazirpur",
+            "bn_name": "নাজিরপুর",
+            "district": "Pirojpur",
+            "division": "Barishal",
+            "lat": 22.769937,
+            "lng": 89.974825
+        },
+        {
+            "name": "Nesarabad (Swarupkathi)",
+            "bn_name": "নেছারাবাদ",
+            "district": "Pirojpur",
+            "division": "Barishal",
+            "lat": 22.721425,
+            "lng": 90.085644
+        },
+        {
+            "name": "Pirojpur Sadar",
+            "bn_name": "পিরোজপুর সদর",
+            "district": "Pirojpur",
+            "division": "Barishal",
+            "lat": 22.609202,
+            "lng": 89.979347
+        },
+        {
+            "name": "Alikadam",
+            "bn_name": "আলীকদম",
+            "district": "Bandarban",
+            "division": "Chattogram",
+            "lat": 21.596186,
+            "lng": 92.403371
+        },
+        {
+            "name": "Bandarban Sadar",
+            "bn_name": "বান্দরবান সদর",
+            "district": "Bandarban",
+            "division": "Chattogram",
+            "lat": 22.065455,
+            "lng": 92.232666
+        },
+        {
+            "name": "Lama",
+            "bn_name": "লামা",
+            "district": "Bandarban",
+            "division": "Chattogram",
+            "lat": 21.810288,
+            "lng": 92.211562
+        },
+        {
+            "name": "Naikkhongchhari",
+            "bn_name": "নাইক্ষ্যংছড়ি",
+            "district": "Bandarban",
+            "division": "Chattogram",
+            "aliases": [
+                "Naikhongchhari"
+            ],
+            "lat": 21.471396,
+            "lng": 92.242977
+        },
+        {
+            "name": "Rowangchhari",
+            "bn_name": "রোয়াংছড়ি",
+            "district": "Bandarban",
+            "division": "Chattogram",
+            "lat": 22.199403,
+            "lng": 92.35191
+        },
+        {
+            "name": "Ruma",
+            "bn_name": "রুমা",
+            "district": "Bandarban",
+            "division": "Chattogram",
+            "lat": 22.007778,
+            "lng": 92.448552
+        },
+        {
+            "name": "Thanchi",
+            "bn_name": "থানচি",
+            "district": "Bandarban",
+            "division": "Chattogram",
+            "lat": 21.642617,
+            "lng": 92.533262
+        },
+        {
+            "name": "Akhaura",
+            "bn_name": "আখাউড়া",
+            "district": "Brahmanbaria",
+            "division": "Chattogram",
+            "lat": 23.840669,
+            "lng": 91.190189
+        },
+        {
+            "name": "Ashuganj",
+            "bn_name": "আশুগঞ্জ",
+            "district": "Brahmanbaria",
+            "division": "Chattogram",
+            "lat": 24.018142,
+            "lng": 91.018337
+        },
+        {
+            "name": "Banchharampur",
+            "bn_name": "বাঞ্ছারামপুর",
+            "district": "Brahmanbaria",
+            "division": "Chattogram",
+            "lat": 23.780534,
+            "lng": 90.807323
+        },
+        {
+            "name": "Bijoynagar",
+            "bn_name": "বিজয়নগর",
+            "district": "Brahmanbaria",
+            "division": "Chattogram",
+            "lat": 23.99153,
+            "lng": 91.227368
+        },
+        {
+            "name": "Brahmanbaria Sadar",
+            "bn_name": "ব্রাহ্মণবাড়িয়া সদর",
+            "district": "Brahmanbaria",
+            "division": "Chattogram",
+            "lat": 23.949931,
+            "lng": 91.115945
+        },
+        {
+            "name": "Kasba",
+            "bn_name": "কসবা",
+            "district": "Brahmanbaria",
+            "division": "Chattogram",
+            "lat": 23.760868,
+            "lng": 91.131324
+        },
+        {
+            "name": "Nabinagar",
+            "bn_name": "নবীনগর",
+            "district": "Brahmanbaria",
+            "division": "Chattogram",
+            "lat": 23.86327,
+            "lng": 90.979673
+        },
+        {
+            "name": "Nasirnagar",
+            "bn_name": "নাসিরনগর",
+            "district": "Brahmanbaria",
+            "division": "Chattogram",
+            "lat": 24.18226,
+            "lng": 91.187125
+        },
+        {
+            "name": "Sarail",
+            "bn_name": "সরাইল",
+            "district": "Brahmanbaria",
+            "division": "Chattogram",
+            "lat": 24.102509,
+            "lng": 91.113238
+        },
+        {
+            "name": "Chandpur Sadar",
+            "bn_name": "চাঁদপুর সদর",
+            "district": "Chandpur",
+            "division": "Chattogram",
+            "lat": 23.231752,
+            "lng": 90.65137
+        },
+        {
+            "name": "Faridganj",
+            "bn_name": "ফরিদগঞ্জ",
+            "district": "Chandpur",
+            "division": "Chattogram",
+            "lat": 23.144155,
+            "lng": 90.761904
+        },
+        {
+            "name": "Haimchar",
+            "bn_name": "হাইমচর",
+            "district": "Chandpur",
+            "division": "Chattogram",
+            "lat": 23.076609,
+            "lng": 90.617166
+        },
+        {
+            "name": "Hajiganj",
+            "bn_name": "হাজীগঞ্জ",
+            "district": "Chandpur",
+            "division": "Chattogram",
+            "lat": 23.257796,
+            "lng": 90.837478
+        },
+        {
+            "name": "Kachua",
+            "bn_name": "কচুয়া",
+            "district": "Chandpur",
+            "division": "Chattogram",
+            "lat": 23.359265,
+            "lng": 90.882893
+        },
+        {
+            "name": "Matlab Dakkhin",
+            "bn_name": "মতলব দক্ষিণ",
+            "district": "Chandpur",
+            "division": "Chattogram",
+            "lat": 23.348151,
+            "lng": 90.747309
+        },
+        {
+            "name": "Matlab Uttar",
+            "bn_name": "মতলব উত্তর",
+            "district": "Chandpur",
+            "division": "Chattogram",
+            "lat": 23.410135,
+            "lng": 90.641063
+        },
+        {
+            "name": "Shahrasti",
+            "bn_name": "শাহরাস্তি",
+            "district": "Chandpur",
+            "division": "Chattogram",
+            "lat": 23.205879,
+            "lng": 90.956917
+        },
+        {
+            "name": "Anwara",
+            "bn_name": "আনোয়ারা",
+            "district": "Chattogram",
+            "division": "Chattogram",
+            "lat": 22.197574,
+            "lng": 91.878693
+        },
+        {
+            "name": "Banshkhali",
+            "bn_name": "বাঁশখালী",
+            "district": "Chattogram",
+            "division": "Chattogram",
+            "lat": 22.017271,
+            "lng": 91.938099
+        },
+        {
+            "name": "Boalkhali",
+            "bn_name": "বোয়ালখালী",
+            "district": "Chattogram",
+            "division": "Chattogram",
+            "lat": 22.377295,
+            "lng": 91.966221
+        },
+        {
+            "name": "Chandanaish",
+            "bn_name": "চন্দনাইশ",
+            "district": "Chattogram",
+            "division": "Chattogram",
+            "lat": 22.212399,
+            "lng": 92.06454
+        },
+        {
+            "name": "Fatikchhari",
+            "bn_name": "ফটিকছড়ি",
+            "district": "Chattogram",
+            "division": "Chattogram",
+            "lat": 22.755458,
+            "lng": 91.748867
+        },
+        {
+            "name": "Halishahar",
+            "bn_name": "হালিশহর",
+            "district": "Chattogram",
+            "division": "Chattogram"
+        },
+        {
+            "name": "Hathazari",
+            "bn_name": "হাটহাজারী",
+            "district": "Chattogram",
+            "division": "Chattogram",
+            "lat": 22.526199,
+            "lng": 91.79785
+        },
+        {
+            "name": "Karnaphuli",
+            "bn_name": "কর্ণফুলী",
+            "district": "Chattogram",
+            "division": "Chattogram",
+            "lat": 22.287196,
+            "lng": 91.846012
+        },
+        {
+            "name": "Kotwali",
+            "bn_name": "কোতোয়ালী",
+            "district": "Chattogram",
+            "division": "Chattogram"
+        },
+        {
+            "name": "Lohagara",
+            "bn_name": "লোহাগাড়া",
+            "district": "Chattogram",
+            "division": "Chattogram",
+            "lat": 21.986074,
+            "lng": 92.112049
+        },
+        {
+            "name": "Mirsarai",
+            "bn_name": "মীরসরাই",
+            "district": "Chattogram",
+            "division": "Chattogram",
+            "aliases": [
+                "Mirsharai"
+            ],
+            "lat": 22.80385,
+            "lng": 91.547561
+        },
+        {
+            "name": "Pahartali",
+            "bn_name": "পাহাড়তলী",
+            "district": "Chattogram",
+            "division": "Chattogram"
+        },
+        {
+            "name": "Panchlaish",
+            "bn_name": "পাঁচলাইশ",
+            "district": "Chattogram",
+            "division": "Chattogram"
+        },
+        {
+            "name": "Patenga",
+            "bn_name": "পতেঙ্গা",
+            "district": "Chattogram",
+            "division": "Chattogram"
+        },
+        {
+            "name": "Patiya",
+            "bn_name": "পটিয়া",
+            "district": "Chattogram",
+            "division": "Chattogram",
+            "lat": 22.293142,
+            "lng": 91.987421
+        },
+        {
+            "name": "Rangunia",
+            "bn_name": "রাঙ্গুনিয়া",
+            "district": "Chattogram",
+            "division": "Chattogram",
+            "lat": 22.466178,
+            "lng": 92.068347
+        },
+        {
+            "name": "Raozan",
+            "bn_name": "রাউজান",
+            "district": "Chattogram",
+            "division": "Chattogram",
+            "lat": 22.519651,
+            "lng": 91.917279
+        },
+        {
+            "name": "Sandwip",
+            "bn_name": "সন্দ্বীপ",
+            "district": "Chattogram",
+            "division": "Chattogram",
+            "lat": 22.510617,
+            "lng": 91.457879
+        },
+        {
+            "name": "Satkania",
+            "bn_name": "সাতকানিয়া",
+            "district": "Chattogram",
+            "division": "Chattogram",
+            "lat": 22.105926,
+            "lng": 92.059509
+        },
+        {
+            "name": "Sitakunda",
+            "bn_name": "সীতাকুণ্ড",
+            "district": "Chattogram",
+            "division": "Chattogram",
+            "lat": 22.543032,
+            "lng": 91.656901
+        },
+        {
+            "name": "Chakaria",
+            "bn_name": "চকোরিয়া",
+            "district": "Cox's Bazar",
+            "division": "Chattogram",
+            "lat": 21.741109,
+            "lng": 92.051734
+        },
+        {
+            "name": "Cox's Bazar Sadar",
+            "bn_name": "কক্সবাজার সদর",
+            "district": "Cox's Bazar",
+            "division": "Chattogram",
+            "aliases": [
+                "Coxs Bazar Sadar"
+            ],
+            "lat": 21.466115,
+            "lng": 92.015643
+        },
+        {
+            "name": "Eidgaon",
+            "bn_name": "ঈদগাঁও",
+            "district": "Cox's Bazar",
+            "division": "Chattogram",
+            "lat": 21.555821,
+            "lng": 92.059158
+        },
+        {
+            "name": "Kutubdia",
+            "bn_name": "কুতুবদিয়া",
+            "district": "Cox's Bazar",
+            "division": "Chattogram",
+            "lat": 21.838007,
+            "lng": 91.862545
+        },
+        {
+            "name": "Maheshkhali",
+            "bn_name": "মহেশখালী",
+            "district": "Cox's Bazar",
+            "division": "Chattogram",
+            "lat": 21.607189,
+            "lng": 91.919559
+        },
+        {
+            "name": "Pekua",
+            "bn_name": "পেকুয়া",
+            "district": "Cox's Bazar",
+            "division": "Chattogram",
+            "lat": 21.815939,
+            "lng": 91.944745
+        },
+        {
+            "name": "Ramu",
+            "bn_name": "রামু",
+            "district": "Cox's Bazar",
+            "division": "Chattogram",
+            "lat": 21.438788,
+            "lng": 92.120364
+        },
+        {
+            "name": "Teknaf",
+            "bn_name": "টেকনাফ",
+            "district": "Cox's Bazar",
+            "division": "Chattogram",
+            "lat": 20.969251,
+            "lng": 92.237068
+        },
+        {
+            "name": "Ukhia",
+            "bn_name": "উখিয়া",
+            "district": "Cox's Bazar",
+            "division": "Chattogram",
+            "lat": 21.228063,
+            "lng": 92.115336
+        },
+        {
+            "name": "Adarsha Sadar",
+            "bn_name": "কুমিল্লা আদর্শ সদর",
+            "district": "Cumilla",
+            "division": "Chattogram",
+            "lat": 23.479775,
+            "lng": 91.156745
+        },
+        {
+            "name": "Barura",
+            "bn_name": "বরুড়া",
+            "district": "Cumilla",
+            "division": "Chattogram",
+            "lat": 23.356885,
+            "lng": 91.040026
+        },
+        {
+            "name": "Brahmanpara",
+            "bn_name": "ব্রাহ্মণপাড়া",
+            "district": "Cumilla",
+            "division": "Chattogram",
+            "lat": 23.647011,
+            "lng": 91.095958
+        },
+        {
+            "name": "Burichang",
+            "bn_name": "বুড়িচং",
+            "district": "Cumilla",
+            "division": "Chattogram",
+            "lat": 23.535183,
+            "lng": 91.116872
+        },
+        {
+            "name": "Chandina",
+            "bn_name": "চান্দিনা",
+            "district": "Cumilla",
+            "division": "Chattogram",
+            "lat": 23.446279,
+            "lng": 90.944815
+        },
+        {
+            "name": "Chauddagram",
+            "bn_name": "চৌদ্দগ্রাম",
+            "district": "Cumilla",
+            "division": "Chattogram",
+            "lat": 23.221837,
+            "lng": 91.279694
+        },
+        {
+            "name": "Cumilla Sadar",
+            "bn_name": "কুমিল্লা সদর",
+            "district": "Cumilla",
+            "division": "Chattogram"
+        },
+        {
+            "name": "Cumilla Sadar Dakshin",
+            "bn_name": "কুমিল্লা সদর দক্ষিণ",
+            "district": "Cumilla",
+            "division": "Chattogram"
+        },
+        {
+            "name": "Daudkandi",
+            "bn_name": "দাউদকান্দি",
+            "district": "Cumilla",
+            "division": "Chattogram",
+            "lat": 23.502938,
+            "lng": 90.773102
+        },
+        {
+            "name": "Debidwar",
+            "bn_name": "দেবিদ্বার",
+            "district": "Cumilla",
+            "division": "Chattogram",
+            "lat": 23.579748,
+            "lng": 90.998086
+        },
+        {
+            "name": "Homna",
+            "bn_name": "হোমনা",
+            "district": "Cumilla",
+            "division": "Chattogram",
+            "lat": 23.680002,
+            "lng": 90.811499
+        },
+        {
+            "name": "Laksam",
+            "bn_name": "লাকসাম",
+            "district": "Cumilla",
+            "division": "Chattogram",
+            "lat": 23.231444,
+            "lng": 91.104876
+        },
+        {
+            "name": "Lalmai",
+            "bn_name": "লালমাই",
+            "district": "Cumilla",
+            "division": "Chattogram",
+            "lat": 23.297666,
+            "lng": 91.159441
+        },
+        {
+            "name": "Manoharganj",
+            "bn_name": "মনোহরগঞ্জ",
+            "district": "Cumilla",
+            "division": "Chattogram",
+            "aliases": [
+                "Monohargonj"
+            ],
+            "lat": 23.13847,
+            "lng": 91.066707
+        },
+        {
+            "name": "Meghna",
+            "bn_name": "মেঘনা",
+            "district": "Cumilla",
+            "division": "Chattogram",
+            "lat": 23.62584,
+            "lng": 90.690212
+        },
+        {
+            "name": "Muradnagar",
+            "bn_name": "মুরাদনগর",
+            "district": "Cumilla",
+            "division": "Chattogram",
+            "lat": 23.678096,
+            "lng": 90.942812
+        },
+        {
+            "name": "Nangalkot",
+            "bn_name": "নাঙ্গলকোট",
+            "district": "Cumilla",
+            "division": "Chattogram",
+            "lat": 23.140252,
+            "lng": 91.209099
+        },
+        {
+            "name": "Sadar Dakkhin",
+            "bn_name": "সদর দক্ষিণ",
+            "district": "Cumilla",
+            "division": "Chattogram",
+            "lat": 23.388335,
+            "lng": 91.202211
+        },
+        {
+            "name": "Titas",
+            "bn_name": "তিতাস",
+            "district": "Cumilla",
+            "division": "Chattogram",
+            "lat": 23.590906,
+            "lng": 90.79551
+        },
+        {
+            "name": "Chhagalnaiya",
+            "bn_name": "ছাগলনাইয়া",
+            "district": "Feni",
+            "division": "Chattogram",
+            "lat": 23.020169,
+            "lng": 91.506511
+        },
+        {
+            "name": "Daganbhuiyan",
+            "bn_name": "দাগনভূঞা",
+            "district": "Feni",
+            "division": "Chattogram",
+            "lat": 22.972026,
+            "lng": 91.299971
+        },
+        {
+            "name": "Feni Sadar",
+            "bn_name": "ফেনী সদর",
+            "district": "Feni",
+            "division": "Chattogram",
+            "lat": 22.990713,
+            "lng": 91.415857
+        },
+        {
+            "name": "Fulgazi",
+            "bn_name": "ফুলগাজী",
+            "district": "Feni",
+            "division": "Chattogram",
+            "lat": 23.118465,
+            "lng": 91.441644
+        },
+        {
+            "name": "Parashuram",
+            "bn_name": "পরশুরাম",
+            "district": "Feni",
+            "division": "Chattogram",
+            "aliases": [
+                "Parshuram"
+            ],
+            "lat": 23.202442,
+            "lng": 91.438492
+        },
+        {
+            "name": "Sonagazi",
+            "bn_name": "সোনাগাজী",
+            "district": "Feni",
+            "division": "Chattogram",
+            "lat": 22.85375,
+            "lng": 91.396878
+        },
+        {
+            "name": "Dighinala",
+            "bn_name": "দীঘিনালা",
+            "district": "Khagrachhari",
+            "division": "Chattogram",
+            "lat": 23.415796,
+            "lng": 92.059004
+        },
+        {
+            "name": "Guimara",
+            "bn_name": "গুইমারা",
+            "district": "Khagrachhari",
+            "division": "Chattogram",
+            "lat": 22.958161,
+            "lng": 91.922641
+        },
+        {
+            "name": "Khagrachhari Sadar",
+            "bn_name": "খাগড়াছড়ি সদর",
+            "district": "Khagrachhari",
+            "division": "Chattogram",
+            "lat": 23.158403,
+            "lng": 91.998341
+        },
+        {
+            "name": "Lakkhichhari",
+            "bn_name": "লক্ষীছড়ি",
+            "district": "Khagrachhari",
+            "division": "Chattogram",
+            "lat": 22.783616,
+            "lng": 91.931079
+        },
+        {
+            "name": "Mahalchhari",
+            "bn_name": "মহালছড়ি",
+            "district": "Khagrachhari",
+            "division": "Chattogram",
+            "lat": 22.983506,
+            "lng": 92.049455
+        },
+        {
+            "name": "Manikchhari",
+            "bn_name": "মানিকছড়ি",
+            "district": "Khagrachhari",
+            "division": "Chattogram",
+            "lat": 22.851869,
+            "lng": 91.82678
+        },
+        {
+            "name": "Matiranga",
+            "bn_name": "মাটিরাঙ্গা",
+            "district": "Khagrachhari",
+            "division": "Chattogram",
+            "lat": 23.162685,
+            "lng": 91.854911
+        },
+        {
+            "name": "Panchhari",
+            "bn_name": "পানছড়ি",
+            "district": "Khagrachhari",
+            "division": "Chattogram",
+            "lat": 23.342187,
+            "lng": 91.924587
+        },
+        {
+            "name": "Ramgarh",
+            "bn_name": "রামগড়",
+            "district": "Khagrachhari",
+            "division": "Chattogram",
+            "lat": 22.954037,
+            "lng": 91.77613
+        },
+        {
+            "name": "Kamalnagar",
+            "bn_name": "কমলনগর",
+            "district": "Lakshmipur",
+            "division": "Chattogram",
+            "lat": 22.757436,
+            "lng": 90.853751
+        },
+        {
+            "name": "Lakshmipur Sadar",
+            "bn_name": "লক্ষ্মীপুর সদর",
+            "district": "Lakshmipur",
+            "division": "Chattogram",
+            "lat": 22.911274,
+            "lng": 90.843898
+        },
+        {
+            "name": "Raipur",
+            "bn_name": "রায়পুর",
+            "district": "Lakshmipur",
+            "division": "Chattogram",
+            "lat": 23.004694,
+            "lng": 90.731526
+        },
+        {
+            "name": "Ramganj",
+            "bn_name": "রামগঞ্জ",
+            "district": "Lakshmipur",
+            "division": "Chattogram",
+            "lat": 23.096754,
+            "lng": 90.872726
+        },
+        {
+            "name": "Ramgati",
+            "bn_name": "রামগতি",
+            "district": "Lakshmipur",
+            "division": "Chattogram",
+            "lat": 22.624904,
+            "lng": 90.922237
+        },
+        {
+            "name": "Begumganj",
+            "bn_name": "বেগমগঞ্জ",
+            "district": "Noakhali",
+            "division": "Chattogram",
+            "lat": 22.93091,
+            "lng": 91.094259
+        },
+        {
+            "name": "Chatkhil",
+            "bn_name": "চাটখিল",
+            "district": "Noakhali",
+            "division": "Chattogram",
+            "lat": 23.053334,
+            "lng": 90.963723
+        },
+        {
+            "name": "Companiganj",
+            "bn_name": "কোম্পানীগঞ্জ",
+            "district": "Noakhali",
+            "division": "Chattogram",
+            "lat": 22.75866,
+            "lng": 91.300759
+        },
+        {
+            "name": "Hatiya",
+            "bn_name": "হাতিয়া",
+            "district": "Noakhali",
+            "division": "Chattogram",
+            "aliases": [
+                "Hatiya (Nijhum Dwip)"
+            ],
+            "lat": 22.348162,
+            "lng": 91.091405
+        },
+        {
+            "name": "Kabirhat",
+            "bn_name": "কবিরহাট",
+            "district": "Noakhali",
+            "division": "Chattogram",
+            "lat": 22.810876,
+            "lng": 91.199332
+        },
+        {
+            "name": "Noakhali Sadar",
+            "bn_name": "নোয়াখালী সদর",
+            "district": "Noakhali",
+            "division": "Chattogram",
+            "lat": 22.808327,
+            "lng": 91.048709
+        },
+        {
+            "name": "Senbag",
+            "bn_name": "সেনবাগ",
+            "district": "Noakhali",
+            "division": "Chattogram",
+            "aliases": [
+                "Senbagh"
+            ],
+            "lat": 22.990639,
+            "lng": 91.212674
+        },
+        {
+            "name": "Sonaimuri",
+            "bn_name": "সোনাইমুড়ী",
+            "district": "Noakhali",
+            "division": "Chattogram",
+            "lat": 23.026294,
+            "lng": 91.077832
+        },
+        {
+            "name": "Subarnachar",
+            "bn_name": "সুবর্ণচর",
+            "district": "Noakhali",
+            "division": "Chattogram",
+            "lat": 22.619235,
+            "lng": 91.156402
+        },
+        {
+            "name": "Baghaichhari",
+            "bn_name": "বাঘাইছড়ি",
+            "district": "Rangamati",
+            "division": "Chattogram",
+            "aliases": [
+                "Baghaichhari (Sajek)"
+            ],
+            "lat": 23.382807,
+            "lng": 92.237143
+        },
+        {
+            "name": "Barkal",
+            "bn_name": "বরকল",
+            "district": "Rangamati",
+            "division": "Chattogram",
+            "lat": 22.830959,
+            "lng": 92.346133
+        },
+        {
+            "name": "Belaichhari",
+            "bn_name": "বিলাইছড়ি",
+            "district": "Rangamati",
+            "division": "Chattogram",
+            "aliases": [
+                "Bilaichhari"
+            ],
+            "lat": 22.257413,
+            "lng": 92.48314
+        },
+        {
+            "name": "Jurachhari",
+            "bn_name": "জুরাইছড়ি",
+            "district": "Rangamati",
+            "division": "Chattogram",
+            "lat": 22.559309,
+            "lng": 92.455496
+        },
+        {
+            "name": "Kaptai",
+            "bn_name": "কাপ্তাই",
+            "district": "Rangamati",
+            "division": "Chattogram",
+            "lat": 22.462367,
+            "lng": 92.201663
+        },
+        {
+            "name": "Kawkhali",
+            "bn_name": "কাউখালী",
+            "district": "Rangamati",
+            "division": "Chattogram",
+            "lat": 22.623489,
+            "lng": 92.012271
+        },
+        {
+            "name": "Langadu",
+            "bn_name": "লংগদু",
+            "district": "Rangamati",
+            "division": "Chattogram",
+            "lat": 22.97009,
+            "lng": 92.216655
+        },
+        {
+            "name": "Naniarchar",
+            "bn_name": "নানিয়ারচর",
+            "district": "Rangamati",
+            "division": "Chattogram",
+            "lat": 22.833655,
+            "lng": 92.072635
+        },
+        {
+            "name": "Rajasthali",
+            "bn_name": "রাজস্থলী",
+            "district": "Rangamati",
+            "division": "Chattogram",
+            "lat": 22.371584,
+            "lng": 92.244579
+        },
+        {
+            "name": "Rangamati Sadar",
+            "bn_name": "রাঙ্গামাটি সদর",
+            "district": "Rangamati",
+            "division": "Chattogram",
+            "lat": 22.645122,
+            "lng": 92.201364
+        },
+        {
+            "name": "Badda",
+            "bn_name": "বাড্ডা",
             "district": "Dhaka",
             "division": "Dhaka"
         },
@@ -829,10 +2147,46 @@
             "division": "Dhaka"
         },
         {
-            "name": "Uttara",
-            "bn_name": "উত্তরা",
+            "name": "Baridhara",
+            "bn_name": "বারিধারা",
             "district": "Dhaka",
             "division": "Dhaka"
+        },
+        {
+            "name": "Dhamrai",
+            "bn_name": "ধামরাই",
+            "district": "Dhaka",
+            "division": "Dhaka",
+            "lat": 23.938978,
+            "lng": 90.140803
+        },
+        {
+            "name": "Dhanmondi",
+            "bn_name": "ধানমন্ডি",
+            "district": "Dhaka",
+            "division": "Dhaka"
+        },
+        {
+            "name": "Dohar",
+            "bn_name": "দোহার",
+            "district": "Dhaka",
+            "division": "Dhaka",
+            "lat": 23.60158,
+            "lng": 90.108406
+        },
+        {
+            "name": "Gulshan",
+            "bn_name": "গুলশান",
+            "district": "Dhaka",
+            "division": "Dhaka"
+        },
+        {
+            "name": "Keraniganj",
+            "bn_name": "কেরানীগঞ্জ",
+            "district": "Dhaka",
+            "division": "Dhaka",
+            "lat": 23.694331,
+            "lng": 90.343658
         },
         {
             "name": "Mirpur",
@@ -853,771 +2207,984 @@
             "division": "Dhaka"
         },
         {
+            "name": "Nawabganj",
+            "bn_name": "নবাবগঞ্জ",
+            "district": "Dhaka",
+            "division": "Dhaka",
+            "lat": 23.672426,
+            "lng": 90.160801
+        },
+        {
+            "name": "Savar",
+            "bn_name": "সাভার",
+            "district": "Dhaka",
+            "division": "Dhaka",
+            "lat": 23.879951,
+            "lng": 90.280571
+        },
+        {
             "name": "Tejgaon",
             "bn_name": "তেজগাঁও",
             "district": "Dhaka",
             "division": "Dhaka"
         },
         {
-            "name": "Badda",
-            "bn_name": "বাড্ডা",
+            "name": "Uttara",
+            "bn_name": "উত্তরা",
             "district": "Dhaka",
             "division": "Dhaka"
         },
         {
-            "name": "Baridhara",
-            "bn_name": "বারিধারা",
-            "district": "Dhaka",
-            "division": "Dhaka"
+            "name": "Alfadanga",
+            "bn_name": "আলফাডাঙ্গা",
+            "district": "Faridpur",
+            "division": "Dhaka",
+            "lat": 23.295135,
+            "lng": 89.67033
         },
         {
-            "name": "Savar",
-            "bn_name": "সাভার",
-            "district": "Dhaka",
-            "division": "Dhaka"
+            "name": "Bhanga",
+            "bn_name": "ভাঙ্গা",
+            "district": "Faridpur",
+            "division": "Dhaka",
+            "lat": 23.3891,
+            "lng": 90.010002
         },
         {
-            "name": "Dhamrai",
-            "bn_name": "ধামরাই",
-            "district": "Dhaka",
-            "division": "Dhaka"
+            "name": "Boalmari",
+            "bn_name": "বোয়ালমারী",
+            "district": "Faridpur",
+            "division": "Dhaka",
+            "lat": 23.398676,
+            "lng": 89.692422
         },
         {
-            "name": "Keraniganj",
-            "bn_name": "কেরানীগঞ্জ",
-            "district": "Dhaka",
-            "division": "Dhaka"
+            "name": "Char Bhadrasan",
+            "bn_name": "চরভদ্রাসন",
+            "district": "Faridpur",
+            "division": "Dhaka",
+            "lat": 23.590051,
+            "lng": 89.980127
         },
         {
-            "name": "Nawabganj",
-            "bn_name": "নবাবগঞ্জ",
-            "district": "Dhaka",
-            "division": "Dhaka"
+            "name": "Faridpur Sadar",
+            "bn_name": "ফরিদপুর সদর",
+            "district": "Faridpur",
+            "division": "Dhaka",
+            "lat": 23.597431,
+            "lng": 89.812724
         },
         {
-            "name": "Dohar",
-            "bn_name": "দোহার",
-            "district": "Dhaka",
-            "division": "Dhaka"
+            "name": "Madhukhali",
+            "bn_name": "মধুখালী",
+            "district": "Faridpur",
+            "division": "Dhaka",
+            "lat": 23.5411,
+            "lng": 89.611128
+        },
+        {
+            "name": "Nagarkanda",
+            "bn_name": "নগরকান্দা",
+            "district": "Faridpur",
+            "division": "Dhaka",
+            "lat": 23.434332,
+            "lng": 89.895622
+        },
+        {
+            "name": "Sadarpur",
+            "bn_name": "সদরপুর",
+            "district": "Faridpur",
+            "division": "Dhaka",
+            "lat": 23.498412,
+            "lng": 90.050925
+        },
+        {
+            "name": "Saltha",
+            "bn_name": "সালথা",
+            "district": "Faridpur",
+            "division": "Dhaka",
+            "lat": 23.418045,
+            "lng": 89.800786
         },
         {
             "name": "Gazipur Sadar",
             "bn_name": "গাজীপুর সদর",
             "district": "Gazipur",
-            "division": "Dhaka"
+            "division": "Dhaka",
+            "lat": 24.084861,
+            "lng": 90.424756
         },
         {
             "name": "Kaliakair",
             "bn_name": "কালিয়াকৈর",
             "district": "Gazipur",
-            "division": "Dhaka"
+            "division": "Dhaka",
+            "lat": 24.102214,
+            "lng": 90.265552
         },
         {
             "name": "Kaliganj",
             "bn_name": "কালীগঞ্জ",
             "district": "Gazipur",
-            "division": "Dhaka"
+            "division": "Dhaka",
+            "lat": 23.964818,
+            "lng": 90.555228
         },
         {
             "name": "Kapasia",
             "bn_name": "কাপাসিয়া",
             "district": "Gazipur",
-            "division": "Dhaka"
+            "division": "Dhaka",
+            "lat": 24.147795,
+            "lng": 90.60046
         },
         {
             "name": "Sreepur",
             "bn_name": "শ্রীপুর",
             "district": "Gazipur",
-            "division": "Dhaka"
+            "division": "Dhaka",
+            "lat": 24.205809,
+            "lng": 90.44363
         },
         {
-            "name": "Narayanganj Sadar",
-            "bn_name": "নারায়ণগঞ্জ সদর",
-            "district": "Narayanganj",
-            "division": "Dhaka"
+            "name": "Gopalganj Sadar",
+            "bn_name": "গোপালগঞ্জ সদর",
+            "district": "Gopalganj",
+            "division": "Dhaka",
+            "lat": 23.060562,
+            "lng": 89.847674
+        },
+        {
+            "name": "Kashiani",
+            "bn_name": "কাশিয়ানী",
+            "district": "Gopalganj",
+            "division": "Dhaka",
+            "lat": 23.191313,
+            "lng": 89.79519
+        },
+        {
+            "name": "Kotalipara",
+            "bn_name": "কোটালীপাড়া",
+            "district": "Gopalganj",
+            "division": "Dhaka",
+            "lat": 23.010519,
+            "lng": 90.020199
+        },
+        {
+            "name": "Muksudpur",
+            "bn_name": "মুকসুদপুর",
+            "district": "Gopalganj",
+            "division": "Dhaka",
+            "lat": 23.266149,
+            "lng": 89.915757
+        },
+        {
+            "name": "Tungipara",
+            "bn_name": "টুংগীপাড়া",
+            "district": "Gopalganj",
+            "division": "Dhaka",
+            "lat": 22.923595,
+            "lng": 89.902235
+        },
+        {
+            "name": "Austagram",
+            "bn_name": "অষ্টগ্রাম",
+            "district": "Kishoreganj",
+            "division": "Dhaka",
+            "lat": 24.323587,
+            "lng": 91.122496
+        },
+        {
+            "name": "Bajitpur",
+            "bn_name": "বাজিতপুর",
+            "district": "Kishoreganj",
+            "division": "Dhaka",
+            "lat": 24.226622,
+            "lng": 90.948464
+        },
+        {
+            "name": "Bhairab",
+            "bn_name": "ভৈরব",
+            "district": "Kishoreganj",
+            "division": "Dhaka",
+            "lat": 24.102211,
+            "lng": 90.981204
+        },
+        {
+            "name": "Hossainpur",
+            "bn_name": "হোসেনপুর",
+            "district": "Kishoreganj",
+            "division": "Dhaka",
+            "lat": 24.448328,
+            "lng": 90.663354
+        },
+        {
+            "name": "Itna",
+            "bn_name": "ইটনা",
+            "district": "Kishoreganj",
+            "division": "Dhaka",
+            "lat": 24.550933,
+            "lng": 91.08405
+        },
+        {
+            "name": "Karimganj",
+            "bn_name": "করিমগঞ্জ",
+            "district": "Kishoreganj",
+            "division": "Dhaka",
+            "lat": 24.45434,
+            "lng": 90.896353
+        },
+        {
+            "name": "Katiadi",
+            "bn_name": "কটিয়াদী",
+            "district": "Kishoreganj",
+            "division": "Dhaka",
+            "lat": 24.295219,
+            "lng": 90.820847
+        },
+        {
+            "name": "Kishoreganj Sadar",
+            "bn_name": "কিশোরগঞ্জ সদর",
+            "district": "Kishoreganj",
+            "division": "Dhaka",
+            "lat": 24.42595,
+            "lng": 90.783256
+        },
+        {
+            "name": "Kuliarchar",
+            "bn_name": "কুলিয়ারচর",
+            "district": "Kishoreganj",
+            "division": "Dhaka",
+            "lat": 24.153111,
+            "lng": 90.886613
+        },
+        {
+            "name": "Mithamain",
+            "bn_name": "মিঠামইন",
+            "district": "Kishoreganj",
+            "division": "Dhaka",
+            "lat": 24.433149,
+            "lng": 91.110901
+        },
+        {
+            "name": "Nikli",
+            "bn_name": "নিকলী",
+            "district": "Kishoreganj",
+            "division": "Dhaka",
+            "lat": 24.338281,
+            "lng": 90.960938
+        },
+        {
+            "name": "Pakundia",
+            "bn_name": "পাকুন্দিয়া",
+            "district": "Kishoreganj",
+            "division": "Dhaka",
+            "lat": 24.321489,
+            "lng": 90.693661
+        },
+        {
+            "name": "Tarail",
+            "bn_name": "তাড়াইল",
+            "district": "Kishoreganj",
+            "division": "Dhaka",
+            "lat": 24.550871,
+            "lng": 90.890539
+        },
+        {
+            "name": "Dasar",
+            "bn_name": "ডাসার",
+            "district": "Madaripur",
+            "division": "Dhaka",
+            "lat": 23.092038,
+            "lng": 90.160684
+        },
+        {
+            "name": "Kalkini",
+            "bn_name": "কালকিনি",
+            "district": "Madaripur",
+            "division": "Dhaka",
+            "lat": 23.067021,
+            "lng": 90.28068
+        },
+        {
+            "name": "Madaripur Sadar",
+            "bn_name": "মাদারীপুর সদর",
+            "district": "Madaripur",
+            "division": "Dhaka",
+            "lat": 23.19122,
+            "lng": 90.178397
+        },
+        {
+            "name": "Rajoir",
+            "bn_name": "রাজৈর",
+            "district": "Madaripur",
+            "division": "Dhaka",
+            "lat": 23.20208,
+            "lng": 90.03857
+        },
+        {
+            "name": "Shibchar",
+            "bn_name": "শিবচর",
+            "district": "Madaripur",
+            "division": "Dhaka",
+            "lat": 23.3732,
+            "lng": 90.17595
+        },
+        {
+            "name": "Daulatpur",
+            "bn_name": "দৌলতপুর",
+            "district": "Manikganj",
+            "division": "Dhaka",
+            "lat": 23.956194,
+            "lng": 89.798638
+        },
+        {
+            "name": "Ghior",
+            "bn_name": "ঘিওর",
+            "district": "Manikganj",
+            "division": "Dhaka",
+            "lat": 23.874414,
+            "lng": 89.903882
+        },
+        {
+            "name": "Harirampur",
+            "bn_name": "হরিরামপুর",
+            "district": "Manikganj",
+            "division": "Dhaka",
+            "lat": 23.720667,
+            "lng": 89.945878
+        },
+        {
+            "name": "Manikganj Sadar",
+            "bn_name": "মানিকগঞ্জ সদর",
+            "district": "Manikganj",
+            "division": "Dhaka",
+            "lat": 23.836655,
+            "lng": 90.029953
+        },
+        {
+            "name": "Saturia",
+            "bn_name": "সাটুরিয়া",
+            "district": "Manikganj",
+            "division": "Dhaka",
+            "lat": 23.958479,
+            "lng": 90.001042
+        },
+        {
+            "name": "Shibalay",
+            "bn_name": "শিবালয়",
+            "district": "Manikganj",
+            "division": "Dhaka",
+            "lat": 23.838374,
+            "lng": 89.810829
+        },
+        {
+            "name": "Singair",
+            "bn_name": "সিংগাইর",
+            "district": "Manikganj",
+            "division": "Dhaka",
+            "lat": 23.783363,
+            "lng": 90.154041
+        },
+        {
+            "name": "Gazaria",
+            "bn_name": "গজারিয়া",
+            "district": "Munshiganj",
+            "division": "Dhaka",
+            "lat": 23.547226,
+            "lng": 90.629019
+        },
+        {
+            "name": "Louhajang",
+            "bn_name": "লৌহজং",
+            "district": "Munshiganj",
+            "division": "Dhaka",
+            "lat": 23.46916,
+            "lng": 90.343532
+        },
+        {
+            "name": "Munshiganj Sadar",
+            "bn_name": "মুন্সিগঞ্জ সদর",
+            "district": "Munshiganj",
+            "division": "Dhaka",
+            "lat": 23.487467,
+            "lng": 90.526072
+        },
+        {
+            "name": "Sirajdikhan",
+            "bn_name": "সিরাজদিখান",
+            "district": "Munshiganj",
+            "division": "Dhaka",
+            "lat": 23.597645,
+            "lng": 90.358025
+        },
+        {
+            "name": "Sreenagar",
+            "bn_name": "শ্রীনগর",
+            "district": "Munshiganj",
+            "division": "Dhaka",
+            "lat": 23.546373,
+            "lng": 90.263582
+        },
+        {
+            "name": "Tongibari",
+            "bn_name": "টংগীবাড়ি",
+            "district": "Munshiganj",
+            "division": "Dhaka",
+            "lat": 23.474791,
+            "lng": 90.452755
         },
         {
             "name": "Araihazar",
             "bn_name": "আড়াইহাজার",
             "district": "Narayanganj",
-            "division": "Dhaka"
+            "division": "Dhaka",
+            "lat": 23.764323,
+            "lng": 90.669362
         },
         {
             "name": "Bandar",
             "bn_name": "বন্দর",
             "district": "Narayanganj",
-            "division": "Dhaka"
+            "division": "Dhaka",
+            "lat": 23.640942,
+            "lng": 90.545506
+        },
+        {
+            "name": "Narayanganj Sadar",
+            "bn_name": "নারায়ণগঞ্জ সদর",
+            "district": "Narayanganj",
+            "division": "Dhaka",
+            "lat": 23.612703,
+            "lng": 90.469672
         },
         {
             "name": "Rupganj",
             "bn_name": "রূপগঞ্জ",
             "district": "Narayanganj",
-            "division": "Dhaka"
+            "division": "Dhaka",
+            "lat": 23.812425,
+            "lng": 90.540029
         },
         {
             "name": "Sonargaon",
             "bn_name": "সোনারগাঁও",
             "district": "Narayanganj",
-            "division": "Dhaka"
+            "division": "Dhaka",
+            "lat": 23.674654,
+            "lng": 90.594301
         },
         {
-            "name": "Cox's Bazar Sadar",
-            "bn_name": "কক্সবাজার সদর",
-            "district": "Cox's Bazar",
-            "division": "Chattogram"
+            "name": "Belabo",
+            "bn_name": "বেলাবো",
+            "district": "Narsingdi",
+            "division": "Dhaka",
+            "lat": 24.101457,
+            "lng": 90.848732
         },
         {
-            "name": "Chakaria",
-            "bn_name": "চকোরিয়া",
-            "district": "Cox's Bazar",
-            "division": "Chattogram"
+            "name": "Manohardi",
+            "bn_name": "মনোহরদী",
+            "district": "Narsingdi",
+            "division": "Dhaka",
+            "lat": 24.1608,
+            "lng": 90.730763
         },
         {
-            "name": "Kutubdia",
-            "bn_name": "কুতুবদিয়া",
-            "district": "Cox's Bazar",
-            "division": "Chattogram"
+            "name": "Narsingdi Sadar",
+            "bn_name": "নরসিংদী সদর",
+            "district": "Narsingdi",
+            "division": "Dhaka",
+            "lat": 23.869119,
+            "lng": 90.708023
         },
         {
-            "name": "Maheshkhali",
-            "bn_name": "মহেশখালী",
-            "district": "Cox's Bazar",
-            "division": "Chattogram"
+            "name": "Palash",
+            "bn_name": "পলাশ",
+            "district": "Narsingdi",
+            "division": "Dhaka",
+            "lat": 23.95637,
+            "lng": 90.649908
         },
         {
-            "name": "Ramu",
-            "bn_name": "রামু",
-            "district": "Cox's Bazar",
-            "division": "Chattogram"
+            "name": "Raipura",
+            "bn_name": "রায়পুরা",
+            "district": "Narsingdi",
+            "division": "Dhaka",
+            "lat": 23.961946,
+            "lng": 90.872091
         },
         {
-            "name": "Teknaf",
-            "bn_name": "টেকনাফ",
-            "district": "Cox's Bazar",
-            "division": "Chattogram"
+            "name": "Shibpur",
+            "bn_name": "শিবপুর",
+            "district": "Narsingdi",
+            "division": "Dhaka",
+            "lat": 24.027648,
+            "lng": 90.747013
         },
         {
-            "name": "Ukhia",
-            "bn_name": "উখিয়া",
-            "district": "Cox's Bazar",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Pekua",
-            "bn_name": "পেকুয়া",
-            "district": "Cox's Bazar",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Eidgaon",
-            "bn_name": "ঈদগাঁও",
-            "district": "Cox's Bazar",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Kotwali",
-            "bn_name": "কোতোয়ালী",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Panchlaish",
-            "bn_name": "পাঁচলাইশ",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Pahartali",
-            "bn_name": "পাহাড়তলী",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Halishahar",
-            "bn_name": "হালিশহর",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Patenga",
-            "bn_name": "পতেঙ্গা",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Sitakunda",
-            "bn_name": "সীতাকুণ্ড",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Mirsharai",
-            "bn_name": "মীরসরাই",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Hathazari",
-            "bn_name": "হাটহাজারী",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Patiya",
-            "bn_name": "পটিয়া",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Boalkhali",
-            "bn_name": "বোয়ালখালী",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Anwara",
-            "bn_name": "আনোয়ারা",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Chandanaish",
-            "bn_name": "চন্দনাইশ",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Satkania",
-            "bn_name": "সাতকানিয়া",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Lohagara",
-            "bn_name": "লোহাগাড়া",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Banshkhali",
-            "bn_name": "বাঁশখালী",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Rangunia",
-            "bn_name": "রাঙ্গুনিয়া",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Raozan",
-            "bn_name": "রাউজান",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Sandwip",
-            "bn_name": "সন্দ্বীপ",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Karnaphuli",
-            "bn_name": "কর্ণফুলী",
-            "district": "Chattogram",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Rangamati Sadar",
-            "bn_name": "রাঙ্গামাটি সদর",
-            "district": "Rangamati",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Baghaichhari (Sajek)",
-            "bn_name": "বাঘাইছড়ি (সাজেক ভ্যালি)",
-            "district": "Rangamati",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Kaptai",
-            "bn_name": "কাপ্তাই",
-            "district": "Rangamati",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Barkal",
-            "bn_name": "বরকল",
-            "district": "Rangamati",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Langadu",
-            "bn_name": "লংগদু",
-            "district": "Rangamati",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Jurachhari",
-            "bn_name": "জুরাইছড়ি",
-            "district": "Rangamati",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Bilaichhari",
-            "bn_name": "বিলাইছড়ি",
-            "district": "Rangamati",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Rajasthali",
-            "bn_name": "রাজস্থলী",
-            "district": "Rangamati",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Naniarchar",
-            "bn_name": "নানিয়ারচর",
-            "district": "Rangamati",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Kawkhali",
-            "bn_name": "কাউখালী",
-            "district": "Rangamati",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Bandarban Sadar",
-            "bn_name": "বান্দরবান সদর",
-            "district": "Bandarban",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Ruma",
-            "bn_name": "রুমা (বগালেক\/কেওক্রাডং)",
-            "district": "Bandarban",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Thanchi",
-            "bn_name": "থানচি (নাফাখুম\/অমিয়াখুম)",
-            "district": "Bandarban",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Lama",
-            "bn_name": "লামা",
-            "district": "Bandarban",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Alikadam",
-            "bn_name": "আলীকদম (মারায়ংতং)",
-            "district": "Bandarban",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Rowangchhari",
-            "bn_name": "রোয়াংছড়ি (দেবতাকুম)",
-            "district": "Bandarban",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Naikhongchhari",
-            "bn_name": "নাইক্ষ্যংছড়ি",
-            "district": "Bandarban",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Khagrachhari Sadar",
-            "bn_name": "খাগড়াছড়ি সদর",
-            "district": "Khagrachhari",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Dighinala",
-            "bn_name": "দীঘিনালা",
-            "district": "Khagrachhari",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Panchhari",
-            "bn_name": "পানছড়ি",
-            "district": "Khagrachhari",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Mahalchhari",
-            "bn_name": "মহালছড়ি",
-            "district": "Khagrachhari",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Matiranga",
-            "bn_name": "মাটিরাঙ্গা",
-            "district": "Khagrachhari",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Manikchhari",
-            "bn_name": "মানিকছড়ি",
-            "district": "Khagrachhari",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Ramgarh",
-            "bn_name": "রামগড়",
-            "district": "Khagrachhari",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Guimara",
-            "bn_name": "গুইমারা",
-            "district": "Khagrachhari",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Sylhet Sadar",
-            "bn_name": "সিলেট সদর",
-            "district": "Sylhet",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Gowainghat (Jaflong\/Ratargul)",
-            "bn_name": "গোয়াইনঘাট (জাফলং\/রাতারগুল)",
-            "district": "Sylhet",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Companiganj (Sada Pathor)",
-            "bn_name": "কোম্পানীগঞ্জ (সাদা পাথর)",
-            "district": "Sylhet",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Beanibazar",
-            "bn_name": "বিয়ানীবাজার",
-            "district": "Sylhet",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Golapganj",
-            "bn_name": "গোলাপগঞ্জ",
-            "district": "Sylhet",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Fenchuganj",
-            "bn_name": "ফেঞ্চুগঞ্জ",
-            "district": "Sylhet",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Balaganj",
-            "bn_name": "বালাগঞ্জ",
-            "district": "Sylhet",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Biswanath",
-            "bn_name": "বিশ্বনাথ",
-            "district": "Sylhet",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Jaintiapur",
-            "bn_name": "জৈন্তাপুর",
-            "district": "Sylhet",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Kanaighat",
-            "bn_name": "কানাইঘাট",
-            "district": "Sylhet",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Zakiganj",
-            "bn_name": "জকিগঞ্জ",
-            "district": "Sylhet",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Dakshin Surma",
-            "bn_name": "দক্ষিণ সুরমা",
-            "district": "Sylhet",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Osmani Nagar",
-            "bn_name": "ওসমানী নগর",
-            "district": "Sylhet",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Sreemangal",
-            "bn_name": "শ্রীমঙ্গল",
-            "district": "Moulvibazar",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Moulvibazar Sadar",
-            "bn_name": "মৌলভীবাজার সদর",
-            "district": "Moulvibazar",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Kamalganj (Lawachara)",
-            "bn_name": "কমলগঞ্জ (লাউয়াছড়া)",
-            "district": "Moulvibazar",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Kulaura",
-            "bn_name": "কুলাউড়া",
-            "district": "Moulvibazar",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Barlekha (Madhabkunda)",
-            "bn_name": "বড়লেখা (মাধবকুণ্ড)",
-            "district": "Moulvibazar",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Juri",
-            "bn_name": "জুড়ী",
-            "district": "Moulvibazar",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Rajnagar",
-            "bn_name": "রাজনগর",
-            "district": "Moulvibazar",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Sunamganj Sadar",
-            "bn_name": "সুনামগঞ্জ সদর",
-            "district": "Sunamganj",
-            "division": "Sylhet"
-        },
+            "name": "Baliakandi",
+            "bn_name": "বালিয়াকান্দি",
+            "district": "Rajbari",
+            "division": "Dhaka",
+            "lat": 23.650638,
+            "lng": 89.551702
+        },
         {
-            "name": "Tahirpur (Tanguar Haor)",
-            "bn_name": "তাহিরপুর (টাঙ্গুয়ার হাওর)",
-            "district": "Sunamganj",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Bishwamvarpur",
-            "bn_name": "বিশ্বম্ভরপুর",
-            "district": "Sunamganj",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Chhatak",
-            "bn_name": "ছাতক",
-            "district": "Sunamganj",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Jagannathpur",
-            "bn_name": "জগন্নাথপুর",
-            "district": "Sunamganj",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Derai",
-            "bn_name": "দিরাই",
-            "district": "Sunamganj",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Dharamapasha",
-            "bn_name": "ধর্মপাশা",
-            "district": "Sunamganj",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Jamalganj",
-            "bn_name": "জামালগঞ্জ",
-            "district": "Sunamganj",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Sullah",
-            "bn_name": "শাল্লা",
-            "district": "Sunamganj",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Doarabazar",
-            "bn_name": "দোয়ারাবাজার",
-            "district": "Sunamganj",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Madhyanagar",
-            "bn_name": "মধ্যনগর",
-            "district": "Sunamganj",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Habiganj Sadar",
-            "bn_name": "হবিগঞ্জ সদর",
-            "district": "Habiganj",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Bahubal",
-            "bn_name": "বাহুবল",
-            "district": "Habiganj",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Madhabpur",
-            "bn_name": "মাধবপুর",
-            "district": "Habiganj",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Chunarughat",
-            "bn_name": "চুনারুঘাট",
-            "district": "Habiganj",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Nabiganj",
-            "bn_name": "নবীগঞ্জ",
-            "district": "Habiganj",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Baniachong",
-            "bn_name": "বানিয়াচং",
-            "district": "Habiganj",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Ajmiriganj",
-            "bn_name": "আজমিরীগঞ্জ",
-            "district": "Habiganj",
-            "division": "Sylhet"
-        },
+            "name": "Goalanda",
+            "bn_name": "গোয়ালন্দ",
+            "district": "Rajbari",
+            "division": "Dhaka",
+            "lat": 23.755756,
+            "lng": 89.765185
+        },
         {
-            "name": "Lakhai",
-            "bn_name": "লাখাই",
-            "district": "Habiganj",
-            "division": "Sylhet"
-        },
-        {
-            "name": "Shayestaganj",
-            "bn_name": "শায়েস্তাগঞ্জ",
-            "district": "Habiganj",
-            "division": "Sylhet"
-        },
+            "name": "Kalukhali",
+            "bn_name": "কালুখালী",
+            "district": "Rajbari",
+            "division": "Dhaka",
+            "lat": 23.741885,
+            "lng": 89.475278
+        },
         {
-            "name": "Kalapara (Kuakata)",
-            "bn_name": "কলাপাড়া (কুয়াকাটা বিচ)",
-            "district": "Patuakhali",
-            "division": "Barishal"
-        },
-        {
-            "name": "Patuakhali Sadar",
-            "bn_name": "পটুয়াখালী সদর",
-            "district": "Patuakhali",
-            "division": "Barishal"
-        },
+            "name": "Pangsha",
+            "bn_name": "পাংশা",
+            "district": "Rajbari",
+            "division": "Dhaka",
+            "lat": 23.788992,
+            "lng": 89.387776
+        },
         {
-            "name": "Galachipa",
-            "bn_name": "গলাচিপা",
-            "district": "Patuakhali",
-            "division": "Barishal"
-        },
+            "name": "Rajbari Sadar",
+            "bn_name": "রাজবাড়ী সদর",
+            "district": "Rajbari",
+            "division": "Dhaka",
+            "lat": 23.717184,
+            "lng": 89.656064
+        },
         {
-            "name": "Bauphal",
-            "bn_name": "বাউফল",
-            "district": "Patuakhali",
-            "division": "Barishal"
-        },
+            "name": "Bhedarganj",
+            "bn_name": "ভেদরগঞ্জ",
+            "district": "Shariatpur",
+            "division": "Dhaka",
+            "lat": 23.247739,
+            "lng": 90.513567
+        },
         {
-            "name": "Dashmina",
-            "bn_name": "দশমিনা",
-            "district": "Patuakhali",
-            "division": "Barishal"
-        },
+            "name": "Damudya",
+            "bn_name": "ডামুড্যা",
+            "district": "Shariatpur",
+            "division": "Dhaka",
+            "lat": 23.1399,
+            "lng": 90.422641
+        },
         {
-            "name": "Mirzaganj",
-            "bn_name": "মির্জাগঞ্জ",
-            "district": "Patuakhali",
-            "division": "Barishal"
-        },
+            "name": "Gosairhat",
+            "bn_name": "গোসাইরহাট",
+            "district": "Shariatpur",
+            "division": "Dhaka",
+            "lat": 23.081678,
+            "lng": 90.456948
+        },
         {
-            "name": "Dumki",
-            "bn_name": "দুমকি",
-            "district": "Patuakhali",
-            "division": "Barishal"
-        },
+            "name": "Naria",
+            "bn_name": "নড়িয়া",
+            "district": "Shariatpur",
+            "division": "Dhaka",
+            "lat": 23.305756,
+            "lng": 90.427662
+        },
         {
-            "name": "Rangabali",
-            "bn_name": "রাঙ্গাবালী",
-            "district": "Patuakhali",
-            "division": "Barishal"
-        },
+            "name": "Shariatpur Sadar",
+            "bn_name": "শরিয়তপুর সদর",
+            "district": "Shariatpur",
+            "division": "Dhaka",
+            "lat": 23.218842,
+            "lng": 90.316701
+        },
         {
-            "name": "Mongla (Sundarbans Gate)",
-            "bn_name": "মোংলা (সুন্দরবন গেটওয়ে)",
-            "district": "Bagerhat",
-            "division": "Khulna"
+            "name": "Zajira",
+            "bn_name": "জাজিরা",
+            "district": "Shariatpur",
+            "division": "Dhaka",
+            "lat": 23.365584,
+            "lng": 90.323687
+        },
+        {
+            "name": "Basail",
+            "bn_name": "বাসাইল",
+            "district": "Tangail",
+            "division": "Dhaka",
+            "lat": 24.23384,
+            "lng": 90.040242
+        },
+        {
+            "name": "Bhuanpur",
+            "bn_name": "ভূঞাপুর",
+            "district": "Tangail",
+            "division": "Dhaka",
+            "aliases": [
+                "Bhuapur"
+            ],
+            "lat": 24.477201,
+            "lng": 89.815889
+        },
+        {
+            "name": "Delduar",
+            "bn_name": "দেলদুয়ার",
+            "district": "Tangail",
+            "division": "Dhaka",
+            "lat": 24.147509,
+            "lng": 89.938957
+        },
+        {
+            "name": "Dhanbari",
+            "bn_name": "ধনবাড়ী",
+            "district": "Tangail",
+            "division": "Dhaka",
+            "lat": 24.687534,
+            "lng": 89.933502
+        },
+        {
+            "name": "Ghatail",
+            "bn_name": "ঘাটাইল",
+            "district": "Tangail",
+            "division": "Dhaka",
+            "lat": 24.4737,
+            "lng": 90.053046
+        },
+        {
+            "name": "Gopalpur",
+            "bn_name": "গোপালপুর",
+            "district": "Tangail",
+            "division": "Dhaka",
+            "lat": 24.572416,
+            "lng": 89.901816
+        },
+        {
+            "name": "Kalihati",
+            "bn_name": "কালিহাতী",
+            "district": "Tangail",
+            "division": "Dhaka",
+            "lat": 24.359688,
+            "lng": 89.946736
+        },
+        {
+            "name": "Madhupur",
+            "bn_name": "মধুপুর জাতীয় উদ্যান",
+            "district": "Tangail",
+            "division": "Dhaka",
+            "lat": 24.650129,
+            "lng": 90.062281
+        },
+        {
+            "name": "Mirzapur",
+            "bn_name": "মির্জাপুর",
+            "district": "Tangail",
+            "division": "Dhaka",
+            "lat": 24.118059,
+            "lng": 90.107201
+        },
+        {
+            "name": "Nagarpur",
+            "bn_name": "নাগরপুর",
+            "district": "Tangail",
+            "division": "Dhaka",
+            "lat": 24.050627,
+            "lng": 89.875471
+        },
+        {
+            "name": "Sakhipur",
+            "bn_name": "সখিপুর",
+            "district": "Tangail",
+            "division": "Dhaka",
+            "lat": 24.306262,
+            "lng": 90.174861
+        },
+        {
+            "name": "Tangail Sadar",
+            "bn_name": "টাঙ্গাইল সদর",
+            "district": "Tangail",
+            "division": "Dhaka",
+            "lat": 24.259623,
+            "lng": 89.867051
         },
         {
             "name": "Bagerhat Sadar",
             "bn_name": "বাগেরহাট সদর",
             "district": "Bagerhat",
-            "division": "Khulna"
-        },
-        {
-            "name": "Sharankhola",
-            "bn_name": "শরণখোলা",
-            "district": "Bagerhat",
-            "division": "Khulna"
-        },
-        {
-            "name": "Morrelganj",
-            "bn_name": "মোড়েলগঞ্জ",
-            "district": "Bagerhat",
-            "division": "Khulna"
-        },
-        {
-            "name": "Rampal",
-            "bn_name": "রামপাল",
-            "district": "Bagerhat",
-            "division": "Khulna"
-        },
-        {
-            "name": "Fakirhat",
-            "bn_name": "ফকিরহাট",
-            "district": "Bagerhat",
-            "division": "Khulna"
-        },
-        {
-            "name": "Kachua",
-            "bn_name": "কচুয়া",
-            "district": "Bagerhat",
-            "division": "Khulna"
-        },
-        {
-            "name": "Mollahat",
-            "bn_name": "মোল্লাহাট",
-            "district": "Bagerhat",
-            "division": "Khulna"
+            "division": "Khulna",
+            "lat": 22.676129,
+            "lng": 89.762675
         },
         {
             "name": "Chitalmari",
             "bn_name": "চিতলমারী",
             "district": "Bagerhat",
+            "division": "Khulna",
+            "lat": 22.81114,
+            "lng": 89.865254
+        },
+        {
+            "name": "Fakirhat",
+            "bn_name": "ফকিরহাট",
+            "district": "Bagerhat",
+            "division": "Khulna",
+            "lat": 22.742619,
+            "lng": 89.666103
+        },
+        {
+            "name": "Kachua",
+            "bn_name": "কচুয়া",
+            "district": "Bagerhat",
+            "division": "Khulna",
+            "lat": 22.652138,
+            "lng": 89.873945
+        },
+        {
+            "name": "Mollahat",
+            "bn_name": "মোল্লাহাট",
+            "district": "Bagerhat",
+            "division": "Khulna",
+            "lat": 22.884178,
+            "lng": 89.772989
+        },
+        {
+            "name": "Mongla",
+            "bn_name": "মোংলা",
+            "district": "Bagerhat",
+            "division": "Khulna",
+            "aliases": [
+                "Mongla (Sundarbans Gate)"
+            ],
+            "lat": 22.116537,
+            "lng": 89.659665
+        },
+        {
+            "name": "Morelganj",
+            "bn_name": "মোড়েলগঞ্জ",
+            "district": "Bagerhat",
+            "division": "Khulna",
+            "aliases": [
+                "Morrelganj"
+            ],
+            "lat": 22.483321,
+            "lng": 89.834225
+        },
+        {
+            "name": "Rampal",
+            "bn_name": "রামপাল",
+            "district": "Bagerhat",
+            "division": "Khulna",
+            "lat": 22.590313,
+            "lng": 89.651358
+        },
+        {
+            "name": "Sharankhola",
+            "bn_name": "শরণখোলা",
+            "district": "Bagerhat",
+            "division": "Khulna",
+            "lat": 22.063085,
+            "lng": 89.82172
+        },
+        {
+            "name": "Alamdanga",
+            "bn_name": "আলমডাঙ্গা",
+            "district": "Chuadanga",
+            "division": "Khulna",
+            "lat": 23.729523,
+            "lng": 88.908246
+        },
+        {
+            "name": "Chuadanga Sadar",
+            "bn_name": "চুয়াডাঙ্গা সদর",
+            "district": "Chuadanga",
+            "division": "Khulna",
+            "lat": 23.589457,
+            "lng": 88.885448
+        },
+        {
+            "name": "Damurhuda",
+            "bn_name": "দামুড়হুদা",
+            "district": "Chuadanga",
+            "division": "Khulna",
+            "lat": 23.592016,
+            "lng": 88.739782
+        },
+        {
+            "name": "Jibannagar",
+            "bn_name": "জীবননগর",
+            "district": "Chuadanga",
+            "division": "Khulna",
+            "lat": 23.442976,
+            "lng": 88.850265
+        },
+        {
+            "name": "Abhaynagar",
+            "bn_name": "অভয়নগর",
+            "district": "Jashore",
+            "division": "Khulna",
+            "lat": 23.017704,
+            "lng": 89.419682
+        },
+        {
+            "name": "Bagharpara",
+            "bn_name": "বাঘারপাড়া",
+            "district": "Jashore",
+            "division": "Khulna",
+            "aliases": [
+                "Bagherpara"
+            ],
+            "lat": 23.24253,
+            "lng": 89.33539
+        },
+        {
+            "name": "Benapole",
+            "bn_name": "বেনাপোল স্থলবন্দর",
+            "district": "Jashore",
+            "division": "Khulna",
+            "aliases": [
+                "Benapole Port"
+            ]
+        },
+        {
+            "name": "Chaugachha",
+            "bn_name": "চৌগাছা",
+            "district": "Jashore",
+            "division": "Khulna",
+            "lat": 23.263253,
+            "lng": 89.023287
+        },
+        {
+            "name": "Jashore Sadar",
+            "bn_name": "যশোর সদর",
+            "district": "Jashore",
+            "division": "Khulna",
+            "lat": 23.182478,
+            "lng": 89.218856
+        },
+        {
+            "name": "Jhikargachha",
+            "bn_name": "ঝিকরগাছা",
+            "district": "Jashore",
+            "division": "Khulna",
+            "lat": 23.068731,
+            "lng": 89.054285
+        },
+        {
+            "name": "Keshabpur",
+            "bn_name": "কেশবপুর",
+            "district": "Jashore",
+            "division": "Khulna",
+            "lat": 22.880374,
+            "lng": 89.231526
+        },
+        {
+            "name": "Manirampur",
+            "bn_name": "মণিরামপুর",
+            "district": "Jashore",
+            "division": "Khulna",
+            "lat": 23.006456,
+            "lng": 89.219861
+        },
+        {
+            "name": "Sharsha",
+            "bn_name": "শার্শা",
+            "district": "Jashore",
+            "division": "Khulna",
+            "lat": 23.044792,
+            "lng": 88.941097
+        },
+        {
+            "name": "Harinakundu",
+            "bn_name": "হরিণাকুন্ডু",
+            "district": "Jhenaidah",
+            "division": "Khulna",
+            "lat": 23.643509,
+            "lng": 89.07687
+        },
+        {
+            "name": "Jhenaidah Sadar",
+            "bn_name": "ঝিনাইদহ সদর",
+            "district": "Jhenaidah",
+            "division": "Khulna",
+            "lat": 23.516387,
+            "lng": 89.157535
+        },
+        {
+            "name": "Kaliganj",
+            "bn_name": "কালীগঞ্জ",
+            "district": "Jhenaidah",
+            "division": "Khulna",
+            "lat": 23.369595,
+            "lng": 89.152335
+        },
+        {
+            "name": "Kotchandpur",
+            "bn_name": "কোটচাঁদপুর",
+            "district": "Jhenaidah",
+            "division": "Khulna",
+            "lat": 23.44497,
+            "lng": 89.001417
+        },
+        {
+            "name": "Maheshpur",
+            "bn_name": "মহেশপুর",
+            "district": "Jhenaidah",
+            "division": "Khulna",
+            "lat": 23.320172,
+            "lng": 88.8597
+        },
+        {
+            "name": "Shailkupa",
+            "bn_name": "শৈলকুপা",
+            "district": "Jhenaidah",
+            "division": "Khulna",
+            "lat": 23.663621,
+            "lng": 89.242619
+        },
+        {
+            "name": "Batiaghata",
+            "bn_name": "বটিয়াঘাটা",
+            "district": "Khulna",
+            "division": "Khulna",
+            "lat": 22.71334,
+            "lng": 89.514915
+        },
+        {
+            "name": "Dacope",
+            "bn_name": "দাকোপ",
+            "district": "Khulna",
+            "division": "Khulna",
+            "lat": 22.242031,
+            "lng": 89.526376
+        },
+        {
+            "name": "Daulatpur",
+            "bn_name": "দৌলতপুর",
+            "district": "Khulna",
+            "division": "Khulna"
+        },
+        {
+            "name": "Dighalia",
+            "bn_name": "দিঘলিয়া",
+            "district": "Khulna",
+            "division": "Khulna",
+            "lat": 22.921514,
+            "lng": 89.553779
+        },
+        {
+            "name": "Dumuria",
+            "bn_name": "ডুমুরিয়া",
+            "district": "Khulna",
+            "division": "Khulna",
+            "lat": 22.805763,
+            "lng": 89.398027
+        },
+        {
+            "name": "Khalishpur",
+            "bn_name": "খালিশপুর",
+            "district": "Khulna",
             "division": "Khulna"
         },
         {
@@ -1627,68 +3194,43 @@
             "division": "Khulna"
         },
         {
-            "name": "Sonadanga",
-            "bn_name": "সোনাডাঙ্গা",
-            "district": "Khulna",
-            "division": "Khulna"
-        },
-        {
-            "name": "Khalishpur",
-            "bn_name": "খালিশপুর",
-            "district": "Khulna",
-            "division": "Khulna"
-        },
-        {
-            "name": "Daulatpur",
-            "bn_name": "দৌলতপুর",
-            "district": "Khulna",
-            "division": "Khulna"
-        },
-        {
-            "name": "Dacope",
-            "bn_name": "দাকোপ",
-            "district": "Khulna",
-            "division": "Khulna"
-        },
-        {
             "name": "Koyra",
             "bn_name": "কয়রা",
             "district": "Khulna",
-            "division": "Khulna"
+            "division": "Khulna",
+            "lat": 22.077883,
+            "lng": 89.395057
         },
         {
             "name": "Paikgachha",
             "bn_name": "পাইকগাছা",
             "district": "Khulna",
-            "division": "Khulna"
-        },
-        {
-            "name": "Dumuria",
-            "bn_name": "ডুমুরিয়া",
-            "district": "Khulna",
-            "division": "Khulna"
-        },
-        {
-            "name": "Rupsha",
-            "bn_name": "রূপসা",
-            "district": "Khulna",
-            "division": "Khulna"
-        },
-        {
-            "name": "Batiaghata",
-            "bn_name": "বটিয়াঘাটা",
-            "district": "Khulna",
-            "division": "Khulna"
+            "division": "Khulna",
+            "lat": 22.590067,
+            "lng": 89.340202
         },
         {
             "name": "Phultala",
             "bn_name": "ফুলতলা",
             "district": "Khulna",
-            "division": "Khulna"
+            "division": "Khulna",
+            "lat": 22.948309,
+            "lng": 89.454168
         },
         {
-            "name": "Dighalia",
-            "bn_name": "দিঘলিয়া",
+            "name": "Rupsa",
+            "bn_name": "রূপসা",
+            "district": "Khulna",
+            "division": "Khulna",
+            "aliases": [
+                "Rupsha"
+            ],
+            "lat": 22.819227,
+            "lng": 89.636234
+        },
+        {
+            "name": "Sonadanga",
+            "bn_name": "সোনাডাঙ্গা",
             "district": "Khulna",
             "division": "Khulna"
         },
@@ -1696,169 +3238,899 @@
             "name": "Terokhada",
             "bn_name": "তেরখাদা",
             "district": "Khulna",
-            "division": "Khulna"
+            "division": "Khulna",
+            "lat": 22.913974,
+            "lng": 89.655123
         },
         {
-            "name": "Bogura Sadar",
-            "bn_name": "বগুড়া সদর",
-            "district": "Bogura",
-            "division": "Rajshahi"
+            "name": "Bheramara",
+            "bn_name": "ভেড়ামারা",
+            "district": "Kushtia",
+            "division": "Khulna",
+            "lat": 24.056281,
+            "lng": 88.981155
         },
         {
-            "name": "Shibganj (Mahasthangarh)",
-            "bn_name": "শিবগঞ্জ (মহাস্থানগড়)",
-            "district": "Bogura",
-            "division": "Rajshahi"
+            "name": "Daulatpur",
+            "bn_name": "দৌলতপুর",
+            "district": "Kushtia",
+            "division": "Khulna",
+            "lat": 24.03426,
+            "lng": 88.83554
         },
         {
-            "name": "Sherpur",
-            "bn_name": "শেরপুর",
-            "district": "Bogura",
-            "division": "Rajshahi"
+            "name": "Khoksa",
+            "bn_name": "খোকসা",
+            "district": "Kushtia",
+            "division": "Khulna",
+            "lat": 23.810843,
+            "lng": 89.300404
         },
         {
-            "name": "Shajahanpur",
-            "bn_name": "শাজাহানপুর",
-            "district": "Bogura",
-            "division": "Rajshahi"
+            "name": "Kumarkhali",
+            "bn_name": "কুমারখালী",
+            "district": "Kushtia",
+            "division": "Khulna",
+            "aliases": [
+                "Kumarkhali (Lalon Shah Shrine)"
+            ],
+            "lat": 23.858176,
+            "lng": 89.210338
         },
         {
-            "name": "Gabtali",
-            "bn_name": "গাবতলী",
-            "district": "Bogura",
-            "division": "Rajshahi"
+            "name": "Kushtia Sadar",
+            "bn_name": "কুষ্টিয়া সদর",
+            "district": "Kushtia",
+            "division": "Khulna",
+            "lat": 23.824477,
+            "lng": 89.089785
         },
         {
-            "name": "Sonatola",
-            "bn_name": "সোনাতলা",
-            "district": "Bogura",
-            "division": "Rajshahi"
+            "name": "Mirpur",
+            "bn_name": "মিরপুর",
+            "district": "Kushtia",
+            "division": "Khulna",
+            "lat": 23.897158,
+            "lng": 88.986172
         },
         {
-            "name": "Sariakandi",
-            "bn_name": "সারিয়াকান্দি",
-            "district": "Bogura",
-            "division": "Rajshahi"
+            "name": "Magura Sadar",
+            "bn_name": "মাগুরা সদর",
+            "district": "Magura",
+            "division": "Khulna",
+            "lat": 23.451883,
+            "lng": 89.412427
         },
         {
-            "name": "Kahaloo",
-            "bn_name": "কাহালু",
-            "district": "Bogura",
-            "division": "Rajshahi"
+            "name": "Mohammadpur",
+            "bn_name": "মহম্মদপুর",
+            "district": "Magura",
+            "division": "Khulna",
+            "lat": 23.400094,
+            "lng": 89.550691
         },
         {
-            "name": "Dhunat",
-            "bn_name": "ধুনট",
-            "district": "Bogura",
-            "division": "Rajshahi"
+            "name": "Shalikha",
+            "bn_name": "শালিখা",
+            "district": "Magura",
+            "division": "Khulna",
+            "lat": 23.347692,
+            "lng": 89.359268
         },
         {
-            "name": "Dupchanchia",
-            "bn_name": "দুপচাঁচিয়া",
-            "district": "Bogura",
-            "division": "Rajshahi"
+            "name": "Sreepur",
+            "bn_name": "শ্রীপুর",
+            "district": "Magura",
+            "division": "Khulna",
+            "lat": 23.597662,
+            "lng": 89.424122
+        },
+        {
+            "name": "Gangni",
+            "bn_name": "গাংনী",
+            "district": "Meherpur",
+            "division": "Khulna",
+            "lat": 23.857424,
+            "lng": 88.770696
+        },
+        {
+            "name": "Meherpur Sadar",
+            "bn_name": "মেহেরপুর সদর",
+            "district": "Meherpur",
+            "division": "Khulna",
+            "lat": 23.765279,
+            "lng": 88.661406
+        },
+        {
+            "name": "Mujibnagar",
+            "bn_name": "মুজিবনগর",
+            "district": "Meherpur",
+            "division": "Khulna",
+            "lat": 23.668042,
+            "lng": 88.620669
+        },
+        {
+            "name": "Kalia",
+            "bn_name": "কালিয়া",
+            "district": "Narail",
+            "division": "Khulna",
+            "lat": 23.029248,
+            "lng": 89.641631
+        },
+        {
+            "name": "Lohagara",
+            "bn_name": "লোহাগড়া",
+            "district": "Narail",
+            "division": "Khulna",
+            "lat": 23.204249,
+            "lng": 89.62418
+        },
+        {
+            "name": "Narail Sadar",
+            "bn_name": "নড়াইল সদর",
+            "district": "Narail",
+            "division": "Khulna",
+            "lat": 23.154939,
+            "lng": 89.495096
+        },
+        {
+            "name": "Ashashuni",
+            "bn_name": "আশাশুনি",
+            "district": "Satkhira",
+            "division": "Khulna",
+            "lat": 22.519247,
+            "lng": 89.187432
+        },
+        {
+            "name": "Debhata",
+            "bn_name": "দেবহাটা",
+            "district": "Satkhira",
+            "division": "Khulna",
+            "lat": 22.596522,
+            "lng": 89.013463
+        },
+        {
+            "name": "Kalaroa",
+            "bn_name": "কলারোয়া",
+            "district": "Satkhira",
+            "division": "Khulna",
+            "lat": 22.88034,
+            "lng": 89.030191
+        },
+        {
+            "name": "Kaliganj",
+            "bn_name": "কালিগঞ্জ",
+            "district": "Satkhira",
+            "division": "Khulna",
+            "lat": 22.447436,
+            "lng": 89.062381
+        },
+        {
+            "name": "Satkhira Sadar",
+            "bn_name": "সাতক্ষীরা সদর",
+            "district": "Satkhira",
+            "division": "Khulna",
+            "lat": 22.72029,
+            "lng": 89.038269
+        },
+        {
+            "name": "Shyamnagar",
+            "bn_name": "শ্যামনগর",
+            "district": "Satkhira",
+            "division": "Khulna",
+            "lat": 22.012177,
+            "lng": 89.180602
+        },
+        {
+            "name": "Tala",
+            "bn_name": "তালা",
+            "district": "Satkhira",
+            "division": "Khulna",
+            "lat": 22.739896,
+            "lng": 89.210591
+        },
+        {
+            "name": "Bakshiganj",
+            "bn_name": "বকশীগঞ্জ",
+            "district": "Jamalpur",
+            "division": "Mymensingh",
+            "lat": 25.214432,
+            "lng": 89.852166
+        },
+        {
+            "name": "Dewanganj",
+            "bn_name": "দেওয়ানগঞ্জ",
+            "district": "Jamalpur",
+            "division": "Mymensingh",
+            "lat": 25.267971,
+            "lng": 89.766309
+        },
+        {
+            "name": "Islampur",
+            "bn_name": "ইসলামপুর",
+            "district": "Jamalpur",
+            "division": "Mymensingh",
+            "lat": 25.075644,
+            "lng": 89.763064
+        },
+        {
+            "name": "Jamalpur Sadar",
+            "bn_name": "জামালপুর সদর",
+            "district": "Jamalpur",
+            "division": "Mymensingh",
+            "lat": 24.842759,
+            "lng": 90.015241
+        },
+        {
+            "name": "Madarganj",
+            "bn_name": "মাদারগঞ্জ",
+            "district": "Jamalpur",
+            "division": "Mymensingh",
+            "lat": 24.885109,
+            "lng": 89.741789
+        },
+        {
+            "name": "Melandaha",
+            "bn_name": "মেলান্দহ",
+            "district": "Jamalpur",
+            "division": "Mymensingh",
+            "lat": 24.955993,
+            "lng": 89.827987
+        },
+        {
+            "name": "Sarishabari",
+            "bn_name": "সরিষাবাড়ী",
+            "district": "Jamalpur",
+            "division": "Mymensingh",
+            "lat": 24.721554,
+            "lng": 89.830614
+        },
+        {
+            "name": "Bhaluka",
+            "bn_name": "ভালুকা",
+            "district": "Mymensingh",
+            "division": "Mymensingh",
+            "lat": 24.381617,
+            "lng": 90.353902
+        },
+        {
+            "name": "Dhobaura",
+            "bn_name": "ধোবাউড়া",
+            "district": "Mymensingh",
+            "division": "Mymensingh",
+            "lat": 25.101224,
+            "lng": 90.52558
+        },
+        {
+            "name": "Fulbaria",
+            "bn_name": "ফুলবাড়িয়া",
+            "district": "Mymensingh",
+            "division": "Mymensingh",
+            "lat": 24.586845,
+            "lng": 90.256158
+        },
+        {
+            "name": "Fulpur",
+            "bn_name": "ফুলপুর",
+            "district": "Mymensingh",
+            "division": "Mymensingh",
+            "aliases": [
+                "Phulpur"
+            ],
+            "lat": 24.952939,
+            "lng": 90.352944
+        },
+        {
+            "name": "Gafargaon",
+            "bn_name": "গফরগাঁও",
+            "district": "Mymensingh",
+            "division": "Mymensingh",
+            "lat": 24.393656,
+            "lng": 90.549927
+        },
+        {
+            "name": "Gouripur",
+            "bn_name": "গৌরীপুর",
+            "district": "Mymensingh",
+            "division": "Mymensingh",
+            "lat": 24.756539,
+            "lng": 90.586149
+        },
+        {
+            "name": "Haluaghat",
+            "bn_name": "হালুয়াঘাট",
+            "district": "Mymensingh",
+            "division": "Mymensingh",
+            "lat": 25.084136,
+            "lng": 90.352083
+        },
+        {
+            "name": "Ishwarganj",
+            "bn_name": "ঈশ্বরগঞ্জ",
+            "district": "Mymensingh",
+            "division": "Mymensingh",
+            "lat": 24.644754,
+            "lng": 90.599509
+        },
+        {
+            "name": "Muktagachha",
+            "bn_name": "মুক্তাগাছা",
+            "district": "Mymensingh",
+            "division": "Mymensingh",
+            "lat": 24.744266,
+            "lng": 90.205544
+        },
+        {
+            "name": "Mymensingh Sadar",
+            "bn_name": "ময়মনসিংহ সদর",
+            "district": "Mymensingh",
+            "division": "Mymensingh",
+            "lat": 24.846137,
+            "lng": 90.264154
+        },
+        {
+            "name": "Nandail",
+            "bn_name": "নান্দাইল",
+            "district": "Mymensingh",
+            "division": "Mymensingh",
+            "lat": 24.549474,
+            "lng": 90.676778
+        },
+        {
+            "name": "Tarakanda",
+            "bn_name": "তারাকান্দা",
+            "district": "Mymensingh",
+            "division": "Mymensingh",
+            "aliases": [
+                "Tara Khanda"
+            ],
+            "lat": 24.864131,
+            "lng": 90.463397
+        },
+        {
+            "name": "Trishal",
+            "bn_name": "ত্রিশাল",
+            "district": "Mymensingh",
+            "division": "Mymensingh",
+            "lat": 24.563704,
+            "lng": 90.410441
+        },
+        {
+            "name": "Atpara",
+            "bn_name": "আটপাড়া",
+            "district": "Netrokona",
+            "division": "Mymensingh",
+            "lat": 24.793959,
+            "lng": 90.877069
+        },
+        {
+            "name": "Barhatta",
+            "bn_name": "বারহাট্টা",
+            "district": "Netrokona",
+            "division": "Mymensingh",
+            "lat": 24.922341,
+            "lng": 90.885064
+        },
+        {
+            "name": "Durgapur",
+            "bn_name": "দুর্গাপুর",
+            "district": "Netrokona",
+            "division": "Mymensingh",
+            "lat": 25.08907,
+            "lng": 90.683343
+        },
+        {
+            "name": "Kalmakanda",
+            "bn_name": "কলমাকান্দা",
+            "district": "Netrokona",
+            "division": "Mymensingh",
+            "lat": 25.07759,
+            "lng": 90.857612
+        },
+        {
+            "name": "Kendua",
+            "bn_name": "কেন্দুয়া",
+            "district": "Netrokona",
+            "division": "Mymensingh",
+            "lat": 24.678043,
+            "lng": 90.802169
+        },
+        {
+            "name": "Khaliajuri",
+            "bn_name": "খালিয়াজুরী",
+            "district": "Netrokona",
+            "division": "Mymensingh",
+            "lat": 24.704978,
+            "lng": 91.121817
+        },
+        {
+            "name": "Madan",
+            "bn_name": "মদন",
+            "district": "Netrokona",
+            "division": "Mymensingh",
+            "lat": 24.678291,
+            "lng": 90.966987
+        },
+        {
+            "name": "Mohanganj",
+            "bn_name": "মোহনগঞ্জ",
+            "district": "Netrokona",
+            "division": "Mymensingh",
+            "lat": 24.827911,
+            "lng": 91.023361
+        },
+        {
+            "name": "Netrakona Sadar",
+            "bn_name": "নেত্রকোণা সদর",
+            "district": "Netrokona",
+            "division": "Mymensingh",
+            "lat": 24.887187,
+            "lng": 90.738112
+        },
+        {
+            "name": "Purbadhala",
+            "bn_name": "পূর্বধলা",
+            "district": "Netrokona",
+            "division": "Mymensingh",
+            "lat": 24.93402,
+            "lng": 90.602942
+        },
+        {
+            "name": "Jhenaigati",
+            "bn_name": "ঝিনাইগাতী",
+            "district": "Sherpur",
+            "division": "Mymensingh",
+            "lat": 25.182411,
+            "lng": 90.054143
+        },
+        {
+            "name": "Nakla",
+            "bn_name": "নকলা",
+            "district": "Sherpur",
+            "division": "Mymensingh",
+            "lat": 24.957981,
+            "lng": 90.184785
+        },
+        {
+            "name": "Nalitabari",
+            "bn_name": "নালিতাবাড়ী",
+            "district": "Sherpur",
+            "division": "Mymensingh",
+            "lat": 25.117299,
+            "lng": 90.1844
+        },
+        {
+            "name": "Sherpur Sadar",
+            "bn_name": "শেরপুর সদর",
+            "district": "Sherpur",
+            "division": "Mymensingh",
+            "lat": 24.99084,
+            "lng": 90.021635
+        },
+        {
+            "name": "Sreebardi",
+            "bn_name": "শ্রীবরদী",
+            "district": "Sherpur",
+            "division": "Mymensingh",
+            "lat": 25.164849,
+            "lng": 89.957134
         },
         {
             "name": "Adamdighi",
             "bn_name": "আদমদীঘি",
             "district": "Bogura",
-            "division": "Rajshahi"
+            "division": "Rajshahi",
+            "lat": 24.80009,
+            "lng": 89.059681
+        },
+        {
+            "name": "Bogura Sadar",
+            "bn_name": "বগুড়া সদর",
+            "district": "Bogura",
+            "division": "Rajshahi",
+            "lat": 24.895399,
+            "lng": 89.356055
+        },
+        {
+            "name": "Dhunat",
+            "bn_name": "ধুনট",
+            "district": "Bogura",
+            "division": "Rajshahi",
+            "lat": 24.682603,
+            "lng": 89.550157
+        },
+        {
+            "name": "Dupchachia",
+            "bn_name": "দুপচাঁচিয়া",
+            "district": "Bogura",
+            "division": "Rajshahi",
+            "aliases": [
+                "Dupchanchia"
+            ],
+            "lat": 24.882366,
+            "lng": 89.13984
+        },
+        {
+            "name": "Gabtali",
+            "bn_name": "গাবতলী",
+            "district": "Bogura",
+            "division": "Rajshahi",
+            "lat": 24.887241,
+            "lng": 89.46483
+        },
+        {
+            "name": "Kahaloo",
+            "bn_name": "কাহালু",
+            "district": "Bogura",
+            "division": "Rajshahi",
+            "lat": 24.832509,
+            "lng": 89.251424
         },
         {
             "name": "Nandigram",
             "bn_name": "নন্দীগ্রাম",
             "district": "Bogura",
-            "division": "Rajshahi"
+            "division": "Rajshahi",
+            "lat": 24.681185,
+            "lng": 89.227157
         },
         {
-            "name": "Tetulia",
-            "bn_name": "তেঁতুলিয়া",
-            "district": "Panchagarh",
-            "division": "Rangpur"
+            "name": "Sariakandi",
+            "bn_name": "সারিয়াকান্দি",
+            "district": "Bogura",
+            "division": "Rajshahi",
+            "lat": 24.878908,
+            "lng": 89.616563
         },
         {
-            "name": "Panchagarh Sadar",
-            "bn_name": "পঞ্চগড় সদর",
-            "district": "Panchagarh",
-            "division": "Rangpur"
+            "name": "Shajahanpur",
+            "bn_name": "শাজাহানপুর",
+            "district": "Bogura",
+            "division": "Rajshahi",
+            "lat": 24.760217,
+            "lng": 89.37556
         },
         {
-            "name": "Boda",
-            "bn_name": "বোদা",
-            "district": "Panchagarh",
-            "division": "Rangpur"
+            "name": "Sherpur",
+            "bn_name": "শেরপুর",
+            "district": "Bogura",
+            "division": "Rajshahi",
+            "lat": 24.628676,
+            "lng": 89.422571
         },
         {
-            "name": "Atwari",
-            "bn_name": "আটোয়ারী",
-            "district": "Panchagarh",
-            "division": "Rangpur"
+            "name": "Shibganj",
+            "bn_name": "শিবগঞ্জ",
+            "district": "Bogura",
+            "division": "Rajshahi",
+            "aliases": [
+                "Shibganj (Mahasthangarh)"
+            ],
+            "lat": 25.016835,
+            "lng": 89.306493
         },
         {
-            "name": "Debiganj",
-            "bn_name": "দেবীগঞ্জ",
-            "district": "Panchagarh",
-            "division": "Rangpur"
+            "name": "Sonatala",
+            "bn_name": "সোনাতলা",
+            "district": "Bogura",
+            "division": "Rajshahi",
+            "aliases": [
+                "Sonatola"
+            ],
+            "lat": 24.997365,
+            "lng": 89.51418
         },
         {
-            "name": "Barishal Sadar",
-            "bn_name": "বরিশাল সদর",
-            "district": "Barishal",
-            "division": "Barishal"
+            "name": "Bholahat",
+            "bn_name": "ভোলাহাট",
+            "district": "Chapainawabganj",
+            "division": "Rajshahi",
+            "lat": 24.897217,
+            "lng": 88.209493
         },
         {
-            "name": "Bakerganj",
-            "bn_name": "বাকেরগঞ্জ",
-            "district": "Barishal",
-            "division": "Barishal"
+            "name": "Chapainawabganj Sadar",
+            "bn_name": "চাঁপাইনবাবগঞ্জ সদর",
+            "district": "Chapainawabganj",
+            "division": "Rajshahi",
+            "lat": 24.565342,
+            "lng": 88.258065
         },
         {
-            "name": "Babuganj",
-            "bn_name": "বাবুগঞ্জ",
-            "district": "Barishal",
-            "division": "Barishal"
+            "name": "Gomastapur",
+            "bn_name": "গোমস্তাপুর",
+            "district": "Chapainawabganj",
+            "division": "Rajshahi",
+            "lat": 24.858573,
+            "lng": 88.355447
         },
         {
-            "name": "Wazirpur",
-            "bn_name": "উজিরপুর",
-            "district": "Barishal",
-            "division": "Barishal"
+            "name": "Nachole",
+            "bn_name": "নাচোল",
+            "district": "Chapainawabganj",
+            "division": "Rajshahi",
+            "lat": 24.727063,
+            "lng": 88.396318
         },
         {
-            "name": "Banaripara",
-            "bn_name": "বানারীপাড়া",
-            "district": "Barishal",
-            "division": "Barishal"
+            "name": "Shibganj",
+            "bn_name": "শিবগঞ্জ",
+            "district": "Chapainawabganj",
+            "division": "Rajshahi",
+            "lat": 24.705016,
+            "lng": 88.154879
         },
         {
-            "name": "Gournadi",
-            "bn_name": "গৌরনদী",
-            "district": "Barishal",
-            "division": "Barishal"
+            "name": "Akkelpur",
+            "bn_name": "আক্কেলপুর",
+            "district": "Joypurhat",
+            "division": "Rajshahi",
+            "lat": 24.933485,
+            "lng": 89.042027
         },
         {
-            "name": "Agailjhara",
-            "bn_name": "আগৈলঝাড়া",
-            "district": "Barishal",
-            "division": "Barishal"
+            "name": "Joypurhat Sadar",
+            "bn_name": "জয়পুরহাট সদর",
+            "district": "Joypurhat",
+            "division": "Rajshahi",
+            "lat": 25.107655,
+            "lng": 89.021454
         },
         {
-            "name": "Mehendiganj",
-            "bn_name": "মেহেন্দীগঞ্জ",
-            "district": "Barishal",
-            "division": "Barishal"
+            "name": "Kalai",
+            "bn_name": "কালাই",
+            "district": "Joypurhat",
+            "division": "Rajshahi",
+            "lat": 25.078081,
+            "lng": 89.19884
         },
         {
-            "name": "Muladi",
-            "bn_name": "মুলাদী",
-            "district": "Barishal",
-            "division": "Barishal"
+            "name": "Khetlal",
+            "bn_name": "ক্ষেতলাল",
+            "district": "Joypurhat",
+            "division": "Rajshahi",
+            "lat": 25.02339,
+            "lng": 89.117669
         },
         {
-            "name": "Hizla",
-            "bn_name": "হিজলা",
-            "district": "Barishal",
-            "division": "Barishal"
+            "name": "Panchbibi",
+            "bn_name": "পাঁচবিবি",
+            "district": "Joypurhat",
+            "division": "Rajshahi",
+            "lat": 25.204984,
+            "lng": 89.071865
+        },
+        {
+            "name": "Atrai",
+            "bn_name": "আত্রাই",
+            "district": "Naogaon",
+            "division": "Rajshahi",
+            "lat": 24.624783,
+            "lng": 88.989075
+        },
+        {
+            "name": "Badalgachhi",
+            "bn_name": "বদলগাছী",
+            "district": "Naogaon",
+            "division": "Rajshahi",
+            "lat": 24.967452,
+            "lng": 88.942538
+        },
+        {
+            "name": "Dhamoirhat",
+            "bn_name": "ধামইরহাট",
+            "district": "Naogaon",
+            "division": "Rajshahi",
+            "lat": 25.130513,
+            "lng": 88.824158
+        },
+        {
+            "name": "Mahadebpur",
+            "bn_name": "মহাদেবপুর",
+            "district": "Naogaon",
+            "division": "Rajshahi",
+            "lat": 24.921842,
+            "lng": 88.76366
+        },
+        {
+            "name": "Manda",
+            "bn_name": "মান্দা",
+            "district": "Naogaon",
+            "division": "Rajshahi",
+            "lat": 24.746305,
+            "lng": 88.711987
+        },
+        {
+            "name": "Naogaon Sadar",
+            "bn_name": "নওগাঁ সদর",
+            "district": "Naogaon",
+            "division": "Rajshahi",
+            "lat": 24.812014,
+            "lng": 88.898034
+        },
+        {
+            "name": "Niamatpur",
+            "bn_name": "নিয়ামতপুর",
+            "district": "Naogaon",
+            "division": "Rajshahi",
+            "lat": 24.830455,
+            "lng": 88.55021
+        },
+        {
+            "name": "Patnitala",
+            "bn_name": "পত্নিতলা",
+            "district": "Naogaon",
+            "division": "Rajshahi",
+            "lat": 25.077533,
+            "lng": 88.714593
+        },
+        {
+            "name": "Porsha",
+            "bn_name": "পোরশা",
+            "district": "Naogaon",
+            "division": "Rajshahi",
+            "lat": 24.994976,
+            "lng": 88.517366
+        },
+        {
+            "name": "Raninagar",
+            "bn_name": "রাণীনগর",
+            "district": "Naogaon",
+            "division": "Rajshahi",
+            "lat": 24.711726,
+            "lng": 89.020149
+        },
+        {
+            "name": "Sapahar",
+            "bn_name": "সাপাহার",
+            "district": "Naogaon",
+            "division": "Rajshahi",
+            "lat": 25.119359,
+            "lng": 88.530716
+        },
+        {
+            "name": "Bagatipara",
+            "bn_name": "বাগাতিপাড়া",
+            "district": "Natore",
+            "division": "Rajshahi",
+            "lat": 24.31325,
+            "lng": 88.947902
+        },
+        {
+            "name": "Baraigram",
+            "bn_name": "বড়াইগ্রাম",
+            "district": "Natore",
+            "division": "Rajshahi",
+            "lat": 24.273237,
+            "lng": 89.149973
+        },
+        {
+            "name": "Gurudaspur",
+            "bn_name": "গুরুদাসপুর",
+            "district": "Natore",
+            "division": "Rajshahi",
+            "lat": 24.373727,
+            "lng": 89.205388
+        },
+        {
+            "name": "Lalpur",
+            "bn_name": "লালপুর",
+            "district": "Natore",
+            "division": "Rajshahi",
+            "lat": 24.199787,
+            "lng": 88.985719
+        },
+        {
+            "name": "Naldanga",
+            "bn_name": "নলডাঙ্গা",
+            "district": "Natore",
+            "division": "Rajshahi",
+            "lat": 24.506002,
+            "lng": 88.975608
+        },
+        {
+            "name": "Natore Sadar",
+            "bn_name": "নাটোর সদর",
+            "district": "Natore",
+            "division": "Rajshahi",
+            "lat": 24.397098,
+            "lng": 88.989964
+        },
+        {
+            "name": "Singra",
+            "bn_name": "সিংড়া",
+            "district": "Natore",
+            "division": "Rajshahi",
+            "lat": 24.524408,
+            "lng": 89.184307
+        },
+        {
+            "name": "Atgharia",
+            "bn_name": "আটঘরিয়া",
+            "district": "Pabna",
+            "division": "Rajshahi",
+            "lat": 24.107416,
+            "lng": 89.282746
+        },
+        {
+            "name": "Bera",
+            "bn_name": "বেড়া",
+            "district": "Pabna",
+            "division": "Rajshahi",
+            "lat": 23.942519,
+            "lng": 89.657185
+        },
+        {
+            "name": "Bhangura",
+            "bn_name": "ভাঙ্গুড়া",
+            "district": "Pabna",
+            "division": "Rajshahi",
+            "lat": 24.238927,
+            "lng": 89.396387
+        },
+        {
+            "name": "Chatmohar",
+            "bn_name": "চাটমোহর",
+            "district": "Pabna",
+            "division": "Rajshahi",
+            "lat": 24.224102,
+            "lng": 89.303219
+        },
+        {
+            "name": "Faridpur",
+            "bn_name": "ফরিদপুর",
+            "district": "Pabna",
+            "division": "Rajshahi",
+            "lat": 24.15813,
+            "lng": 89.449478
+        },
+        {
+            "name": "Ishwardi",
+            "bn_name": "ঈশ্বরদী",
+            "district": "Pabna",
+            "division": "Rajshahi",
+            "lat": 24.080171,
+            "lng": 89.094338
+        },
+        {
+            "name": "Pabna Sadar",
+            "bn_name": "পাবনা সদর",
+            "district": "Pabna",
+            "division": "Rajshahi",
+            "lat": 23.994894,
+            "lng": 89.281122
+        },
+        {
+            "name": "Santhia",
+            "bn_name": "সাঁথিয়া",
+            "district": "Pabna",
+            "division": "Rajshahi",
+            "lat": 24.043428,
+            "lng": 89.5159
+        },
+        {
+            "name": "Sujanagar",
+            "bn_name": "সুজানগর",
+            "district": "Pabna",
+            "division": "Rajshahi",
+            "lat": 23.89783,
+            "lng": 89.514014
+        },
+        {
+            "name": "Bagha",
+            "bn_name": "বাঘা",
+            "district": "Rajshahi",
+            "division": "Rajshahi",
+            "lat": 24.205945,
+            "lng": 88.833999
+        },
+        {
+            "name": "Bagmara",
+            "bn_name": "বাগমারা",
+            "district": "Rajshahi",
+            "division": "Rajshahi",
+            "lat": 24.593641,
+            "lng": 88.809231
         },
         {
             "name": "Boalia",
@@ -1867,14 +4139,62 @@
             "division": "Rajshahi"
         },
         {
-            "name": "Rajpara",
-            "bn_name": "রাজপাড়া",
+            "name": "Charghat",
+            "bn_name": "চারঘাট",
             "district": "Rajshahi",
-            "division": "Rajshahi"
+            "division": "Rajshahi",
+            "lat": 24.301192,
+            "lng": 88.775107
+        },
+        {
+            "name": "Durgapur",
+            "bn_name": "দুর্গাপুর",
+            "district": "Rajshahi",
+            "division": "Rajshahi",
+            "lat": 24.468277,
+            "lng": 88.760895
+        },
+        {
+            "name": "Godagari",
+            "bn_name": "গোদাগাড়ী",
+            "district": "Rajshahi",
+            "division": "Rajshahi",
+            "lat": 24.483149,
+            "lng": 88.414924
+        },
+        {
+            "name": "Mohanpur",
+            "bn_name": "মোহনপুর",
+            "district": "Rajshahi",
+            "division": "Rajshahi",
+            "lat": 24.554751,
+            "lng": 88.640786
         },
         {
             "name": "Motihar",
             "bn_name": "মতিহার",
+            "district": "Rajshahi",
+            "division": "Rajshahi"
+        },
+        {
+            "name": "Paba",
+            "bn_name": "পবা",
+            "district": "Rajshahi",
+            "division": "Rajshahi",
+            "lat": 24.338134,
+            "lng": 88.590744
+        },
+        {
+            "name": "Puthia",
+            "bn_name": "পুঠিয়া",
+            "district": "Rajshahi",
+            "division": "Rajshahi",
+            "lat": 24.411487,
+            "lng": 88.827357
+        },
+        {
+            "name": "Rajpara",
+            "bn_name": "রাজপাড়া",
             "district": "Rajshahi",
             "division": "Rajshahi"
         },
@@ -1885,598 +4205,84 @@
             "division": "Rajshahi"
         },
         {
-            "name": "Paba",
-            "bn_name": "পবা",
-            "district": "Rajshahi",
-            "division": "Rajshahi"
-        },
-        {
-            "name": "Godagari",
-            "bn_name": "গোদাগাড়ী",
-            "district": "Rajshahi",
-            "division": "Rajshahi"
-        },
-        {
             "name": "Tanore",
             "bn_name": "তানোর",
             "district": "Rajshahi",
-            "division": "Rajshahi"
-        },
-        {
-            "name": "Bagmara",
-            "bn_name": "বাগমারা",
-            "district": "Rajshahi",
-            "division": "Rajshahi"
-        },
-        {
-            "name": "Durgapur",
-            "bn_name": "দুর্গাপুর",
-            "district": "Rajshahi",
-            "division": "Rajshahi"
-        },
-        {
-            "name": "Puthia",
-            "bn_name": "পুঠিয়া (রাজবাড়ি)",
-            "district": "Rajshahi",
-            "division": "Rajshahi"
-        },
-        {
-            "name": "Bagha",
-            "bn_name": "বাঘা",
-            "district": "Rajshahi",
-            "division": "Rajshahi"
-        },
-        {
-            "name": "Charghat",
-            "bn_name": "চারঘাট",
-            "district": "Rajshahi",
-            "division": "Rajshahi"
-        },
-        {
-            "name": "Mohanpur",
-            "bn_name": "মোহনপুর",
-            "district": "Rajshahi",
-            "division": "Rajshahi"
-        },
-        {
-            "name": "Rangpur Sadar",
-            "bn_name": "রংপুর সদর",
-            "district": "Rangpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Badarganj",
-            "bn_name": "বদরগঞ্জ",
-            "district": "Rangpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Gangachhara",
-            "bn_name": "গঙ্গাচড়া",
-            "district": "Rangpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Kaunia",
-            "bn_name": "কাউনিয়া",
-            "district": "Rangpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Mithapukur",
-            "bn_name": "মিঠাপুকুর",
-            "district": "Rangpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Pirgachha",
-            "bn_name": "পীরগাছা",
-            "district": "Rangpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Pirganj",
-            "bn_name": "পীরগঞ্জ",
-            "district": "Rangpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Taraganj",
-            "bn_name": "তারাগঞ্জ",
-            "district": "Rangpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Mymensingh Sadar",
-            "bn_name": "ময়মনসিংহ সদর",
-            "district": "Mymensingh",
-            "division": "Mymensingh"
-        },
-        {
-            "name": "Muktagachha",
-            "bn_name": "মুক্তাগাছা",
-            "district": "Mymensingh",
-            "division": "Mymensingh"
-        },
-        {
-            "name": "Trishal",
-            "bn_name": "ত্রিশাল",
-            "district": "Mymensingh",
-            "division": "Mymensingh"
-        },
-        {
-            "name": "Bhaluka",
-            "bn_name": "ভালুকা",
-            "district": "Mymensingh",
-            "division": "Mymensingh"
-        },
-        {
-            "name": "Fulbaria",
-            "bn_name": "ফুলবাড়িয়া",
-            "district": "Mymensingh",
-            "division": "Mymensingh"
-        },
-        {
-            "name": "Gafargaon",
-            "bn_name": "গফরগাঁও",
-            "district": "Mymensingh",
-            "division": "Mymensingh"
-        },
-        {
-            "name": "Haluaghat",
-            "bn_name": "হালুয়াঘাট",
-            "district": "Mymensingh",
-            "division": "Mymensingh"
-        },
-        {
-            "name": "Ishwarganj",
-            "bn_name": "ঈশ্বরগঞ্জ",
-            "district": "Mymensingh",
-            "division": "Mymensingh"
-        },
-        {
-            "name": "Dhobaura",
-            "bn_name": "ধোবাউড়া",
-            "district": "Mymensingh",
-            "division": "Mymensingh"
-        },
-        {
-            "name": "Nandail",
-            "bn_name": "নান্দাইল",
-            "district": "Mymensingh",
-            "division": "Mymensingh"
-        },
-        {
-            "name": "Phulpur",
-            "bn_name": "ফুলপুর",
-            "district": "Mymensingh",
-            "division": "Mymensingh"
-        },
-        {
-            "name": "Gouripur",
-            "bn_name": "গৌরীপুর",
-            "district": "Mymensingh",
-            "division": "Mymensingh"
-        },
-        {
-            "name": "Tara Khanda",
-            "bn_name": "তারাকান্দা",
-            "district": "Mymensingh",
-            "division": "Mymensingh"
-        },
-        {
-            "name": "Cumilla Sadar",
-            "bn_name": "কুমিল্লা সদর",
-            "district": "Cumilla",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Cumilla Sadar Dakshin",
-            "bn_name": "কুমিল্লা সদর দক্ষিণ",
-            "district": "Cumilla",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Barura",
-            "bn_name": "বরুড়া",
-            "district": "Cumilla",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Brahmanpara",
-            "bn_name": "ব্রাহ্মণপাড়া",
-            "district": "Cumilla",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Burichang",
-            "bn_name": "বুড়িচং",
-            "district": "Cumilla",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Chandina",
-            "bn_name": "চান্দিনা",
-            "district": "Cumilla",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Chauddagram",
-            "bn_name": "চৌদ্দগ্রাম",
-            "district": "Cumilla",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Daudkandi",
-            "bn_name": "দাউদকান্দি",
-            "district": "Cumilla",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Debidwar",
-            "bn_name": "দেবিদ্বার",
-            "district": "Cumilla",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Homna",
-            "bn_name": "হোমনা",
-            "district": "Cumilla",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Laksam",
-            "bn_name": "লাকসাম",
-            "district": "Cumilla",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Muradnagar",
-            "bn_name": "মুরাদনগর",
-            "district": "Cumilla",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Meghna",
-            "bn_name": "মেঘনা",
-            "district": "Cumilla",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Monohargonj",
-            "bn_name": "মনোহরগঞ্জ",
-            "district": "Cumilla",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Titas",
-            "bn_name": "তিতাস",
-            "district": "Cumilla",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Feni Sadar",
-            "bn_name": "ফেনী সদর",
-            "district": "Feni",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Chhagalnaiya",
-            "bn_name": "ছাগলনাইয়া",
-            "district": "Feni",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Daganbhuiyan",
-            "bn_name": "দাগনভূঞা",
-            "district": "Feni",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Parshuram",
-            "bn_name": "পরশুরাম",
-            "district": "Feni",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Fulgazi",
-            "bn_name": "ফুলগাজী",
-            "district": "Feni",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Sonagazi",
-            "bn_name": "সোনাগাজী",
-            "district": "Feni",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Noakhali Sadar",
-            "bn_name": "নোয়াখালী সদর",
-            "district": "Noakhali",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Begumganj",
-            "bn_name": "বেগমগঞ্জ",
-            "district": "Noakhali",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Chatkhil",
-            "bn_name": "চাটখিল",
-            "district": "Noakhali",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Companiganj",
-            "bn_name": "কোম্পানীগঞ্জ",
-            "district": "Noakhali",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Hatiya (Nijhum Dwip)",
-            "bn_name": "হাতিয়া (নিঝুম দ্বীপ)",
-            "district": "Noakhali",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Senbagh",
-            "bn_name": "সেনবাগ",
-            "district": "Noakhali",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Subarnachar",
-            "bn_name": "সুবর্ণচর",
-            "district": "Noakhali",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Kabirhat",
-            "bn_name": "কবিরহাট",
-            "district": "Noakhali",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Sonaimuri",
-            "bn_name": "সোনাইমুড়ী",
-            "district": "Noakhali",
-            "division": "Chattogram"
-        },
-        {
-            "name": "Bhola Sadar",
-            "bn_name": "ভোলা সদর",
-            "district": "Bhola",
-            "division": "Barishal"
-        },
-        {
-            "name": "Char Fasson",
-            "bn_name": "চরফ্যাশন",
-            "district": "Bhola",
-            "division": "Barishal"
-        },
-        {
-            "name": "Borhanuddin",
-            "bn_name": "বোরহানউদ্দিন",
-            "district": "Bhola",
-            "division": "Barishal"
-        },
-        {
-            "name": "Daulatkhan",
-            "bn_name": "দৌলতখান",
-            "district": "Bhola",
-            "division": "Barishal"
-        },
-        {
-            "name": "Lalmohan",
-            "bn_name": "লালমোহন",
-            "district": "Bhola",
-            "division": "Barishal"
-        },
-        {
-            "name": "Monpura",
-            "bn_name": "মনপুরা দ্বীপ",
-            "district": "Bhola",
-            "division": "Barishal"
-        },
-        {
-            "name": "Tazumuddin",
-            "bn_name": "তজুমদ্দিন",
-            "district": "Bhola",
-            "division": "Barishal"
-        },
-        {
-            "name": "Tangail Sadar",
-            "bn_name": "টাঙ্গাইল সদর",
-            "district": "Tangail",
-            "division": "Dhaka"
-        },
-        {
-            "name": "Madhupur",
-            "bn_name": "মধুপুর জাতীয় উদ্যান",
-            "district": "Tangail",
-            "division": "Dhaka"
-        },
-        {
-            "name": "Mirzapur",
-            "bn_name": "মির্জাপুর",
-            "district": "Tangail",
-            "division": "Dhaka"
-        },
-        {
-            "name": "Ghatail",
-            "bn_name": "ঘাটাইল",
-            "district": "Tangail",
-            "division": "Dhaka"
-        },
-        {
-            "name": "Kalihati",
-            "bn_name": "কালিহাতী",
-            "district": "Tangail",
-            "division": "Dhaka"
-        },
-        {
-            "name": "Sakhipur",
-            "bn_name": "সখিপুর",
-            "district": "Tangail",
-            "division": "Dhaka"
-        },
-        {
-            "name": "Gopalpur",
-            "bn_name": "গোপালপুর",
-            "district": "Tangail",
-            "division": "Dhaka"
-        },
-        {
-            "name": "Delduar",
-            "bn_name": "দেলদুয়ার",
-            "district": "Tangail",
-            "division": "Dhaka"
-        },
-        {
-            "name": "Nagarpur",
-            "bn_name": "নাগরপুর",
-            "district": "Tangail",
-            "division": "Dhaka"
-        },
-        {
-            "name": "Basail",
-            "bn_name": "বাসাইল",
-            "district": "Tangail",
-            "division": "Dhaka"
-        },
-        {
-            "name": "Bhuapur",
-            "bn_name": "ভূঞাপুর",
-            "district": "Tangail",
-            "division": "Dhaka"
-        },
-        {
-            "name": "Dhanbari",
-            "bn_name": "ধনবাড়ী",
-            "district": "Tangail",
-            "division": "Dhaka"
-        },
-        {
-            "name": "Jashore Sadar",
-            "bn_name": "যশোর সদর",
-            "district": "Jashore",
-            "division": "Khulna"
-        },
-        {
-            "name": "Benapole (Port)",
-            "bn_name": "বেনাপোল স্থলবন্দর",
-            "district": "Jashore",
-            "division": "Khulna"
-        },
-        {
-            "name": "Sharsha",
-            "bn_name": "শার্শা",
-            "district": "Jashore",
-            "division": "Khulna"
-        },
-        {
-            "name": "Jhikargachha",
-            "bn_name": "ঝিকরগাছা",
-            "district": "Jashore",
-            "division": "Khulna"
-        },
-        {
-            "name": "Chaugachha",
-            "bn_name": "চৌগাছা",
-            "district": "Jashore",
-            "division": "Khulna"
-        },
-        {
-            "name": "Bagherpara",
-            "bn_name": "বাঘারপাড়া",
-            "district": "Jashore",
-            "division": "Khulna"
-        },
-        {
-            "name": "Abhaynagar",
-            "bn_name": "অভয়নগর",
-            "district": "Jashore",
-            "division": "Khulna"
-        },
-        {
-            "name": "Manirampur",
-            "bn_name": "মণিরামপুর",
-            "district": "Jashore",
-            "division": "Khulna"
-        },
-        {
-            "name": "Keshabpur",
-            "bn_name": "কেশবপুর",
-            "district": "Jashore",
-            "division": "Khulna"
-        },
-        {
-            "name": "Dinajpur Sadar (Kantajew Temple)",
-            "bn_name": "দিনাজপুর সদর (কান্তজিউ মন্দির)",
-            "district": "Dinajpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Kaharole",
-            "bn_name": "কাহারোল",
-            "district": "Dinajpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Birganj",
-            "bn_name": "বীরগঞ্জ",
-            "district": "Dinajpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Ghoraghat",
-            "bn_name": "ঘোড়াঘাট",
-            "district": "Dinajpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Parbatipur",
-            "bn_name": "পার্বতীপুর",
-            "district": "Dinajpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Phulbari",
-            "bn_name": "ফুলবাড়ী",
-            "district": "Dinajpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Nawabganj",
-            "bn_name": "নবাবগঞ্জ (স্বপ্নপুরী)",
-            "district": "Dinajpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Birol",
-            "bn_name": "বিরল",
-            "district": "Dinajpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Bochaganj",
-            "bn_name": "বোচাগঞ্জ",
-            "district": "Dinajpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Hakimpur (Hili)",
-            "bn_name": "হাকিমপুর (হিলি বন্দর)",
-            "district": "Dinajpur",
-            "division": "Rangpur"
-        },
-        {
-            "name": "Khansama",
-            "bn_name": "খানসামা",
-            "district": "Dinajpur",
-            "division": "Rangpur"
+            "division": "Rajshahi",
+            "lat": 24.619859,
+            "lng": 88.530907
+        },
+        {
+            "name": "Belkuchi",
+            "bn_name": "বেলকুচি",
+            "district": "Sirajganj",
+            "division": "Rajshahi",
+            "lat": 24.29793,
+            "lng": 89.701479
+        },
+        {
+            "name": "Chouhali",
+            "bn_name": "চৌহালি",
+            "district": "Sirajganj",
+            "division": "Rajshahi",
+            "lat": 24.139446,
+            "lng": 89.757439
+        },
+        {
+            "name": "Kamarkhanda",
+            "bn_name": "কামারখন্দ",
+            "district": "Sirajganj",
+            "division": "Rajshahi",
+            "lat": 24.377508,
+            "lng": 89.64226
+        },
+        {
+            "name": "Kazipur",
+            "bn_name": "কাজীপুর",
+            "district": "Sirajganj",
+            "division": "Rajshahi",
+            "lat": 24.67159,
+            "lng": 89.688907
+        },
+        {
+            "name": "Rayganj",
+            "bn_name": "রায়গঞ্জ",
+            "district": "Sirajganj",
+            "division": "Rajshahi",
+            "lat": 24.492211,
+            "lng": 89.515264
+        },
+        {
+            "name": "Shahjadpur",
+            "bn_name": "শাহজাদপুর",
+            "district": "Sirajganj",
+            "division": "Rajshahi",
+            "lat": 24.162972,
+            "lng": 89.630721
+        },
+        {
+            "name": "Sirajganj Sadar",
+            "bn_name": "সিরাজগঞ্জ সদর",
+            "district": "Sirajganj",
+            "division": "Rajshahi",
+            "lat": 24.49427,
+            "lng": 89.68961
+        },
+        {
+            "name": "Tarash",
+            "bn_name": "তাড়াশ",
+            "district": "Sirajganj",
+            "division": "Rajshahi",
+            "lat": 24.445375,
+            "lng": 89.357803
+        },
+        {
+            "name": "Ullapara",
+            "bn_name": "উল্লাপাড়া",
+            "district": "Sirajganj",
+            "division": "Rajshahi",
+            "lat": 24.327849,
+            "lng": 89.518233
         },
         {
             "name": "Biral",
@@ -2485,46 +4291,862 @@
             "division": "Rangpur"
         },
         {
+            "name": "Birampur",
+            "bn_name": "বিরামপুর",
+            "district": "Dinajpur",
+            "division": "Rangpur",
+            "lat": 25.379938,
+            "lng": 88.963402
+        },
+        {
+            "name": "Birganj",
+            "bn_name": "বীরগঞ্জ",
+            "district": "Dinajpur",
+            "division": "Rangpur",
+            "lat": 25.929422,
+            "lng": 88.625782
+        },
+        {
+            "name": "Birol",
+            "bn_name": "বিরল",
+            "district": "Dinajpur",
+            "division": "Rangpur",
+            "lat": 25.646891,
+            "lng": 88.547226
+        },
+        {
+            "name": "Bochaganj",
+            "bn_name": "বোচাগঞ্জ",
+            "district": "Dinajpur",
+            "division": "Rangpur",
+            "lat": 25.786215,
+            "lng": 88.453324
+        },
+        {
             "name": "Chirirbandar",
             "bn_name": "চিরিরবন্দর",
             "district": "Dinajpur",
-            "division": "Rangpur"
+            "division": "Rangpur",
+            "lat": 25.666732,
+            "lng": 88.783257
         },
         {
-            "name": "Kushtia Sadar",
-            "bn_name": "কুষ্টিয়া সদর",
-            "district": "Kushtia",
-            "division": "Khulna"
+            "name": "Dinajpur Sadar",
+            "bn_name": "দিনাজপুর সদর",
+            "district": "Dinajpur",
+            "division": "Rangpur",
+            "aliases": [
+                "Dinajpur Sadar (Kantajew Temple)"
+            ],
+            "lat": 25.608209,
+            "lng": 88.675718
         },
         {
-            "name": "Kumarkhali (Lalon Shah Shrine)",
-            "bn_name": "কুমারখালী (লালন সাঁইজির মাজার)",
-            "district": "Kushtia",
-            "division": "Khulna"
+            "name": "Fulbari",
+            "bn_name": "ফুলবাড়ী",
+            "district": "Dinajpur",
+            "division": "Rangpur",
+            "aliases": [
+                "Phulbari"
+            ],
+            "lat": 25.471379,
+            "lng": 88.900737
         },
         {
-            "name": "Mirpur",
-            "bn_name": "মিরপুর",
-            "district": "Kushtia",
-            "division": "Khulna"
+            "name": "Ghoraghat",
+            "bn_name": "ঘোড়াঘাট",
+            "district": "Dinajpur",
+            "division": "Rangpur",
+            "lat": 25.287333,
+            "lng": 89.214751
         },
         {
-            "name": "Bheramara",
-            "bn_name": "ভেড়ামারা (হার্ডিঞ্জ ব্রিজ)",
-            "district": "Kushtia",
-            "division": "Khulna"
+            "name": "Hakimpur",
+            "bn_name": "হাকিমপুর",
+            "district": "Dinajpur",
+            "division": "Rangpur",
+            "aliases": [
+                "Hakimpur (Hili)"
+            ],
+            "lat": 25.292767,
+            "lng": 89.061204
         },
         {
-            "name": "Daulatpur",
-            "bn_name": "দৌলতপুর",
-            "district": "Kushtia",
-            "division": "Khulna"
+            "name": "Kaharole",
+            "bn_name": "কাহারোল",
+            "district": "Dinajpur",
+            "division": "Rangpur",
+            "lat": 25.802457,
+            "lng": 88.5985
         },
         {
-            "name": "Khoksa",
-            "bn_name": "খোকসা",
-            "district": "Kushtia",
-            "division": "Khulna"
+            "name": "Khansama",
+            "bn_name": "খানসামা",
+            "district": "Dinajpur",
+            "division": "Rangpur",
+            "lat": 25.871701,
+            "lng": 88.7646
+        },
+        {
+            "name": "Nababganj",
+            "bn_name": "নবাবগঞ্জ",
+            "district": "Dinajpur",
+            "division": "Rangpur",
+            "aliases": [
+                "Nawabganj"
+            ],
+            "lat": 25.42089,
+            "lng": 89.090557
+        },
+        {
+            "name": "Parbatipur",
+            "bn_name": "পার্বতীপুর",
+            "district": "Dinajpur",
+            "division": "Rangpur",
+            "lat": 25.619768,
+            "lng": 88.922969
+        },
+        {
+            "name": "Fulchhari",
+            "bn_name": "ফুলছড়ি",
+            "district": "Gaibandha",
+            "division": "Rangpur",
+            "lat": 25.253785,
+            "lng": 89.653259
+        },
+        {
+            "name": "Gaibandha Sadar",
+            "bn_name": "গাইবান্ধা সদর",
+            "district": "Gaibandha",
+            "division": "Rangpur",
+            "lat": 25.350016,
+            "lng": 89.565615
+        },
+        {
+            "name": "Gobindaganj",
+            "bn_name": "গোবিন্দগঞ্জ",
+            "district": "Gaibandha",
+            "division": "Rangpur",
+            "lat": 25.157732,
+            "lng": 89.369727
+        },
+        {
+            "name": "Palashbari",
+            "bn_name": "পলাশবাড়ী",
+            "district": "Gaibandha",
+            "division": "Rangpur",
+            "lat": 25.265065,
+            "lng": 89.391751
+        },
+        {
+            "name": "Sadullapur",
+            "bn_name": "সাদুল্লাপুর",
+            "district": "Gaibandha",
+            "division": "Rangpur",
+            "lat": 25.394855,
+            "lng": 89.42569
+        },
+        {
+            "name": "Saghata",
+            "bn_name": "সাঘাটা",
+            "district": "Gaibandha",
+            "division": "Rangpur",
+            "lat": 25.125192,
+            "lng": 89.563451
+        },
+        {
+            "name": "Sundarganj",
+            "bn_name": "সুন্দরগঞ্জ",
+            "district": "Gaibandha",
+            "division": "Rangpur",
+            "lat": 25.510163,
+            "lng": 89.561826
+        },
+        {
+            "name": "Bhurungamari",
+            "bn_name": "ভুরুঙ্গামারী",
+            "district": "Kurigram",
+            "division": "Rangpur",
+            "lat": 26.115526,
+            "lng": 89.693409
+        },
+        {
+            "name": "Chilmari",
+            "bn_name": "চিলমারী",
+            "district": "Kurigram",
+            "division": "Rangpur",
+            "lat": 25.563938,
+            "lng": 89.71821
+        },
+        {
+            "name": "Kurigram Sadar",
+            "bn_name": "কুড়িগ্রাম সদর",
+            "district": "Kurigram",
+            "division": "Rangpur",
+            "lat": 25.827258,
+            "lng": 89.691464
+        },
+        {
+            "name": "Nageshwari",
+            "bn_name": "নাগেশ্বরী",
+            "district": "Kurigram",
+            "division": "Rangpur",
+            "lat": 25.959922,
+            "lng": 89.739544
+        },
+        {
+            "name": "Phulbari",
+            "bn_name": "ফুলবাড়ী",
+            "district": "Kurigram",
+            "division": "Rangpur",
+            "lat": 25.94769,
+            "lng": 89.571724
+        },
+        {
+            "name": "Rajarhat",
+            "bn_name": "রাজারহাট",
+            "district": "Kurigram",
+            "division": "Rangpur",
+            "lat": 25.787414,
+            "lng": 89.541597
+        },
+        {
+            "name": "Rajibpur",
+            "bn_name": "চর রাজিবপুর",
+            "district": "Kurigram",
+            "division": "Rangpur",
+            "lat": 25.444292,
+            "lng": 89.764208
+        },
+        {
+            "name": "Roumari",
+            "bn_name": "রৌমারী",
+            "district": "Kurigram",
+            "division": "Rangpur",
+            "lat": 25.593067,
+            "lng": 89.828081
+        },
+        {
+            "name": "Ulipur",
+            "bn_name": "উলিপুর",
+            "district": "Kurigram",
+            "division": "Rangpur",
+            "lat": 25.689708,
+            "lng": 89.668734
+        },
+        {
+            "name": "Aditmari",
+            "bn_name": "আদিতমারী",
+            "district": "Lalmonirhat",
+            "division": "Rangpur",
+            "lat": 25.942959,
+            "lng": 89.368193
+        },
+        {
+            "name": "Hatibandha",
+            "bn_name": "হাতীবান্ধা",
+            "district": "Lalmonirhat",
+            "division": "Rangpur",
+            "lat": 26.120267,
+            "lng": 89.143628
+        },
+        {
+            "name": "Kaliganj",
+            "bn_name": "কালীগঞ্জ",
+            "district": "Lalmonirhat",
+            "division": "Rangpur",
+            "lat": 25.985613,
+            "lng": 89.241706
+        },
+        {
+            "name": "Lalmonirhat Sadar",
+            "bn_name": "লালমনিরহাট সদর",
+            "district": "Lalmonirhat",
+            "division": "Rangpur",
+            "lat": 25.878702,
+            "lng": 89.453362
+        },
+        {
+            "name": "Patgram",
+            "bn_name": "পাটগ্রাম",
+            "district": "Lalmonirhat",
+            "division": "Rangpur",
+            "lat": 26.343425,
+            "lng": 89.01952
+        },
+        {
+            "name": "Dimla",
+            "bn_name": "ডিমলা",
+            "district": "Nilphamari",
+            "division": "Rangpur",
+            "lat": 26.17311,
+            "lng": 88.973856
+        },
+        {
+            "name": "Domar",
+            "bn_name": "ডোমার",
+            "district": "Nilphamari",
+            "division": "Rangpur",
+            "lat": 26.159586,
+            "lng": 88.825431
+        },
+        {
+            "name": "Jaldhaka",
+            "bn_name": "জলঢাকা",
+            "district": "Nilphamari",
+            "division": "Rangpur",
+            "lat": 26.031192,
+            "lng": 88.993622
+        },
+        {
+            "name": "Kishoreganj",
+            "bn_name": "কিশোরগঞ্জ",
+            "district": "Nilphamari",
+            "division": "Rangpur",
+            "lat": 25.897999,
+            "lng": 89.033141
+        },
+        {
+            "name": "Nilphamari Sadar",
+            "bn_name": "নীলফামারী সদর",
+            "district": "Nilphamari",
+            "division": "Rangpur",
+            "lat": 25.942046,
+            "lng": 88.854741
+        },
+        {
+            "name": "Saidpur",
+            "bn_name": "সৈয়দপুর",
+            "district": "Nilphamari",
+            "division": "Rangpur",
+            "lat": 25.803671,
+            "lng": 88.920505
+        },
+        {
+            "name": "Atowari",
+            "bn_name": "আটোয়ারী",
+            "district": "Panchagarh",
+            "division": "Rangpur",
+            "aliases": [
+                "Atwari"
+            ],
+            "lat": 26.250817,
+            "lng": 88.424599
+        },
+        {
+            "name": "Boda",
+            "bn_name": "বোদা",
+            "district": "Panchagarh",
+            "division": "Rangpur",
+            "lat": 26.235026,
+            "lng": 88.618819
+        },
+        {
+            "name": "Debiganj",
+            "bn_name": "দেবীগঞ্জ",
+            "district": "Panchagarh",
+            "division": "Rangpur",
+            "lat": 26.126952,
+            "lng": 88.717373
+        },
+        {
+            "name": "Panchagarh Sadar",
+            "bn_name": "পঞ্চগড় সদর",
+            "district": "Panchagarh",
+            "division": "Rangpur",
+            "lat": 26.36478,
+            "lng": 88.591095
+        },
+        {
+            "name": "Tentulia",
+            "bn_name": "তেঁতুলিয়া",
+            "district": "Panchagarh",
+            "division": "Rangpur",
+            "aliases": [
+                "Tetulia"
+            ],
+            "lat": 26.512511,
+            "lng": 88.430577
+        },
+        {
+            "name": "Badarganj",
+            "bn_name": "বদরগঞ্জ",
+            "district": "Rangpur",
+            "division": "Rangpur",
+            "lat": 25.667769,
+            "lng": 89.054924
+        },
+        {
+            "name": "Gangachara",
+            "bn_name": "গঙ্গাচড়া",
+            "district": "Rangpur",
+            "division": "Rangpur",
+            "aliases": [
+                "Gangachhara"
+            ],
+            "lat": 25.880151,
+            "lng": 89.20096
+        },
+        {
+            "name": "Kaunia",
+            "bn_name": "কাউনিয়া",
+            "district": "Rangpur",
+            "division": "Rangpur",
+            "lat": 25.766381,
+            "lng": 89.393716
+        },
+        {
+            "name": "Mithapukur",
+            "bn_name": "মিঠাপুকুর",
+            "district": "Rangpur",
+            "division": "Rangpur",
+            "lat": 25.57212,
+            "lng": 89.260919
+        },
+        {
+            "name": "Pirgachha",
+            "bn_name": "পীরগাছা",
+            "district": "Rangpur",
+            "division": "Rangpur",
+            "lat": 25.665022,
+            "lng": 89.422271
+        },
+        {
+            "name": "Pirganj",
+            "bn_name": "পীরগঞ্জ",
+            "district": "Rangpur",
+            "division": "Rangpur",
+            "lat": 25.425799,
+            "lng": 89.274702
+        },
+        {
+            "name": "Rangpur Sadar",
+            "bn_name": "রংপুর সদর",
+            "district": "Rangpur",
+            "division": "Rangpur",
+            "lat": 25.75122,
+            "lng": 89.150608
+        },
+        {
+            "name": "Taraganj",
+            "bn_name": "তারাগঞ্জ",
+            "district": "Rangpur",
+            "division": "Rangpur",
+            "lat": 25.783366,
+            "lng": 89.033312
+        },
+        {
+            "name": "Baliadangi",
+            "bn_name": "বালিয়াডাঙ্গী",
+            "district": "Thakurgaon",
+            "division": "Rangpur",
+            "lat": 26.108197,
+            "lng": 88.263477
+        },
+        {
+            "name": "Haripur",
+            "bn_name": "হরিপুর",
+            "district": "Thakurgaon",
+            "division": "Rangpur",
+            "lat": 25.878819,
+            "lng": 88.154522
+        },
+        {
+            "name": "Pirganj",
+            "bn_name": "পীরগঞ্জ",
+            "district": "Thakurgaon",
+            "division": "Rangpur",
+            "lat": 25.842453,
+            "lng": 88.367902
+        },
+        {
+            "name": "Ranishankail",
+            "bn_name": "রাণীশংকৈল",
+            "district": "Thakurgaon",
+            "division": "Rangpur",
+            "lat": 25.940768,
+            "lng": 88.245873
+        },
+        {
+            "name": "Thakurgaon Sadar",
+            "bn_name": "ঠাকুরগাঁও সদর",
+            "district": "Thakurgaon",
+            "division": "Rangpur",
+            "lat": 26.071732,
+            "lng": 88.463754
+        },
+        {
+            "name": "Ajmiriganj",
+            "bn_name": "আজমিরীগঞ্জ",
+            "district": "Habiganj",
+            "division": "Sylhet",
+            "lat": 24.553511,
+            "lng": 91.281394
+        },
+        {
+            "name": "Bahubal",
+            "bn_name": "বাহুবল",
+            "district": "Habiganj",
+            "division": "Sylhet",
+            "lat": 24.361388,
+            "lng": 91.54464
+        },
+        {
+            "name": "Baniachong",
+            "bn_name": "বানিয়াচং",
+            "district": "Habiganj",
+            "division": "Sylhet",
+            "lat": 24.49883,
+            "lng": 91.366856
+        },
+        {
+            "name": "Chunarughat",
+            "bn_name": "চুনারুঘাট",
+            "district": "Habiganj",
+            "division": "Sylhet",
+            "lat": 24.180004,
+            "lng": 91.515822
+        },
+        {
+            "name": "Habiganj Sadar",
+            "bn_name": "হবিগঞ্জ সদর",
+            "district": "Habiganj",
+            "division": "Sylhet",
+            "lat": 24.350931,
+            "lng": 91.41578
+        },
+        {
+            "name": "Lakhai",
+            "bn_name": "লাখাই",
+            "district": "Habiganj",
+            "division": "Sylhet",
+            "lat": 24.298515,
+            "lng": 91.260892
+        },
+        {
+            "name": "Madhabpur",
+            "bn_name": "মাধবপুর",
+            "district": "Habiganj",
+            "division": "Sylhet",
+            "lat": 24.120358,
+            "lng": 91.337394
+        },
+        {
+            "name": "Nabiganj",
+            "bn_name": "নবীগঞ্জ",
+            "district": "Habiganj",
+            "division": "Sylhet",
+            "lat": 24.570719,
+            "lng": 91.548185
+        },
+        {
+            "name": "Shayestaganj",
+            "bn_name": "শায়েস্তাগঞ্জ",
+            "district": "Habiganj",
+            "division": "Sylhet",
+            "lat": 24.274977,
+            "lng": 91.406819
+        },
+        {
+            "name": "Baralekha",
+            "bn_name": "বড়লেখা",
+            "district": "Moulvibazar",
+            "division": "Sylhet",
+            "lat": 24.708546,
+            "lng": 92.176352
+        },
+        {
+            "name": "Barlekha",
+            "bn_name": "বড়লেখা",
+            "district": "Moulvibazar",
+            "division": "Sylhet",
+            "aliases": [
+                "Madhabkunda"
+            ]
+        },
+        {
+            "name": "Juri",
+            "bn_name": "জুড়ী",
+            "district": "Moulvibazar",
+            "division": "Sylhet",
+            "lat": 24.553922,
+            "lng": 92.145176
+        },
+        {
+            "name": "Kamalganj",
+            "bn_name": "কমলগঞ্জ",
+            "district": "Moulvibazar",
+            "division": "Sylhet",
+            "aliases": [
+                "Kamalganj (Lawachara)"
+            ],
+            "lat": 24.316852,
+            "lng": 91.860152
+        },
+        {
+            "name": "Kulaura",
+            "bn_name": "কুলাউড়া",
+            "district": "Moulvibazar",
+            "division": "Sylhet",
+            "lat": 24.489965,
+            "lng": 92.015113
+        },
+        {
+            "name": "Moulvibazar Sadar",
+            "bn_name": "মৌলভীবাজার সদর",
+            "district": "Moulvibazar",
+            "division": "Sylhet",
+            "lat": 24.499397,
+            "lng": 91.713168
+        },
+        {
+            "name": "Rajnagar",
+            "bn_name": "রাজনগর",
+            "district": "Moulvibazar",
+            "division": "Sylhet",
+            "lat": 24.565227,
+            "lng": 91.863523
+        },
+        {
+            "name": "Sreemangal",
+            "bn_name": "শ্রীমঙ্গল",
+            "district": "Moulvibazar",
+            "division": "Sylhet",
+            "lat": 24.302205,
+            "lng": 91.699017
+        },
+        {
+            "name": "Bishwambharpur",
+            "bn_name": "বিশ্বম্ভরপুর",
+            "district": "Sunamganj",
+            "division": "Sylhet",
+            "aliases": [
+                "Bishwamvarpur"
+            ],
+            "lat": 25.108884,
+            "lng": 91.315238
+        },
+        {
+            "name": "Chhatak",
+            "bn_name": "ছাতক",
+            "district": "Sunamganj",
+            "division": "Sylhet",
+            "lat": 24.948922,
+            "lng": 91.614542
+        },
+        {
+            "name": "Derai",
+            "bn_name": "দিরাই",
+            "district": "Sunamganj",
+            "division": "Sylhet",
+            "lat": 24.787423,
+            "lng": 91.336081
+        },
+        {
+            "name": "Dharmapasha",
+            "bn_name": "ধর্মপাশা",
+            "district": "Sunamganj",
+            "division": "Sylhet",
+            "aliases": [
+                "Dharamapasha"
+            ],
+            "lat": 24.944252,
+            "lng": 91.0638
+        },
+        {
+            "name": "Dowarabazar",
+            "bn_name": "দোয়ারাবাজার",
+            "district": "Sunamganj",
+            "division": "Sylhet",
+            "aliases": [
+                "Doarabazar"
+            ],
+            "lat": 25.071647,
+            "lng": 91.561195
+        },
+        {
+            "name": "Jagannathpur",
+            "bn_name": "জগন্নাথপুর",
+            "district": "Sunamganj",
+            "division": "Sylhet",
+            "lat": 24.750168,
+            "lng": 91.556723
+        },
+        {
+            "name": "Jamalganj",
+            "bn_name": "জামালগঞ্জ",
+            "district": "Sunamganj",
+            "division": "Sylhet",
+            "lat": 24.955894,
+            "lng": 91.203257
+        },
+        {
+            "name": "Madhyanagar",
+            "bn_name": "মধ্যনগর",
+            "district": "Sunamganj",
+            "division": "Sylhet",
+            "lat": 25.090202,
+            "lng": 91.013266
+        },
+        {
+            "name": "Shalla",
+            "bn_name": "শাল্লা",
+            "district": "Sunamganj",
+            "division": "Sylhet",
+            "aliases": [
+                "Sullah"
+            ],
+            "lat": 24.687471,
+            "lng": 91.258863
+        },
+        {
+            "name": "Shantiganj",
+            "bn_name": "শান্তিগঞ্জ",
+            "district": "Sunamganj",
+            "division": "Sylhet",
+            "lat": 24.91238,
+            "lng": 91.407776
+        },
+        {
+            "name": "Sunamganj Sadar",
+            "bn_name": "সুনামগঞ্জ সদর",
+            "district": "Sunamganj",
+            "division": "Sylhet",
+            "lat": 25.053876,
+            "lng": 91.399982
+        },
+        {
+            "name": "Tahirpur",
+            "bn_name": "তাহিরপুর",
+            "district": "Sunamganj",
+            "division": "Sylhet",
+            "aliases": [
+                "Tahirpur (Tanguar Haor)"
+            ],
+            "lat": 25.129014,
+            "lng": 91.163696
+        },
+        {
+            "name": "Balaganj",
+            "bn_name": "বালাগঞ্জ",
+            "district": "Sylhet",
+            "division": "Sylhet",
+            "lat": 24.688651,
+            "lng": 91.829921
+        },
+        {
+            "name": "Beanibazar",
+            "bn_name": "বিয়ানীবাজার",
+            "district": "Sylhet",
+            "division": "Sylhet",
+            "lat": 24.849348,
+            "lng": 92.159571
+        },
+        {
+            "name": "Bishwanath",
+            "bn_name": "বিশ্বনাথ",
+            "district": "Sylhet",
+            "division": "Sylhet",
+            "aliases": [
+                "Biswanath"
+            ],
+            "lat": 24.834708,
+            "lng": 91.728141
+        },
+        {
+            "name": "Companiganj",
+            "bn_name": "কোম্পানীগঞ্জ",
+            "district": "Sylhet",
+            "division": "Sylhet",
+            "aliases": [
+                "Companiganj (Sada Pathor)"
+            ],
+            "lat": 25.079918,
+            "lng": 91.773099
+        },
+        {
+            "name": "Dakkhin Surma",
+            "bn_name": "দক্ষিণ সুরমা",
+            "district": "Sylhet",
+            "division": "Sylhet",
+            "aliases": [
+                "Dakshin Surma"
+            ],
+            "lat": 24.81712,
+            "lng": 91.877129
+        },
+        {
+            "name": "Fenchuganj",
+            "bn_name": "ফেঞ্চুগঞ্জ",
+            "district": "Sylhet",
+            "division": "Sylhet",
+            "lat": 24.693582,
+            "lng": 91.96304
+        },
+        {
+            "name": "Golapganj",
+            "bn_name": "গোলাপগঞ্জ",
+            "district": "Sylhet",
+            "division": "Sylhet",
+            "lat": 24.810475,
+            "lng": 92.018385
+        },
+        {
+            "name": "Gowainghat",
+            "bn_name": "গোয়াইনঘাট",
+            "district": "Sylhet",
+            "division": "Sylhet",
+            "aliases": [
+                "Gowainghat (Jaflong/Ratargul)"
+            ],
+            "lat": 25.081455,
+            "lng": 91.958958
+        },
+        {
+            "name": "Jaintapur",
+            "bn_name": "জৈন্তাপুর",
+            "district": "Sylhet",
+            "division": "Sylhet",
+            "aliases": [
+                "Jaintiapur"
+            ],
+            "lat": 25.057995,
+            "lng": 92.104514
+        },
+        {
+            "name": "Kanaighat",
+            "bn_name": "কানাইঘাট",
+            "district": "Sylhet",
+            "division": "Sylhet",
+            "lat": 24.993222,
+            "lng": 92.219115
+        },
+        {
+            "name": "Osmaninagar",
+            "bn_name": "ওসমানী নগর",
+            "district": "Sylhet",
+            "division": "Sylhet",
+            "aliases": [
+                "Osmani Nagar"
+            ],
+            "lat": 24.703362,
+            "lng": 91.731946
+        },
+        {
+            "name": "Sylhet Sadar",
+            "bn_name": "সিলেট সদর",
+            "district": "Sylhet",
+            "division": "Sylhet",
+            "lat": 24.94434,
+            "lng": 91.845862
+        },
+        {
+            "name": "Zakiganj",
+            "bn_name": "জকিগঞ্জ",
+            "district": "Sylhet",
+            "division": "Sylhet",
+            "lat": 24.925317,
+            "lng": 92.36786
         }
     ],
     "international": [
@@ -2582,5 +5204,8 @@
             "lng": 39.5692,
             "is_popular": true
         }
-    ]
+    ],
+    "sources": {
+        "upazilas": "bangladesh-geocode (github.com/nuhil/bangladesh-geocode), BBS codes"
+    }
 }

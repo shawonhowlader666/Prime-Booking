@@ -7,6 +7,7 @@ namespace App\Services\Property;
 use App\Models\CatalogOption;
 use App\Models\Property;
 use App\Services\Catalog\CatalogService;
+use App\Services\Geo\BangladeshLocationService;
 use App\Services\Media\MediaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -44,8 +45,18 @@ class PropertyFormService
         'house_rules', 'cancellation_policy', 'feature_snippet',
     ];
 
-    public function __construct(private readonly CatalogService $catalog)
+    public function __construct(
+        private readonly CatalogService $catalog,
+        private readonly BangladeshLocationService $places,
+    ) {
+    }
+
+    /** Registry spelling of the city when it is a known place, otherwise the text as typed. */
+    public function city(?string $input): string
     {
+        $typed = trim(preg_replace('/\s+/u', ' ', (string) $input));
+
+        return $this->places->canonicalName($typed) ?? $typed;
     }
 
     public function rules(bool $isAdmin, ?Property $property = null): array
@@ -57,7 +68,7 @@ class PropertyFormService
             'name'              => ['required', 'string', 'min:3', 'max:255', $this->uniqueListingRule($property)],
             'type'              => ['required', 'string', 'max:50'],
             'city'              => 'required|string|max:120',
-            'star_rating'       => 'required|integer|min:1|max:5',
+            'star_rating'       => 'required|integer|min:0|max:5',
             'address'           => 'required|string|max:255',
             'price_per_night'   => 'required|numeric|min:1|max:99999999',
             'original_price'    => 'nullable|numeric|min:0|max:99999999',
@@ -145,8 +156,8 @@ class PropertyFormService
         $attrs = [
             'name'            => CatalogOption::cleanLabel((string) $request->input('name')) ?: trim((string) $request->input('name')),
             'type'            => trim((string) $request->input('type', $property?->type ?? 'hotel')),
-            'city'            => trim((string) $request->input('city', $property?->city)),
-            'star_rating'     => (int) $request->input('star_rating', $property?->star_rating ?? 3),
+            'city'            => $this->city($request->input('city', $property?->city)),
+            'star_rating'     => (int) $request->input('star_rating', $property?->star_rating ?? 0),
             'address'         => trim((string) $request->input('address', $property?->address)),
             'price_per_night' => round((float) $request->input('price_per_night'), 2),
             'description'     => trim((string) $request->input('description')),
@@ -523,7 +534,7 @@ class PropertyFormService
     {
         return function (string $attribute, mixed $value, \Closure $fail) use ($property): void {
             $name = mb_strtolower(CatalogOption::cleanLabel((string) $value));
-            $city = mb_strtolower(trim((string) request()->input('city', $property?->city)));
+            $city = mb_strtolower($this->city(request()->input('city', $property?->city)));
             if ($name === '' || $city === '') {
                 return;
             }

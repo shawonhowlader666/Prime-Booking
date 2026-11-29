@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Cache;
  * Provides instant search, categorization, and coordinates across:
  *  - 8 Administrative Divisions
  *  - 64 Official Districts (100% complete)
- *  - 280+ Upazilas & Thanas
+ *  - All 495 official upazilas (BBS) plus city areas and thanas, with spelling aliases
  *  - Top 25+ Tourist Hotspots & Resort Hubs (Cox's Bazar, Sajek, Saint Martin, etc.)
  *  - Popular International Hubs (Bangkok, Dubai, Singapore, Makkah, etc.)
  */
@@ -32,8 +32,11 @@ class BangladeshLocationService
             return self::$data;
         }
 
-        self::$data = Cache::remember(self::CACHE_KEY, self::TTL, function () {
-            $path = resource_path('data/bangladesh_geo.json');
+        $path = resource_path('data/bangladesh_geo.json');
+        // The file's modification time is part of the key, so an updated list is picked up at once.
+        $key = self::CACHE_KEY . ':' . (file_exists($path) ? filemtime($path) : 0);
+
+        self::$data = Cache::remember($key, self::TTL, function () use ($path) {
             if (!file_exists($path)) {
                 return [];
             }
@@ -55,6 +58,11 @@ class BangladeshLocationService
         $q = trim(strtolower($query));
         if ($q === '') {
             return $this->getPopularDestinations($limit);
+        }
+
+        // An old or alternative spelling ("Chittagong", "Comilla", "কক্সবাজার") searches as the registry name.
+        if (($canonical = $this->canonicalName($q)) !== null) {
+            $q = strtolower($canonical);
         }
 
         $data = $this->loadData();
@@ -155,10 +163,10 @@ class BangladeshLocationService
                 $key = 'upz_' . $u['name'] . '_' . $u['district'];
                 if (!isset($seen[$key])) {
                     $seen[$key] = true;
-                    // Find district coordinates as baseline
+                    // The upazila's own position, else its district's.
                     $distInfo = $this->findDistrictByName($u['district']);
-                    $lat = $distInfo ? (float) $distInfo['lat'] : 23.8103;
-                    $lng = $distInfo ? (float) $distInfo['lng'] : 90.4125;
+                    $lat = isset($u['lat']) ? (float) $u['lat'] : ($distInfo ? (float) $distInfo['lat'] : null);
+                    $lng = isset($u['lng']) ? (float) $u['lng'] : ($distInfo ? (float) $distInfo['lng'] : null);
 
                     $matches[] = [
                         'name'         => $u['name'],
@@ -269,14 +277,14 @@ class BangladeshLocationService
         $groups = [
             'Top Destinations' => [],
             'All 64 Districts' => [],
-            'Popular Areas & Upazilas' => [],
+            'Upazilas & Areas' => [],
             'International' => [],
         ];
 
         foreach ($data['tourist_spots'] ?? [] as $s) {
             $groups['Top Destinations'][] = [
                 'value' => $s['name'],
-                'label' => "🌟 {$s['name']} ({$s['bn_name']})",
+                'label' => "{$s['name']} — {$s['district']}",
                 'lat'   => $s['lat'],
                 'lng'   => $s['lng'],
             ];
@@ -285,25 +293,25 @@ class BangladeshLocationService
         foreach ($data['districts'] ?? [] as $d) {
             $groups['All 64 Districts'][] = [
                 'value' => $d['name'],
-                'label' => "📍 {$d['name']} ({$d['bn_name']}) - {$d['division']}",
+                'label' => "{$d['name']} — District, {$d['division']} Division",
                 'lat'   => $d['lat'],
                 'lng'   => $d['lng'],
             ];
         }
 
-        foreach (array_slice($data['upazilas'] ?? [], 0, 80) as $u) {
-            $groups['Popular Areas & Upazilas'][] = [
+        foreach ($data['upazilas'] ?? [] as $u) {
+            $groups['Upazilas & Areas'][] = [
                 'value' => $u['name'],
-                'label' => "🏘️ {$u['name']} ({$u['bn_name']}), {$u['district']}",
-                'lat'   => null,
-                'lng'   => null,
+                'label' => "{$u['name']} — {$u['district']}",
+                'lat'   => $u['lat'] ?? null,
+                'lng'   => $u['lng'] ?? null,
             ];
         }
 
         foreach ($data['international'] ?? [] as $intl) {
             $groups['International'][] = [
                 'value' => $intl['name'],
-                'label' => "✈️ {$intl['name']}, {$intl['country']}",
+                'label' => "{$intl['name']} — {$intl['country']}",
                 'lat'   => $intl['lat'],
                 'lng'   => $intl['lng'],
             ];
@@ -352,7 +360,7 @@ class BangladeshLocationService
                 'division'     => $s['division'],
                 'lat'          => (float) $s['lat'],
                 'lng'          => (float) $s['lng'],
-                'display_name' => "🌟 {$s['name']} ({$s['bn_name']}) - {$s['district']}",
+                'display_name' => "{$s['name']} — {$s['district']}",
             ];
         }
 
@@ -369,7 +377,7 @@ class BangladeshLocationService
                 'division'     => $d['division'],
                 'lat'          => (float) $d['lat'],
                 'lng'          => (float) $d['lng'],
-                'display_name' => "📍 {$d['name']} ({$d['bn_name']}) - {$d['division']}",
+                'display_name' => "{$d['name']} — District, {$d['division']} Division",
             ];
         }
 
@@ -385,9 +393,9 @@ class BangladeshLocationService
                 'type'         => 'Upazila / Area',
                 'district'     => $u['district'],
                 'division'     => $u['division'],
-                'lat'          => $distInfo ? (float) $distInfo['lat'] : null,
-                'lng'          => $distInfo ? (float) $distInfo['lng'] : null,
-                'display_name' => "🏘️ {$u['name']} ({$u['bn_name']}), {$u['district']}",
+                'lat'          => isset($u['lat']) ? (float) $u['lat'] : ($distInfo ? (float) $distInfo['lat'] : null),
+                'lng'          => isset($u['lng']) ? (float) $u['lng'] : ($distInfo ? (float) $distInfo['lng'] : null),
+                'display_name' => "{$u['name']} — {$u['district']}",
             ];
         }
 
@@ -405,11 +413,54 @@ class BangladeshLocationService
                 'division'     => null,
                 'lat'          => (float) $intl['lat'],
                 'lng'          => (float) $intl['lng'],
-                'display_name' => "✈️ {$intl['name']} ({$intl['bn_name']}), {$intl['country']}",
+                'display_name' => "{$intl['name']} — {$intl['country']}",
             ];
         }
 
         return $list;
+    }
+
+    /**
+     * The registry spelling of a place typed by a vendor or admin, so "coxs bazar",
+     * "COX'S BAZAR" and "কক্সবাজার" are all saved as "Cox's Bazar" and search and
+     * duplicate checks see one city. Returns null for a place not in the registry
+     * (for example a city abroad), which is then kept as typed.
+     */
+    public function canonicalName(?string $input): ?string
+    {
+        $key = self::matchKey((string) $input);
+        if ($key === '') {
+            return null;
+        }
+
+        static $index = null;
+        if ($index === null) {
+            $index = [];
+            $data = $this->loadData();
+            // Earlier groups win: a district name beats an upazila of the same spelling.
+            foreach (['districts', 'tourist_spots', 'upazilas', 'international', 'divisions'] as $group) {
+                foreach ($data[$group] ?? [] as $place) {
+                    $names = array_merge([$place['name'] ?? '', $place['bn_name'] ?? ''], $place['aliases'] ?? []);
+                    foreach ($names as $name) {
+                        $k = self::matchKey((string) $name);
+                        if ($k !== '' && ! isset($index[$k])) {
+                            $index[$k] = $place['name'];
+                        }
+                    }
+                }
+            }
+        }
+
+        return $index[$key] ?? null;
+    }
+
+    /** Case, spacing and punctuation-insensitive comparison key; Bangla letters are kept. */
+    private static function matchKey(string $value): string
+    {
+        $value = mb_strtolower(trim($value));
+        $value = preg_replace('/\s*\(.*\)$/u', '', $value);
+
+        return (string) preg_replace('/[^\p{L}\p{M}\p{N}]+/u', '', $value);
     }
 
     /**

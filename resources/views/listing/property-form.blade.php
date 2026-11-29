@@ -83,10 +83,12 @@
                     <div class="col-md-4">
                         <label class="form-label" for="f_star">Star rating<span class="req">*</span></label>
                         <select id="f_star" name="star_rating" class="form-select @error('star_rating') is-invalid @enderror" required>
-                            <option value="" disabled @selected(!$v('star_rating'))>Choose…</option>
+                            @php $curStar = $v('star_rating'); $starChosen = $curStar !== null && $curStar !== ''; @endphp
+                            <option value="" disabled @selected(!$starChosen)>Choose…</option>
                             @foreach([5 => '5 stars', 4 => '4 stars', 3 => '3 stars', 2 => '2 stars', 1 => '1 star'] as $s => $lbl)
-                                <option value="{{ $s }}" @selected((int) $v('star_rating') === $s)>{{ str_repeat('★', $s) }} {{ $lbl }}</option>
+                                <option value="{{ $s }}" @selected($starChosen && (int) $curStar === $s)>{{ str_repeat('★', $s) }} {{ $lbl }}</option>
                             @endforeach
+                            <option value="0" @selected($starChosen && (int) $curStar === 0)>Not star-rated</option>
                         </select>
                         @error('star_rating')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
@@ -126,9 +128,10 @@
                             @php $seenCity = []; @endphp
                             @foreach($cityGroups as $opts)
                                 @foreach($opts as $o)
-                                    @continue(isset($seenCity[$o['value']]))
-                                    @php $seenCity[$o['value']] = true; @endphp
-                                    <option value="{{ $o['value'] }}" data-lat="{{ $o['lat'] ?? '' }}" data-lng="{{ $o['lng'] ?? '' }}"></option>
+                                    {{-- Same name in another district stays listed, with its district shown beside it. --}}
+                                    @continue(isset($seenCity[$o['label']]))
+                                    @php $seenCity[$o['label']] = true; @endphp
+                                    <option value="{{ $o['value'] }}" data-lat="{{ $o['lat'] ?? '' }}" data-lng="{{ $o['lng'] ?? '' }}">{{ $o['label'] }}</option>
                                 @endforeach
                             @endforeach
                         </datalist>

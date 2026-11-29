@@ -1,3 +1,4 @@
+@php $rewardPartners = \App\Models\RewardPartner::forModal(); @endphp
 {{-- ── 1:1 EXACT PB "Select your rewards program" MODAL (Bangladeshi & Prime Booking Localized) ── --}}
 <div class="modal fade rewards-program-modal-backdrop" id="selectRewardsProgramModal" tabindex="-1" aria-labelledby="selectRewardsProgramModalLabel" aria-hidden="true" data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-centered modal-lg" style="max-width: 790px;">
@@ -32,11 +33,10 @@
 
                     {{-- Quick Filter Pills --}}
                     <div class="rewards-filter-pills mt-2 d-flex flex-wrap gap-2">
-                        <button type="button" class="rewards-pill-btn active" data-filter="all">All (30)</button>
-                        <button type="button" class="rewards-pill-btn" data-filter="airline">Airlines</button>
-                        <button type="button" class="rewards-pill-btn" data-filter="mfs">MFS & Mobile</button>
-                        <button type="button" class="rewards-pill-btn" data-filter="bank">Banks & Cards</button>
-                        <button type="button" class="rewards-pill-btn" data-filter="telecom">Telco Clubs</button>
+                        <button type="button" class="rewards-pill-btn active" data-filter="all">All ({{ $rewardPartners->count() + 1 }})</button>
+                        @foreach($rewardPartners->pluck('category')->unique() as $rpCat)
+                        <button type="button" class="rewards-pill-btn" data-filter="{{ $rpCat }}">{{ \App\Models\RewardPartner::CATEGORIES[$rpCat] ?? ucfirst($rpCat) }}</button>
+                        @endforeach
                     </div>
                 </div>
 
@@ -63,606 +63,29 @@
                             </div>
                         </div>
 
-                        {{-- ── 2. BIMAN BANGLADESH AIRLINES ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="biman_loyalty" 
-                             data-name="Biman Loyalty Club" 
-                             data-category="airline" 
-                             data-rate="Earn 400 Miles / stay" 
-                             data-placeholder="Enter your 10-digit Biman Frequent Flyer Number (e.g. BG-892410)"
-                             data-type="National Carrier">
+                        {{-- Partner programmes: Admin → VIP & Loyalty → Reward Partners. --}}
+                        @foreach($rewardPartners as $rp)
+                        <div class="rewards-card-item"
+                             data-code="{{ $rp->code }}"
+                             data-name="{{ $rp->name }}"
+                             data-category="{{ $rp->category }}"
+                             data-rate="{{ $rp->rate_text }}"
+                             data-id-label="{{ $rp->id_label }}"
+                             data-placeholder="{{ $rp->id_placeholder ?: 'Enter your membership number' }}"
+                             data-type="{{ $rp->category_label }}">
                             <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#006A4E"/>
-                                    <circle cx="14" cy="16" r="7" fill="#F42A41"/>
-                                    <path d="M10 18L18 10L22 14L14 22L10 18Z" fill="#FFFFFF"/>
-                                    <path d="M18 10L26 8L24 16L18 10Z" fill="#FFD700"/>
-                                </svg>
+                                @if($rp->logo_path)
+                                    <img src="{{ media_url($rp->logo_path) }}" alt="" width="28" height="28" style="object-fit:contain;" loading="lazy">
+                                @else
+                                    <span aria-hidden="true" style="font-weight:700;font-size:15px;color:#2067e1;">{{ mb_strtoupper(mb_substr($rp->name, 0, 1)) }}</span>
+                                @endif
                             </div>
                             <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Biman Loyalty Club</span>
-                                <span class="rewards-card-sub">Biman Bangladesh</span>
+                                <span class="rewards-card-name">{{ $rp->name }}</span>
+                                <span class="rewards-card-sub">{{ $rp->subtitle ?: $rp->category_label }}</span>
                             </div>
                         </div>
-
-                        {{-- ── 3. US-BANGLA AIRLINES ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="us_bangla" 
-                             data-name="US-Bangla Sky Star" 
-                             data-category="airline" 
-                             data-rate="Earn 350 Sky Stars / stay" 
-                             data-placeholder="Enter your Sky Star Membership ID (e.g. BS-908234)"
-                             data-type="Airline Loyalty">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#0D47A1"/>
-                                    <path d="M16 6L19 13L26 14L21 19L22 26L16 22L10 26L11 19L6 14L13 13L16 6Z" fill="#E53935"/>
-                                    <circle cx="16" cy="16" r="4" fill="#FFFFFF"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">US-Bangla Sky Star</span>
-                                <span class="rewards-card-sub">US-Bangla Airlines</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 4. NOVOAIR SMILES ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="novoair_smiles" 
-                             data-name="Novoair Smiles" 
-                             data-category="airline" 
-                             data-rate="Earn 300 Smiles / stay" 
-                             data-placeholder="Enter your Smiles Member ID (e.g. VQ-552190)"
-                             data-type="Airline Loyalty">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#0284C7"/>
-                                    <path d="M8 18C12 24 20 24 24 18" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
-                                    <circle cx="11" cy="13" r="2" fill="#FFFFFF"/>
-                                    <circle cx="21" cy="13" r="2" fill="#FFFFFF"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Novoair Smiles</span>
-                                <span class="rewards-card-sub">Novoair</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 5. BKASH REWARDS ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="bkash_rewards" 
-                             data-name="bKash Rewards" 
-                             data-category="mfs" 
-                             data-rate="Earn 500 bKash Points / stay" 
-                             data-placeholder="Enter your 11-digit bKash Account Number (01XXXXXXXXX)"
-                             data-type="Mobile Financial Services">
-                            <div class="rewards-card-logo" style="background: #e2136e15;">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <path d="M16 2L28 10L20 20L26 30L12 26L6 14L16 2Z" fill="#E2136E"/>
-                                    <path d="M12 26L16 16L6 14L12 26Z" fill="#C2185B"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">bKash Rewards</span>
-                                <span class="rewards-card-sub text-pink-600">bKash Loyalty Points</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 6. NAGAD REWARDS ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="nagad_points" 
-                             data-name="Nagad Points" 
-                             data-category="mfs" 
-                             data-rate="Earn 450 Nagad Points / stay" 
-                             data-placeholder="Enter your 11-digit Nagad Mobile Number (01XXXXXXXXX)"
-                             data-type="Mobile Financial Services">
-                            <div class="rewards-card-logo" style="background: #f7941d15;">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#F7941D"/>
-                                    <path d="M16 6C10 6 8 12 8 16C8 22 12 26 16 26C20 26 24 22 24 16C24 10 20 6 16 6Z" fill="#ED1C24"/>
-                                    <path d="M16 10C13 10 12 13 12 16C12 19 14 22 16 22C18 22 20 19 20 16C20 12 18 10 16 10Z" fill="#FFFFFF"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Nagad Points</span>
-                                <span class="rewards-card-sub text-orange-600">Nagad Rewards</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 7. CITY BANK CITYMILES / AMEX ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="city_miles" 
-                             data-name="City Miles" 
-                             data-category="bank" 
-                             data-rate="Earn 400 CityMiles / stay" 
-                             data-placeholder="Enter your City Bank Amex Card Number or Customer ID"
-                             data-type="Bank Loyalty">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <rect width="32" height="32" rx="4" fill="#002663"/>
-                                    <path d="M7 16C7 11 11 7 16 7C21 7 25 11 25 16" stroke="#00A3E0" stroke-width="2.5"/>
-                                    <text x="16" y="21" font-size="8" font-family="Arial, sans-serif" font-weight="bold" fill="#FFFFFF" text-anchor="middle">CITY</text>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Citi Miles</span>
-                                <span class="rewards-card-sub">City Bank / Amex BD</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 8. STANDARD CHARTERED 360° REWARDS ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="scb_360" 
-                             data-name="SCB 360° Rewards" 
-                             data-category="bank" 
-                             data-rate="Earn 500 SCB Points / stay" 
-                             data-placeholder="Enter your Standard Chartered 16-digit Card No or Client ID"
-                             data-type="Bank Loyalty">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <path d="M16 4C9.37 4 4 9.37 4 16C4 22.63 9.37 28 16 28C22.63 28 28 22.63 28 16" stroke="#007A3D" stroke-width="3" stroke-linecap="round"/>
-                                    <path d="M16 9C12.13 9 9 12.13 9 16C9 19.87 12.13 23 16 23" stroke="#0099FF" stroke-width="3" stroke-linecap="round"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">SCB 360° Rewards</span>
-                                <span class="rewards-card-sub">Standard Chartered BD</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 9. EBL SKYCOINS ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="ebl_skycoins" 
-                             data-name="EBL Skycoins" 
-                             data-category="bank" 
-                             data-rate="Earn 350 Skycoins / stay" 
-                             data-placeholder="Enter your Eastern Bank Card Number or Customer ID"
-                             data-type="Bank Loyalty">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#003366"/>
-                                    <circle cx="16" cy="16" r="10" stroke="#FFCC00" stroke-width="2"/>
-                                    <path d="M12 16L16 11L20 16L16 21L12 16Z" fill="#FFCC00"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">EBL Skycoins</span>
-                                <span class="rewards-card-sub">Eastern Bank Ltd</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 10. BRAC BANK ASTHA & TARA ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="brac_bank" 
-                             data-name="BRAC Bank Rewards" 
-                             data-category="bank" 
-                             data-rate="Earn 300 Points / stay" 
-                             data-placeholder="Enter your BRAC Bank Card or Astha App User ID"
-                             data-type="Bank Loyalty">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <rect width="32" height="32" rx="4" fill="#002D62"/>
-                                    <path d="M6 22L16 6L26 22H6Z" fill="#FFC72C"/>
-                                    <circle cx="16" cy="17" r="4" fill="#002D62"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">BRAC Bank Rewards</span>
-                                <span class="rewards-card-sub">Astha & Tara Club</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 11. GRAMEENPHONE GP STARS ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="gp_star" 
-                             data-name="GP Stars" 
-                             data-category="telecom" 
-                             data-rate="Earn 500 Star Points / stay" 
-                             data-placeholder="Enter your GP Star Mobile Number (017XXXXXXXX / 013XXXXXXXX)"
-                             data-type="Telecom Privilege Club">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#0077C8"/>
-                                    <path d="M16 6L18.5 13L25.5 13.5L20 18L22 25L16 21L10 25L12 18L6.5 13.5L13.5 13L16 6Z" fill="#FFD700"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">GP Stars</span>
-                                <span class="rewards-card-sub text-blue-600">Grameenphone</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 12. ROBI DHONNOBAD / ELITE ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="robi_elite" 
-                             data-name="Robi Dhonnobad" 
-                             data-category="telecom" 
-                             data-rate="Earn 400 Elite Points / stay" 
-                             data-placeholder="Enter your Robi Mobile Number (018XXXXXXXX)"
-                             data-type="Telecom Privilege Club">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <rect width="32" height="32" rx="4" fill="#ED1C24"/>
-                                    <path d="M16 7L24 16L16 25L8 16L16 7Z" fill="#FFFFFF"/>
-                                    <circle cx="16" cy="16" r="4" fill="#ED1C24"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Robi Dhonnobad</span>
-                                <span class="rewards-card-sub text-danger">Robi Elite Club</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 13. BANGLALINK ORANGE CLUB ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="bl_orange" 
-                             data-name="Orange Club" 
-                             data-category="telecom" 
-                             data-rate="Earn 400 Orange Points / stay" 
-                             data-placeholder="Enter your Banglalink Mobile Number (019XXXXXXXX / 014XXXXXXXX)"
-                             data-type="Telecom Privilege Club">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#FF6600"/>
-                                    <circle cx="16" cy="16" r="8" fill="#FFFFFF"/>
-                                    <circle cx="16" cy="16" r="4" fill="#FF6600"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Orange Club</span>
-                                <span class="rewards-card-sub text-orange-600">Banglalink</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 14. EMIRATES SKYWARDS ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="emirates_skywards" 
-                             data-name="Emirates Skywards" 
-                             data-category="airline" 
-                             data-rate="Earn 500 Skywards Miles / stay" 
-                             data-placeholder="Enter your Emirates Skywards Number (e.g. EK-10928374)"
-                             data-type="International Airline">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <rect width="32" height="32" rx="4" fill="#D71921"/>
-                                    <text x="16" y="21" font-size="9" font-family="Georgia, serif" font-weight="bold" fill="#FFFFFF" text-anchor="middle">EK</text>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Emirates Skywards</span>
-                                <span class="rewards-card-sub">Emirates Airline</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 15. QATAR AIRWAYS PRIVILEGE CLUB ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="qatar_privilege" 
-                             data-name="Qatar Privilege Club" 
-                             data-category="airline" 
-                             data-rate="Earn 500 Avios / stay" 
-                             data-placeholder="Enter your Privilege Club Membership No (e.g. QR-8892147)"
-                             data-type="International Airline">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#5C0632"/>
-                                    <path d="M12 18L16 10L20 18L16 15L12 18Z" fill="#FFFFFF"/>
-                                    <circle cx="16" cy="22" r="2" fill="#FFFFFF"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Qatar Privilege Club</span>
-                                <span class="rewards-card-sub">Qatar Airways (Avios)</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 16. SINGAPORE AIRLINES KRISFLYER ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="singapore_krisflyer" 
-                             data-name="Singapore Airlines" 
-                             data-category="airline" 
-                             data-rate="Earn 500 KrisFlyer Miles / stay" 
-                             data-placeholder="Enter your KrisFlyer Membership Number (e.g. SQ-9912034)"
-                             data-type="International Airline">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#00205B"/>
-                                    <path d="M8 18L18 8L24 14L14 24L8 18Z" fill="#C59B27"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Singapore Airlines</span>
-                                <span class="rewards-card-sub">KrisFlyer Miles</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 17. SAUDIA ALFURSAN ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="saudia_alfursan" 
-                             data-name="Saudia Alfursan" 
-                             data-category="airline" 
-                             data-rate="Earn 450 Miles / stay" 
-                             data-placeholder="Enter your Alfursan Membership ID (e.g. SV-771239)"
-                             data-type="International Airline">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#006A4E"/>
-                                    <path d="M16 8V24M11 14L21 14M12 18L20 18" stroke="#D4AF37" stroke-width="2" stroke-linecap="round"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Saudia Alfursan</span>
-                                <span class="rewards-card-sub">Saudia Airlines</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 18. TURKISH AIRLINES MILES&SMILES ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="turkish_miles" 
-                             data-name="Turkish Miles&Smiles" 
-                             data-category="airline" 
-                             data-rate="Earn 400 Miles / stay" 
-                             data-placeholder="Enter your Miles&Smiles TK Number (e.g. TK-441209)"
-                             data-type="International Airline">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#C8102E"/>
-                                    <circle cx="16" cy="16" r="10" fill="#FFFFFF"/>
-                                    <circle cx="16" cy="16" r="8" fill="#C8102E"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Turkish Miles&Smiles</span>
-                                <span class="rewards-card-sub">Turkish Airlines</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 19. AIR CHINA (As in Pb Screenshot) ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="air_china" 
-                             data-name="Air China" 
-                             data-category="airline" 
-                             data-rate="Earn 350 PhoenixMiles / stay" 
-                             data-placeholder="Enter your PhoenixMiles Card No (e.g. CA-330129)"
-                             data-type="International Airline">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#FFFFFF" stroke="#E60012" stroke-width="1.5"/>
-                                    <path d="M8 20C12 12 18 10 24 12C20 16 16 18 10 22Z" fill="#E60012"/>
-                                    <circle cx="21" cy="11" r="2" fill="#E60012"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Air China</span>
-                                <span class="rewards-card-sub">PhoenixMiles</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 20. KOREAN AIR SKYPASS (As in Pb Screenshot) ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="korean_air" 
-                             data-name="Korean Air SKYPASS" 
-                             data-category="airline" 
-                             data-rate="Earn 400 SKYPASS Miles / stay" 
-                             data-placeholder="Enter your SKYPASS Membership ID (e.g. KE-659012)"
-                             data-type="International Airline">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#00356B"/>
-                                    <circle cx="16" cy="16" r="8" fill="#ED1B2D"/>
-                                    <path d="M16 8C20 8 24 12 16 16C8 20 12 24 16 24" stroke="#FFFFFF" stroke-width="2"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Korean Air SKYPASS</span>
-                                <span class="rewards-card-sub">Korean Air</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 21. D POINT (As in Pb Screenshot) ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="d_point" 
-                             data-name="d Point" 
-                             data-category="mfs" 
-                             data-rate="Earn 300 d Points / stay" 
-                             data-placeholder="Enter your d Point Club Account ID"
-                             data-type="Global Loyalty">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <rect width="32" height="32" rx="4" fill="#FFFFFF" stroke="#E60012" stroke-width="1.5"/>
-                                    <text x="16" y="22" font-size="18" font-family="'Segoe UI', Roboto, sans-serif" font-weight="900" fill="#E60012" text-anchor="middle">d</text>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">d Point</span>
-                                <span class="rewards-card-sub">d Point Club</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 22. AIR ARABIA AIRREWARDS ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="air_arabia" 
-                             data-name="AirRewards" 
-                             data-category="airline" 
-                             data-rate="Earn 300 AirRewards / stay" 
-                             data-placeholder="Enter your AirRewards ID (e.g. G9-902341)"
-                             data-type="International Airline">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#EE2737"/>
-                                    <path d="M8 18L16 10L24 18" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Air Arabia</span>
-                                <span class="rewards-card-sub">AirRewards</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 23. MALAYSIA AIRLINES ENRICH ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="malaysia_enrich" 
-                             data-name="Malaysia Enrich" 
-                             data-category="airline" 
-                             data-rate="Earn 400 Enrich Points / stay" 
-                             data-placeholder="Enter your Enrich Membership Number (e.g. MH-128490)"
-                             data-type="International Airline">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#002D62"/>
-                                    <path d="M16 6L24 16L16 26L8 16L16 6Z" fill="#CC0000"/>
-                                    <path d="M12 16L16 11L20 16L16 21L12 16Z" fill="#FFFFFF"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Malaysia Enrich</span>
-                                <span class="rewards-card-sub">Malaysia Airlines</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 24. THAI AIRWAYS ROYAL ORCHID PLUS ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="thai_royal_orchid" 
-                             data-name="Royal Orchid Plus" 
-                             data-category="airline" 
-                             data-rate="Earn 400 Miles / stay" 
-                             data-placeholder="Enter your Royal Orchid Plus ID (e.g. TG-778901)"
-                             data-type="International Airline">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#582C83"/>
-                                    <path d="M16 8L20 16L16 24L12 16L16 8Z" fill="#D4AF37"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Thai Royal Orchid</span>
-                                <span class="rewards-card-sub">Thai Airways</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 25. AIR INDIA FLYING RETURNS / MAHARAJA ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="air_india" 
-                             data-name="Air India Maharaja" 
-                             data-category="airline" 
-                             data-rate="Earn 350 Flying Points / stay" 
-                             data-placeholder="Enter your Maharaja / Flying Returns ID (e.g. AI-992014)"
-                             data-type="International Airline">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#ED1C24"/>
-                                    <circle cx="16" cy="16" r="8" fill="#F7941D"/>
-                                    <circle cx="16" cy="16" r="4" fill="#FFFFFF"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Air India</span>
-                                <span class="rewards-card-sub">Maharaja Club</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 26. UPAY CLUB ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="upay_club" 
-                             data-name="Upay Club" 
-                             data-category="mfs" 
-                             data-rate="Earn 300 Upay Points / stay" 
-                             data-placeholder="Enter your Upay Registered Mobile Number (01XXXXXXXXX)"
-                             data-type="Mobile Financial Services">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <rect width="32" height="32" rx="4" fill="#004B87"/>
-                                    <circle cx="16" cy="16" r="8" fill="#FFC72C"/>
-                                    <path d="M12 16L16 20L20 12" stroke="#004B87" stroke-width="2" stroke-linecap="round"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Upay Club</span>
-                                <span class="rewards-card-sub">UCB Mobile Banking</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 27. PRIME BANK CLUB POINTS ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="prime_bank" 
-                             data-name="Prime Bank Rewards" 
-                             data-category="bank" 
-                             data-rate="Earn 350 Club Points / stay" 
-                             data-placeholder="Enter your Prime Bank Card or Account Number"
-                             data-type="Bank Loyalty">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#1C3F94"/>
-                                    <path d="M16 6L24 16H8L16 6Z" fill="#D32F2F"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Prime Bank Club</span>
-                                <span class="rewards-card-sub">Prime Bank BD</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 28. MUTUAL TRUST BANK (MTB) DELIGHT ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="mtb_delight" 
-                             data-name="MTB Delight" 
-                             data-category="bank" 
-                             data-rate="Earn 300 Delight Points / stay" 
-                             data-placeholder="Enter your MTB Card or Client ID"
-                             data-type="Bank Loyalty">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <rect width="32" height="32" rx="4" fill="#D2232A"/>
-                                    <circle cx="16" cy="16" r="8" fill="#FFFFFF"/>
-                                    <text x="16" y="20" font-size="10" font-family="Arial, sans-serif" font-weight="bold" fill="#D2232A" text-anchor="middle">M</text>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">MTB Delight</span>
-                                <span class="rewards-card-sub">Mutual Trust Bank</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 29. DHAKA BANK EXCELLENCE ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="dhaka_bank" 
-                             data-name="Dhaka Bank" 
-                             data-category="bank" 
-                             data-rate="Earn 300 Points / stay" 
-                             data-placeholder="Enter your Dhaka Bank Card or Customer ID"
-                             data-type="Bank Loyalty">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <rect width="32" height="32" rx="4" fill="#0A3A60"/>
-                                    <path d="M8 8H24V24H8V8Z" stroke="#E31B23" stroke-width="2"/>
-                                    <text x="16" y="20" font-size="9" font-family="Arial, sans-serif" font-weight="bold" fill="#FFFFFF" text-anchor="middle">DBL</text>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">Dhaka Bank</span>
-                                <span class="rewards-card-sub">Excellence Club</span>
-                            </div>
-                        </div>
-
-                        {{-- ── 30. DUTCH-BANGLA NEXUSPAY ── --}}
-                        <div class="rewards-card-item" 
-                             data-code="dbbl_nexus" 
-                             data-name="NexusPay Points" 
-                             data-category="bank" 
-                             data-rate="Earn 350 Points / stay" 
-                             data-placeholder="Enter your NexusPay Mobile or Card Number"
-                             data-type="Bank Loyalty">
-                            <div class="rewards-card-logo">
-                                <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                                    <circle cx="16" cy="16" r="14" fill="#006837"/>
-                                    <circle cx="16" cy="16" r="8" fill="#F15A24"/>
-                                    <circle cx="16" cy="16" r="4" fill="#FFFFFF"/>
-                                </svg>
-                            </div>
-                            <div class="rewards-card-meta">
-                                <span class="rewards-card-name">NexusPay Points</span>
-                                <span class="rewards-card-sub">DBBL Nexus</span>
-                            </div>
-                        </div>
+                        @endforeach
 
                     </div>
 
@@ -698,7 +121,7 @@
                         <div class="flex-grow-1">
                             <h5 class="fw-bold text-dark mb-0" id="selectedProgramNameText">Program Name</h5>
                             <span class="badge bg-primary-subtle text-primary fw-medium" id="selectedProgramCategoryBadge">Partner</span>
-                            <span class="text-success ms-2 small fw-semibold" id="selectedProgramRateText">Earn 400 Miles / stay</span>
+                            <span class="text-success ms-2 small fw-semibold" id="selectedProgramRateText"></span>
                         </div>
                     </div>
                 </div>
@@ -735,7 +158,7 @@
                                id="linkAccountNameInput" 
                                class="form-control rewards-input py-2" 
                                value="{{ auth()->user()?->name ?? '' }}"
-                               placeholder="e.g. MD SHAWON">
+                               placeholder="Name as shown on your membership">
                     </div>
 
                     <div class="form-check mb-4">
@@ -1205,7 +628,8 @@ document.addEventListener('DOMContentLoaded', function() {
             const name = this.getAttribute('data-name') || 'Rewards Program';
             const code = this.getAttribute('data-code') || '';
             const category = this.getAttribute('data-category') || '';
-            const rate = this.getAttribute('data-rate') || 'Earn Miles / stay';
+            const rate = this.getAttribute('data-rate') || '';
+            const idLabel = this.getAttribute('data-id-label') || 'Membership / Account Number';
             const placeholder = this.getAttribute('data-placeholder') || 'Enter your membership ID';
             const logoSvg = this.querySelector('.rewards-card-logo')?.innerHTML || '';
 
@@ -1226,6 +650,15 @@ document.addEventListener('DOMContentLoaded', function() {
             
             const idInput = document.getElementById('linkMembershipIdInput');
             idInput.placeholder = placeholder;
+            const idLabelEl = document.getElementById('membershipIdLabel');
+            if (idLabelEl) {
+                idLabelEl.innerHTML = '';
+                idLabelEl.append(idLabel + ': ');
+                const req = document.createElement('span');
+                req.className = 'text-danger';
+                req.textContent = '*';
+                idLabelEl.append(req);
+            }
             idInput.value = isAlreadyLinked ? linkedMemberId : '';
 
             const nameInput = document.getElementById('linkAccountNameInput');

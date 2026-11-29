@@ -247,7 +247,7 @@ class PageController extends Controller
         $contactCms = CmsContent::getContent('contact_info');
         $siteSettings = [
             'email'   => SiteSetting::get('support_email', 'support@primebooking.com'),
-            'phone'   => SiteSetting::get('support_phone', '+880 9612-345678'),
+            'phone'   => SiteSetting::get('support_phone', ''),
             'address' => SiteSetting::get('support_address', 'Dhaka, Bangladesh'),
         ];
         return view('pages.contact', ['company' => config('company'), 'contactCms' => $contactCms, 'siteSettings' => $siteSettings]);
@@ -396,9 +396,19 @@ class PageController extends Controller
     public function linkPointsmaxProgram(Request $request)
     {
         $request->validate([
-            'program'       => 'required|string|max:120',
+            // Only Prime Rewards and partners an admin has added and switched on.
+            'code'          => ['required', 'string', \Illuminate\Validation\Rule::in(\App\Models\RewardPartner::linkableCodes())],
             'membership_id' => 'required|string|max:100',
+            'account_name'  => 'nullable|string|max:120',
+        ], [
+            'code.in' => 'This rewards program is not available.',
         ]);
+
+        $partner = $request->code === \App\Models\RewardPartner::PRIME_CODE
+            ? null
+            : \App\Models\RewardPartner::where('code', $request->code)->first();
+        $programName = $partner?->name ?? 'Prime Rewards Club';
+        $request->merge(['program' => $programName]);
 
         $user = auth()->user();
         $key = 'pointsmax_programs_' . ($user?->id ?? 'guest');
@@ -436,11 +446,11 @@ class PageController extends Controller
 
         $newProgram = [
             'id'            => $existingIndex !== null ? ($current[$existingIndex]['id'] ?? uniqid()) : uniqid(),
-            'program'       => $request->program,
-            'membership_id' => $request->membership_id,
-            'account_name'  => $request->input('account_name', $user?->name ?? ''),
-            'code'          => $request->input('code', ''),
-            'category'      => $request->input('category', 'Airline Loyalty'),
+            'program'       => $programName,
+            'membership_id' => trim((string) $request->membership_id),
+            'account_name'  => trim((string) $request->input('account_name', $user?->name ?? '')),
+            'code'          => $request->code,
+            'category'      => $partner?->category ?? 'prime',
             'is_primary'    => $isPrimary,
             'linked_at'     => now()->format('d M Y'),
         ];

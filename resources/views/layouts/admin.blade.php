@@ -2268,7 +2268,7 @@
             </div>
 
             {{-- 6. VIP & Loyalty Rewards --}}
-            @php $isPortalsActive = request()->routeIs('admin.vip.*', 'admin.rewards.*'); @endphp
+            @php $isPortalsActive = request()->routeIs('admin.vip.*', 'admin.rewards.*', 'admin.reward-partners.*'); @endphp
             <div class="sb-nav-group">
                 <button class="sb-nav-toggle {{ $isPortalsActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuUserPortals" aria-expanded="{{ $isPortalsActive ? 'true' : 'false' }}" data-label="VIP &amp; Loyalty">
                     <div class="d-flex align-items-center gap-2">
@@ -2286,6 +2286,9 @@
                         </a>
                         <a href="{{ route('admin.rewards.index') }}" class="sb-sub-item {{ request()->routeIs('admin.rewards.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Rewards Engine
+                        </a>
+                        <a href="{{ route('admin.reward-partners.index') }}" class="sb-sub-item {{ request()->routeIs('admin.reward-partners.*') ? 'active' : '' }}">
+                            <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Reward Partners
                         </a>
                     </div>
                 </div>

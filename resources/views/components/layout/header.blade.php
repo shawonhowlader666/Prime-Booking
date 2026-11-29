@@ -263,16 +263,25 @@
             <div class="modal-body p-4 overflow-y-auto">
                 <!-- User Profile Glass Card -->
                 <div class="p-3 mb-4 rounded-4" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15);">
+                    @php
+                        $mUser = auth()->user();
+                        $mTier = $mUser ? app(\App\Services\VIPLoyaltyService::class)->getUserTier($mUser) : [];
+                    @endphp
                     <div class="d-flex align-items-center gap-3">
-                        <div style="width: 44px; height: 44px; background-color: #ff5722; color: #ffffff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px;">S</div>
+                        <div style="width: 44px; height: 44px; background-color: #ff5722; color: #ffffff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px;">@if($mUser){{ mb_strtoupper(mb_substr($mUser->name ?? 'U', 0, 1)) }}@else<i class="fa-regular fa-user" aria-hidden="true"></i>@endif</div>
                         <div>
-                            <h6 class="fw-bold text-white mb-0">Shawon .</h6>
-                            <div style="display: inline-flex; align-items: center; border-radius: 3px; overflow: hidden; height: 18px; font-size: 10.5px; line-height: 1; box-shadow: 0 1px 2px rgba(0,0,0,0.2); vertical-align: middle; margin-top: 2px;">
+                            @if($mUser)
+                                <h6 class="fw-bold text-white mb-0">{{ $mUser->name }}</h6>
+                            @else
+                                <h6 class="fw-bold mb-0"><a href="{{ route('signin') }}" class="text-white text-decoration-none">Sign in or create account</a></h6>
+                            @endif
+                            {{-- Guests have no tier: the badge keeps its space but is not shown. --}}
+                            <div style="display: inline-flex; align-items: center; border-radius: 3px; overflow: hidden; height: 18px; font-size: 10.5px; line-height: 1; box-shadow: 0 1px 2px rgba(0,0,0,0.2); vertical-align: middle; margin-top: 2px;{{ $mUser ? '' : ' visibility: hidden;' }}" @unless($mUser) aria-hidden="true" @endunless>
                                 <div style="background-color: #1b2028; color: #ffffff; padding: 0 5px 0 5px; height: 100%; display: flex; align-items: center; gap: 2px; font-weight: 800; clip-path: polygon(0 0, 100% 0, 80% 100%, 0 100%); padding-right: 12px;">
                                     <span style="font-size: 8px; color: #ffffff;">★</span>VIP
                                 </div>
-                                <div style="background: linear-gradient(135deg, #d98662 0%, #bd6c48 100%); color: #1e293b; padding: 0 6px 0 6px; height: 100%; display: flex; align-items: center; font-weight: 700; margin-left: -5px;">
-                                    Bronze
+                                <div style="background: {{ $mTier['badge_color'] ?? 'linear-gradient(135deg, #d98662 0%, #bd6c48 100%)' }}; color: #1e293b; padding: 0 6px 0 6px; height: 100%; display: flex; align-items: center; font-weight: 700; margin-left: -5px;">
+                                    {{ $mTier['tier'] ?? 'Bronze' }}
                                 </div>
                             </div>
                         </div>

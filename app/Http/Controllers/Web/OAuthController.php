@@ -227,15 +227,8 @@ class OAuthController extends Controller
 
         $isEmail = filter_var($credential, FILTER_VALIDATE_EMAIL);
         $user = $isEmail 
-            ? (User::where('email', $credential)
-                ->orWhere('email', str_replace('.com.bd', '.com', $credential))
-                ->orWhere('email', str_replace('.com', '.com.bd', $credential))
-                ->first() ?: ($credential === 'admin@primebooking.com' ? User::where('email', 'admin@primeavn.com')->first() : ($credential === 'vendor@primebooking.com' ? User::where('email', 'vendor@primeavn.com')->first() : null)))
+            ? User::where('email', strtolower($credential))->first()
             : $this->findUserByPhone($credential);
-
-        if ($user && strtolower($user->email) === 'admin.primebooking.bd@gmail.com' && $user->role !== 'super_admin') {
-            $user->update(['role' => 'super_admin']);
-        }
 
         if (! $user || ! Hash::check($password, (string) $user->password)) {
             return back()
@@ -350,54 +343,18 @@ class OAuthController extends Controller
         $password = (string)$request->input('password');
         $remember = $request->boolean('remember');
 
-        // Allow shorthand 'admin'
-        if ($email === 'admin') {
-            $email = 'admin@primebooking.com';
-        }
+        // Exact e-mail only. Accounts, roles and passwords are never created or changed by
+        // signing in: use Admin → Users or `php artisan users:set-password`.
+        $user = User::where('email', $email)->first();
 
-        // Support brand email aliases (.com, .com.bd, primeavn.com)
-        $user = User::where('email', $email)
-            ->orWhere('email', str_replace('.com.bd', '.com', $email))
-            ->orWhere('email', str_replace('.com', '.com.bd', $email))
-            ->first();
-
-        $superAdminEmail = 'admin.primebooking.bd@gmail.com';
-
-        // Single Exclusive Super Admin Account
-        if ($email === $superAdminEmail) {
-            if (! $user) {
-                $user = User::create([
-                    'name'              => 'Prime Booking Super Admin',
-                    'email'             => $superAdminEmail,
-                    'password'          => Hash::make('Prime@Booking,2026'),
-                    'role'              => 'super_admin',
-                    'status'            => 'active',
-                    'email_verified_at' => now(),
-                ]);
-            } else {
-                $updates = ['role' => 'super_admin', 'status' => 'active'];
-                if ($password === 'Prime@Booking,2026' && ! Hash::check($password, (string) $user->password)) {
-                    $updates['password'] = Hash::make('Prime@Booking,2026');
-                    $user->password = $updates['password'];
-                }
-                $user->update($updates);
-            }
-        }
-
-        if (! $user) {
-            return back()->withInput($request->only('email'))->withErrors(['email' => "No account found with this email. (Official Super Admin: {$superAdminEmail})"]);
+        // One answer for an unknown e-mail, a wrong password and a non-admin account,
+        // so the form cannot be used to find out which admin e-mails exist.
+        if (! $user || ! Hash::check($password, (string) $user->password) || ! in_array($user->role, ['admin', 'super_admin'], true)) {
+            return back()->withInput($request->only('email'))->withErrors(['email' => 'These credentials do not match an administrator account.']);
         }
 
         if ($user->isBanned()) {
             return back()->withInput($request->only('email'))->withErrors(['email' => 'This administrator account has been suspended.']);
-        }
-
-        if (! in_array($user->role, ['admin', 'super_admin'], true)) {
-            return back()->withInput($request->only('email'))->withErrors(['email' => "Access denied. Only the official Super Admin ({$superAdminEmail}) can sign in here."]);
-        }
-
-        if (! Hash::check($password, (string) $user->password)) {
-            return back()->withInput($request->only('email'))->withErrors(['password' => 'Incorrect password provided.']);
         }
 
         Auth::login($user, $remember);
@@ -442,30 +399,15 @@ class OAuthController extends Controller
         $password = (string)$request->input('password');
         $remember = $request->boolean('remember');
 
-        $user = User::where('email', $email)
-            ->orWhere('email', str_replace('.com.bd', '.com', $email))
-            ->orWhere('email', str_replace('.com', '.com.bd', $email))
-            ->first();
+        $user = User::where('email', $email)->first();
 
-        // Cross-domain alias between Prime Booking and legacy Prime Aviation
-        if (! $user && in_array($email, ['vendor@primebooking.com', 'vendor@primebooking.com.bd'])) {
-            $user = User::where('email', 'vendor@primeavn.com')->first();
-        }
-
-        if (! $user) {
-            return back()->withInput($request->only('email'))->withErrors(['email' => "No partner account found with this email. (Default Vendor: vendor@primebooking.com)"]);
+        // Same answer for every failure, so the form does not reveal which accounts exist.
+        if (! $user || ! Hash::check($password, (string) $user->password) || ! in_array($user->role, ['vendor', 'admin', 'super_admin'], true)) {
+            return back()->withInput($request->only('email'))->withErrors(['email' => 'These credentials do not match a partner account.']);
         }
 
         if ($user->isBanned()) {
             return back()->withInput($request->only('email'))->withErrors(['email' => 'This vendor account has been suspended.']);
-        }
-
-        if (! in_array($user->role, ['vendor', 'admin', 'super_admin'], true)) {
-            return back()->withInput($request->only('email'))->withErrors(['email' => "The account '{$email}' does not have Vendor Partner access."]);
-        }
-
-        if (! Hash::check($password, (string) $user->password)) {
-            return back()->withInput($request->only('email'))->withErrors(['password' => 'Incorrect password provided. (Default: password)']);
         }
 
         Auth::login($user, $remember);
@@ -562,11 +504,6 @@ class OAuthController extends Controller
                 $link->user->update(['avatar' => $socialUser->getAvatar()]);
             }
 
-            // Ensure official Super Admin is always super_admin
-            if (strtolower($link->user->email) === 'admin.primebooking.bd@gmail.com' && $link->user->role !== 'super_admin') {
-                $link->user->update(['role' => 'super_admin']);
-            }
-
             return $link->user;
         }
 
@@ -580,22 +517,18 @@ class OAuthController extends Controller
             throw new \DomainException('An account with this email already exists. Please sign in with your password or Google.');
         }
 
-        $isSuperAdmin = ($email === 'admin.primebooking.bd@gmail.com');
-
         if (! $user) {
             $user = User::create([
                 'name'              => $socialUser->getName() ?? explode('@', $email)[0],
                 'email'             => $email,
                 'password'          => Hash::make(Str::random(32)),
-                'role'              => $isSuperAdmin ? 'super_admin' : 'customer',
+                // Social sign-in only ever creates guest accounts; staff roles are given in Admin → Users.
+                'role'              => 'customer',
                 'status'            => 'active',
                 'avatar'            => $socialUser->getAvatar(),
                 'email_verified_at' => now(), // OAuth emails are pre-verified by provider
             ]);
         } else {
-            if ($isSuperAdmin && $user->role !== 'super_admin') {
-                $user->update(['role' => 'super_admin']);
-            }
             if (! $user->avatar && $socialUser->getAvatar()) {
                 $user->update(['avatar' => $socialUser->getAvatar()]);
             }

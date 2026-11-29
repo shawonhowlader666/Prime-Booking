@@ -61,3 +61,27 @@ if (!function_exists('safe_html')) {
         return $sanitizer->sanitize($html);
     }
 }
+
+if (!function_exists('support_phone')) {
+    /** Support phone from Admin → Settings ("support_phone"); empty when not set. */
+    function support_phone(): string
+    {
+        return trim((string) (\App\Models\SiteSetting::get('support_phone') ?: \App\Models\SiteSetting::get('site_phone') ?: ''));
+    }
+}
+
+if (!function_exists('support_email')) {
+    /** Support email from Admin → Settings ("support_email"); empty when not set. */
+    function support_email(): string
+    {
+        return trim((string) (\App\Models\SiteSetting::get('support_email') ?: \App\Models\SiteSetting::get('site_email') ?: ''));
+    }
+}
+
+if (!function_exists('tel_href')) {
+    /** "tel:" link value: digits and a leading + only. */
+    function tel_href(string $phone): string
+    {
+        return 'tel:' . preg_replace('/(?!^\+)[^\d]/', '', trim($phone));
+    }
+}

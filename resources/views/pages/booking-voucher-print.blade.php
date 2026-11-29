@@ -487,7 +487,7 @@
     <div class="box-booked-through">
         Prime Booking Bangladesh Ltd.<br>
         Gulshan 2, Dhaka 1212, Bangladesh<br>
-        Helpline: +880 1606-352642
+        Helpline: {{ support_phone() ?: '—' }}
     </div>
 
     <div class="sig-container">

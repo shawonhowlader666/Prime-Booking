@@ -23,7 +23,7 @@ class SettingsController extends Controller
             'default_currency'          => SiteSetting::get('currency', 'BDT'),
             'default_language'          => SiteSetting::get('default_language', 'en'),
             'timezone'                  => SiteSetting::get('timezone', 'Asia/Dhaka'),
-            'support_phone'             => SiteSetting::get('support_phone', '01756000111'),
+            'support_phone'             => SiteSetting::get('support_phone', ''),
             'support_email'             => SiteSetting::get('support_email', 'primebooking.bd@gmail.com'),
             'support_address'           => SiteSetting::get('support_address', 'Gulshan-2, Dhaka-1212, Bangladesh'),
             'company_legal_name'        => SiteSetting::get('company_legal_name', 'Prime Booking Ltd.'),

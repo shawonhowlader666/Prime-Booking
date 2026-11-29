@@ -336,16 +336,6 @@ Route::prefix('api/v1')->name('api.v1.')->group(function () {
         ]);
     })->name('rewards.summary');
 
-    Route::get('/pointsmax/programs', function () {
-        $user = auth()->user();
-        $programs = $user && $user->pointsmax_programs ? (is_array($user->pointsmax_programs) ? $user->pointsmax_programs : (is_string($user->pointsmax_programs) ? json_decode($user->pointsmax_programs, true) : [])) : session('pointsmax_programs_' . ($user?->id ?? 'guest'), []);
-        return response()->json([
-            'status'   => 'success',
-            'success'  => true,
-            'programs' => $programs,
-        ]);
-    })->name('pointsmax.programs');
-
     // ── Real-time Room Availability Check ──────────────────────────────────
     Route::get('/property/{id}/check-availability', function (\Illuminate\Http\Request $request, $id, \App\Services\InventoryService $inventoryService) {
         $request->validate([
@@ -831,6 +821,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
     Route::post('/rewards/settings', [App\Http\Controllers\Admin\RewardManagementController::class, 'updateSettings'])->name('rewards.settings.update');
     Route::post('/rewards/{id}/approve', [App\Http\Controllers\Admin\RewardManagementController::class, 'approvePayout'])->name('rewards.approve');
     Route::post('/rewards/{id}/reject', [App\Http\Controllers\Admin\RewardManagementController::class, 'rejectPayout'])->name('rewards.reject');
+    Route::get('/reward-partners', [App\Http\Controllers\Admin\RewardPartnerController::class, 'index'])->name('reward-partners.index');
+    Route::post('/reward-partners', [App\Http\Controllers\Admin\RewardPartnerController::class, 'store'])->name('reward-partners.store');
+    Route::put('/reward-partners/{partner}', [App\Http\Controllers\Admin\RewardPartnerController::class, 'update'])->whereNumber('partner')->name('reward-partners.update');
+    Route::delete('/reward-partners/{partner}', [App\Http\Controllers\Admin\RewardPartnerController::class, 'destroy'])->whereNumber('partner')->name('reward-partners.destroy');
 
     // Guest Reviews Moderation
     Route::get('/reviews', [ReviewManagementController::class, 'index'])->name('reviews.index');

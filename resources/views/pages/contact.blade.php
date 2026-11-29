@@ -21,7 +21,7 @@
                 <span style="font-size: 28px;">📞</span>
                 <div>
                     <div style="font-size: 11px; font-weight: 700; color: #fbbf24; text-transform: uppercase;">{{ __('24/7 Dedicated Customer Care') }}</div>
-                    <div style="font-size: 12px; font-weight: 800; color: #fff;"><a href="tel:01756000111" style="color: #fff; text-decoration: none;">01756000111</a></div>
+                    <div style="font-size: 12px; font-weight: 800; color: #fff;"><a href="{{ tel_href(support_phone()) }}" style="color: #fff; text-decoration: none;">{{ support_phone() ?: '—' }}</a></div>
                 </div>
             </div>
             <span style="font-size: 38px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));" class="d-none d-lg-inline-block">🎧</span>
@@ -90,7 +90,7 @@
                     <i class="fa-solid fa-phone text-primary fs-5 mt-1"></i>
                     <div>
                         <strong class="text-dark d-block mb-1">Hotline &amp; Support</strong>
-                        <span class="text-secondary small d-block"><a href="tel:01756000111" class="text-secondary text-decoration-none">{{ $siteSettings['phone'] ?? \App\Models\SiteSetting::get('site_phone', '01756000111') }}</a></span>
+                        <span class="text-secondary small d-block"><a href="{{ tel_href(support_phone()) }}" class="text-secondary text-decoration-none">{{ support_phone() ?: '—' }}</a></span>
                     </div>
                 </div>
 

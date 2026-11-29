@@ -1242,7 +1242,7 @@ $activeTypes = array_filter($propertyTypeConfig, fn($k) => ($propertyTypeCounts[
                 Welcome to <strong>Prime Booking</strong> (প্রাইম বুকিং), Bangladesh's most trusted online travel platform for booking hotels, luxury beach resorts, eco-cottages, domestic flights, and Sundarbans ship cruises. Whether you are searching for a <strong>5-star luxury resort in Cox's Bazar</strong> like Sea Pearl Beach Resort or Ocean Paradise, a budget-friendly hotel near Kolatoli beach, a scenic cloud-view wooden cottage in <strong>Sajek Valley</strong>, or a tranquil tea garden retreat in <strong>Sylhet &amp; Sreemangal</strong>, Prime Booking offers instant confirmation with transparent pricing and zero hidden fees.
             </p>
             <p class="text-secondary mb-0" style="font-size: 13.5px; line-height: 1.65;">
-                Enjoy hassle-free payment via <strong>bKash, Nagad, Visa, and Mastercard</strong>, flexible pay-at-hotel policies, free cancellation on selected stays, and round-the-clock 24/7 dedicated traveler support. For instant reservation assistance, contact our official support hotline at <strong>+880 1606-352642</strong>.
+                Enjoy hassle-free payment via <strong>bKash, Nagad, Visa, and Mastercard</strong>, flexible pay-at-hotel policies, free cancellation on selected stays, and round-the-clock 24/7 dedicated traveler support. For instant reservation assistance, contact our official support hotline at <strong>{{ support_phone() ?: '—' }}</strong>.
             </p>
         </div>
     </div>

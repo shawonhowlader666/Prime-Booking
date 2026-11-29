@@ -16,8 +16,8 @@ class EnsureDefaultUsersSeeder extends Seeder
             return;
         }
 
-        // 1. Single Exclusive Super Admin Account (High-Security Password with comma)
-        $adminPassword = Hash::make('Prime@Booking,2026');
+        // 1. Super admin: password from SEED_ADMIN_PASSWORD (local .env), never from source code.
+        $adminPassword = Hash::make((string) (env('SEED_ADMIN_PASSWORD') ?: \Illuminate\Support\Str::random(40)));
 
         User::updateOrCreate(
             ['email' => 'admin.primebooking.bd@gmail.com'],

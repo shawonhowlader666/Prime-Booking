@@ -325,7 +325,7 @@
             <div class="mb-3">
                 <label for="vendorEmail" class="form-label fw-semibold" style="font-size: 12.5px; color: #cbd5e1;">Partner Email Address</label>
                 <div class="position-relative">
-                    <input type="email" name="email" id="vendorEmail" class="form-control form-control-custom ps-5" placeholder="vendor@primebooking.com.bd" value="{{ old('email') }}" required autocomplete="email">
+                    <input type="email" name="email" id="vendorEmail" class="form-control form-control-custom ps-5" placeholder="Partner account email" value="{{ old('email') }}" required autocomplete="email">
                     <i class="fa-solid fa-envelope position-absolute" style="left: 16px; top: 15px; color: #64748b; font-size: 14px;"></i>
                 </div>
             </div>
@@ -358,13 +358,9 @@
                 Sign In to Partner Portal <i class="fa-solid fa-arrow-right ms-2"></i>
             </button>
 
-            <!-- Quick Auto-Fill Helper -->
-            <button type="button" class="demo-autofill-btn mb-2" onclick="fillVendorCreds()">
-                <i class="fa-solid fa-key" style="color: #34d399;"></i> Auto-fill Official Vendor Credentials
-            </button>
             <div class="text-center" style="font-size: 11.5px; color: #94a3b8;">
                 <i class="fa-solid fa-circle-info me-1" style="color: #34d399;"></i>
-                Default: <strong style="color: #f1f5f9;">vendor@primebooking.com</strong> • Pass: <strong style="color: #f1f5f9;">password</strong>
+                Use the email and password of your partner account.
             </div>
         </form>
 
@@ -391,10 +387,6 @@
     </div>
 
     <script>
-        function fillVendorCreds() {
-            document.getElementById('vendorEmail').value = 'vendor@primebooking.com';
-            document.getElementById('vendorPassword').value = 'password';
-        }
 
         // Password Show/Hide Toggle
         const toggleVendorBtn = document.getElementById('toggleVendorPasswordBtn');

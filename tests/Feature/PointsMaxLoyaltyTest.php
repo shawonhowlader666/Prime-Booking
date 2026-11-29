@@ -3,15 +3,27 @@
 namespace Tests\Feature;
 
 use Tests\TestCase;
+use App\Models\RewardPartner;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class PointsMaxLoyaltyTest extends TestCase
 {
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Only programmes an admin has added can be linked.
+        RewardPartner::create(['name' => 'Biman Loyalty Club', 'code' => 'biman_loyalty_club', 'category' => 'airline', 'is_active' => true]);
+        RewardPartner::create(['name' => 'bKash Rewards', 'code' => 'bkash_rewards', 'category' => 'mfs', 'is_active' => true]);
+    }
+
     /** @test */
     public function guest_can_link_and_retrieve_pointsmax_program()
     {
         $response = $this->postJson(route('pointsmax.link'), [
-            'program'       => 'Biman Loyalty Club',
+            'code'          => 'biman_loyalty_club',
             'membership_id' => 'BG-991203',
             'category'      => 'airline',
             'is_primary'    => true,
@@ -51,7 +63,7 @@ class PointsMaxLoyaltyTest extends TestCase
         $this->actingAs($user);
 
         $linkResponse = $this->postJson(route('pointsmax.link'), [
-            'program'       => 'bKash Rewards',
+            'code'          => 'bkash_rewards',
             'membership_id' => '01712345678',
             'category'      => 'mfs',
             'is_primary'    => true,

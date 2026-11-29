@@ -153,7 +153,7 @@
             <p style="font-size:13px; color:#8c8c8c; text-align:center; line-height:1.6;">
                 Need help? Contact us at
                 <a href="mailto:primebooking.bd@gmail.com" style="color:#1890ff;">primebooking.bd@gmail.com</a><br>
-                or WhatsApp: <a href="https://wa.me/8801756000111" style="color:#1890ff;">+880 1756 000111</a>
+                or WhatsApp: <a href="https://wa.me/{{ ltrim(preg_replace('/\D/', '', (str_starts_with(support_phone(), '0') ? '88' : '') . support_phone()), '+') }}" style="color:#1890ff;">{{ support_phone() ?: '—' }}</a>
             </p>
         </div>
 

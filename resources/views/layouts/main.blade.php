@@ -1,11 +1,3 @@
-<!--
-========================================================================
- Prime Booking Online Travel Platform
- Architect & Lead Software Engineer: Shawon Howlader (Software Engineer)
- Contact / Support Hotline: +880 1606-352642
- Tech Stack: Laravel 11, PHP 8.3+, MySQL, Bootstrap 5, Pb Design System
-========================================================================
--->
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 

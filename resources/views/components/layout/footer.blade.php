@@ -104,7 +104,7 @@
                 <div style="margin-top: 20px;">
                     <div style="font-size: 12px; color: #475569; margin-bottom: 6px;">
                         <i class="fa-solid fa-phone" style="color: #2067e1; margin-right: 6px;"></i>
-                        <strong><a href="tel:{{ \App\Models\SiteSetting::get('support_phone', '01756000111') }}" style="color: #475569; text-decoration: none;">{{ \App\Models\SiteSetting::get('support_phone', '01756000111') }}</a></strong>
+                        <strong><a href="{{ tel_href(support_phone()) }}" style="color: #475569; text-decoration: none;">{{ support_phone() ?: '—' }}</a></strong>
                     </div>
                     <div style="font-size: 12px; color: #475569;">
                         <i class="fa-solid fa-envelope" style="color: #2067e1; margin-right: 6px;"></i>

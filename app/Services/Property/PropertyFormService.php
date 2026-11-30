@@ -121,7 +121,7 @@ class PropertyFormService
             'existing_gallery.*.title'    => 'nullable|string|max:150',
             'existing_gallery_replace.*' => 'nullable|' . $image,
             'video_file'            => 'nullable|file|mimes:mp4,webm,mov|max:102400',
-        ];
+        ] + $this->factRules();
 
         if ($isAdmin) {
             $rules += [
@@ -130,10 +130,81 @@ class PropertyFormService
                 'vendor_id'       => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'vendor')],
                 'location_score'  => 'nullable|numeric|min:0|max:10',
                 'ribbon_badge'    => 'nullable|string|max:100',
+                'is_preferred'    => 'nullable|boolean',
             ];
         }
 
         return $rules;
+    }
+
+    /**
+     * Rules of the guest facts (check-in window, children and extra beds, getting around,
+     * breakfast, parking, internet, payments, building). All optional: blank = not stated.
+     */
+    private function factRules(): array
+    {
+        $optTime = ['nullable', 'string', 'regex:/^([01]?\d|2[0-3]):[0-5]\d$/'];
+        $money   = 'nullable|numeric|min:0|max:9999999';
+        $choice  = fn (string $fact) => ['nullable', Rule::in(array_keys(Property::FACT_CHOICES[$fact]))];
+        $yesNo   = ['nullable', Rule::in(['0', '1', 0, 1, true, false])];
+
+        return [
+            'checkin_until'          => $optTime,
+            'checkout_from'          => $optTime,
+            'smoking_policy'         => 'nullable|string|max:50',
+            'payment_methods'        => 'nullable|array|max:30',
+            'payment_methods.*'      => 'nullable|string|max:120',
+            'deposit_policy'         => 'nullable|string|max:500',
+
+            'children_allowed'       => $yesNo,
+            'infants_allowed'        => $yesNo,
+            'min_guest_age'          => 'nullable|integer|min:0|max:99',
+            'infant_age_until'       => 'nullable|integer|min:0|max:5',
+            // Children are older than infants (compared only when both are given).
+            'child_age_until'        => ['nullable', 'integer', 'min:1', 'max:20', function (string $a, mixed $v, \Closure $fail): void {
+                $infant = request()->input('infant_age_until');
+                if (is_numeric($infant) && is_numeric($v) && (int) $v <= (int) $infant) {
+                    $fail('Children must end at an older age than infants (infants until ' . (int) $infant . ').');
+                }
+            }],
+            'child_price_rules'      => 'nullable|array|max:10',
+            'child_price_rules.*.from'  => 'nullable|integer|min:0|max:20',
+            'child_price_rules.*.to'    => ['nullable', 'integer', 'min:0', 'max:20', function (string $a, mixed $v, \Closure $fail): void {
+                $from = request()->input(str_replace('.to', '.from', $a));
+                if (is_numeric($from) && is_numeric($v) && (int) $v < (int) $from) {
+                    $fail('An age range must end at or after its start age.');
+                }
+            }],
+            'child_price_rules.*.price' => $money,
+            'child_price_rules.*.note'  => 'nullable|string|max:150',
+            'extra_bed_price'        => $money,
+            'baby_cot_price'         => $money,
+
+            'city_center_distance_km' => 'nullable|numeric|min:0|max:5000',
+            'nearest_airport'        => 'nullable|string|max:150',
+            'airport_distance_km'    => 'nullable|numeric|min:0|max:5000',
+            'airport_travel_minutes' => 'nullable|integer|min:0|max:1440',
+            'airport_transfer'       => $choice('airport_transfer'),
+            // A fee is checked only for a paid service; for free / none it is cleared on save.
+            'airport_transfer_fee'   => ['exclude_unless:airport_transfer,paid', 'required', 'numeric', 'min:1', 'max:9999999'],
+
+            'breakfast'              => $choice('breakfast'),
+            'breakfast_charge'       => ['exclude_unless:breakfast,paid', 'required', 'numeric', 'min:1', 'max:9999999'],
+            'breakfast_types'        => 'nullable|array|max:20',
+            'breakfast_types.*'      => 'nullable|string|max:120',
+            'breakfast_from'         => $optTime,
+            'breakfast_until'        => $optTime,
+            'restaurants_count'      => 'nullable|integer|min:0|max:500',
+            'bars_count'             => 'nullable|integer|min:0|max:500',
+
+            'parking'                => $choice('parking'),
+            'parking_location'       => $choice('parking_location'),
+            'parking_fee'            => ['exclude_unless:parking,paid', ...explode('|', $money)],
+            'internet'               => $choice('internet'),
+
+            'year_renovated'         => 'nullable|integer|min:1800|max:' . ((int) date('Y') + 2),
+            'room_voltage'           => 'nullable|integer|min:100|max:400',
+        ];
     }
 
     /** Friendly names for validation messages ("The property name field is required."). */
@@ -148,7 +219,112 @@ class PropertyFormService
             'primary_image_file' => 'cover photo', 'gallery_image_files.*' => 'photo', 'existing_gallery_replace.*' => 'replacement photo',
             'commission_rate' => 'commission rate', 'location_score' => 'location rating', 'ribbon_badge' => 'photo ribbon badge',
             'nearby_places.*.name' => 'place name', 'nearby_places.*.distance' => 'distance',
+            'checkin_until' => 'latest check-in time', 'checkout_from' => 'earliest check-out time',
+            'min_guest_age' => 'minimum guest age', 'infant_age_until' => 'infant age', 'child_age_until' => 'child age',
+            'child_price_rules.*.from' => 'age from', 'child_price_rules.*.to' => 'age to', 'child_price_rules.*.price' => 'child price',
+            'extra_bed_price' => 'extra bed price', 'baby_cot_price' => 'baby cot price',
+            'city_center_distance_km' => 'distance from city centre', 'airport_distance_km' => 'distance to airport',
+            'airport_travel_minutes' => 'travel time to airport', 'airport_transfer_fee' => 'airport transfer fee',
+            'breakfast_charge' => 'breakfast price', 'breakfast_from' => 'breakfast start time', 'breakfast_until' => 'breakfast end time',
+            'parking_fee' => 'parking fee', 'year_renovated' => 'year renovated', 'room_voltage' => 'room voltage',
         ];
+    }
+
+    /** Guest facts to write. A field the form did not post is left as it is. */
+    private function facts(Request $request, ?Property $property): array
+    {
+        $creating = $property === null;
+        $attrs = [];
+        $posted = fn (string $f) => $creating || $request->has($f);
+        $blank  = fn (string $f) => trim((string) $request->input($f, '')) === '';
+
+        foreach (['checkin_until', 'checkout_from', 'breakfast_from', 'breakfast_until', 'nearest_airport', 'deposit_policy'] as $f) {
+            if ($posted($f)) {
+                $attrs[$f] = $blank($f) ? null : trim((string) $request->input($f));
+            }
+        }
+
+        foreach (['min_guest_age', 'infant_age_until', 'child_age_until', 'airport_travel_minutes', 'restaurants_count', 'bars_count', 'year_renovated', 'room_voltage'] as $f) {
+            if ($posted($f)) {
+                $attrs[$f] = $blank($f) ? null : (int) $request->input($f);
+            }
+        }
+
+        foreach (['extra_bed_price', 'baby_cot_price', 'city_center_distance_km', 'airport_distance_km', 'airport_transfer_fee', 'breakfast_charge', 'parking_fee'] as $f) {
+            if ($posted($f)) {
+                $attrs[$f] = $blank($f) ? null : round((float) $request->input($f), 2);
+            }
+        }
+
+        // Yes / no / not stated.
+        foreach (['children_allowed', 'infants_allowed'] as $f) {
+            if ($posted($f)) {
+                $attrs[$f] = $blank($f) ? null : $request->boolean($f);
+            }
+        }
+
+        foreach (array_keys(Property::FACT_CHOICES) as $f) {
+            if ($posted($f)) {
+                $attrs[$f] = $blank($f) ? null : (string) $request->input($f);
+            }
+        }
+
+        // A fee belongs only to a paid service: "free" or "none" clears it, so a stale fee is never shown or charged.
+        foreach (['airport_transfer' => 'airport_transfer_fee', 'breakfast' => 'breakfast_charge', 'parking' => 'parking_fee'] as $state => $fee) {
+            $current = array_key_exists($state, $attrs) ? $attrs[$state] : $property?->{$state};
+            if ($current !== 'paid' && ($posted($state) || $posted($fee))) {
+                $attrs[$fee] = null;
+            }
+        }
+        if (array_key_exists('parking', $attrs) && $attrs['parking'] === 'none') {
+            $attrs['parking_location'] = null;
+        }
+        // No breakfast: its kind and serving hours no longer apply.
+        $noBreakfast = array_key_exists('breakfast', $attrs) && $attrs['breakfast'] === 'none';
+
+        if ($posted('smoking_policy')) {
+            $attrs['smoking_policy'] = $this->catalog->resolve(CatalogOption::SMOKING_POLICY, $request->input('smoking_policy'));
+        }
+        if ($posted('payment_methods')) {
+            $attrs['payment_methods'] = $this->catalog->resolveMany(CatalogOption::PAYMENT_METHOD, (array) $request->input('payment_methods', []), 30);
+        }
+        if ($posted('breakfast_types') || $noBreakfast) {
+            $attrs['breakfast_types'] = $noBreakfast ? [] : $this->catalog->resolveMany(CatalogOption::BREAKFAST_TYPE, (array) $request->input('breakfast_types', []), 20);
+        }
+        if ($noBreakfast) {
+            $attrs['breakfast_from'] = $attrs['breakfast_until'] = null;
+        }
+
+        if (is_array($request->input('child_price_rules')) || $creating) {
+            $attrs['child_price_rules'] = $this->childPriceRules((array) $request->input('child_price_rules', []));
+        }
+
+        return $attrs;
+    }
+
+    /**
+     * Child price rows from the form's repeater: age range, nightly price (blank or 0 = free) and a note.
+     *
+     * @return list<array{from: int, to: int, price: ?float, note: string}>
+     */
+    private function childPriceRules(array $rows): array
+    {
+        $out = [];
+        foreach ($rows as $row) {
+            if (!is_array($row) || !is_numeric($row['from'] ?? null) || !is_numeric($row['to'] ?? null)) {
+                continue;
+            }
+            $price = is_numeric($row['price'] ?? null) ? round((float) $row['price'], 2) : null;
+            $out[] = [
+                'from'  => (int) $row['from'],
+                'to'    => (int) $row['to'],
+                'price' => $price !== null && $price > 0 ? $price : null,
+                'note'  => mb_substr(CatalogOption::cleanLabel((string) ($row['note'] ?? '')), 0, 150),
+            ];
+        }
+        usort($out, fn ($a, $b) => $a['from'] <=> $b['from']);
+
+        return array_slice($out, 0, 10);
     }
 
     /**
@@ -222,6 +398,7 @@ class PropertyFormService
             }
         }
 
+        $attrs += $this->facts($request, $property);
         $attrs += $this->media($request, $property);
 
         if ($isAdmin) {
@@ -308,6 +485,11 @@ class PropertyFormService
 
         if ($request->has('is_featured') || $creating) {
             $attrs['is_featured'] = $request->boolean('is_featured');
+        }
+
+        // "Prime Booking Preferred": a platform decision, like the featured flag.
+        if ($request->has('is_preferred') || $creating) {
+            $attrs['is_preferred'] = $request->boolean('is_preferred');
         }
 
         if ($request->has('vendor_id')) {

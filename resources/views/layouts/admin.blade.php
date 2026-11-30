@@ -2062,6 +2062,7 @@
             border-color: #1e293b !important;
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/panel-google-theme.css') }}?v={{ @filemtime(public_path('css/panel-google-theme.css')) }}">
     @yield('head')
 </head>
 
@@ -2991,6 +2992,7 @@
 
     @include('partials.prime_toast')
 
+    <script src="{{ asset('js/panel-google-theme.js') }}?v={{ @filemtime(public_path('js/panel-google-theme.js')) }}"></script>
     @yield('scripts')
     @stack('scripts')
 </body>

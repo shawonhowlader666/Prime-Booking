@@ -155,7 +155,10 @@ class SettingsController extends Controller
             'home_seo_text_1'   => 'nullable|string|max:2000',
             'home_seo_text_2'   => 'nullable|string|max:2000',
             'home_seo_queries'  => 'nullable|string|max:3000',
-        ]);
+            // Default commission of new listings and the booking tax: real percentages only.
+            'platform_commission' => 'nullable|numeric|min:0|max:100',
+            'tax_rate'            => 'nullable|numeric|min:0|max:100',
+        ], [], ['platform_commission' => 'platform commission', 'tax_rate' => 'tax rate']);
 
         // Profile Avatar Upload
         if ($request->hasFile('avatar') && $request->file('avatar')->isValid()) {

@@ -187,12 +187,12 @@
                             <div class="col-6">
                                 <div class="text-muted">Check-in</div>
                                 <div class="fw-bold">{{ $in->format('D, d M Y') }}</div>
-                                <div class="text-muted">from {{ $property->checkin_time ?: '14:00' }}</div>
+                                <div class="text-muted">{{ $property->checkInText() ?? '—' }}</div>
                             </div>
                             <div class="col-6">
                                 <div class="text-muted">Check-out</div>
                                 <div class="fw-bold">{{ $out->format('D, d M Y') }}</div>
-                                <div class="text-muted">until {{ $property->checkout_time ?: '12:00' }}</div>
+                                <div class="text-muted">{{ $property->checkOutText() ?? '—' }}</div>
                             </div>
                         </div>
                         <hr>

@@ -178,6 +178,10 @@ class VendorController extends Controller
             return back()->with('error', 'This property is currently ' . ucfirst($property->status) . ' and cannot be activated until reviewed and approved by admin.');
         }
 
+        if ($property->isSuspendedByAdmin()) {
+            return back()->with('error', 'This property was taken offline by the Prime Booking team and can only be re-activated by an admin. Please contact support.');
+        }
+
         // Live (active or published) goes offline; an offline listing goes back live only with a room on sale.
         $isLive = in_array($property->status, Property::LIVE_STATUSES, true);
         if (!$isLive && !$property->rooms()->where('status', 'active')->where('price_per_night', '>', 0)->exists()) {
@@ -335,7 +339,7 @@ class VendorController extends Controller
             'message'  => 'required|string|max:5000',
         ]);
 
-        SupportTicket::create([
+        $ticket = SupportTicket::create([
             'user_id'       => $this->vendorId(),
             'ticket_number' => SupportTicket::generateTicketNumber(),
             'subject'       => $request->subject,
@@ -346,7 +350,8 @@ class VendorController extends Controller
             'source'        => 'vendor',
         ]);
 
-        return back()->with('success', 'Your support ticket has been submitted! Ticket number sent to your email. Our team will respond within 24 hours.');
+        return redirect()->route('vendor.support.ticket', $ticket->id)
+            ->with('success', "Your support ticket {$ticket->ticket_number} has been submitted. Our team will reply here.");
     }
 
     public function viewTicket(int $id)

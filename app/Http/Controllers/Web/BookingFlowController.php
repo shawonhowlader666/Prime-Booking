@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
  * Guest checkout: quote -> hold -> book -> pay -> confirmation.
@@ -110,7 +111,7 @@ class BookingFlowController extends Controller
             'guests'            => $guests,
             'quote'             => $quote,
             'couponCode'        => $couponCode,
-            'addonCatalog'      => $this->calculator->availableAddons($guests, $quote['nights']),
+            'addonCatalog'      => $this->calculator->availableAddons($property, $room, $guests, $quote['nights']),
             'user'              => $user,
             'holdToken'         => $holdToken,
             'holdSeconds'       => $this->inventory->holdSecondsRemaining($holdToken),
@@ -195,7 +196,7 @@ class BookingFlowController extends Controller
             'guests'            => 'required|integer|min:1|max:40',
             'rooms'             => 'nullable|integer|min:1|max:' . BookingPriceCalculator::MAX_ROOMS_PER_BOOKING,
             'room_id'           => 'nullable|integer',
-            'payment_method'    => 'required|string|in:bkash,nagad,rocket,card,sslcommerz,cash,pay_at_hotel,bank_transfer',
+            'payment_method'    => ['required', 'string', Rule::in($this->acceptedPaymentMethods())],
             'coupon_code'       => 'nullable|string|max:50',
             'special_requests'  => 'nullable|string|max:500',
             'addons'            => 'nullable|array|max:10',
@@ -207,6 +208,7 @@ class BookingFlowController extends Controller
             'check_in.after_or_equal' => 'Check-in date cannot be in the past. Please select today or a future date.',
             'check_out.after'         => 'Check-out date must be at least 1 night after the check-in date.',
             'guest_phone.regex'       => 'Please enter a valid phone number.',
+            'payment_method.in'       => 'This payment method is not available. Please choose another one.',
         ]);
 
         $property = Property::active()->find((int) $propertyId);
@@ -608,19 +610,27 @@ class BookingFlowController extends Controller
     /** Payment options offered on the checkout page. */
     private function enabledPaymentMethods(): array
     {
-        $methods = [
-            'sslcommerz' => ['label' => 'Card / Net Banking / Mobile Wallet', 'hint' => 'Visa, Mastercard, Amex, bKash, Nagad, Rocket — secured by SSLCommerz'],
-        ];
+        return \App\Services\Payment\CheckoutPaymentMethods::enabled();
+    }
 
-        if (app(\App\Services\Payment\BkashPaymentService::class)->isConfigured() || BookingLifecycleService::simulationAllowed()) {
-            $methods['bkash'] = ['label' => 'bKash', 'hint' => 'Pay from your bKash wallet'];
-        }
+    /**
+     * Payment methods a new booking may use.
+     *
+     * Every online method ends on a gateway that confirms the money server-to-server
+     * (bKash direct, or SSLCommerz hosted checkout for cards, Nagad and Rocket), so the
+     * booking stays pending until then. An offline method confirms the booking with no
+     * money taken, so only the one the admin offers is accepted: "cash" and
+     * "bank_transfer" are never offered to guests and are refused.
+     *
+     * @return list<string>
+     */
+    private function acceptedPaymentMethods(): array
+    {
+        $online = ['sslcommerz', 'card', 'bkash', 'nagad', 'rocket'];
 
-        if ((string) SiteSetting::get('allow_pay_at_hotel', '1') !== '0') {
-            $methods['pay_at_hotel'] = ['label' => 'Pay at hotel', 'hint' => 'No payment now. Pay the full amount at check-in.'];
-        }
-
-        return $methods;
+        return (string) SiteSetting::get('allow_pay_at_hotel', '1') !== '0'
+            ? [...$online, 'pay_at_hotel']
+            : $online;
     }
 
     private function createWithUniqueReference(array $attributes): Booking

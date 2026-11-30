@@ -61,6 +61,8 @@ class Room extends Model
         'smoking_policy',
         'balcony_type',
         'extra_bed_allowed',
+        'max_extra_beds',
+        'max_baby_cots',
         'status',
     ];
 
@@ -97,6 +99,8 @@ class Room extends Model
         'breakfast_included' => 'boolean',
         'free_cancellation' => 'boolean',
         'extra_bed_allowed' => 'boolean',
+        'max_extra_beds' => 'integer',
+        'max_baby_cots' => 'integer',
     ];
 
     public function property()

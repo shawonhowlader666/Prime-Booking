@@ -12,8 +12,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
 
-    // Payment Gateway Webhook / IPN Listener Callback
-    Route::match(['get', 'post'], '/payment/callback/{gateway}', [\App\Http\Controllers\Api\PaymentCallbackController::class, 'handleCallback']);
+    // Payment Gateway Webhook / IPN Listener Callback (only gateways we can verify server-to-server)
+    Route::match(['get', 'post'], '/payment/callback/{gateway}', [\App\Http\Controllers\Api\PaymentCallbackController::class, 'handleCallback'])
+        ->whereIn('gateway', ['sslcommerz', 'bkash'])
+        ->middleware('throttle:60,1,api-payment-callback');
 
     // ── Modular API v1 Route Files ──────────────────────────────────────
     require __DIR__ . '/api/v1/auth.php';

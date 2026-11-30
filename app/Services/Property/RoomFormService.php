@@ -37,6 +37,8 @@ class RoomFormService
             'max_adults'        => 'required|integer|min:1|max:30',
             'max_children'      => 'nullable|integer|min:0|max:20',
             'room_size_sqm'     => 'nullable|integer|min:1|max:5000',
+            'max_extra_beds'    => 'nullable|integer|min:0|max:10',
+            'max_baby_cots'     => 'nullable|integer|min:0|max:10',
             'total_rooms'       => ($room ? 'nullable' : 'required') . '|integer|min:1|max:10000',
             'view_type'         => 'nullable|string|max:100',
             'bathroom_count'    => 'nullable|integer|min:0|max:20',
@@ -70,6 +72,7 @@ class RoomFormService
             'original_price' => 'price before discount', 'max_adults' => 'maximum adults', 'max_children' => 'maximum children',
             'room_size_sqm' => 'room size', 'total_rooms' => 'number of rooms of this type', 'view_type' => 'room view',
             'bathroom_count' => 'number of bathrooms', 'smoking_policy' => 'smoking policy', 'balcony_type' => 'balcony / window',
+            'max_extra_beds' => 'extra beds', 'max_baby_cots' => 'baby cots',
             'image_files.*' => 'room photo',
         ];
     }
@@ -135,11 +138,21 @@ class RoomFormService
             $attrs['bathroom_features'] = $this->catalog->resolveMany(CatalogOption::BATHROOM_FEATURE, (array) $request->input('bathroom_features', []), 50);
         }
 
+        foreach (['max_extra_beds', 'max_baby_cots'] as $field) {
+            if ($creating || $request->has($field)) {
+                $attrs[$field] = $request->filled($field) ? (int) $request->input($field) : null;
+            }
+        }
+        // The yes / no flag search and older screens read follows the count when the form sends one.
+        if (array_key_exists('max_extra_beds', $attrs) && !$request->has('extra_bed_allowed')) {
+            $attrs['extra_bed_allowed'] = (int) $attrs['max_extra_beds'] > 0;
+        }
+
         // Checkboxes (forms post a hidden "0" twin).
         foreach (['breakfast_included', 'free_cancellation', 'extra_bed_allowed'] as $flag) {
             if ($request->has($flag)) {
                 $attrs[$flag] = $request->boolean($flag);
-            } elseif ($creating) {
+            } elseif ($creating && !array_key_exists($flag, $attrs)) {
                 $attrs[$flag] = false;
             }
         }

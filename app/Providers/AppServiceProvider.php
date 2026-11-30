@@ -28,6 +28,13 @@ class AppServiceProvider extends ServiceProvider
 
         // Option lists are read once per request (or queued job) and shared by every form and view.
         $this->app->scoped(\App\Services\Catalog\CatalogService::class);
+
+        // Every page link keeps the current filters and search (?status=…&search=…&page=2).
+        // Query builders create paginators through the container, so this covers all lists,
+        // including ones that forgot ->withQueryString().
+        $keepFilters = fn (\Illuminate\Pagination\AbstractPaginator $paginator) => $paginator->withQueryString();
+        $this->app->resolving(\Illuminate\Pagination\LengthAwarePaginator::class, $keepFilters);
+        $this->app->resolving(\Illuminate\Pagination\Paginator::class, $keepFilters);
     }
 
     /**

@@ -19,7 +19,7 @@ class PointsMaxLoyaltyTest extends TestCase
         RewardPartner::create(['name' => 'bKash Rewards', 'code' => 'bkash_rewards', 'category' => 'mfs', 'is_active' => true]);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function guest_can_link_and_retrieve_pointsmax_program()
     {
         $response = $this->postJson(route('pointsmax.link'), [
@@ -50,7 +50,7 @@ class PointsMaxLoyaltyTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function authenticated_user_can_link_and_unlink_program()
     {
         $user = User::factory()->make([

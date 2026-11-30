@@ -256,7 +256,7 @@ class AccountingApiController extends Controller
         return response()->json([
             'success' => true,
             'data'    => [
-                'default_commission_rate' => (float) \App\Models\SiteSetting::get('default_commission_rate', 12.0),
+                'default_commission_rate' => \App\Services\AccountingService::defaultCommissionRate(),   // Admin → Settings → Platform Commission %
                 'mobile_banking_fee'      => (float) \App\Models\SiteSetting::get('mobile_banking_fee', 0.015),
                 'card_processing_fee'     => (float) \App\Models\SiteSetting::get('card_processing_fee', 0.020),
                 'vat_rate_on_commission'  => 15.0,
@@ -269,13 +269,14 @@ class AccountingApiController extends Controller
     public function updateCommissionSettings(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'default_commission_rate' => 'required|numeric|min:0|max:50',
+            'default_commission_rate' => 'required|numeric|min:0|max:100',
             'mobile_banking_fee'      => 'nullable|numeric|min:0|max:0.1',
             'card_processing_fee'     => 'nullable|numeric|min:0|max:0.1',
             'min_payout_threshold'    => 'nullable|numeric|min:100',
         ]);
 
-        \App\Models\SiteSetting::set('default_commission_rate', (string)$validated['default_commission_rate']);
+        // Same setting as Admin → Settings → "Platform Commission %": one default rate for the whole platform.
+        \App\Models\SiteSetting::set('platform_commission', (string)$validated['default_commission_rate']);
         if (isset($validated['mobile_banking_fee'])) {
             \App\Models\SiteSetting::set('mobile_banking_fee', (string)$validated['mobile_banking_fee']);
         }
@@ -318,7 +319,7 @@ class AccountingApiController extends Controller
         $availablePoints = $userSummary['points'] ?? 0;
         $maxRedeemableBdt = $rewardService->convertPointsToBdt($availablePoints);
 
-        $commRate = (float) ($property?->commission_rate ?? \App\Models\SiteSetting::get('default_commission_rate', 12.0));
+        $commRate = (float) ($property?->commission_rate ?? \App\Services\AccountingService::defaultCommissionRate());
         $commAmount = round($amount * ($commRate / 100.0), 2);
         $vendorGuaranteedPayout = round(max(0, $amount - $commAmount), 2);
 

@@ -30,7 +30,7 @@ class DashboardController extends Controller
         $money = $paid()
             ->leftJoin('properties', 'properties.id', '=', 'bookings.property_id')
             ->selectRaw('COALESCE(SUM(bookings.total_price), 0) AS revenue')
-            ->selectRaw('COALESCE(SUM(bookings.total_price * COALESCE(properties.commission_rate, 12) / 100), 0) AS commission')
+            ->selectRaw('COALESCE(SUM(bookings.total_price * COALESCE(properties.commission_rate, ?) / 100), 0) AS commission', [\App\Services\AccountingService::defaultCommissionRate()])
             ->first();
 
         $totalRevenue     = (float) $money->revenue;

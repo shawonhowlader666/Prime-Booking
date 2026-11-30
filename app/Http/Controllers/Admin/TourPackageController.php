@@ -73,7 +73,8 @@ class TourPackageController extends Controller
             $highlightsArr = [];
         }
 
-        $isActive = $request->has('is_active') ? true : ($request->input('status') === 'inactive' ? false : true);
+        // An unticked checkbox is simply absent from the request: absent means inactive.
+        $isActive = $request->boolean('is_active');
         $status = $isActive ? 'active' : 'inactive';
 
         $packageData = [
@@ -174,7 +175,8 @@ class TourPackageController extends Controller
             $highlightsArr = $package->highlights ?? [];
         }
 
-        $isActive = $request->has('is_active') ? true : ($request->input('status') === 'inactive' ? false : $package->is_active);
+        // The edit form always shows the checkbox, so an unticked (absent) box means "turn it off".
+        $isActive = $request->boolean('is_active');
         $status = $isActive ? 'active' : 'inactive';
 
         $packageData = [

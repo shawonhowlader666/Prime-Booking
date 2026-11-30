@@ -5,200 +5,132 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\AccountingLedger;
 use App\Models\Booking;
-use App\Models\PaymentGateway;
 use App\Models\PaymentTransaction;
-use App\Services\AccountingService;
-use App\Services\InventoryService;
-use App\Services\NotificationService;
-use App\Services\RewardPointService;
+use App\Services\Booking\BookingLifecycleService;
+use App\Services\Payment\BkashPaymentService;
+use App\Services\Payment\SSLCommerzPaymentService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
+/**
+ * Server-to-server payment notification for apps and gateway webhooks:
+ * POST /api/v1/payment/callback/{sslcommerz|bkash}
+ *
+ * The request body proves nothing by itself (anyone can POST "status=success").
+ * The payment is looked up with the gateway, then handed to
+ * BookingLifecycleService::confirmPayment(), the same path the web callbacks use.
+ * That keeps one set of rules for every payment: row lock, amount check, an
+ * expired booking is re-admitted only if its rooms are still free, and ledger,
+ * points, inventory and e-mails are applied exactly once.
+ */
 class PaymentCallbackController extends Controller
 {
-    /**
-     * Universal Webhook / IPN Listener for all Payment Gateways:
-     * - bKash (bKash Execute / Webhook)
-     * - Nagad (Verify API Callback)
-     * - SSLCommerz (IPN / Success URL)
-     * - Stripe (Stripe Webhook Event)
-     * - Bank Wire / Card Transfer
-     */
-    public function handleCallback(Request $request, string $gateway)
+    private const FAILED_STATUSES = ['failed', 'failure', 'cancel', 'cancelled', 'canceled', 'expired', 'declined'];
+
+    public function __construct(
+        private readonly BookingLifecycleService $lifecycle,
+        private readonly SSLCommerzPaymentService $ssl,
+        private readonly BkashPaymentService $bkash,
+    ) {}
+
+    public function handleCallback(Request $request, string $gateway): JsonResponse
     {
-        $gatewayModel = PaymentGateway::where('gateway_code', $gateway)->first();
-
-        // Standardize reference extraction across gateways
-        $reference = $request->input('tran_id')
-            ?: ($request->input('paymentID')
-            ?: ($request->input('val_id')
-            ?: ($request->input('order_id')
-            ?: $request->input('reference'))));
-
-        $status = strtolower((string)$request->input('status', $request->input('transactionStatus', 'success')));
-        $trxId  = $request->input('trx_id') ?: ($request->input('trxID') ?: ($request->input('bank_tran_id') ?: $request->input('id')));
-
-        if (!$reference) {
-            return response()->json(['success' => false, 'message' => 'Missing booking reference in IPN payload.'], 422);
-        }
-
-        $booking = Booking::where('booking_reference', $reference)
-            ->with(['property', 'user', 'room'])
-            ->first();
+        $booking = $this->resolveBooking($request, $gateway);
 
         if (!$booking) {
-            return response()->json(['success' => false, 'message' => "Booking reference {$reference} not found."], 404);
+            return response()->json(['success' => false, 'message' => 'No booking matches this payment.'], 404);
         }
 
-        // A callback body proves nothing by itself: anyone can POST "status=success".
-        // The payment must be confirmed with the gateway before any state changes.
-        $verification = $this->verifyWithGateway($request, $gateway, $booking);
-        if ($verification === null) {
+        $status = strtolower((string) $request->input('status', $request->input('transactionStatus', '')));
+        if (in_array($status, self::FAILED_STATUSES, true)) {
+            return response()->json(['success' => false, 'message' => 'Payment transaction was not successful.'], 400);
+        }
+
+        $verified = $this->verifyWithGateway($request, $gateway, $booking);
+        if ($verified === null) {
             Log::warning("Unverified payment callback rejected for {$booking->booking_reference}", ['gateway' => $gateway, 'ip' => $request->ip()]);
             return response()->json(['success' => false, 'message' => 'Payment could not be verified with the gateway.'], 400);
         }
-        $trxId = $verification['txn_id'] ?? $trxId;
 
-        if (in_array($status, ['success', 'completed', 'valid', 'validated', 'paid', 'approved'])) {
-            return DB::transaction(function () use ($booking, $gateway, $trxId, $request) {
-                // 1. Idempotency Check: lock the row so concurrent gateway retries apply side-effects once
-                $booking = Booking::whereKey($booking->id)->lockForUpdate()->with(['property', 'user', 'room'])->firstOrFail();
-                if ($booking->payment_status === 'paid') {
-                    return response()->json([
-                        'success' => true,
-                        'message' => 'Booking already processed and confirmed.',
-                        'data'    => ['reference' => $booking->booking_reference, 'payment_status' => 'paid'],
-                    ]);
-                }
+        $outcome = $this->lifecycle->confirmPayment($booking, $gateway, $verified['txn_id'], $verified['amount'], $verified['raw']);
+        $booking->refresh();
 
-                // 2. Mark Booking Paid & Confirmed
-                $booking->update([
-                    'payment_status' => 'paid',
-                    'status'         => 'confirmed',
-                    'payment_method' => $gateway,
-                ]);
+        $data = ['reference' => $booking->booking_reference, 'payment_status' => $booking->payment_status, 'status' => $booking->status];
 
-                // 3. Record Audit in PaymentTransaction
-                PaymentTransaction::create([
-                    'booking_id'        => $booking->id,
-                    'gateway_code'      => $gateway,
-                    'txn_id'            => $trxId ?? ('TRX-' . strtoupper(bin2hex(random_bytes(4)))),
-                    'amount'            => $booking->total_price ?? $booking->amount,
-                    'currency'          => $booking->currency ?? 'BDT',
-                    'status'            => 'verified',
-                    'verified_at'       => now(),
-                    'gateway_response'  => $request->all(),
-                ]);
-
-                // 4. Auto-Record Double-Entry General Ledger with HMAC Seal
-                $gross    = round((float) ($booking->total_price ?? $booking->amount ?? 0), 2);
-                $rate     = (float) ($booking->property?->commission_rate ?? AccountingService::DEFAULT_COMMISSION_RATE);
-                $comm     = round($gross * ($rate / 100.0), 2);
-                $feeRate  = in_array($gateway, ['bkash', 'nagad', 'rocket']) ? AccountingService::FEE_MOBILE_BANKING : AccountingService::FEE_CARD;
-                $fee      = round($gross * $feeRate, 2);
-                $net      = round(max(0, $gross - $comm - $fee), 2);
-
-                $auditSeal = hash_hmac('sha256', "TXN-BK-{$booking->id}|{$booking->property?->vendor_id}|{$gross}|" . now()->toIso8601String(), config('app.key') ?: 'prime_secret');
-
-                AccountingLedger::updateOrCreate(
-                    ['booking_id' => $booking->id],
-                    [
-                        'txn_reference'     => 'TXN-BK-' . str_pad((string) $booking->id, 6, '0', STR_PAD_LEFT),
-                        'type'              => 'credit',
-                        'category'          => 'hotel_booking',
-                        'vendor_id'         => $booking->property?->vendor_id,
-                        'property_id'       => $booking->property_id,
-                        'user_id'           => $booking->user_id,
-                        'gross_amount'      => $gross,
-                        'commission_amount' => $comm,
-                        'gateway_fee'       => $fee,
-                        'net_amount'        => $net,
-                        'payment_method'    => $gateway,
-                        'currency'          => $booking->currency ?? 'BDT',
-                        'status'            => 'completed',
-                        'description'       => "Payment confirmed via {$gateway} for #{$booking->booking_reference}",
-                        'metadata'          => [
-                            'gateway'            => $gateway,
-                            'trx_id'             => $trxId,
-                            'cryptographic_seal' => $auditSeal,
-                        ],
-                    ]
-                );
-
-                // 5. Auto-Credit Reward Points to User Wallet
-                try {
-                    app(RewardPointService::class)->creditBookingPoints($booking);
-                } catch (\Throwable $e) {
-                    Log::warning("Points auto-credit warning: " . $e->getMessage());
-                }
-
-                // 6. Auto-Lock and Deduct Room Inventory
-                try {
-                    app(InventoryService::class)->lockAndDeduct($booking);
-                } catch (\Throwable $e) {
-                    Log::warning("Inventory lock warning: " . $e->getMessage());
-                }
-
-                // 7. Dispatch Multi-Channel Notifications (SMS, Email)
-                try {
-                    app(NotificationService::class)->sendBookingConfirmation($booking);
-                } catch (\Throwable $e) {
-                    Log::warning("Notification dispatch warning: " . $e->getMessage());
-                }
-
-                return response()->json([
-                    'success' => true,
-                    'message' => "Payment verified via {$gateway}. Ledger, Points, and Notifications automated seamlessly.",
-                    'data'    => [
-                        'reference'      => $booking->booking_reference,
-                        'payment_status' => 'paid',
-                        'status'         => 'confirmed',
-                        'gross_amount'   => $gross,
-                        'vendor_payout'  => $net,
-                    ],
-                ]);
-            });
-        }
-
-        return response()->json(['success' => false, 'message' => 'Payment transaction was not successful.'], 400);
+        return match ($outcome) {
+            BookingLifecycleService::PAID         => response()->json(['success' => true, 'message' => 'Payment verified and booking confirmed.', 'data' => $data]),
+            BookingLifecycleService::ALREADY_PAID => response()->json(['success' => true, 'message' => 'Booking already processed and confirmed.', 'data' => $data]),
+            BookingLifecycleService::NEEDS_REVIEW => response()->json(['success' => false, 'message' => 'Payment received, but the rooms were released. A refund is pending.', 'data' => $data], 202),
+            default                               => response()->json(['success' => false, 'message' => 'The paid amount does not match the booking.', 'data' => $data], 422),
+        };
     }
 
     /**
-     * Confirm the payment server-to-server with the gateway.
+     * bKash: from the paymentID stored when the payment was created, never from a
+     * reference in the request. SSLCommerz: from our own tran_id ("<reference>_<suffix>").
+     */
+    private function resolveBooking(Request $request, string $gateway): ?Booking
+    {
+        if ($gateway === 'bkash' && $request->filled('paymentID')) {
+            $booking = PaymentTransaction::where('gateway_code', 'bkash')
+                ->where('txn_id', (string) $request->input('paymentID'))
+                ->first()?->booking;
+
+            if ($booking) {
+                return $booking;
+            }
+        }
+
+        $reference = SSLCommerzPaymentService::referenceFromTranId(
+            (string) ($request->input('tran_id') ?: $request->input('reference', ''))
+        );
+
+        return $reference !== '' ? Booking::where('booking_reference', $reference)->first() : null;
+    }
+
+    /**
+     * Confirm the payment with the gateway itself.
      *
-     * @return array{txn_id:?string}|null null when the payment cannot be verified.
+     * @return array{txn_id:?string,amount:?float,raw:array}|null null when it cannot be verified.
      */
     private function verifyWithGateway(Request $request, string $gateway, Booking $booking): ?array
     {
-        $expected = round((float) ($booking->total_price ?? $booking->total_amount ?? 0), 2);
+        if ($gateway === 'sslcommerz' && $request->filled('val_id')) {
+            $data = $this->ssl->fetchValidation((string) $request->input('val_id'));
 
-        if ($gateway === 'sslcommerz') {
-            $data = app(\App\Services\Payment\SSLCommerzPaymentService::class)->fetchValidation((string) $request->input('val_id', ''));
             if ($data
-                && \App\Services\Payment\SSLCommerzPaymentService::referenceFromTranId((string) ($data['tran_id'] ?? '')) === $booking->booking_reference
-                && abs((float) ($data['currency_amount'] ?? $data['amount'] ?? 0) - $expected) <= 1.0) {
-                return ['txn_id' => (string) ($data['bank_tran_id'] ?? $data['tran_id'])];
+                && SSLCommerzPaymentService::referenceFromTranId((string) ($data['tran_id'] ?? '')) === $booking->booking_reference
+                && strtoupper((string) ($data['currency_type'] ?? 'BDT')) === 'BDT') {
+                return [
+                    'txn_id' => (string) ($data['bank_tran_id'] ?? $data['tran_id']),
+                    'amount' => (float) ($data['currency_amount'] ?? $data['amount'] ?? 0),
+                    'raw'    => $data,
+                ];
             }
         }
 
         if ($gateway === 'bkash' && $request->filled('paymentID')) {
-            $result = app(\App\Services\Payment\BkashPaymentService::class)->queryPayment((string) $request->input('paymentID'));
+            $result = $this->bkash->queryPayment((string) $request->input('paymentID'));
+
             if (($result['status'] ?? '') === 'Completed'
                 && ($result['invoice'] ?? null) === $booking->booking_reference
-                && abs((float) ($result['amount'] ?? 0) - $expected) <= 1.0) {
-                return ['txn_id' => $result['trxID'] ?? null];
+                && ($result['amount'] ?? null) !== null) {
+                return [
+                    'txn_id' => (string) ($result['trxID'] ?: $request->input('paymentID')),
+                    'amount' => (float) $result['amount'],
+                    'raw'    => $result['raw'] ?? [],
+                ];
             }
         }
 
-        // Local development and automated tests may post simulated callbacks. Never in production.
-        if (\App\Services\Booking\BookingLifecycleService::simulationAllowed()) {
-            return ['txn_id' => null];
+        // Local development and automated tests only (see simulationAllowed()).
+        if (BookingLifecycleService::simulationAllowed()) {
+            return ['txn_id' => 'SIM-API-' . Str::upper(Str::random(10)), 'amount' => null, 'raw' => ['simulated' => true]];
         }
 
         return null;
     }
 }
-

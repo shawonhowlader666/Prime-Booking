@@ -80,7 +80,8 @@ return [
     ],
 
     'payments' => [
-        // Simulated gateway pages for local development. Always off in production.
+        // Simulated gateway pages for local development and tests. Only honoured when
+        // APP_ENV is "local" or "testing" (see BookingLifecycleService::simulationAllowed).
         'allow_simulation' => env('PAYMENT_ALLOW_SIMULATION', true),
     ],
 

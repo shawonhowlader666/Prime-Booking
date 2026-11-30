@@ -11,19 +11,33 @@
     'required' => false,
     'placeholder' => 'Choose or type…',
     'help' => null,
+    'icon' => 'fa-tag',
+    'addable' => false,
 ])
 @php
     $catalog = app(\App\Services\Catalog\CatalogService::class);
     $listId  = 'dl_' . $group;
     $fieldId = 'f_' . \Illuminate\Support\Str::slug($name, '_');
     $current = old($name, $value);
+    // Admins can add to every list; vendors to the lists open to them (CatalogOption::GROUPS[...]['vendor']).
+    $addable = $addable || (\App\Models\CatalogOption::GROUPS[$group]['vendor'] ?? false);
 @endphp
 @if($label)
     <label class="form-label" for="{{ $fieldId }}">{{ $label }}@if($required)<span class="req">*</span>@else<span class="opt">optional</span>@endif</label>
 @endif
-<input type="text" id="{{ $fieldId }}" name="{{ $name }}" value="{{ $current }}" list="{{ $listId }}"
-       class="form-control @error($name) is-invalid @enderror" placeholder="{{ $placeholder }}" autocomplete="off"
-       maxlength="120" @required($required) {{ $attributes }}>
+<div class="input-group">
+    <span class="input-group-text lf-ig-icon"><i class="fa-solid {{ $icon }}"></i></span>
+    <input type="text" id="{{ $fieldId }}" name="{{ $name }}" value="{{ $current }}" list="{{ $listId }}"
+           class="form-control @error($name) is-invalid @enderror" placeholder="{{ $placeholder }}" autocomplete="off"
+           maxlength="120" @required($required) {{ $attributes }}>
+    @if($addable)
+        <button type="button" class="btn lf-add-opt-btn" data-add-option data-group="{{ $group }}"
+                data-target="#{{ $fieldId }}" data-datalist="#{{ $listId }}"
+                data-title="Add {{ strtolower($label ?? 'option') }}" title="Add new {{ strtolower($label ?? 'option') }}">
+            <i class="fa-solid fa-plus"></i>
+        </button>
+    @endif
+</div>
 @once("datalist-{$group}")
     <datalist id="{{ $listId }}">
         @foreach($catalog->options($group) as $opt)

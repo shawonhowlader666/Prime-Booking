@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\CatalogOption;
 use App\Services\Catalog\CatalogService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,7 @@ class CatalogOptionController extends Controller
         return view('admin.catalog.index', compact('group', 'options', 'usage', 'counts'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
             'group' => ['required', Rule::in(array_keys(CatalogOption::GROUPS))],
@@ -45,10 +46,35 @@ class CatalogOptionController extends Controller
 
         $existing = $this->catalog->find($data['group'], $data['label']);
         if ($existing) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok'       => true,
+                    'existing' => true,
+                    'message'  => '"' . $existing->label . '" is already on this list.',
+                    'option'   => [
+                        'id'    => $existing->id,
+                        'slug'  => $existing->slug,
+                        'label' => $existing->label,
+                    ],
+                ]);
+            }
             return back()->with('error', '"' . $existing->label . '" is already on this list.');
         }
 
-        $this->catalog->add($data['group'], $data['label'], $data['icon'] ?? null);
+        $created = $this->catalog->add($data['group'], $data['label'], $data['icon'] ?? null);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok'       => true,
+                'existing' => false,
+                'message'  => '"' . ($created?->label ?? CatalogOption::cleanLabel($data['label'])) . '" added.',
+                'option'   => [
+                    'id'    => $created?->id,
+                    'slug'  => $created?->slug,
+                    'label' => $created?->label ?? CatalogOption::cleanLabel($data['label']),
+                ],
+            ], 201);
+        }
 
         return back()->with('success', '"' . CatalogOption::cleanLabel($data['label']) . '" added.');
     }

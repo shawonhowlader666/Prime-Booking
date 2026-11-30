@@ -110,15 +110,18 @@ class CheckoutIntegrityTest extends TestCase
 
     public function test_quote_endpoint_matches_what_the_booking_charges(): void
     {
+        // The add-on is the hotel's own paid airport transfer, priced from its one-way fee.
+        $this->property->update(['airport_transfer' => 'paid', 'airport_transfer_fee' => 2000]);
+
         $quote = $this->postJson(route('checkout.quote'), [
             'property_id' => $this->property->id, 'room_id' => $this->room->id,
             'check_in' => $this->in, 'check_out' => $this->out, 'rooms' => 1, 'guests' => 2,
-            'addons' => ['spa_package'],
+            'addons' => ['airport_transfer'],
         ])->assertOk()->json('quote');
 
         $this->assertArrayNotHasKey('commission_amount', $quote);
 
-        $this->book(['addons' => ['spa_package']])->assertOk();
+        $this->book(['addons' => ['airport_transfer']])->assertOk();
 
         $this->assertEquals($quote['total'], (float) Booking::firstOrFail()->total_price);
         $this->assertEquals(13200.0, $quote['total']); // (10,000 + 2,000) + 10%
@@ -448,5 +451,69 @@ class CheckoutIntegrityTest extends TestCase
 
         $this->assertSame('paid', $booking->fresh()->payment_status);
         $this->assertSame(1, AccountingLedger::where('booking_id', $booking->id)->where('type', '!=', 'refund')->count());
+    }
+
+    public function test_offline_methods_not_offered_to_guests_are_refused(): void
+    {
+        // "cash" and "bank_transfer" would confirm a booking with no money taken.
+        foreach (['cash', 'bank_transfer', 'free'] as $method) {
+            $this->book(['payment_method' => $method])->assertStatus(422)->assertJsonValidationErrors('payment_method');
+        }
+
+        // Pay at hotel only while the admin offers it.
+        SiteSetting::set('allow_pay_at_hotel', '0');
+        $this->book(['payment_method' => 'pay_at_hotel'])->assertStatus(422)->assertJsonValidationErrors('payment_method');
+
+        // Online methods stay pending until a gateway confirms the money.
+        $ref = $this->book(['payment_method' => 'nagad'])->assertOk()->json('booking_reference');
+        $this->assertSame('pending', Booking::where('booking_reference', $ref)->value('payment_status'));
+
+        $this->assertSame(1, Booking::count());
+    }
+
+    public function test_simulated_payments_exist_only_in_local_and_testing(): void
+    {
+        $ref = $this->book(['payment_method' => 'sslcommerz'])->json('booking_reference');
+
+        // A mistyped or non-production APP_ENV on a live server must not open the free-payment pages.
+        foreach (['staging', 'live', 'prod'] as $env) {
+            $this->app->detectEnvironment(fn () => $env);
+            $this->assertFalse(BookingLifecycleService::simulationAllowed(), $env);
+
+            $this->withSession(['_token' => 'csrf-test']);
+            $this->post(route('payment.ssl.sandbox-execute', $ref), ['_token' => 'csrf-test'])->assertNotFound();
+            $this->postJson('/api/v1/payment/callback/sslcommerz', ['tran_id' => $ref, 'status' => 'VALID'])->assertStatus(400);
+        }
+
+        $this->assertSame('pending', Booking::where('booking_reference', $ref)->value('payment_status'));
+    }
+
+    public function test_api_payment_callback_never_overbooks_a_released_booking(): void
+    {
+        // An online booking whose payment window closed: its room went back on sale...
+        $ref     = $this->book(['payment_method' => 'bkash'])->json('booking_reference');
+        $expired = Booking::where('booking_reference', $ref)->firstOrFail();
+        app(BookingLifecycleService::class)->failPayment($expired, 'expired', 'Payment window closed');
+
+        // ...and other guests then took every room.
+        $this->book(['payment_method' => 'pay_at_hotel', 'rooms' => 3, 'guests' => 6, 'guest_email' => 'other@example.com'])->assertOk();
+
+        // The late payment arrives through the API webhook.
+        $this->postJson('/api/v1/payment/callback/bkash', ['tran_id' => $ref, 'status' => 'success'])->assertStatus(202);
+
+        $expired->refresh();
+        $this->assertSame('cancelled', $expired->status);
+        $this->assertSame('refund_pending', $expired->payment_status);
+    }
+
+    public function test_api_payment_callback_accepts_only_verifiable_gateways(): void
+    {
+        $ref = $this->book(['payment_method' => 'sslcommerz'])->json('booking_reference');
+
+        foreach (['nagad', 'stripe', 'manual'] as $gateway) {
+            $this->postJson("/api/v1/payment/callback/{$gateway}", ['tran_id' => $ref, 'status' => 'success'])->assertNotFound();
+        }
+
+        $this->assertSame('pending', Booking::where('booking_reference', $ref)->value('payment_status'));
     }
 }

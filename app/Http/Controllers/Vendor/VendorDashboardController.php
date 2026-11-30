@@ -10,7 +10,6 @@ use App\Services\AccountingService;
 use App\Services\InventoryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 class VendorDashboardController extends Controller
 {
@@ -29,53 +28,28 @@ class VendorDashboardController extends Controller
     {
         $vendorId = $this->vendorId();
 
-        // Cache vendor stats for 5 min (keyed by vendor id)
-        $stats = Cache::remember("vendor:stats:{$vendorId}", 300, function () use ($vendorId) {
-
-            $properties  = Property::where('vendor_id', $vendorId)->get();
-            $propertyIds = $properties->pluck('id');
-
-            $bookings = Booking::whereIn('property_id', $propertyIds)
-                ->whereNotIn('status', ['cancelled'])
-                ->whereNotIn('booking_status', ['cancelled'])
-                ->with('property:id,commission_rate')
-                ->get();
-
-            $totalRevenue    = 0;
-            $totalCommission = 0;
-            foreach ($bookings as $b) {
-                $gross = (float)($b->total_price ?? $b->total_amount ?? 0);
-                $rate  = (float)($b->property?->commission_rate ?? 15.00);
-                $totalRevenue    += $gross;
-                $totalCommission += ($gross * ($rate / 100));
-            }
-
-            $thisMonth = Booking::whereIn('property_id', $propertyIds)
-                ->whereNotIn('status', ['cancelled'])
-                ->whereMonth('created_at', now()->month)
-                ->whereYear('created_at', now()->year)
-                ->sum(DB::raw('COALESCE(total_price, total_amount, 0)'));
-
-            $netEarnings       = $totalRevenue - $totalCommission;
-            $avgCommissionRate = $totalRevenue > 0 ? round(($totalCommission / $totalRevenue) * 100, 1) : 15.0;
+        // KPI cards. Money figures follow the vendor statement exactly (AccountingService), so the
+        // dashboard, earnings page and statement can never show different numbers.
+        $vendorStats = Cache::remember("vendor:stats:{$vendorId}", 300, function () use ($vendorId) {
+            $accounting = app(AccountingService::class);
+            $earned     = $accounting->vendorEarnings($vendorId);
+            $statement  = $accounting->getSingleVendorAccounting($vendorId);
 
             return [
-                'total_properties' => $properties->count(),
-                'active_listings'  => $properties->whereIn('status', \App\Models\Property::LIVE_STATUSES)->count(),
-                'pending_listings' => $properties->where('status', 'pending')->count(),
-                'total_bookings'   => $bookings->count(),
-                'pending_bookings' => $bookings->filter(fn($b) => ($b->status ?? $b->booking_status ?? '') === 'pending')->count(),
-                'total_revenue'    => $totalRevenue,
-                'monthly_revenue'  => $thisMonth,
-                'commission_rate'  => $avgCommissionRate,
-                'admin_commission' => round($totalCommission),
-                'net_earnings'     => round($netEarnings),
+                // Earned after the platform's commission; unpaid, pending and cancelled bookings excluded.
+                'total_earnings'   => $earned['net'],
+                // Still owed by the platform: collected net earnings, less commission owed on
+                // pay-at-hotel stays, less what was already paid out.
+                'pending_payout'   => max(0, round($statement['net_earnings'] - $statement['commission_due_at_hotel'] - $statement['payouts_paid'], 2)),
+                'active_bookings'  => Booking::whereHas('property', fn ($q) => $q->where('vendor_id', $vendorId))
+                    ->where('status', 'confirmed')
+                    ->whereDate('check_out', '>=', now()->toDateString())
+                    ->count(),
+                'total_properties' => Property::where('vendor_id', $vendorId)->count(),
             ];
         });
 
-        // Revenue chart — last 6 months
-        $propertyIds   = Property::where('vendor_id', $vendorId)->pluck('id');
-        $revenueChart  = $this->getMonthlyRevenue($propertyIds);
+        $propertyIds = Property::where('vendor_id', $vendorId)->pluck('id');
 
         // Recent bookings for this vendor
         $recentBookings = Booking::whereIn('property_id', $propertyIds)
@@ -90,9 +64,7 @@ class VendorDashboardController extends Controller
             ->orderByDesc('bookings_count')
             ->get();
 
-        return view('vendor.dashboard', compact(
-            'stats', 'recentBookings', 'properties', 'revenueChart'
-        ));
+        return view('vendor.dashboard', compact('vendorStats', 'recentBookings', 'properties'));
     }
 
     // ─── Vendor Bookings ──────────────────────────────────────────────────
@@ -105,8 +77,20 @@ class VendorDashboardController extends Controller
         $query = Booking::whereIn('property_id', $propertyIds)
             ->with(['property', 'room']);
 
+        $request->validate([
+            'start_date' => 'nullable|date',
+            'end_date'   => 'nullable|date|after_or_equal:start_date',
+        ]);
+
         if ($status = $request->status) {
             $query->where(fn($q) => $q->where('status', $status)->orWhere('booking_status', $status));
+        }
+        // Booking date (when it was made), like the admin booking filter.
+        if ($request->filled('start_date')) {
+            $query->whereDate('created_at', '>=', $request->date('start_date'));
+        }
+        if ($request->filled('end_date')) {
+            $query->whereDate('created_at', '<=', $request->date('end_date'));
         }
         if ($search = $request->search) {
             $query->where(fn($q) => $q
@@ -216,43 +200,27 @@ class VendorDashboardController extends Controller
     }
     // ─── Earnings Report ──────────────────────────────────────────────────
 
-    public function earnings()
+    public function earnings(Request $request, AccountingService $accounting)
     {
-        $vendorId    = $this->vendorId();
-        $propertyIds = Property::where('vendor_id', $vendorId)->pluck('id');
+        $vendorId = $this->vendorId();
 
-        $monthlyData = $this->getMonthlyRevenue($propertyIds, 12);
+        $request->validate([
+            'start_date' => 'nullable|date',
+            'end_date'   => 'nullable|date|after_or_equal:start_date',
+        ]);
+        $from = $request->filled('start_date') ? $request->date('start_date')->toDateString() : null;
+        $to   = $request->filled('end_date') ? $request->date('end_date')->toDateString() : null;
 
-        $totalRevenue = Booking::whereIn('property_id', $propertyIds)
-            ->where(fn($q) => $q->where('status','confirmed')->orWhere('booking_status','confirmed')
-                ->orWhere('status','completed')->orWhere('booking_status','completed'))
-            ->sum(DB::raw('COALESCE(total_price, total_amount, 0)'));
+        // Twelve monthly rows ending at the chosen end date; every figure uses the real commission rates.
+        $earnings = $accounting->vendorEarnings($vendorId, $from, $to, 12);
 
         $bestProperty = Property::where('vendor_id', $vendorId)
-            ->withCount(['bookings' => fn($q) => $q->whereNotIn('status', ['cancelled'])])
+            ->withCount(['bookings' => fn ($q) => $q->whereIn('status', ['confirmed', 'completed'])
+                ->when($from, fn ($w) => $w->whereDate('created_at', '>=', $from))
+                ->when($to, fn ($w) => $w->whereDate('created_at', '<=', $to))])
             ->orderByDesc('bookings_count')
             ->first();
 
-        return view('vendor.earnings', compact('monthlyData', 'totalRevenue', 'bestProperty'));
-    }
-
-    // ─── Helper: Monthly Revenue Chart ───────────────────────────────────
-
-    private function getMonthlyRevenue($propertyIds, int $months = 6): array
-    {
-        $labels  = [];
-        $revenue = [];
-
-        for ($i = ($months - 1); $i >= 0; $i--) {
-            $date      = now()->subMonths($i);
-            $labels[]  = $date->format('M Y');
-            $revenue[] = (float) Booking::whereIn('property_id', $propertyIds)
-                ->whereYear('created_at', $date->year)
-                ->whereMonth('created_at', $date->month)
-                ->whereNotIn('status', ['cancelled'])
-                ->sum(DB::raw('COALESCE(total_price, total_amount, 0)'));
-        }
-
-        return ['labels' => $labels, 'revenue' => $revenue];
+        return view('vendor.earnings', compact('earnings', 'bestProperty'));
     }
 }

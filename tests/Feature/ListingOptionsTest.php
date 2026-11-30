@@ -93,16 +93,18 @@ class ListingOptionsTest extends TestCase
     public function test_the_same_amenity_in_another_spelling_is_stored_once(): void
     {
         $this->actingAs($this->vendor)->post(route('vendor.properties.store'), $this->hotelForm([
-            'amenities' => ['Rooftop Pool', 'rooftop  pool', 'ROOFTOP POOL', 'Free WiFi'],
+            'amenities' => ['Sky Lounge', 'sky  lounge', 'SKY LOUNGE', 'Free WiFi'],
         ]))->assertRedirect();
 
         $this->actingAs($this->vendor)->post(route('vendor.properties.store'), $this->hotelForm([
-            'name' => 'Second Hotel', 'amenities' => ['free wifi', 'Rooftop pool'],
+            'name' => 'Second Hotel', 'amenities' => ['free wifi', 'Sky lounge'],
         ]))->assertRedirect();
 
-        $this->assertSame(['Rooftop Pool', 'Free WiFi'], Property::where('name', 'Lagoon View Hotel')->first()->amenities);
-        $this->assertSame(['Free WiFi', 'Rooftop Pool'], Property::where('name', 'Second Hotel')->first()->amenities, 'Stored in the list\'s spelling.');
-        $this->assertSame(2, CatalogOption::where('group', CatalogOption::PROPERTY_AMENITY)->count());
+        $this->assertSame(['Sky Lounge', 'Free WiFi'], Property::where('name', 'Lagoon View Hotel')->first()->amenities);
+        $this->assertSame(['Free WiFi', 'Sky Lounge'], Property::where('name', 'Second Hotel')->first()->amenities, 'Stored in the list\'s spelling.');
+        // Default options are on the list too; these two spellings exist once each.
+        $this->assertSame(1, CatalogOption::where('group', CatalogOption::PROPERTY_AMENITY)->whereRaw('LOWER(label) = ?', ['sky lounge'])->count());
+        $this->assertSame(1, CatalogOption::where('group', CatalogOption::PROPERTY_AMENITY)->whereRaw('LOWER(label) = ?', ['free wifi'])->count());
     }
 
     public function test_a_property_cannot_have_two_rooms_with_the_same_name(): void
@@ -118,7 +120,7 @@ class ListingOptionsTest extends TestCase
 
         $this->assertSame(1, Room::where('property_id', $property->id)->count());
         $this->assertSame('Deluxe Room', Room::where('property_id', $other->id)->value('name'), 'Another hotel reuses the option.');
-        $this->assertSame(1, CatalogOption::where('group', CatalogOption::ROOM_NAME)->count());
+        $this->assertSame(1, CatalogOption::where('group', CatalogOption::ROOM_NAME)->whereRaw('LOWER(label) = ?', ['deluxe room'])->count());
 
         // Editing a room may keep its own name.
         $room = Room::where('property_id', $property->id)->first();
@@ -194,17 +196,17 @@ class ListingOptionsTest extends TestCase
 
         $wifi = $catalog->find(CatalogOption::PROPERTY_AMENITY, 'WiFi Zone');
         $gym  = $catalog->find(CatalogOption::PROPERTY_AMENITY, 'Gym');
-        $fit  = $catalog->add(CatalogOption::PROPERTY_AMENITY, 'Fitness Center');
+        $fit  = $catalog->add(CatalogOption::PROPERTY_AMENITY, 'Fitness Zone');
 
         $this->actingAs($this->admin)->put(route('admin.catalog.update', $wifi->id), ['label' => 'Free WiFi'])->assertRedirect();
         $this->actingAs($this->admin)->post(route('admin.catalog.merge', $gym->id), ['into' => $fit->id])->assertRedirect();
 
-        $this->assertSame(['Free WiFi', 'Fitness Center'], $property->fresh()->amenities);
+        $this->assertSame(['Free WiFi', 'Fitness Zone'], $property->fresh()->amenities);
         $this->assertNull(CatalogOption::find($gym->id));
 
         $bed = CatalogOption::where('group', CatalogOption::BED_TYPE)->where('slug', 'dbl_bed')->firstOrFail();
-        $this->actingAs($this->admin)->put(route('admin.catalog.update', $bed->id), ['label' => '1 Double Bed'])->assertRedirect();
-        $this->assertSame('1 Double Bed', Room::where('property_id', $property->id)->value('bed_type'));
+        $this->actingAs($this->admin)->put(route('admin.catalog.update', $bed->id), ['label' => 'Double Bed Plus'])->assertRedirect();
+        $this->assertSame('Double Bed Plus', Room::where('property_id', $property->id)->value('bed_type'));
 
         // An option still in use cannot be deleted (it can be hidden instead).
         $this->actingAs($this->admin)->delete(route('admin.catalog.destroy', $fit->id))->assertSessionHas('error');

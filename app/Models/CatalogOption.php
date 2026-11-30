@@ -41,6 +41,8 @@ class CatalogOption extends Model
     public const GALLERY_CATEGORY = 'gallery_category';
     public const RIBBON_BADGE     = 'ribbon_badge';
     public const PROPERTY_TYPE    = 'property_type';
+    public const PAYMENT_METHOD   = 'payment_method';
+    public const BREAKFAST_TYPE   = 'breakfast_type';
 
     /** Lists whose listings store the option's key (slug), not its label: renaming changes only the label. */
     public const KEYED = [self::GALLERY_CATEGORY, self::PROPERTY_TYPE];
@@ -57,13 +59,15 @@ class CatalogOption extends Model
         self::BED_TYPE         => ['label' => 'Bed types',           'help' => 'Bed configurations, e.g. "1 King Bed or 2 Twin Beds".', 'vendor' => true],
         self::VIEW_TYPE        => ['label' => 'Room views',          'help' => 'What guests see from the room, e.g. "Sea View".', 'vendor' => true],
         self::BALCONY_TYPE     => ['label' => 'Balcony & windows',   'help' => 'Outdoor space or window type of a room.', 'vendor' => true],
-        self::SMOKING_POLICY   => ['label' => 'Smoking policies',    'help' => 'Smoking rule of a room.', 'vendor' => false],
+        self::SMOKING_POLICY   => ['label' => 'Smoking policies',    'help' => 'Smoking rule of a room or a whole property.', 'vendor' => false],
         self::ROOM_FACILITY    => ['label' => 'Room facilities',     'help' => 'In-room facilities shown on each room card.', 'vendor' => true],
         self::BATHROOM_FEATURE => ['label' => 'Bathroom features',   'help' => 'Bathroom items shown in room details.', 'vendor' => true],
         self::PROPERTY_AMENITY => ['label' => 'Hotel amenities',     'help' => 'Property-wide facilities shown on the hotel page and used by search filters.', 'vendor' => true],
         self::GALLERY_CATEGORY => ['label' => 'Photo categories',    'help' => 'Tabs of the hotel photo gallery. The key of the built-in tabs never changes.', 'vendor' => true],
         self::LANGUAGE         => ['label' => 'Languages',           'help' => 'Languages the front desk speaks.', 'vendor' => true],
         self::PETS_POLICY      => ['label' => 'Pet policies',        'help' => 'Pet rule of a property.', 'vendor' => false],
+        self::PAYMENT_METHOD   => ['label' => 'Payment methods',     'help' => 'Ways a guest can pay at the property, e.g. "bKash" or "Visa".', 'vendor' => true],
+        self::BREAKFAST_TYPE   => ['label' => 'Breakfast types',     'help' => 'Kinds of breakfast a property serves, e.g. "Buffet".', 'vendor' => true],
         self::RIBBON_BADGE     => ['label' => 'Photo ribbon badges', 'help' => 'Admin-only badge printed over a hotel photo in search results.', 'vendor' => false],
     ];
 
@@ -87,22 +91,25 @@ class CatalogOption extends Model
     ];
 
     /**
-     * Where each list's values are stored on listings: [model, column, shape].
+     * Where each list's values are stored on listings: [model, column, shape], or a list of
+     * such triples when one list feeds several columns (smoking: rooms and properties).
      * shape: "one" = a plain column, "many" = a JSON list of labels, "gallery" = photo category keys.
      *
-     * @var array<string, array{0: class-string<Model>, 1: string, 2: string}>
+     * @var array<string, array{0: class-string<Model>, 1: string, 2: string}|list<array{0: class-string<Model>, 1: string, 2: string}>>
      */
     public const USED_BY = [
         self::ROOM_NAME        => [Room::class, 'name', 'one'],
         self::BED_TYPE         => [Room::class, 'bed_type', 'one'],
         self::VIEW_TYPE        => [Room::class, 'view_type', 'one'],
         self::BALCONY_TYPE     => [Room::class, 'balcony_type', 'one'],
-        self::SMOKING_POLICY   => [Room::class, 'smoking_policy', 'one'],
+        self::SMOKING_POLICY   => [[Room::class, 'smoking_policy', 'one'], [Property::class, 'smoking_policy', 'one']],
         self::ROOM_FACILITY    => [Room::class, 'facilities', 'many'],
         self::BATHROOM_FEATURE => [Room::class, 'bathroom_features', 'many'],
         self::PROPERTY_AMENITY => [Property::class, 'amenities', 'many'],
         self::LANGUAGE         => [Property::class, 'languages_spoken', 'many'],
         self::PETS_POLICY      => [Property::class, 'pets_policy', 'one'],
+        self::PAYMENT_METHOD   => [Property::class, 'payment_methods', 'many'],
+        self::BREAKFAST_TYPE   => [Property::class, 'breakfast_types', 'many'],
         self::RIBBON_BADGE     => [Property::class, 'ribbon_badge', 'one'],
         self::GALLERY_CATEGORY => [Property::class, 'images', 'gallery'],
         self::PROPERTY_TYPE    => [Property::class, 'type', 'key'],

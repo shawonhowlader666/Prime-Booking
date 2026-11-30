@@ -39,16 +39,17 @@ class BookingLifecycleService
 
     /**
      * Simulated ("sandbox") payments exist for local development and automated
-     * tests only. They are never available in production, whatever the gateway
-     * settings say.
+     * tests only. Anything else (production, staging, a mistyped APP_ENV) never
+     * gets them, whatever the gateway settings say: a simulated payment marks a
+     * booking paid with no money taken.
      */
     public static function simulationAllowed(): bool
     {
-        if (app()->environment('production')) {
+        if (!app()->environment(['local', 'testing'])) {
             return false;
         }
 
-        return (bool) config('services.payments.allow_simulation', true);
+        return (bool) config('services.payments.allow_simulation', false);
     }
 
     /**

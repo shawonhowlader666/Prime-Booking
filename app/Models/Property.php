@@ -82,7 +82,15 @@ class Property extends Model
         'checkin_time', 'checkout_time', 'contact_phone', 'contact_email', 'house_rules',
         'total_floors', 'total_rooms_count', 'year_built', 'languages_spoken', 'pets_policy',
         'rejection_reason', 'approved_at', 'rejected_at', 'cancellation_policy',
-        'feature_snippet', 'ribbon_badge', 'is_sold_out',
+        'feature_snippet', 'ribbon_badge', 'is_sold_out', 'admin_suspended_at',
+        // Guest facts (Agoda content set): see Property::FACT_CHOICES
+        'checkin_until', 'checkout_from', 'smoking_policy', 'payment_methods', 'deposit_policy',
+        'children_allowed', 'infants_allowed', 'min_guest_age', 'infant_age_until', 'child_age_until',
+        'child_price_rules', 'extra_bed_price', 'baby_cot_price',
+        'city_center_distance_km', 'nearest_airport', 'airport_distance_km', 'airport_travel_minutes',
+        'airport_transfer', 'airport_transfer_fee', 'breakfast', 'breakfast_charge', 'breakfast_types',
+        'breakfast_from', 'breakfast_until', 'restaurants_count', 'bars_count', 'parking', 'parking_location',
+        'parking_fee', 'internet', 'year_renovated', 'room_voltage', 'is_preferred',
     ];
 
     /** @var array<string, string> */
@@ -93,6 +101,27 @@ class Property extends Model
         'nearby_places'           => 'array',
         'is_featured'             => 'boolean',
         'is_sold_out'             => 'boolean',
+        'is_preferred'            => 'boolean',
+        'children_allowed'        => 'boolean',
+        'infants_allowed'         => 'boolean',
+        'payment_methods'         => 'array',
+        'breakfast_types'         => 'array',
+        'child_price_rules'       => 'array',
+        'extra_bed_price'         => 'decimal:2',
+        'baby_cot_price'          => 'decimal:2',
+        'airport_transfer_fee'    => 'decimal:2',
+        'breakfast_charge'        => 'decimal:2',
+        'parking_fee'             => 'decimal:2',
+        'city_center_distance_km' => 'decimal:2',
+        'airport_distance_km'     => 'decimal:2',
+        'min_guest_age'           => 'integer',
+        'infant_age_until'        => 'integer',
+        'child_age_until'         => 'integer',
+        'airport_travel_minutes'  => 'integer',
+        'restaurants_count'       => 'integer',
+        'bars_count'              => 'integer',
+        'year_renovated'          => 'integer',
+        'room_voltage'            => 'integer',
         'price_per_night'         => 'decimal:2',
         'original_price'          => 'decimal:2',
         'rating_score'            => 'decimal:1',
@@ -108,6 +137,7 @@ class Property extends Model
         'free_cancellation'       => 'boolean',
         'approved_at'             => 'datetime',
         'rejected_at'             => 'datetime',
+        'admin_suspended_at'      => 'datetime',
     ];
 
     /** Columns safe to select in list queries (avoids SELECT * on wide table). */
@@ -119,7 +149,7 @@ class Property extends Model
         'primary_image', 'images', 'video_url',
         'rooms_left', 'location_score', 'free_cancellation', 'no_credit_card_required',
         'amenities', 'is_featured', 'status',
-        'feature_snippet', 'ribbon_badge', 'is_sold_out',
+        'feature_snippet', 'ribbon_badge', 'is_sold_out', 'is_preferred',
     ];
 
     // ─── MODEL EVENTS ────────────────────────────────────────────────────
@@ -131,6 +161,11 @@ class Property extends Model
         static::creating(function (self $property): void {
             if (empty($property->slug)) {
                 $property->slug = static::generateUniqueSlug($property->name);
+            }
+            // A new listing starts at the platform's default commission (Admin → Settings), never the
+            // database column default. A rate given for this listing (admin form, approval) is kept.
+            if ($property->commission_rate === null || $property->commission_rate === '') {
+                $property->commission_rate = \App\Services\AccountingService::defaultCommissionRate();
             }
         });
 
@@ -246,7 +281,7 @@ class Property extends Model
         $categorised = count(array_filter($images, fn ($i) => is_array($i) && !empty($i['category'])));
         $checks = [
             'Cover photo'                    => !empty($this->primary_image),
-            'At least 10 photos'             => count($images) >= 10,
+            'At least 25 photos'             => count($images) >= 25,
             'Photos sorted into categories'  => $images !== [] && $categorised === count($images),
             'Description (200+ characters)'  => mb_strlen(strip_tags((string) $this->description)) >= 200,
             'GPS location'                   => !empty($this->latitude) && !empty($this->longitude),
@@ -255,6 +290,12 @@ class Property extends Model
             'House rules'                    => trim((string) $this->house_rules) !== '',
             'Cancellation policy'            => trim((string) $this->cancellation_policy) !== '',
             'Contact phone'                  => trim((string) $this->contact_phone) !== '',
+            'Child policy'                   => $this->children_allowed !== null,
+            'Breakfast'                      => !empty($this->breakfast),
+            'Parking'                        => !empty($this->parking),
+            'Internet'                       => !empty($this->internet),
+            'Airport transfer'               => !empty($this->airport_transfer),
+            'Payment methods'                => count((array) $this->payment_methods) > 0,
             'At least one room type'         => (int) ($this->rooms_count ?? $this->rooms()->count()) > 0,
             'Photos for every room'          => (int) ($this->rooms_without_photos_count ?? 0) === 0,
         ];
@@ -366,10 +407,21 @@ class Property extends Model
     // Every scope is typed and documented. Use these in all queries
     // instead of repeating where() conditions in controllers/repositories.
 
-    /** Only live (guest-visible) properties. Always apply this first. */
+    /**
+     * Only live (guest-visible, bookable) properties. Always apply this first.
+     * A listing whose vendor is banned is never live, whatever its own status says;
+     * lifting the ban brings it back unchanged. Platform-owned listings (no vendor) are unaffected.
+     */
     public function scopeActive(Builder $query): Builder
     {
-        return $query->whereIn('status', self::LIVE_STATUSES);
+        return $query->whereIn('status', self::LIVE_STATUSES)
+            ->whereDoesntHave('vendor', fn (Builder $vendor) => $vendor->where('status', 'banned'));
+    }
+
+    /** True when an admin took the listing offline; only an admin may bring it back. */
+    public function isSuspendedByAdmin(): bool
+    {
+        return $this->admin_suspended_at !== null;
     }
 
     /** Only featured properties. Implies active(). */
@@ -445,7 +497,8 @@ class Property extends Model
             'price_high' => $query->orderByDesc('price_per_night')->orderBy('id'),
             'rating'     => $query->orderByDesc('rating_score')->orderByDesc('total_reviews')->orderBy('id'),
             'newest'     => $query->orderByDesc('id'),
-            default      => $query->orderByDesc('is_featured')->orderByDesc('rating_score')->orderByDesc('total_reviews')->orderBy('id'),
+            // Best match: featured, then Prime Booking Preferred partners, then guest rating.
+            default      => $query->orderByDesc('is_featured')->orderByDesc('is_preferred')->orderByDesc('rating_score')->orderByDesc('total_reviews')->orderBy('id'),
         };
     }
 
@@ -525,6 +578,90 @@ class Property extends Model
             return round($dist * 1000) . ' m';
         }
         return number_format($dist, 1) . ' km';
+    }
+
+    /**
+     * States of the yes / no / paid facts. These are logic, not content: checkout offers
+     * an airport-transfer or breakfast add-on only for "paid" (priced from the listing's
+     * own fee) and the hotel page words each state. Labels are what the form shows.
+     *
+     * @var array<string, array<string, string>>
+     */
+    public const FACT_CHOICES = [
+        'airport_transfer' => ['free' => 'Free airport transfer', 'paid' => 'Airport transfer for a fee', 'none' => 'No airport transfer'],
+        'breakfast'        => ['free' => 'Free breakfast for every guest', 'paid' => 'Breakfast for a fee', 'none' => 'No breakfast'],
+        'parking'          => ['free' => 'Free parking', 'paid' => 'Paid parking', 'none' => 'No parking'],
+        'parking_location' => ['on_site' => 'On site', 'nearby' => 'Nearby'],
+        'internet'         => [
+            'free_all'    => 'Free Wi-Fi in all rooms and public areas',
+            'free_rooms'  => 'Free Wi-Fi in rooms',
+            'free_public' => 'Free Wi-Fi in public areas only',
+            'paid'        => 'Wi-Fi for a fee',
+            'none'        => 'No internet',
+        ],
+    ];
+
+    /**
+     * The check-in window as the listing states it ("from 14:00 until 23:00"), or null when not stated.
+     * Used by the hotel page, checkout, confirmations and e-mails, so every page shows the same times.
+     */
+    public function checkInText(): ?string
+    {
+        $from  = $this->checkin_time ? substr((string) $this->checkin_time, 0, 5) : null;
+        $until = $this->checkin_until ? substr((string) $this->checkin_until, 0, 5) : null;
+
+        return match (true) {
+            $from !== null && $until !== null => "from {$from} until {$until}",
+            $from !== null                    => "from {$from}",
+            $until !== null                   => "until {$until}",
+            default                           => null,
+        };
+    }
+
+    /** The check-out window as the listing states it ("from 06:00 until 12:00"), or null when not stated. */
+    public function checkOutText(): ?string
+    {
+        $from  = $this->checkout_from ? substr((string) $this->checkout_from, 0, 5) : null;
+        $until = $this->checkout_time ? substr((string) $this->checkout_time, 0, 5) : null;
+
+        return match (true) {
+            $from !== null && $until !== null => "from {$from} until {$until}",
+            $until !== null                   => "until {$until}",
+            $from !== null                    => "from {$from}",
+            default                           => null,
+        };
+    }
+
+    /** Label of a fact's state, or null when the listing has not said. */
+    public function factLabel(string $fact): ?string
+    {
+        $state = (string) ($this->{$fact} ?? '');
+
+        return self::FACT_CHOICES[$fact][$state] ?? null;
+    }
+
+    /**
+     * Child price rules as entered: [{from, to, price (null = free), note}], sorted by age.
+     *
+     * @return list<array{from: int, to: int, price: ?float, note: string}>
+     */
+    public function getChildPriceListAttribute(): array
+    {
+        $rows = [];
+        foreach ((array) ($this->child_price_rules ?? []) as $r) {
+            if (!is_array($r) || !isset($r['from'], $r['to'])) {
+                continue;
+            }
+            $rows[] = [
+                'from'  => (int) $r['from'],
+                'to'    => (int) $r['to'],
+                'price' => isset($r['price']) && $r['price'] !== null && $r['price'] !== '' ? (float) $r['price'] : null,
+                'note'  => (string) ($r['note'] ?? ''),
+            ];
+        }
+        usort($rows, fn ($a, $b) => $a['from'] <=> $b['from']);
+
+        return $rows;
     }
 
     /** Categories offered for a nearby place, with the icon shown next to it. */

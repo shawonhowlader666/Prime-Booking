@@ -154,7 +154,7 @@
                         <th>TXN Ref</th>
                         <th>Hotel / Booking</th>
                         <th style="text-align:right;">Gross (BDT)</th>
-                        <th style="text-align:right;">Commission (12%)</th>
+                        <th style="text-align:right;">Commission ({{ \App\Services\AccountingService::effectiveRateLabel((float) $finance['commission_paid'], (float) $finance['gross_revenue']) }})</th>
                         <th style="text-align:right;">Net Earnings</th>
                         <th style="text-align:center;">Method</th>
                         <th style="text-align:center;">Status</th>

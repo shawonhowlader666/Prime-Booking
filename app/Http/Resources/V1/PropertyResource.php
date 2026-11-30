@@ -21,8 +21,8 @@ class PropertyResource extends JsonResource
         $type          = is_array($res) ? ($res['type'] ?? 'hotel') : ($res->type ?? 'hotel');
         $city          = is_array($res) ? ($res['city'] ?? '') : ($res->city ?? '');
         $address       = is_array($res) ? ($res['address'] ?? '') : ($res->address ?? '');
-        $starRating    = is_array($res) ? ($res['star_rating'] ?? 5) : ($res->star_rating ?? 5);
-        $ratingScore   = is_array($res) ? ($res['rating_score'] ?? 8.5) : ($res->rating_score ?? 8.5);
+        $starRating    = is_array($res) ? ($res['star_rating'] ?? 0) : ($res->star_rating ?? 0);
+        $ratingScore   = is_array($res) ? ($res['rating_score'] ?? 0) : ($res->rating_score ?? 0);
         $totalReviews  = is_array($res) ? ($res['total_reviews'] ?? 0) : ($res->total_reviews ?? 0);
         $pricePerNight = is_array($res) ? ($res['price_per_night'] ?? 0) : ($res->price_per_night ?? 0);
         $originalPrice = is_array($res) ? ($res['original_price'] ?? null) : ($res->original_price ?? null);
@@ -30,6 +30,7 @@ class PropertyResource extends JsonResource
         $images        = is_array($res) ? ($res['images'] ?? []) : ($res->images ?? []);
         $amenities     = is_array($res) ? ($res['amenities'] ?? []) : ($res->amenities ?? []);
         $isFeatured    = is_array($res) ? ($res['is_featured'] ?? false) : ($res->is_featured ?? false);
+        $isPreferred   = is_array($res) ? ($res['is_preferred'] ?? false) : ($res->is_preferred ?? false);
         $status        = is_array($res) ? ($res['status'] ?? 'active') : ($res->status ?? 'active');
 
         $discountPct = 0;
@@ -69,8 +70,12 @@ class PropertyResource extends JsonResource
             // Features
             'amenities'       => is_array($amenities) ? array_values($amenities) : [],
             'is_featured'     => (bool) $isFeatured,
+            'is_preferred'    => (bool) $isPreferred,
             'status'          => $status,
             'rejection_reason'=> is_array($res) ? ($res['rejection_reason'] ?? null) : ($res->rejection_reason ?? null),
+
+            // Guest facts (check-in window, children, getting around, food, parking ...); null = not stated.
+            'facts'           => $res instanceof \App\Models\Property ? \App\Http\Resources\PropertyResource::facts($res) : null,
 
             // Rooms (safe loaded)
             'rooms'           => $roomsData,
@@ -88,7 +93,7 @@ class PropertyResource extends JsonResource
      * Rules:
      *  - Already http/https → return as-is
      *  - Relative path (e.g. "properties/img.jpg") → asset('storage/...')
-     *  - Empty/null → return Unsplash fallback
+     *  - Empty/null → return the site placeholder image
      */
     private function resolveImageUrl(mixed $path): string
     {
@@ -97,7 +102,8 @@ class PropertyResource extends JsonResource
         }
         $path = is_string($path) ? trim($path) : null;
 
-        $fallback = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80';
+        // Our own neutral placeholder, never a stock photo of some other hotel.
+        $fallback = asset('images/placeholder-hotel.svg');
 
         if (empty($path)) {
             return $fallback;

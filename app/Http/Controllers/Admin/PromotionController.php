@@ -28,8 +28,17 @@ class PromotionController extends Controller
         if ($request->vendor_only) {
             $query->whereNotNull('vendor_id');
         }
-        if ($request->has('status')) {
-            $query->where('is_active', (bool)$request->status);
+        // "All Statuses" submits status="" — only "1" / "0" filter.
+        if (in_array($request->input('status'), ['0', '1'], true)) {
+            $query->where('is_active', $request->input('status') === '1');
+        }
+        if ($request->filled('search')) {
+            $term = '%' . addcslashes(trim((string) $request->input('search')), '%_\\') . '%';
+            $query->where(fn ($q) => $q
+                ->where('title', 'like', $term)
+                ->orWhere('subtitle', 'like', $term)
+                ->orWhere('badge_text', 'like', $term)
+                ->orWhere('target_city', 'like', $term));
         }
 
         $promotions = $query->paginate(per_page(20))->withQueryString();

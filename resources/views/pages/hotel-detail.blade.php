@@ -140,6 +140,8 @@
 
     $listingCounts = $hotelData->listingCounts($property);
     $parkingInfo = $hotelData->parking($property);
+    // Facts the listing states (check-in window, children, getting around, food, parking ...); null = not stated, shown as "—".
+    $facts = $hotelData->facts($property);
     $nearbyPlaces = $property->nearby_list;
     // Offer perks: the listing's parking / check-in / Wi-Fi amenities plus what the booking flow really offers.
     // Always 5 rows so the offer card keeps its height; unused rows are invisible.
@@ -155,7 +157,7 @@
 
 @push('head')
     <!-- HLS.js for Seamless High-Performance Video Tour Streaming -->
-    <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.4/dist/hls.min.js" integrity="sha384-p9vgU/7IYJWd3I4STrtqxqR/2cAQlhIX7D/HrTnIMEjjcUox165b7se7sxmm3zDg" crossorigin="anonymous"></script>
 @endpush
 
 @section('content')
@@ -1376,6 +1378,9 @@
                         style="color: #e58c00 !important; font-size: 13px; letter-spacing: 2.5px; vertical-align: middle;">
                         @for($i = 0; $i < min(5, (int) $property->star_rating); $i++)★@endfor
                     </div>
+                    @if($property->is_preferred)
+                        <x-preferred-badge class="ms-2" />
+                    @endif
                 </div>
 
                 {{-- Address & See Map Link --}}
@@ -1785,7 +1790,7 @@
                             <span style="color: #1e293b; font-weight: 600; font-size: 13px;">Parking</span>
                         </div>
                         <span
-                            style="color: #00805a; font-weight: 700; font-size: 13px; letter-spacing: 0.3px;{{ $parkingInfo ? '' : ' color: #64748b !important;' }}">{{ $parkingInfo ? ($parkingInfo['free'] ? 'FREE' : 'AVAILABLE') : 'NOT LISTED' }}</span>
+                            style="color: #00805a; font-weight: 700; font-size: 13px; letter-spacing: 0.3px;{{ ($parkingInfo['available'] ?? false) ? '' : ' color: #64748b !important;' }}">{{ $parkingInfo ? ($parkingInfo['available'] ? ($parkingInfo['free'] ? 'FREE' : ($parkingInfo['paid'] ? 'PAID' : 'AVAILABLE')) : 'NOT AVAILABLE') : 'NOT LISTED' }}</span>
                     </div>
 
                     <div class="border-top pt-2 d-flex flex-column flex-grow-1 justify-content-between"
@@ -2469,24 +2474,6 @@
                                     {{-- 2-Column Clean Amenities Matching Pb Screenshot 1:1 Identically --}}
                                     @php
                                         $rawFacs = !empty($room->facilities) && is_array($room->facilities) ? $room->facilities : [];
-                                        $standardLeft = [
-                                            $rView ?: 'Mountain view',
-                                            'Hair dryer',
-                                            'Wi-Fi [free]',
-                                            'Mini bar',
-                                            'Kettle',
-                                            'Window',
-                                            $rSmoking ?: 'Non-smoking'
-                                        ];
-                                        $standardRight = [
-                                            'Private bathroom',
-                                            'Shower',
-                                            'Air conditioning',
-                                            'Free bottled water',
-                                            'Refrigerator',
-                                            'Closet'
-                                        ];
-
                                         // The room's own facilities, plus its view and smoking policy when the listing sets them.
                                         $roomFacs = array_values(array_filter(array_merge(
                                             $rView !== '' ? [$rView] : [],
@@ -3305,6 +3292,22 @@
                                             </svg>
                                             <span>{{ $rBathDisplay }}</span>
                                         </div>
+
+                                        {{-- Extra beds and cots: only what the room and the hotel state --}}
+                                        @php
+                                            $rXBeds = (int) ($room->max_extra_beds ?? 0);
+                                            $rCots = (int) ($room->max_baby_cots ?? 0);
+                                            $rBedsNote = array_filter([
+                                                $rXBeds > 0 ? 'Up to ' . $rXBeds . ' extra ' . \Illuminate\Support\Str::plural('bed', $rXBeds) . ($property->extra_bed_price !== null ? ' (' . \App\Services\CurrencyService::format((float) $property->extra_bed_price) . '/night)' : '') : null,
+                                                $rCots > 0 ? $rCots . ' baby ' . \Illuminate\Support\Str::plural('cot', $rCots) . ($property->baby_cot_price !== null ? ((float) $property->baby_cot_price > 0 ? ' (' . \App\Services\CurrencyService::format((float) $property->baby_cot_price) . '/night)' : ' (free)') : '') : null,
+                                            ]);
+                                        @endphp
+                                        @if($rBedsNote)
+                                            <div class="d-inline-flex align-items-center gap-1.5">
+                                                <i class="fa-solid fa-bed" style="color: #555555; font-size: 12px;"></i>
+                                                <span>{{ implode(' · ', $rBedsNote) }}</span>
+                                            </div>
+                                        @endif
                                     </div>
                                 </div>
 
@@ -4218,62 +4221,31 @@
             </div>
 
             @php
-                $amenitiesList = is_array($property->amenities) ? $property->amenities : (json_decode($property->amenities, true) ?: []);
-                $amenityMap = [
-                    'wifi' => ['icon' => 'fa-wifi', 'label' => 'Free Wi-Fi in all rooms & areas'],
-                    'pool' => ['icon' => 'fa-person-swimming', 'label' => 'Swimming Pool'],
-                    'parking' => ['icon' => 'fa-square-parking', 'label' => 'Free Guest Parking'],
-                    'ac' => ['icon' => 'fa-snowflake', 'label' => 'Air Conditioning'],
-                    'restaurant' => ['icon' => 'fa-utensils', 'label' => 'Multi-Cuisine Restaurant'],
-                    'breakfast' => ['icon' => 'fa-mug-hot', 'label' => 'Free Daily Breakfast'],
-                    'gym' => ['icon' => 'fa-dumbbell', 'label' => 'Fitness Center / Gym'],
-                    'beachfront' => ['icon' => 'fa-water', 'label' => 'Beachfront / Ocean View'],
-                    'transfer' => ['icon' => 'fa-van-shuttle', 'label' => 'Airport Shuttle Transfer'],
-                    'frontdesk' => ['icon' => 'fa-headset', 'label' => '24/7 Front Desk Reception'],
-                    'elevator' => ['icon' => 'fa-elevator', 'label' => 'Elevator / Lift Access'],
-                    'spa' => ['icon' => 'fa-spa', 'label' => 'Spa & Wellness Center'],
-                ];
+                // The listing's own amenity names, each with the icon an admin set on that option (Listing options).
+                $amenityCatalog = app(\App\Services\Catalog\CatalogService::class);
+                $amenitiesList = collect(\App\Services\Property\HotelPageData::amenityNames($property))->map(fn ($name) => [
+                    'label' => $name,
+                    'icon'  => $amenityCatalog->find(\App\Models\CatalogOption::PROPERTY_AMENITY, $name)?->icon ?: 'fa-circle-check',
+                ])->all();
             @endphp
 
-            @if(!empty($amenitiesList) && count($amenitiesList) > 0)
-                <div class="row g-3">
-                    @foreach($amenitiesList as $amKey)
-                        @php
-                            $cleanKey = strtolower(trim($amKey));
-                            $item = $amenityMap[$cleanKey] ?? ['icon' => 'fa-circle-check', 'label' => ucfirst(str_replace('_', ' ', $amKey))];
-                        @endphp
-                        <div class="col-md-3 col-6">
-                            <div class="p-2.5 bg-light rounded-3 border d-flex align-items-center gap-2.5 h-100">
-                                <i class="fa-solid {{ $item['icon'] }} text-primary" style="width: 18px; font-size: 14px;"></i>
-                                <span class="fw-semibold text-dark" style="font-size: 12.5px;">{{ $item['label'] }}</span>
-                            </div>
+            <div class="row g-3">
+                @forelse($amenitiesList as $item)
+                    <div class="col-md-3 col-6">
+                        <div class="p-2.5 bg-light rounded-3 border d-flex align-items-center gap-2.5 h-100">
+                            <i class="fa-solid {{ $item['icon'] }} text-primary" style="width: 18px; font-size: 14px;"></i>
+                            <span class="fw-semibold text-dark" style="font-size: 12.5px;">{{ $item['label'] }}</span>
                         </div>
-                    @endforeach
-                </div>
-            @else
-                <div class="row g-3">
-                    <div class="col-md-3 col-6">
-                        <div class="p-2.5 bg-light rounded-3 border d-flex align-items-center gap-2"><i
-                                class="fa-solid fa-wifi text-primary"></i> <span class="fw-semibold text-dark"
-                                style="font-size:12.5px;">Free Wi-Fi</span></div>
                     </div>
+                @empty
                     <div class="col-md-3 col-6">
-                        <div class="p-2.5 bg-light rounded-3 border d-flex align-items-center gap-2"><i
-                                class="fa-solid fa-snowflake text-primary"></i> <span class="fw-semibold text-dark"
-                                style="font-size:12.5px;">Air Conditioning</span></div>
+                        <div class="p-2.5 bg-light rounded-3 border d-flex align-items-center gap-2 h-100">
+                            <i class="fa-solid fa-circle-info text-secondary"></i>
+                            <span class="fw-semibold text-secondary" style="font-size:12.5px;">No facilities listed yet</span>
+                        </div>
                     </div>
-                    <div class="col-md-3 col-6">
-                        <div class="p-2.5 bg-light rounded-3 border d-flex align-items-center gap-2"><i
-                                class="fa-solid fa-square-parking text-primary"></i> <span class="fw-semibold text-dark"
-                                style="font-size:12.5px;">Free Parking</span></div>
-                    </div>
-                    <div class="col-md-3 col-6">
-                        <div class="p-2.5 bg-light rounded-3 border d-flex align-items-center gap-2"><i
-                                class="fa-solid fa-headset text-primary"></i> <span class="fw-semibold text-dark"
-                                style="font-size:12.5px;">24/7 Front Desk</span></div>
-                    </div>
-                </div>
-            @endif
+                @endforelse
+            </div>
         </div>
 
         {{-- 14. Check in. Step out. Map Experience Banner (Screenshot Parity) --}}
@@ -4529,9 +4501,8 @@
                             <small class="text-muted fw-bold"
                                 style="font-size: 11px; text-transform: uppercase;">Check-in</small>
                         </div>
-                        <strong class="text-dark d-block" style="font-size: 14px;">From
-                            {{ $property->checkin_time ?: '14:00' }}</strong>
-                        <small class="text-muted" style="font-size: 11px;">Valid Govt ID required</small>
+                        <strong class="text-dark d-block" style="font-size: 14px;">{{ $facts['check_in'] ?? '—' }}</strong>
+                        <small class="text-muted" style="font-size: 11px;{{ $facts['deposit'] ? '' : ' visibility: hidden;' }}">{{ $facts['deposit'] ?: '—' }}</small>
                     </div>
                 </div>
 
@@ -4542,9 +4513,8 @@
                             <small class="text-muted fw-bold"
                                 style="font-size: 11px; text-transform: uppercase;">Check-out</small>
                         </div>
-                        <strong class="text-dark d-block" style="font-size: 14px;">Until
-                            {{ $property->checkout_time ?: '12:00' }}</strong>
-                        <small class="text-muted" style="font-size: 11px;">Late check-out on request</small>
+                        <strong class="text-dark d-block" style="font-size: 14px;">{{ $facts['check_out'] ?? '—' }}</strong>
+                        <small class="text-muted" style="font-size: 11px;{{ $facts['children'] ? '' : ' visibility: hidden;' }}">{{ $facts['children'] ?: '—' }}</small>
                     </div>
                 </div>
 
@@ -4573,7 +4543,7 @@
                         <strong class="text-dark d-block" style="font-size: 13px;">
                             {{ $property->no_credit_card_required ? 'Pay at Hotel' : 'Online Prepaid' }}
                         </strong>
-                        <small class="text-muted" style="font-size: 11px;">bKash, Nagad, Visa &amp; Cash</small>
+                        <small class="text-muted" style="font-size: 11px;{{ $facts['payment_methods'] ? '' : ' visibility: hidden;' }}">{{ $facts['payment_methods'] ?: '—' }}</small>
                     </div>
                 </div>
             </div>
@@ -4581,61 +4551,55 @@
             {{-- Pb Parity: Some Helpful Facts --}}
             <div class="mt-4 pt-3 border-top">
                 <h6 class="fw-bold text-dark mb-3" style="font-size: 15px;">Some helpful facts</h6>
+                @php
+                    // Every line is what the listing states; a fact not stated shows "—".
+                    $childPriceText = collect($facts['child_prices'])->map(fn ($r) => $r['ages'] . ': ' . $r['price'] . ($r['note'] !== '' ? ' (' . $r['note'] . ')' : ''))->implode(' · ');
+                    $factCards = [
+                        ['fa-clock', '#eff6ff', '#2563eb', 'Check-in / Check-out', [
+                            ['Check-in', $facts['check_in']], ['Check-out', $facts['check_out']],
+                        ]],
+                        ['fa-car-side', '#f0fdf4', '#16a34a', 'Getting around', [
+                            ['Distance from city centre', $facts['city_centre']], ['Airport', $facts['airport']], ['Transfer', $facts['airport_transfer']],
+                        ]],
+                        ['fa-building', '#fdf4ff', '#9333ea', 'The property', [
+                            ['Size', $facts['rooms_floors']], ['Building', $facts['building']], ['Languages', $facts['languages']],
+                        ]],
+                        ['fa-mug-saucer', '#fff7ed', '#ea580c', 'Food & drink', [
+                            ['Breakfast', $facts['breakfast']], ['On site', $facts['dining']],
+                        ]],
+                        ['fa-square-parking', '#ecfeff', '#0891b2', 'Parking & internet', [
+                            ['Parking', $facts['parking']], ['Internet', $facts['internet']],
+                        ]],
+                        ['fa-child-reaching', '#f0fdf4', '#16a34a', 'Children & extra beds', [
+                            ['Children', $facts['children']], ['Infants', $facts['infants']], ['Extra beds', $facts['beds']],
+                            ['Child prices', $childPriceText !== '' ? $childPriceText : null],
+                        ]],
+                        ['fa-scroll', '#f8fafc', '#64748b', 'House rules', [
+                            ['Pets', $facts['pets']], ['Smoking', $facts['smoking']],
+                        ]],
+                        ['fa-wallet', '#f0fdfa', '#0d9488', 'Payment', [
+                            ['Accepted', $facts['payment_methods']], ['Deposit', $facts['deposit']],
+                        ]],
+                    ];
+                @endphp
                 <div class="row g-3">
-                    <div class="col-md-4 col-sm-6">
-                        <div class="d-flex align-items-start gap-3">
-                            <div class="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
-                                style="width: 38px; height: 38px; background: #eff6ff; color: #2563eb; font-size: 16px;">
-                                <i class="fa-solid fa-clock"></i>
-                            </div>
-                            <div>
-                                <small class="text-muted d-block fw-bold mb-0.5"
-                                    style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Check-in
-                                    / Check-out</small>
-                                <span class="text-dark d-block fw-semibold" style="font-size: 13.5px;">Check-in from:
-                                    {{ $property->checkin_time ?: '14:00' }}</span>
-                                <span class="text-secondary d-block" style="font-size: 12px;">Check-out until:
-                                    {{ $property->checkout_time ?: '12:00' }}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-4 col-sm-6">
-                        <div class="d-flex align-items-start gap-3">
-                            <div class="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
-                                style="width: 38px; height: 38px; background: #f0fdf4; color: #16a34a; font-size: 16px;">
-                                <i class="fa-solid fa-car-side"></i>
-                            </div>
-                            <div>
-                                <small class="text-muted d-block fw-bold mb-0.5"
-                                    style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Getting
-                                    around</small>
-                                <span class="text-dark d-block fw-semibold" style="font-size: 13.5px;">Distance from
-                                    center: {{ $property->nearest_landmark ?: '0.5 km' }}</span>
-                                <span class="text-secondary d-block" style="font-size: 12px;">Airport travel time: ~20
-                                    mins</span>
+                    @foreach($factCards as [$fIcon, $fBg, $fColor, $fTitle, $fLines])
+                        <div class="col-md-4 col-sm-6">
+                            <div class="d-flex align-items-start gap-3">
+                                <div class="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                                    style="width: 38px; height: 38px; background: {{ $fBg }}; color: {{ $fColor }}; font-size: 16px;">
+                                    <i class="fa-solid {{ $fIcon }}"></i>
+                                </div>
+                                <div>
+                                    <small class="text-muted d-block fw-bold mb-0.5"
+                                        style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">{{ $fTitle }}</small>
+                                    @foreach($fLines as $li => [$fLabel, $fValue])
+                                        <span class="{{ $li === 0 ? 'text-dark fw-semibold' : 'text-secondary' }} d-block" style="font-size: {{ $li === 0 ? '13.5px' : '12px' }};">{{ $fLabel }}: {{ $fValue ?? '—' }}</span>
+                                    @endforeach
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    <div class="col-md-4 col-sm-6">
-                        <div class="d-flex align-items-start gap-3">
-                            <div class="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
-                                style="width: 38px; height: 38px; background: #fdf4ff; color: #9333ea; font-size: 16px;">
-                                <i class="fa-solid fa-building"></i>
-                            </div>
-                            <div>
-                                <small class="text-muted d-block fw-bold mb-0.5"
-                                    style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">The
-                                    property</small>
-                                <span class="text-dark d-block fw-semibold" style="font-size: 13.5px;">Total Rooms:
-                                    {{ $property->total_rooms_count ?: ($property->rooms->count() ?: 10) }} • Floors:
-                                    {{ $property->total_floors ?: 8 }}</span>
-                                <span class="text-secondary d-block" style="font-size: 12px;">
-                                    {{ $property->pets_policy ?: 'Pets Not Allowed' }} •
-                                    {{ is_array($property->languages_spoken) ? implode(', ', $property->languages_spoken) : 'English, Bengali' }}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
+                    @endforeach
                 </div>
             </div>
 
@@ -4873,10 +4837,9 @@
                         <div id="faqItem1" class="accordion-collapse collapse"
                             data-bs-parent="#hotelDetailFaqAccordion">
                             <div class="accordion-body text-secondary small px-3.5 pt-0 pb-3" style="line-height: 1.6;">
-                                Check-in is available from <strong>{{ $property->checkin_time ?: '14:00' }}</strong>
-                                onwards, and check-out is until
-                                <strong>{{ $property->checkout_time ?: '12:00' }}</strong>. Early check-in or late
-                                check-out can be requested when making your reservation, subject to availability.
+                                Check-in: <strong>{{ $facts['check_in'] ?? '—' }}</strong>. Check-out:
+                                <strong>{{ $facts['check_out'] ?? '—' }}</strong>.
+                                @if($facts['deposit']) Deposit: {{ $facts['deposit'] }}. @endif
                             </div>
                         </div>
                     </div>
@@ -4892,9 +4855,11 @@
                         <div id="faqItem2" class="accordion-collapse collapse"
                             data-bs-parent="#hotelDetailFaqAccordion">
                             <div class="accordion-body text-secondary small px-3.5 pt-0 pb-3" style="line-height: 1.6;">
-                                @if($property->free_cancellation)
-                                    Yes! Most room rates at {{ $property->name }} offer <strong>Free Cancellation</strong>
-                                    up to 24-48 hours before check-in.
+                                @if($property->cancellation_policy)
+                                    {{ $property->cancellation_policy }}
+                                @elseif($property->free_cancellation)
+                                    Yes. Rates at {{ $property->name }} are marked <strong>Free Cancellation</strong>;
+                                    each room rate shows its own terms before you confirm.
                                 @else
                                     Cancellation policies depend on the specific room type chosen. Please review the rate
                                     conditions before confirming your reservation.
@@ -4914,8 +4879,11 @@
                         <div id="faqItem3" class="accordion-collapse collapse"
                             data-bs-parent="#hotelDetailFaqAccordion">
                             <div class="accordion-body text-secondary small px-3.5 pt-0 pb-3" style="line-height: 1.6;">
-                                You can pay securely online via <strong>bKash, Nagad, Rocket, or
-                                    Visa/Mastercard</strong>, or choose <strong>Pay at Hotel</strong> upon arrival.
+                                @php $onlineMethods = \App\Services\Payment\CheckoutPaymentMethods::labels(); @endphp
+                                @if($onlineMethods)
+                                    When you book: <strong>{{ implode(', ', $onlineMethods) }}</strong>.
+                                @endif
+                                At the property: <strong>{{ $facts['payment_methods'] ?? '—' }}</strong>.
                             </div>
                         </div>
                     </div>
@@ -4931,8 +4899,8 @@
                         <div id="faqItem4" class="accordion-collapse collapse"
                             data-bs-parent="#hotelDetailFaqAccordion">
                             <div class="accordion-body text-secondary small px-3.5 pt-0 pb-3" style="line-height: 1.6;">
-                                Yes! Airport transfer can be booked as an add-on during checkout, and on-site guest
-                                parking is available at the property.
+                                Airport transfer: <strong>{{ $facts['airport_transfer'] ?? '—' }}</strong>{{ $property->airport_transfer === 'paid' && $property->airport_transfer_fee ? ' (can be added at checkout)' : '' }}.
+                                Parking: <strong>{{ $facts['parking'] ?? '—' }}</strong>.
                             </div>
                         </div>
                     </div>
@@ -5038,9 +5006,8 @@
                     <div id="faqCollapse1" class="accordion-collapse collapse" aria-labelledby="faqHeading1"
                         data-bs-parent="#hotelFaqAccordion">
                         <div class="accordion-body text-secondary" style="font-size: 13.5px; line-height: 1.6;">
-                            Check-in is typically from <strong>14:00 (2:00 PM)</strong> onwards, and check-out is until
-                            <strong>12:00 (12:00 PM)</strong>. Early check-in or late check-out may be requested during
-                            booking subject to room availability.
+                            Check-in: <strong>{{ $facts['check_in'] ?? '—' }}</strong>. Check-out:
+                            <strong>{{ $facts['check_out'] ?? '—' }}</strong>.
                         </div>
                     </div>
                 </div>
@@ -5057,8 +5024,11 @@
                     <div id="faqCollapse2" class="accordion-collapse collapse" aria-labelledby="faqHeading2"
                         data-bs-parent="#hotelFaqAccordion">
                         <div class="accordion-body text-secondary" style="font-size: 13.5px; line-height: 1.6;">
-                            Yes, guests can enjoy delicious continental, buffet, or Asian breakfast options during their
-                            stay. Select room rates include complimentary breakfast automatically.
+                            @php $roomsWithBreakfast = $property->rooms->where('status', 'active')->where('breakfast_included', true)->count(); @endphp
+                            {{ $facts['breakfast'] ?? 'The property has not said whether it serves breakfast.' }}
+                            @if($roomsWithBreakfast > 0)
+                                {{ $roomsWithBreakfast }} {{ \Illuminate\Support\Str::plural('room type', $roomsWithBreakfast) }} include breakfast in the price.
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -5075,8 +5045,8 @@
                     <div id="faqCollapse3" class="accordion-collapse collapse" aria-labelledby="faqHeading3"
                         data-bs-parent="#hotelFaqAccordion">
                         <div class="accordion-body text-secondary" style="font-size: 13.5px; line-height: 1.6;">
-                            Yes! Dedicated airport transfer services can be scheduled easily upon reservation or via our
-                            Prime Booking transfer partner portal.
+                            {{ $facts['airport_transfer'] ?? 'The property has not said whether it offers an airport transfer.' }}{{ $property->airport_transfer === 'paid' && $property->airport_transfer_fee ? ' You can add it at checkout.' : '' }}
+                            @if($facts['airport']) Nearest airport: {{ $facts['airport'] }}. @endif
                         </div>
                     </div>
                 </div>
@@ -5093,10 +5063,11 @@
                     <div id="faqCollapse4" class="accordion-collapse collapse" aria-labelledby="faqHeading4"
                         data-bs-parent="#hotelFaqAccordion">
                         <div class="accordion-body text-secondary" style="font-size: 13.5px; line-height: 1.6;">
-                            @if($property->free_cancellation)
-                                This stay offers <strong>Free Cancellation</strong> up to 24-48 hours before check-in. You
-                                can self-cancel your reservation directly from your Prime Booking user portal at zero
-                                cancellation penalty.
+                            @if($property->cancellation_policy)
+                                {{ $property->cancellation_policy }}
+                            @elseif($property->free_cancellation)
+                                This stay is marked <strong>Free Cancellation</strong>. Each room rate shows its own terms,
+                                and you can cancel from your Prime Booking account.
                             @else
                                 Standard hotel cancellation terms apply. Cancellation terms are highlighted explicitly under
                                 each individual room rate selection.

@@ -13,7 +13,7 @@ use App\Services\RewardPointService;
 class RewardsLoyaltyEngineTest extends TestCase
 {
     use \Illuminate\Foundation\Testing\RefreshDatabase;
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function reward_point_service_calculates_points_and_valuation_correctly()
     {
         $service = app(RewardPointService::class);
@@ -29,7 +29,7 @@ class RewardsLoyaltyEngineTest extends TestCase
         $this->assertEquals(1000.0, $service->convertPointsToBdt(100));
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function user_accumulates_points_on_completed_booking()
     {
         $user = User::first() ?? User::create([
@@ -81,7 +81,7 @@ class RewardsLoyaltyEngineTest extends TestCase
         $this->assertGreaterThanOrEqual(100.0, $summary['bdt_value']);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function user_can_withdraw_cash_when_reaching_100_points_threshold()
     {
         $user = User::first() ?? User::create([

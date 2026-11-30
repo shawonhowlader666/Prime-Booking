@@ -28,9 +28,42 @@ use Carbon\Carbon;
  */
 class AccountingService
 {
+    /** Used only when the admin "Platform Commission %" setting is missing or invalid. */
     public const DEFAULT_COMMISSION_RATE = 12.0;
     public const FEE_MOBILE_BANKING      = 0.015;
     public const FEE_CARD                = 0.020;
+
+    /**
+     * The platform's default commission % (Admin → Settings → "Platform Commission %").
+     * New listings start at this rate; a listing with its own rate always keeps it.
+     * One source for checkout, accounting, reports and the API.
+     */
+    public static function defaultCommissionRate(): float
+    {
+        // "default_commission_rate" is the key the accounting API wrote before the two were unified.
+        foreach (['platform_commission', 'default_commission_rate'] as $key) {
+            $value = \App\Models\SiteSetting::get($key);
+            if (is_numeric($value) && (float) $value >= 0 && (float) $value <= 100) {
+                return round((float) $value, 2);
+            }
+        }
+
+        return self::DEFAULT_COMMISSION_RATE;
+    }
+
+    /**
+     * The commission rate actually charged on a set of bookings, for labels such as
+     * "Commission (13.5%)". Each property has its own rate, so a fixed percentage in a
+     * label would be wrong; "—" when there is nothing to measure yet.
+     */
+    public static function effectiveRateLabel(float $commission, float $gross): string
+    {
+        if ($gross <= 0) {
+            return '—';
+        }
+
+        return rtrim(rtrim(number_format($commission / $gross * 100, 1), '0'), '.') . '%';
+    }
 
     // ── MASTER KPI OVERVIEW ──────────────────────────────────────────────────
 
@@ -41,8 +74,8 @@ class AccountingService
         return Cache::remember($cacheKey, 60, function () use ($startDate, $endDate) {
             $dateWhere = '';
             $params    = [
-                'default_rate'  => self::DEFAULT_COMMISSION_RATE,
-                'default_rate2' => self::DEFAULT_COMMISSION_RATE,
+                'default_rate'  => self::defaultCommissionRate(),
+                'default_rate2' => self::defaultCommissionRate(),
                 'mobile_fee'    => self::FEE_MOBILE_BANKING,
                 'card_fee'      => self::FEE_CARD,
             ];
@@ -146,7 +179,7 @@ class AccountingService
                 LEFT JOIN properties p ON p.id = b.property_id
                 WHERE {$yearExpr} = :year
                 GROUP BY {$monthExpr}
-            ", ['rate' => self::DEFAULT_COMMISSION_RATE, 'year' => $year]);
+            ", ['rate' => self::defaultCommissionRate(), 'year' => $year]);
 
             $pRows = DB::select("
                 SELECT {$payoutMonth} AS month_num, ROUND(SUM(amount), 2) AS total
@@ -200,7 +233,7 @@ class AccountingService
             WHERE p.vendor_id IN ({$idList})
             GROUP BY p.vendor_id
         ", [
-            'rate' => self::DEFAULT_COMMISSION_RATE, 'rate2' => self::DEFAULT_COMMISSION_RATE, 'rate3' => self::DEFAULT_COMMISSION_RATE,
+            'rate' => self::defaultCommissionRate(), 'rate2' => self::defaultCommissionRate(), 'rate3' => self::defaultCommissionRate(),
             'today' => now()->toDateString(), 'today2' => now()->toDateString(),
         ]);
 
@@ -277,11 +310,11 @@ class AccountingService
             WHERE p.vendor_id = :vendor_id
         ", [
             'vendor_id' => $vendorId,
-            'rate'      => self::DEFAULT_COMMISSION_RATE,
-            'rate2'     => self::DEFAULT_COMMISSION_RATE,
-            'rate3'     => self::DEFAULT_COMMISSION_RATE,
-            'rate4'     => self::DEFAULT_COMMISSION_RATE,
-            'rate5'     => self::DEFAULT_COMMISSION_RATE,
+            'rate'      => self::defaultCommissionRate(),
+            'rate2'     => self::defaultCommissionRate(),
+            'rate3'     => self::defaultCommissionRate(),
+            'rate4'     => self::defaultCommissionRate(),
+            'rate5'     => self::defaultCommissionRate(),
             'today'     => $today,
             'today2'    => $today,
             'today3'    => $today,
@@ -314,6 +347,73 @@ class AccountingService
             // Only money for completed stays that the platform itself collected can be withdrawn,
             // less the commission the vendor owes on stays paid at the hotel.
             'withdrawable_balance'    => round(max(0, $matured - $dueHotel - $paid - $pend), 2),
+        ];
+    }
+
+    /**
+     * What one vendor has earned, with exactly the rules of the vendor statement above:
+     * only confirmed or completed stays that were paid online, or are paid at the hotel,
+     * count. Unpaid, pending, failed and cancelled bookings never do. Each booking is
+     * charged its own property's commission rate.
+     *
+     * Bookings are dated by when they were made (created_at), like every booking filter
+     * in the panels. $from / $to are inclusive Y-m-d dates; either may be null.
+     *
+     * @return array{
+     *     gross: float, commission: float, net: float, bookings: int,
+     *     commission_rate: float|null,
+     *     months: list<array{label: string, gross: float, commission: float, net: float}>
+     * }
+     * commission_rate is the effective (weighted) rate, or null when nothing was earned.
+     * months lists the last $months calendar months up to $to (or today), oldest first.
+     */
+    public function vendorEarnings(int $vendorId, ?string $from = null, ?string $to = null, int $months = 6): array
+    {
+        $end = $to ? Carbon::parse($to)->endOfDay() : now();
+
+        $buckets = [];
+        for ($i = $months - 1; $i >= 0; $i--) {
+            $month = $end->copy()->startOfMonth()->subMonths($i);
+            $buckets[$month->format('Y-m')] = ['label' => $month->format('M Y'), 'gross' => 0.0, 'commission' => 0.0, 'net' => 0.0];
+        }
+
+        $rows = DB::table('bookings as b')
+            ->join('properties as p', 'p.id', '=', 'b.property_id')
+            ->where('p.vendor_id', $vendorId)
+            ->whereRaw('((' . self::SQL_COLLECTED . ') OR (' . self::SQL_AT_HOTEL . '))')
+            ->when($from, fn ($q) => $q->where('b.created_at', '>=', Carbon::parse($from)->startOfDay()))
+            ->when($to, fn ($q) => $q->where('b.created_at', '<=', $end))
+            ->orderBy('b.id')
+            ->select(['b.created_at', 'b.total_price', 'p.commission_rate'])
+            ->cursor();
+
+        $gross = $commission = 0.0;
+        $count = 0;
+        foreach ($rows as $row) {
+            $amount = (float) $row->total_price;
+            $fee    = $amount * (float) ($row->commission_rate ?? self::defaultCommissionRate()) / 100;
+
+            $gross      += $amount;
+            $commission += $fee;
+            $count++;
+
+            $key = Carbon::parse($row->created_at)->format('Y-m');
+            if (isset($buckets[$key])) {
+                $buckets[$key]['gross']      += $amount;
+                $buckets[$key]['commission'] += $fee;
+                $buckets[$key]['net']        += $amount - $fee;
+            }
+        }
+
+        $round = fn (array $m) => ['label' => $m['label'], 'gross' => round($m['gross'], 2), 'commission' => round($m['commission'], 2), 'net' => round($m['net'], 2)];
+
+        return [
+            'gross'           => round($gross, 2),
+            'commission'      => round($commission, 2),
+            'net'             => round($gross - $commission, 2),
+            'bookings'        => $count,
+            'commission_rate' => $gross > 0 ? round($commission / $gross * 100, 1) : null,
+            'months'          => array_values(array_map($round, $buckets)),
         ];
     }
 
@@ -402,7 +502,7 @@ class AccountingService
         if ($existing) { return $existing; }
 
         $gross       = round((float) ($b->total_price ?? $b->total_amount ?? 0), 2);
-        $ratePercent = (float) ($b->property->commission_rate ?? self::DEFAULT_COMMISSION_RATE);
+        $ratePercent = (float) ($b->property->commission_rate ?? self::defaultCommissionRate());
         $comm        = round($gross * $ratePercent / 100, 2);
         $fee         = in_array($paymentMethod, ['bkash', 'nagad', 'rocket'])
                            ? round($gross * self::FEE_MOBILE_BANKING, 2)
@@ -438,7 +538,7 @@ class AccountingService
     {
         $refundAmount = $amount !== null ? round($amount, 2) : round((float) ($b->total_price ?? 0), 2);
         $isPartial    = $amount !== null && $amount < (float) ($b->total_price ?? 0);
-        $ratePercent  = (float) ($b->property->commission_rate ?? self::DEFAULT_COMMISSION_RATE);
+        $ratePercent  = (float) ($b->property->commission_rate ?? self::defaultCommissionRate());
         $vendorId     = $b->property?->vendor_id;
         $comm         = round($refundAmount * $ratePercent / 100, 2);
         $net          = round($refundAmount - $comm, 2);
@@ -698,7 +798,7 @@ class AccountingService
             WHERE p.vendor_id = :vendor_id
         ", [
             'vendor_id' => $vendorId,
-            'rate'      => self::DEFAULT_COMMISSION_RATE,
+            'rate'      => self::defaultCommissionRate(),
             'start'     => $startDate,
             'end'       => $endDate,
         ]);
@@ -749,7 +849,7 @@ class AccountingService
                 $rows = [];
                 foreach ($bookings as $b) {
                     $gross       = round((float) ($b->total_price ?? $b->total_amount ?? 0), 2);
-                    $ratePercent = (float) ($b->property->commission_rate ?? self::DEFAULT_COMMISSION_RATE);
+                    $ratePercent = (float) ($b->property->commission_rate ?? self::defaultCommissionRate());
                     $comm        = round($gross * $ratePercent / 100, 2);
                     $fee         = in_array($b->payment_method, ['bkash', 'nagad', 'rocket'])
                                        ? round($gross * self::FEE_MOBILE_BANKING, 2)

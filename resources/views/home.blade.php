@@ -423,6 +423,7 @@
                                                     @for($s = 0; $s < min(5, max(0, (int)($prop->star_rating ?? 0))); $s++)
                                                         <i class="fa-solid fa-star" style="color: #ff9900; font-size: 10px;"></i>
                                                     @endfor
+                                                    @if($prop->is_preferred)<x-preferred-badge size="icon" class="ms-1" />@endif
                                                 </div>
                                                 <div class="small text-muted text-truncate" style="font-size: 11.5px;">
                                                     <i class="fa-solid fa-location-dot me-1"></i>{{ $prop->city ?: '—' }}
@@ -1063,6 +1064,7 @@ $activeTypes = array_filter($propertyTypeConfig, fn($k) => ($propertyTypeCounts[
                                     @for($s=1;$s<=$prop->star_rating;$s++)★@endfor
                                 </div>
                                 @endif
+                                @if($prop->is_preferred)<x-preferred-badge size="icon" class="ms-1" />@endif
                             </div>
                             @if($prop->price_per_night)
                             <div class="mt-2" style="font-size:13px;font-weight:700;color:#2067e1;">

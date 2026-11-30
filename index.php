@@ -7,19 +7,15 @@ define('LARAVEL_START', microtime(true));
 
 $baseDir = __DIR__;
 
-// Auto-heal missing .env in fresh Git deployment by finding existing production .env
+// A fresh checkout next to the live app may reuse that app's real .env. Never fall back
+// to a template (.env.example): it would start the site with APP_DEBUG=true and no
+// APP_KEY, which prints secrets on every error page. No real .env → refuse to boot.
 if (!file_exists($baseDir . '/.env')) {
-    $candidates = [
-        dirname($baseDir) . '/prime-booking/.env',
-        '/home/u345402313/domains/primebooking.com.bd/prime-booking/.env',
-        $baseDir . '/.env.production',
-        $baseDir . '/.env.example',
-    ];
-    foreach ($candidates as $cand) {
-        if (file_exists($cand)) {
-            @copy($cand, $baseDir . '/.env');
-            break;
-        }
+    $liveEnv = dirname($baseDir) . '/prime-booking/.env';
+    if (!is_file($liveEnv) || !@copy($liveEnv, $baseDir . '/.env')) {
+        http_response_code(503);
+        header('Retry-After: 300');
+        exit('Service temporarily unavailable.');
     }
 }
 

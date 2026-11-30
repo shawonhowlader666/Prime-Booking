@@ -138,7 +138,7 @@
             {{-- Important Info --}}
             <div class="info-box" style="background:#fff2e8; border-color:#ffbb96;">
                 <strong>⚠️ Important Information:</strong>
-                • Check-in time: 2:00 PM &nbsp;|&nbsp; Check-out time: 12:00 PM<br>
+                • Check-in: {{ $property->checkInText() ?? '—' }} &nbsp;|&nbsp; Check-out: {{ $property->checkOutText() ?? '—' }}<br>
                 • Please carry a valid photo ID at check-in<br>
                 • Contact property directly for early check-in requests
             </div>

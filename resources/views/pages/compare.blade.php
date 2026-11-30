@@ -109,10 +109,10 @@
                             <td class="text-start fw-bold text-dark bg-light px-3" style="font-size: 13px;">Star Category</td>
                             @foreach($properties as $prop)
                             <td>
-                                @for($i = 1; $i <= ($prop->star_rating ?? 3); $i++)
+                                @for($i = 1; $i <= (int) $prop->star_rating; $i++)
                                 <i class="fa-solid fa-star text-warning" style="font-size: 12px;"></i>
                                 @endfor
-                                <span class="d-block small text-muted mt-0.5" style="font-size: 11px;">{{ $prop->star_rating ?? 3 }}-Star Property</span>
+                                <span class="d-block small text-muted mt-0.5" style="font-size: 11px;">{{ (int) $prop->star_rating > 0 ? (int) $prop->star_rating . '-Star Property' : 'Not star-rated' }}</span>
                             </td>
                             @endforeach
                         </tr>

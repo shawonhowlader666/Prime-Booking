@@ -107,7 +107,7 @@
                         <th style="text-align:center;">Hotels</th>
                         <th style="text-align:center;">Bookings</th>
                         <th style="text-align:right;">Gross Sales</th>
-                        <th style="text-align:right;">Commission (12%)</th>
+                        <th style="text-align:right;">Commission ({{ \App\Services\AccountingService::effectiveRateLabel((float) $totalCommission, (float) $totalGrossSales) }})</th>
                         <th style="text-align:right;">Net Pay</th>
                         <th style="text-align:right;">Paid Out</th>
                         <th style="text-align:right;">Balance</th>

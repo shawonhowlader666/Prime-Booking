@@ -749,11 +749,11 @@
         </div>
         <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eef2f6; font-size: 14px;">
           <span style="color: #64748b;">Check-in:</span>
-          <span style="font-weight: 600; color: #1e293b;">{{ $checkInDate->format('D, M j, Y') }} (from 02:00 PM)</span>
+          <span style="font-weight: 600; color: #1e293b;">{{ $checkInDate->format('D, M j, Y') }}@if($property->checkInText()) ({{ $property->checkInText() }})@endif</span>
         </div>
         <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eef2f6; font-size: 14px;">
           <span style="color: #64748b;">Check-out:</span>
-          <span style="font-weight: 600; color: #1e293b;">{{ $checkOutDate->format('D, M j, Y') }} (until 12:00 PM)</span>
+          <span style="font-weight: 600; color: #1e293b;">{{ $checkOutDate->format('D, M j, Y') }}@if($property->checkOutText()) ({{ $property->checkOutText() }})@endif</span>
         </div>
         <div style="display: flex; justify-content: space-between; padding: 10px 0; font-size: 14px;">
           <span style="color: #64748b;">Total Amount:</span>

@@ -195,7 +195,7 @@
 @endsection
 
 @section('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js" integrity="sha384-wFIO1nJgUOP2XDesMi2Xqyej8+jLnzOfBrJbdvz7Pp+UI88xOiL08fKFupi2KqR0" crossorigin="anonymous"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const ctx = document.getElementById('pnlChart').getContext('2d');
@@ -260,10 +260,10 @@ function calcCommission() {
     let gross = parseFloat(document.getElementById('modalGrossAmount').value) || 0;
     let commField = document.getElementById('modalCommAmount');
     let type = document.getElementById('txnTypeSelect').value;
+    // A commission entry is commission in full. Any other entry: the admin types the real
+    // commission (each property has its own rate), so nothing is guessed here.
     if (type === 'commission') {
         commField.value = gross.toFixed(2);
-    } else {
-        commField.value = (gross * 0.12).toFixed(2);
     }
 }
 </script>

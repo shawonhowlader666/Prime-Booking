@@ -147,9 +147,9 @@
             <div class="col-md-2">
                 <select name="type" class="form-select form-select-sm" style="font-size: 13px;" onchange="this.form.submit()">
                     <option value="all" {{ request('type') == 'all' ? 'selected' : '' }}>All Property Types</option>
-                    <option value="hotel" {{ request('type') == 'hotel' ? 'selected' : '' }}>Hotel &amp; Resort</option>
-                    <option value="houseboat" {{ request('type') == 'houseboat' ? 'selected' : '' }}>Ship &amp; Houseboat</option>
-                    <option value="homestay" {{ request('type') == 'homestay' ? 'selected' : '' }}>Eco Cottage &amp; Homestay</option>
+                    @foreach($propertyTypes as $typeKey => $typeLabel)
+                        <option value="{{ $typeKey }}" @selected(request('type') === $typeKey)>{{ $typeLabel }}</option>
+                    @endforeach
                 </select>
             </div>
             <div class="col-md-2">
@@ -159,6 +159,7 @@
                     <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Active / Listed</option>
                     <option value="inactive" {{ request('status') == 'inactive' ? 'selected' : '' }}>Draft / Inactive</option>
                     <option value="featured" {{ request('status') == 'featured' ? 'selected' : '' }}>Featured Only</option>
+                    <option value="preferred" {{ request('status') == 'preferred' ? 'selected' : '' }}>Preferred Only</option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -254,7 +255,11 @@
                             <td>
                                 @if($p->is_featured ?? false)
                                     <span class="badge-status confirmed">Featured</span>
-                                @else
+                                @endif
+                                @if($p->is_preferred ?? false)
+                                    <x-preferred-badge size="sm" class="mt-1" />
+                                @endif
+                                @if(!($p->is_featured ?? false) && !($p->is_preferred ?? false))
                                     <span style="font-size:11px; color:#8c8c8c;">Normal</span>
                                 @endif
                             </td>

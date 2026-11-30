@@ -193,7 +193,7 @@
                     <div class="kpi-icon" style="background:#28c76f;"><i class="fa-solid fa-percent"></i></div>
                     <div>
                         <p class="kpi-value">BDT {{ number_format($stats['commission'] ?? 0) }}</p>
-                        <p class="kpi-label">Platform Commission (12%)</p>
+                        <p class="kpi-label">Platform Commission ({{ \App\Services\AccountingService::effectiveRateLabel((float) ($stats['commission'] ?? 0), (float) ($stats['total_revenue'] ?? 0)) }})</p>
                         <p class="kpi-growth-up"><i class="fa-solid fa-check-circle"></i> Vendor Payable: BDT {{ number_format($stats['vendor_payout'] ?? 0) }}</p>
                     </div>
                 </div>
@@ -441,7 +441,7 @@
 
 @section('scripts')
 {{-- ApexCharts CDN --}}
-<script src="https://cdn.jsdelivr.net/npm/apexcharts@latest/dist/apexcharts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/apexcharts@8.9.2/dist/apexcharts.min.js" integrity="sha384-1v4xXtpMbDo/LD47RwodSf1Q3Pyq7Gll1/7BQKm6MHGkz3pwSlWH/FSI9EXI1KUq" crossorigin="anonymous"></script>
 <script>
 // ── Revenue Area Chart ──────────────────────────────────────────────────
 const revenueMonths  = @json($revenueChart['months']);

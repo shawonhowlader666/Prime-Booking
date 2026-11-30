@@ -441,6 +441,12 @@ class PropertyRepository
                ->whereRaw('COALESCE(NULLIF(max_guests, 0), COALESCE(max_adults, 0) + COALESCE(max_children, 0)) >= ?', [$perRoom]);
         });
 
+        // ── Travelling with children: leave out properties that said "adults only" ──
+        // (a property that has not stated its child policy stays in the results).
+        if ((int) ($params['children'] ?? 0) > 0) {
+            $query->where(fn ($q) => $q->whereNull('children_allowed')->orWhere('children_allowed', true));
+        }
+
         // ── Bed preference & Room features filters ──────────────────────
         $bedTypes = (array)($params['bed_type'] ?? []);
         $roomFeatures = (array)($params['room_feature'] ?? []);

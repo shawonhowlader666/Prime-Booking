@@ -4,7 +4,8 @@
  *
  *  [data-chips]           multi-select option list with search and "add new"
  *  [data-photo-manager]   existing photos (sort, cover, delete) + new uploads with preview
- *  [data-repeater]        add/remove rows (nearby places)
+ *  [data-repeater]        add/remove rows (nearby places, child prices)
+ *  [data-show-when]       show a field only for some values of a select (e.g. a fee for "paid")
  *  [data-map-picker]      Leaflet pin picker bound to latitude/longitude inputs
  *  [data-video-preview]   live preview of a pasted YouTube / MP4 link
  *  [data-file-preview]    thumbnail of a chosen cover photo
@@ -23,22 +24,55 @@
         return n;
     };
 
-    /* ── Chips: tick existing options, add a new one once ─────────────────── */
+    /* ── Chips / Multi-select dropdown: tick options, add a new one once ──── */
     function initChips(box) {
         const list = box.querySelector('[data-chips-list]');
         const search = box.querySelector('[data-chips-search]');
         const addBtn = box.querySelector('[data-chips-add]');
         const counter = box.querySelector('[data-chips-count]');
         const empty = box.querySelector('[data-chips-empty]');
+        const trigger = box.querySelector('[data-ms-trigger]');
+        const triggerText = box.querySelector('[data-ms-text]');
+        const menu = box.querySelector('[data-ms-menu]');
+        const placeholder = box.dataset.placeholder || 'Choose…';
         const name = box.dataset.name;
 
         const chips = () => Array.from(list.querySelectorAll('.lf-chip'));
         const refresh = () => {
-            const n = chips().filter((c) => c.querySelector('input').checked).length;
-            if (counter) counter.textContent = n;
+            const selected = chips().filter((c) => c.querySelector('input').checked);
+            if (counter) counter.textContent = selected.length;
             chips().forEach((c) => c.classList.toggle('is-on', c.querySelector('input').checked));
             if (empty) empty.hidden = chips().length > 0;
+            if (trigger && triggerText) {
+                if (selected.length === 0) {
+                    triggerText.textContent = placeholder;
+                    trigger.classList.add('is-placeholder');
+                } else {
+                    const labels = selected.map((c) => c.querySelector('input').value);
+                    triggerText.textContent = labels.join(', ');
+                    trigger.classList.remove('is-placeholder');
+                }
+            }
         };
+
+        if (trigger && menu) {
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const willOpen = menu.hidden;
+                document.querySelectorAll('[data-ms-menu]').forEach((m) => { m.hidden = true; });
+                document.querySelectorAll('[data-ms-trigger]').forEach((t) => { t.setAttribute('aria-expanded', 'false'); });
+                menu.hidden = !willOpen;
+                trigger.setAttribute('aria-expanded', String(willOpen));
+                if (willOpen && search) setTimeout(() => search.focus(), 20);
+            });
+            menu.addEventListener('click', (e) => e.stopPropagation());
+            document.addEventListener('click', () => {
+                if (!menu.hidden) {
+                    menu.hidden = true;
+                    trigger.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
 
         const makeChip = (label) => {
             const wrap = el('label', 'lf-chip is-on is-new');
@@ -52,8 +86,21 @@
             return wrap;
         };
 
-        const add = () => {
-            const label = norm(search.value);
+        const persistChip = (label) => {
+            const form = box.closest('form[data-listing-form]');
+            const url = form?.dataset.catalogAddUrl;
+            const group = box.dataset.group;
+            const csrf = form?.querySelector('input[name="_token"]')?.value || '';
+            if (!url || !group) return;
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: JSON.stringify({ group, label }),
+            }).catch(() => {});
+        };
+
+        const addLabel = (raw) => {
+            const label = norm(raw);
             if (!label) return;
             const hit = chips().find((c) => key(c.querySelector('input').value) === key(label));
             if (hit) {
@@ -63,25 +110,36 @@
                 setTimeout(() => hit.classList.remove('lf-flash'), 900);
             } else {
                 makeChip(label);
+                persistChip(label);
             }
-            search.value = '';
+            if (search) search.value = '';
             filter();
             refresh();
             box.dispatchEvent(new Event('change', { bubbles: true }));
         };
 
+        const add = () => {
+            const label = norm(search?.value);
+            if (label) {
+                addLabel(label);
+                return;
+            }
+            const form = box.closest('form[data-listing-form]');
+            if (form?._openOptionDialog) {
+                form._openOptionDialog({
+                    title: addBtn?.dataset.title || 'Add option',
+                    group: box.dataset.group,
+                    onSave: (savedLabel) => addLabel(savedLabel),
+                });
+            }
+        };
+
         const filter = () => {
             const q = key(search.value);
-            let exact = false;
             chips().forEach((c) => {
                 const v = key(c.querySelector('input').value);
                 c.hidden = q !== '' && !v.includes(q);
-                if (v === q) exact = true;
             });
-            if (addBtn) {
-                addBtn.disabled = q === '' || exact;
-                addBtn.textContent = q && !exact ? '+ Add "' + norm(search.value) + '"' : '+ Add';
-            }
         };
 
         list.addEventListener('change', refresh);
@@ -261,6 +319,17 @@
         renumber();
     }
 
+    /* ── Show a field only for some values of a select: data-show-when="#f_parking=free,paid" ── */
+    function initShowWhen(box) {
+        const m = /^(.+)=(.*)$/.exec(box.dataset.showWhen || '');
+        const ctrl = m && document.querySelector(m[1]);
+        if (!ctrl) return;
+        const values = m[2].split(',').map((v) => v.trim());
+        const sync = () => { box.hidden = !values.includes(ctrl.value); };
+        ctrl.addEventListener('change', sync);
+        sync();
+    }
+
     /* ── Map pin picker ───────────────────────────────────────────────────── */
     function initMap(box) {
         if (!window.L) return;
@@ -389,15 +458,168 @@
         }, true);
     }
 
+    /* ── Dynamic option quick-add (+ button next to select/option inputs) ─ */
+    function initDynamicOptions(form) {
+        const url = form.dataset.catalogAddUrl;
+        const csrf = form.querySelector('input[name="_token"]')?.value || '';
+        const dlg = document.createElement('dialog');
+        dlg.className = 'lf-opt-dialog';
+        dlg.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong style="font-size:14px;color:#202124" data-opt-title>Add option</strong>
+                <button type="button" class="btn-close" aria-label="Close" data-opt-cancel></button>
+            </div>
+            <div class="mb-2">
+                <label class="form-label" style="font-size:12px;font-weight:600">Option name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control form-control-sm" style="border-radius:0" maxlength="120" placeholder="Enter name…" data-opt-input>
+                <div class="text-danger mt-1" style="font-size:11.5px" data-opt-err hidden></div>
+            </div>
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <button type="button" class="btn btn-sm btn-light border" style="border-radius:0" data-opt-cancel>Cancel</button>
+                <button type="button" class="btn btn-sm btn-primary px-3" style="border-radius:0" data-opt-save>Save &amp; select</button>
+            </div>
+        `;
+        document.body.appendChild(dlg);
+
+        const titleEl = dlg.querySelector('[data-opt-title]');
+        const inputEl = dlg.querySelector('[data-opt-input]');
+        const errEl = dlg.querySelector('[data-opt-err]');
+        const saveBtn = dlg.querySelector('[data-opt-save]');
+        let currentCfg = null;
+
+        const close = () => { dlg.close(); currentCfg = null; };
+        dlg.querySelectorAll('[data-opt-cancel]').forEach((b) => b.addEventListener('click', close));
+
+        form._openOptionDialog = (cfg) => {
+            currentCfg = cfg;
+            titleEl.textContent = cfg.title || 'Add option';
+            inputEl.value = '';
+            errEl.hidden = true;
+            dlg.showModal();
+            inputEl.focus();
+        };
+
+        const submit = async () => {
+            if (!currentCfg) return;
+            const label = inputEl.value.trim();
+            if (!label) {
+                errEl.textContent = 'Please enter a name.';
+                errEl.hidden = false;
+                inputEl.focus();
+                return;
+            }
+
+            if (currentCfg.onSave && (!url || !currentCfg.group)) {
+                currentCfg.onSave(label);
+                close();
+                return;
+            }
+
+            // Vendor forms have no add endpoint: the typed value is put in the field and added to the list on save.
+            if (!url && currentCfg.target) {
+                const target = document.querySelector(currentCfg.target);
+                if (target && target.tagName !== 'SELECT') {
+                    target.value = label;
+                    target.dispatchEvent(new Event('input', { bubbles: true }));
+                    target.dispatchEvent(new Event('change', { bubbles: true }));
+                    close();
+                    return;
+                }
+            }
+
+            if (!url) {
+                errEl.textContent = 'Save endpoint not available.';
+                errEl.hidden = false;
+                return;
+            }
+
+            errEl.hidden = true;
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving…';
+
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrf,
+                    },
+                    body: JSON.stringify({ group: currentCfg.group, label }),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (!res.ok || !json.option) {
+                    throw new Error(json.message || json.errors?.label?.[0] || 'Could not save option.');
+                }
+
+                if (currentCfg.onSave) {
+                    currentCfg.onSave(json.option.label, json.option);
+                } else if (currentCfg.target) {
+                    const target = document.querySelector(currentCfg.target);
+                    if (target) {
+                        if (target.tagName === 'SELECT') {
+                            let opt = Array.from(target.options).find((o) => o.value === json.option.slug);
+                            if (!opt) {
+                                opt = new Option(json.option.label, json.option.slug, true, true);
+                                target.add(opt);
+                            }
+                            target.value = json.option.slug;
+                            target.dispatchEvent(new Event('change', { bubbles: true }));
+                        } else {
+                            const dl = currentCfg.datalist ? document.querySelector(currentCfg.datalist) : null;
+                            if (dl && !Array.from(dl.options).some((o) => o.value.toLowerCase() === json.option.label.toLowerCase())) {
+                                const o = document.createElement('option');
+                                o.value = json.option.label;
+                                dl.appendChild(o);
+                            }
+                            target.value = json.option.label;
+                            target.dispatchEvent(new Event('input', { bubbles: true }));
+                            target.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                    }
+                }
+                close();
+            } catch (err) {
+                errEl.textContent = err.message || 'Failed to add option.';
+                errEl.hidden = false;
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Save & select';
+            }
+        };
+
+        saveBtn.addEventListener('click', submit);
+        inputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); submit(); }
+        });
+
+        form.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-add-option]');
+            if (!btn) return;
+            e.preventDefault();
+            form._openOptionDialog({
+                title: btn.dataset.title || 'Add option',
+                group: btn.dataset.group,
+                target: btn.dataset.target,
+                datalist: btn.dataset.datalist,
+            });
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
-        document.querySelectorAll('[data-chips]').forEach(initChips);
-        document.querySelectorAll('[data-photo-manager]').forEach(initPhotoManager);
-        document.querySelectorAll('[data-repeater]').forEach(initRepeater);
-        document.querySelectorAll('[data-map-picker]').forEach(initMap);
-        document.querySelectorAll('[data-video-preview]').forEach(initVideoPreview);
-        document.querySelectorAll('[data-file-preview]').forEach(initFilePreview);
-        document.querySelectorAll('[data-char-count]').forEach(initCounter);
-        document.querySelectorAll('form[data-listing-form]').forEach(initForm);
+        const safe = (fn) => (node) => { try { fn(node); } catch (e) { console.error(e); } };
+        document.querySelectorAll('form[data-listing-form]').forEach((f) => {
+            safe(initDynamicOptions)(f);
+            safe(initForm)(f);
+        });
+        document.querySelectorAll('[data-chips]').forEach(safe(initChips));
+        document.querySelectorAll('[data-photo-manager]').forEach(safe(initPhotoManager));
+        document.querySelectorAll('[data-repeater]').forEach(safe(initRepeater));
+        document.querySelectorAll('[data-show-when]').forEach(safe(initShowWhen));
+        document.querySelectorAll('[data-map-picker]').forEach(safe(initMap));
+        document.querySelectorAll('[data-video-preview]').forEach(safe(initVideoPreview));
+        document.querySelectorAll('[data-file-preview]').forEach(safe(initFilePreview));
+        document.querySelectorAll('[data-char-count]').forEach(safe(initCounter));
 
         // Section nav: highlight the section in view.
         const nav = document.querySelector('[data-section-nav]');

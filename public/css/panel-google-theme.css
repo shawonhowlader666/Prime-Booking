@@ -1,0 +1,263 @@
+/* Prime Booking — Global Admin & Vendor Google-Form Flat Theme (#14b8a6 Teal Accent, 0px Radius) */
+:root {
+    --primary: #14b8a6 !important;
+    --primary-hover: #0d9488 !important;
+    --primary-active: #0f766e !important;
+    --primary-bg: #f0fdfa !important;
+    --primary-bg-hover: #ccfbf1 !important;
+    --primary-shadow: rgba(20, 184, 166, 0.20) !important;
+    --primary-transparent-10: rgba(20, 184, 166, 0.10) !important;
+    --primary-transparent-20: rgba(20, 184, 166, 0.20) !important;
+
+    --pb-teal: #14b8a6;
+    --pb-teal-hover: #0d9488;
+    --pb-teal-soft: #f0fdfa;
+    --pb-teal-ring: rgba(20, 184, 166, 0.20);
+    --pb-border: #dadce0;
+    --pb-icon-bg: #e8eaed;
+    --pb-ink: #202124;
+    --pb-muted: #5f6368;
+}
+
+/* Zero border-radius across all Admin & Vendor UI components */
+.card,
+.stockifly-card,
+.stat-card,
+.saas-card,
+.saas-input,
+.saas-select,
+.saas-btn,
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea,
+.form-control,
+.form-select,
+.input-group-text,
+.btn,
+.btn-stockifly-primary,
+.btn-add-primary,
+.btn-tbl-col,
+.btn-tbl-gear,
+.modal-content,
+.dropdown-menu,
+.dropdown-item,
+.alert,
+.admin-alert,
+.badge,
+.page-link,
+.nav-tabs .nav-link,
+.nav-pills .nav-link,
+.table-responsive,
+.list-group,
+.list-group-item,
+.sb-nav-item,
+.sb-nav-toggle {
+    border-radius: 0 !important;
+}
+
+/* Google-Form style clean flat cards (uniform 1px border, no top accent bar) */
+.card,
+.stockifly-card {
+    border: 1px solid var(--pb-border) !important;
+    box-shadow: 0 1px 2px rgba(60, 64, 67, 0.06) !important;
+    background: #fff;
+}
+.card-header,
+.card-header-stockifly {
+    background-color: #fff;
+    border-bottom: 1px solid #f1f3f4;
+    padding: 0.65rem 0.9rem;
+}
+.card-body {
+    padding: 0.85rem 1rem;
+}
+
+/* Hide extra helper text below fields across Admin & Vendor (keep validation errors) */
+.card .form-text,
+.stockifly-card .form-text,
+.modal-content .form-text,
+.form-label .opt {
+    display: none !important;
+}
+
+/* Compact crisp form controls & light professional placeholders */
+.form-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #3c4043;
+    margin-bottom: 3px;
+}
+.form-control:not(.topbar-global-search-input),
+.form-select {
+    font-size: 12.5px;
+    border-color: var(--pb-border);
+    color: var(--pb-ink);
+    padding: 0.2rem 0.5rem;
+    height: 30px;
+    min-height: 30px;
+    line-height: 1.3;
+}
+textarea.form-control:not(.topbar-global-search-input) {
+    height: auto;
+    min-height: 60px;
+    padding: 0.35rem 0.55rem;
+}
+.form-control::placeholder,
+textarea.form-control::placeholder {
+    color: #9aa0a6 !important;
+    font-weight: 400;
+    opacity: 1;
+}
+.form-select:has(option[value=""]:checked) {
+    color: #9aa0a6;
+}
+.form-select option {
+    color: var(--pb-ink);
+    background-color: #fff;
+}
+select,
+.form-select,
+.saas-select {
+    accent-color: var(--pb-teal);
+}
+select option:checked,
+select option:hover,
+select option:focus,
+.form-select option:checked,
+.form-select option:hover,
+.form-select option:focus {
+    background: var(--pb-teal) linear-gradient(0deg, var(--pb-teal) 0%, var(--pb-teal) 100%) !important;
+    background-color: var(--pb-teal) !important;
+    color: #ffffff !important;
+}
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--pb-teal) !important;
+    box-shadow: 0 0 0 2px var(--pb-teal-ring) !important;
+}
+
+/* Gray-background input-group icons */
+.input-group {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+}
+.input-group > .form-control,
+.input-group > .form-select,
+.input-group > .saas-input,
+.input-group > .saas-select {
+    width: 1% !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+}
+.input-group-text,
+.input-group-text.lf-ig-icon {
+    background-color: var(--pb-icon-bg) !important;
+    border-color: var(--pb-border) !important;
+    color: #4b5563 !important;
+    height: 30px;
+    font-size: 12px;
+    padding: 0.2rem 0.5rem;
+}
+.input-group-text.lf-ig-icon {
+    width: 30px;
+    flex: 0 0 30px !important;
+    justify-content: center;
+    padding: 0;
+    font-size: 11.5px;
+}
+
+/* Global Theme Color (#14b8a6) for Buttons, Switches, Active States */
+.btn-primary,
+.btn-stockifly-primary,
+.btn-add-primary {
+    background-color: var(--pb-teal) !important;
+    border-color: var(--pb-teal) !important;
+    color: #ffffff !important;
+}
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active,
+.btn-stockifly-primary:hover,
+.btn-stockifly-primary:focus,
+.btn-add-primary:hover,
+.btn-add-primary:focus {
+    background-color: var(--pb-teal-hover) !important;
+    border-color: var(--pb-teal-hover) !important;
+    color: #ffffff !important;
+}
+.btn-outline-primary {
+    color: var(--pb-teal-hover) !important;
+    border-color: var(--pb-teal) !important;
+}
+.btn-outline-primary:hover {
+    background-color: var(--pb-teal) !important;
+    border-color: var(--pb-teal) !important;
+    color: #ffffff !important;
+}
+.form-check-input:checked {
+    background-color: var(--pb-teal) !important;
+    border-color: var(--pb-teal) !important;
+}
+.form-check-input:focus {
+    box-shadow: 0 0 0 2px var(--pb-teal-ring) !important;
+}
+.page-item.active .page-link {
+    background-color: var(--pb-teal) !important;
+    border-color: var(--pb-teal) !important;
+}
+.nav-pills .nav-link.active,
+.nav-tabs .nav-link.active {
+    border-top-color: var(--pb-teal);
+    color: var(--pb-teal-hover);
+}
+.sb-nav-item.active {
+    background-color: var(--pb-teal) !important;
+    color: #ffffff !important;
+}
+.sb-nav-item:hover {
+    background-color: rgba(20, 184, 166, 0.14) !important;
+}
+
+/* Table action buttons: Icon-only compact square buttons (no text labels) */
+table tbody td > a.btn:has(i),
+table tbody td > button.btn:has(i),
+table tbody td > form button:has(i),
+table tbody td .d-flex > a.btn:has(i),
+table tbody td .d-flex > button.btn:has(i),
+table tbody td .d-flex > form button:has(i),
+table tbody td .btn-group > a.btn:has(i),
+table tbody td .btn-group > button.btn:has(i),
+table tbody td .btn-group > form button:has(i),
+table tbody td .action-btns > a:has(i),
+table tbody td .action-btns > button:has(i) {
+    font-size: 0 !important;
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0 !important;
+    line-height: 1 !important;
+    vertical-align: middle;
+}
+table tbody td > a.btn:has(i) > :not(i),
+table tbody td > button.btn:has(i) > :not(i),
+table tbody td > form button:has(i) > :not(i),
+table tbody td .d-flex > a.btn:has(i) > :not(i),
+table tbody td .d-flex > button.btn:has(i) > :not(i),
+table tbody td .d-flex > form button:has(i) > :not(i),
+table tbody td .btn-group > a.btn:has(i) > :not(i),
+table tbody td .btn-group > button.btn:has(i) > :not(i),
+table tbody td .btn-group > form button:has(i) > :not(i),
+table tbody td .action-btns > a:has(i) > :not(i),
+table tbody td .action-btns > button:has(i) > :not(i) {
+    display: none !important;
+}
+table tbody td a:has(i) i,
+table tbody td button:has(i) i {
+    font-size: 12.5px !important;
+    margin: 0 !important;
+}

@@ -385,11 +385,11 @@ body {
             @endif
             <div class="detail-row">
                 <span class="detail-label">Check-in:</span>
-                <span class="detail-val">{{ \Carbon\Carbon::parse($booking->check_in)->format('D, M j, Y') }} (from 02:00 PM)</span>
+                <span class="detail-val">{{ \Carbon\Carbon::parse($booking->check_in)->format('D, M j, Y') }}@if($booking->property?->checkInText()) ({{ $booking->property->checkInText() }})@endif</span>
             </div>
             <div class="detail-row">
                 <span class="detail-label">Check-out:</span>
-                <span class="detail-val">{{ \Carbon\Carbon::parse($booking->check_out)->format('D, M j, Y') }} (until 12:00 PM)</span>
+                <span class="detail-val">{{ \Carbon\Carbon::parse($booking->check_out)->format('D, M j, Y') }}@if($booking->property?->checkOutText()) ({{ $booking->property->checkOutText() }})@endif</span>
             </div>
             <div class="detail-row">
                 <span class="detail-label">Payment Method:</span>

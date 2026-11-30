@@ -118,10 +118,10 @@
                         <td>
                             <div class="d-flex align-items-center gap-1.5 flex-wrap">
                                 <span class="badge bg-light text-dark border" style="font-size:11.5px; font-weight:600;">
-                                    <i class="fa-solid fa-bed text-primary me-1"></i> {{ $room->bed_type ?: 'Standard Bed' }}
+                                    <i class="fa-solid fa-bed text-primary me-1"></i> {{ $room->bed_type ?: '—' }}
                                 </span>
                                 <span class="badge bg-light text-secondary border" style="font-size:11px;">
-                                    <i class="fa-solid fa-user me-1"></i> {{ $room->max_adults ?? 2 }} Adults @if($room->max_children) + {{ $room->max_children }} Child @endif
+                                    <i class="fa-solid fa-user me-1"></i> {{ $room->max_adults ?? '—' }} Adults @if($room->max_children) + {{ $room->max_children }} Child @endif @if($room->max_extra_beds) · {{ $room->max_extra_beds }} extra {{ \Illuminate\Support\Str::plural('bed', $room->max_extra_beds) }} @endif
                                 </span>
                             </div>
                         </td>

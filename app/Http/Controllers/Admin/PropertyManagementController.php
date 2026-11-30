@@ -54,10 +54,11 @@ class PropertyManagementController extends Controller
             ->select([
                 'id', 'vendor_id', 'name', 'slug', 'type', 'city',
                 'star_rating', 'address', 'price_per_night', 'primary_image',
-                'status', 'is_featured', 'created_at',
+                'status', 'is_featured', 'is_preferred', 'created_at',
                 // for the completeness column
                 'images', 'description', 'latitude', 'longitude', 'nearby_places', 'amenities',
                 'house_rules', 'cancellation_policy', 'contact_phone',
+                'children_allowed', 'breakfast', 'parking', 'internet', 'airport_transfer', 'payment_methods',
             ])
             ->withCount(['rooms', 'bookings', 'rooms as rooms_without_photos_count' => fn ($q) => $q->where(fn ($w) => $w->whereNull('images')->orWhere('images', '[]')->orWhere('images', ''))]);
 
@@ -79,6 +80,8 @@ class PropertyManagementController extends Controller
         if ($request->filled('status') && $request->status !== 'all') {
             if ($request->status === 'featured') {
                 $query->where('is_featured', true);
+            } elseif ($request->status === 'preferred') {
+                $query->where('is_preferred', true);
             } elseif ($request->status === 'active') {
                 $query->whereIn('status', Property::LIVE_STATUSES);   // "published" listings are live too
             } else {
@@ -97,7 +100,12 @@ class PropertyManagementController extends Controller
         $properties = $query->latest('id')->paginate(per_page(15))->withQueryString();
         $vendors = User::where('role', 'vendor')->orderBy('name')->get(['id', 'name']);
 
-        return view('admin.properties.index', compact('properties', 'stats', 'vendors'));
+        // Every type in the admin's catalog (hidden ones too: old listings may still use them), key => label.
+        $propertyTypes = app(\App\Services\Catalog\CatalogService::class)
+            ->all(\App\Models\CatalogOption::PROPERTY_TYPE)
+            ->pluck('label', 'slug');
+
+        return view('admin.properties.index', compact('properties', 'stats', 'vendors', 'propertyTypes'));
     }
 
     public function create()
@@ -148,6 +156,8 @@ class PropertyManagementController extends Controller
                 return back()->withInput()->with('error', 'Add at least one active room with a price before setting this listing live.');
             }
             $attributes['status'] = $status;
+            // Offline by an admin's hand stays offline until an admin says otherwise.
+            $attributes['admin_suspended_at'] = $status === Property::STATUS_INACTIVE ? now() : null;
             if ($goingLive && !$property->approved_at) {
                 $attributes['approved_at'] = now();
             }
@@ -183,7 +193,10 @@ class PropertyManagementController extends Controller
         }
 
         $newStatus = $isLive ? 'inactive' : 'active';
-        $property->update(['status' => $newStatus] + ($oldStatus === 'pending' ? ['approved_at' => now(), 'rejection_reason' => null] : []));
+        $property->update(
+            ['status' => $newStatus, 'admin_suspended_at' => $newStatus === 'inactive' ? now() : null]
+            + ($oldStatus === 'pending' ? ['approved_at' => now(), 'rejection_reason' => null] : [])
+        );
         $msg = $oldStatus === 'pending'
             ? 'Property "' . $property->name . '" approved and published live!'
             : 'Property status changed to ' . ucfirst($newStatus) . '.';
@@ -203,9 +216,10 @@ class PropertyManagementController extends Controller
 
         DB::transaction(function () use ($property, $request) {
             $data = [
-                'status'           => 'active',
-                'approved_at'      => now(),
-                'rejection_reason' => null,
+                'status'             => 'active',
+                'approved_at'        => now(),
+                'rejection_reason'   => null,
+                'admin_suspended_at' => null,
             ];
 
             if ($request->filled('commission_rate')) {
@@ -274,26 +288,38 @@ class PropertyManagementController extends Controller
         if (empty($ids) || !is_array($ids)) {
             return back()->with('error', 'Please select at least one property to apply bulk action.');
         }
+        $ids = array_values(array_unique(array_map('intval', $ids)));
 
+        // Bulk actions save model by model (never a raw query update), so every listing gets the
+        // same audit-log entry and cache refresh as a single action. Selections are one page at most.
         if ($action === 'approve') {
             // Same rule as a single approval: only listings with a room on sale can go live.
             $bookable = Property::whereIn('id', $ids)
                 ->whereHas('rooms', fn ($q) => $q->where('status', 'active')->where('price_per_night', '>', 0))
-                ->pluck('id');
-            Property::whereIn('id', $bookable)->update(['status' => 'active', 'rejection_reason' => null]);
-            Property::whereIn('id', $bookable)->whereNull('approved_at')->update(['approved_at' => now()]);
+                ->get();
+            DB::transaction(fn () => $bookable->each(fn (Property $p) => $p->update([
+                'status'             => 'active',
+                'rejection_reason'   => null,
+                'admin_suspended_at' => null,
+                'approved_at'        => $p->approved_at ?? now(),
+            ])));
+            $bookable = $bookable->modelKeys();
 
-            $skipped = count($ids) - $bookable->count();
-            $msg = '✅ ' . $bookable->count() . ' properties approved and published live.';
+            $skipped = count($ids) - count($bookable);
+            $msg = '✅ ' . count($bookable) . ' properties approved and published live.';
             if ($skipped > 0) {
                 $msg .= " {$skipped} skipped: no active room with a price yet.";
             }
-            return back()->with($skipped > 0 && $bookable->isEmpty() ? 'error' : 'success', $msg);
+            return back()->with($skipped > 0 && $bookable === [] ? 'error' : 'success', $msg);
         }
 
         if ($action === 'deactivate') {
-            Property::whereIn('id', $ids)->update(['status' => 'inactive']);
-            return back()->with('success', 'Selected ' . count($ids) . ' properties deactivated.');
+            // An admin decision: the vendor cannot switch these back on.
+            $properties = Property::whereIn('id', $ids)->get();
+            DB::transaction(fn () => $properties->each(
+                fn (Property $p) => $p->update(['status' => 'inactive', 'admin_suspended_at' => now()])
+            ));
+            return back()->with('success', 'Selected ' . $properties->count() . ' properties deactivated.');
         }
 
         if ($action === 'delete') {
@@ -316,7 +342,8 @@ class PropertyManagementController extends Controller
             }
 
             if (!empty($canDelete)) {
-                Property::whereIn('id', $canDelete)->delete();
+                $deletable = Property::whereIn('id', $canDelete)->get();
+                DB::transaction(fn () => $deletable->each(fn (Property $p) => $p->delete()));
             }
 
             if (!empty($blocked)) {

@@ -143,7 +143,7 @@ class Promotion extends Model
         $key = 'promotion_token:' . $token . ':' . md5((string) $city);
 
         return \Illuminate\Support\Facades\Cache::remember($key, 600, function () use ($token, $city) {
-            $live = Property::query()->whereIn('status', ['active', 'published']);
+            $live = Property::active();
             if ($city) {
                 $live->where('city', $city);
             }

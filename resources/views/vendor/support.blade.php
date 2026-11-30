@@ -37,6 +37,27 @@
                     <button type="submit" class="btn-add-primary w-100" style="height:38px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;"><i class="fa-solid fa-paper-plane"></i> Submit Support Request</button>
                 </form>
             </div>
+
+            {{-- The vendor's own tickets, newest first; each opens its conversation. --}}
+            <div class="stockifly-card p-3 mt-3">
+                <div class="fw-bold mb-3 pb-2 border-bottom" style="font-size:13px;color:var(--primary);text-transform:uppercase;letter-spacing:.5px;"><i class="fa-solid fa-ticket me-1"></i> My Support Tickets</div>
+                @forelse($tickets as $t)
+                    <a href="{{ route('vendor.support.ticket', $t->id) }}" class="d-flex align-items-center justify-content-between gap-2 py-2 border-bottom text-decoration-none">
+                        <div style="min-width:0;">
+                            <div class="fw-bold text-truncate" style="font-size:12.5px;color:#1e293b;">{{ $t->subject }}</div>
+                            <div style="font-size:11px;color:#64748b;">
+                                {{ $t->ticket_number }} · {{ $t->created_at?->format('d M Y') }} · {{ $t->replies_count }} {{ \Illuminate\Support\Str::plural('reply', $t->replies_count) }}
+                            </div>
+                        </div>
+                        <span class="badge {{ $t->statusBadgeClass() }}" style="font-size:10.5px;padding:3px 9px;border-radius:4px;font-weight:700;flex-shrink:0;">{{ ucwords(str_replace('_', ' ', $t->status)) }}</span>
+                    </a>
+                @empty
+                    <div style="font-size:12.5px;color:#64748b;">No support tickets yet.</div>
+                @endforelse
+                @if($tickets->hasPages())
+                    <div class="mt-3">{{ $tickets->links() }}</div>
+                @endif
+            </div>
         </div>
         <div class="col-lg-5">
             <div class="stockifly-card p-3 mb-3">

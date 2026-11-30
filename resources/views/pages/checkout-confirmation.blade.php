@@ -53,7 +53,7 @@
                         <div>
                             <h6 class="fw-bold text-dark mb-1" style="font-size: 15px;">{{ $booking->property->name }}</h6>
                             <div class="text-warning mb-1" style="font-size: 12px;">
-                                @for($s=0; $s<($booking->property->star_rating ?? 5); $s++)★@endfor
+                                @for($s=0; $s<(int) $booking->property->star_rating; $s++)★@endfor
                             </div>
                             <div class="small text-secondary"><i class="fa-solid fa-location-dot me-1"></i> {{ $booking->property->address }}</div>
                         </div>
@@ -82,14 +82,14 @@
                             <div class="p-3 border rounded-3 bg-light text-center">
                                 <small class="text-muted d-block">CHECK-IN</small>
                                 <strong class="text-dark fs-6 d-block">{{ date('D, M d, Y', strtotime($booking->check_in)) }}</strong>
-                                <small class="text-primary fw-semibold">From 2:00 PM</small>
+                                <small class="text-primary fw-semibold">{{ ucfirst($booking->property->checkInText() ?? '—') }}</small>
                             </div>
                         </div>
                         <div class="col-6">
                             <div class="p-3 border rounded-3 bg-light text-center">
                                 <small class="text-muted d-block">CHECK-OUT</small>
                                 <strong class="text-dark fs-6 d-block">{{ date('D, M d, Y', strtotime($booking->check_out)) }}</strong>
-                                <small class="text-primary fw-semibold">Until 12:00 PM</small>
+                                <small class="text-primary fw-semibold">{{ ucfirst($booking->property->checkOutText() ?? '—') }}</small>
                             </div>
                         </div>
                     </div>

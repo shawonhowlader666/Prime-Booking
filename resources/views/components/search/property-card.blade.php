@@ -273,6 +273,7 @@
 
     // Badges: admin ribbon badge, earned "Best rated" ribbon, and live availability for the searched dates.
     $ribbonBadge       = trim((string) $get('ribbon_badge', ''));
+    $isPreferred       = (bool) $get('is_preferred', false);   // admin-set "Prime Booking Preferred"
     $hasRibbon         = $stars === 5 && $hasReviews && $scoreNum >= 8.5 && $revCountInt >= 10;
     $roomsLeftForDates = $get('available_rooms_for_dates');
     $isSoldOutForDates = $roomsLeftForDates !== null && (int) $roomsLeftForDates === 0;
@@ -416,6 +417,9 @@
                           @endfor
                         </div>
                       </div>
+                      @if($isPreferred)
+                        <x-preferred-badge size="sm" />
+                      @endif
                     </div>
                   </div>
                 </div>

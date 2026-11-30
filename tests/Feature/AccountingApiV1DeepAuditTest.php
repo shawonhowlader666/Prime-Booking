@@ -246,7 +246,8 @@ class AccountingApiV1DeepAuditTest extends TestCase
         $postRes->assertStatus(200)
             ->assertJson(['success' => true]);
 
-        $this->assertEquals(15.0, (float) \App\Models\SiteSetting::get('default_commission_rate'));
+        $this->assertEquals(15.0, \App\Services\AccountingService::defaultCommissionRate());
+        $this->assertEquals(15.0, (float) \App\Models\SiteSetting::get('platform_commission'), 'The API and the admin settings page share one setting.');
     }
 
     public function test_api_rewards_checkout_estimator(): void

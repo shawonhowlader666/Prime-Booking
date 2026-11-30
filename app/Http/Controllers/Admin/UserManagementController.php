@@ -7,11 +7,16 @@ use App\Models\User;
 use App\Models\Booking;
 use App\Models\Property;
 use App\Models\ActivityLog;
+use App\Services\User\AccountModerationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 
 class UserManagementController extends Controller
 {
+    public function __construct(private readonly AccountModerationService $moderation) {}
+
     // ─── List Users ───────────────────────────────────────────────────────
 
     public function index(Request $request)
@@ -96,30 +101,13 @@ class UserManagementController extends Controller
     {
         $user = User::findOrFail($id);
 
-        if ($user->role === 'super_admin' || ($user->role === 'admin' && !auth()->user()->isSuperAdmin())) {
-            return back()->with('error', 'Unauthorized to suspend administrative accounts.');
+        if (! $this->moderation->canModerate(auth()->user(), $user)) {
+            return back()->with('error', 'Unauthorized to suspend this account.');
         }
 
-        $user->update(['status' => 'banned']);
-
-        // Revoke all Sanctum API tokens immediately
-        $user->tokens()->delete();
-
-        // High-Security IP Firewall Ban: ban the target user's last recorded IP from activity logs, never the admin's own IP
-        $adminIp = request()->ip();
-        $targetIp = \App\Models\ActivityLog::where('user_id', $user->id)
-            ->whereNotNull('ip_address')
-            ->latest()
-            ->value('ip_address');
-
-        if ($targetIp && !in_array($targetIp, ['127.0.0.1', '::1', $adminIp])) {
-            \App\Models\BannedIp::firstOrCreate(
-                ['ip_address' => $targetIp],
-                ['user_id' => $user->id, 'reason' => 'User Account Banned', 'banned_by' => auth()->user()?->name ?? 'Admin']
-            );
-        }
-
-        $this->log('banned', $user, "BANNED user account: {$user->name} ({$user->email})" . ($targetIp ? " [IP: {$targetIp}]" : ""));
+        // Status, API tokens, every open web session, IP firewall and (for a vendor) public listings.
+        $this->moderation->ban($user, auth()->user(), request()->ip());
+        $this->log('banned', $user, "BANNED user account: {$user->name} ({$user->email})");
 
         return back()->with('success', "User \"{$user->name}\" has been banned successfully.");
     }
@@ -130,14 +118,11 @@ class UserManagementController extends Controller
     {
         $user = User::findOrFail($id);
 
-        if ($user->role === 'super_admin' || ($user->role === 'admin' && !auth()->user()->isSuperAdmin())) {
-            return back()->with('error', 'Unauthorized to modify administrative accounts.');
+        if (! $this->moderation->canModerate(auth()->user(), $user)) {
+            return back()->with('error', 'Unauthorized to modify this account.');
         }
 
-        $user->update(['status' => 'active']);
-
-        // Remove IP firewall ban if exists
-        \App\Models\BannedIp::where('user_id', $user->id)->delete();
+        $this->moderation->activate($user);
 
         $this->log('activated', $user, "Activated user: {$user->email}");
         return back()->with('success', "User \"{$user->name}\" is now active.");
@@ -181,7 +166,7 @@ class UserManagementController extends Controller
     public function promoteVendor($id)
     {
         $user = User::findOrFail($id);
-        if ($user->isAdmin() && !auth()->user()->isSuperAdmin()) {
+        if (! $this->moderation->canModerate(auth()->user(), $user)) {
             return back()->with('error', 'Only Super Admin can alter administrative accounts.');
         }
         $old  = $user->role;
@@ -221,8 +206,14 @@ class UserManagementController extends Controller
             'email'  => 'required|email|unique:users,email,' . $id,
             'phone'  => 'nullable|string|max:20',
             'role'   => 'required|in:customer,vendor,admin,super_admin',
-            'status' => 'required|in:active,inactive,banned',
+            'status'   => 'required|in:active,inactive,banned',
+            'password' => ['nullable', 'string', Password::defaults()],
         ]);
+
+        $statusChanges = $request->input('status') !== $user->status;
+        if ($statusChanges && ! $this->moderation->canModerate(auth()->user(), $user)) {
+            return back()->withInput()->with('error', 'You are not allowed to change the status of this account.');
+        }
 
         $roleToSet = $request->role;
         // Non-super-admins cannot elevate anyone to admin/super_admin
@@ -230,13 +221,17 @@ class UserManagementController extends Controller
             $roleToSet = $user->role;
         }
 
-        $updateData = $request->only(['name','email','phone','status']);
-        $updateData['role'] = $roleToSet;
+        DB::transaction(function () use ($request, $user, $roleToSet): void {
+            $user->update($request->only(['name', 'email', 'phone']) + ['role' => $roleToSet]);
 
-        $user->update($updateData);
+            if ($request->filled('password')) {
+                $user->update(['password' => Hash::make($request->password)]);
+            }
+        });
 
-        if ($request->filled('password')) {
-            $user->update(['password' => Hash::make($request->password)]);
+        // A move into or out of "banned" also ends sessions, revokes tokens and hides/restores listings.
+        if ($statusChanges) {
+            $this->moderation->applyStatus($user, $request->input('status'), auth()->user(), $request->ip());
         }
 
         $this->log('updated', $user, "Updated user profile: {$user->email}");
@@ -293,48 +288,45 @@ class UserManagementController extends Controller
             return back()->with('error', 'Please select at least one user to perform bulk action.');
         }
 
-        // Exclude current logged in admin and super_admins from destructive actions
-        $targetUsers = User::whereIn('id', $userIds)
-            ->where('id', '!=', auth()->id())
-            ->where('role', '!=', 'super_admin')
-            ->get();
+        $actor = auth()->user();
+
+        // The same rule as the single-user actions: never yourself, never a Super Admin,
+        // an Admin only by a Super Admin. Role changes and deletes never touch staff accounts
+        // at all; those go through the dedicated role screen.
+        $staffSafeAction = in_array($action, ['make_vendor', 'make_customer', 'delete'], true);
+        $targetUsers = User::whereIn('id', array_map('intval', $userIds))->get()
+            ->filter(fn (User $user) => $this->moderation->canModerate($actor, $user))
+            ->reject(fn (User $user) => $staffSafeAction && $user->isAdmin())
+            ->values();
 
         $count = $targetUsers->count();
 
         if ($count === 0) {
-            return back()->with('error', 'No eligible users found for bulk action (super admins and your own account are protected).');
+            return back()->with('error', 'No eligible users found for bulk action (your own account and administrative accounts are protected).');
         }
 
         switch ($action) {
             case 'ban':
                 foreach ($targetUsers as $user) {
-                    $user->update(['status' => 'banned']);
-                    $user->tokens()->delete();
+                    $this->moderation->ban($user, $actor, $request->ip());
                 }
                 $this->log('bulk_banned', null, "Bulk banned {$count} users");
                 return back()->with('success', "{$count} users have been banned and blocked successfully.");
 
             case 'activate':
                 foreach ($targetUsers as $user) {
-                    $user->update(['status' => 'active']);
-                    \App\Models\BannedIp::where('user_id', $user->id)->delete();
+                    $this->moderation->activate($user);
                 }
                 $this->log('bulk_activated', null, "Bulk activated {$count} users");
                 return back()->with('success', "{$count} users have been activated successfully.");
 
             case 'make_vendor':
-                foreach ($targetUsers as $user) {
-                    $user->update(['role' => 'vendor']);
-                }
+                User::whereKey($targetUsers->modelKeys())->update(['role' => 'vendor']);
                 $this->log('bulk_promoted_vendor', null, "Bulk promoted {$count} users to Vendor");
                 return back()->with('success', "{$count} users have been promoted to Vendor role.");
 
             case 'make_customer':
-                foreach ($targetUsers as $user) {
-                    if ($user->role !== 'admin') {
-                        $user->update(['role' => 'customer']);
-                    }
-                }
+                User::whereKey($targetUsers->modelKeys())->update(['role' => 'customer']);
                 $this->log('bulk_demoted_customer', null, "Bulk changed {$count} users to Customer");
                 return back()->with('success', "{$count} users have been set to Customer role.");
 
@@ -344,10 +336,6 @@ class UserManagementController extends Controller
                 $blockedVendors = [];
 
                 foreach ($targetUsers as $user) {
-                    if ($user->role === 'admin' || $user->role === 'super_admin') {
-                        continue;
-                    }
-
                     if ($user->isVendor()) {
                         $hasActive = Booking::whereHas('property', fn($q) => $q->where('vendor_id', $user->id))
                             ->whereIn('status', ['confirmed', 'pending'])

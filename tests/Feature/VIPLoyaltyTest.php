@@ -11,7 +11,7 @@ class VIPLoyaltyTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function vip_loyalty_service_returns_correct_bronze_tier_for_guest()
     {
         $service = app(VIPLoyaltyService::class);
@@ -23,7 +23,7 @@ class VIPLoyaltyTest extends TestCase
         $this->assertEquals(2, $result['bookings_needed']);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function vip_public_page_is_accessible()
     {
         $response = $this->get('/vip');
@@ -31,7 +31,7 @@ class VIPLoyaltyTest extends TestCase
         $response->assertSee('What is PrimeVIP?');
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function vip_public_api_returns_json_structure()
     {
         $response = $this->getJson('/api/v1/vip/tiers');

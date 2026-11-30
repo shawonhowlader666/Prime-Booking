@@ -233,6 +233,67 @@ class CatalogService
     }
 
     /**
+     * Adds the standard choices of config/catalog-defaults.php that a list does not have yet
+     * (matched by slug, so "Sea View" and "Sea view" are one option). Existing options keep
+     * their label; one without an icon gets the standard icon. Nothing is selected on listings.
+     *
+     * @return int options added
+     */
+    public function loadDefaults(): int
+    {
+        $added = 0;
+        foreach ((array) config('catalog-defaults', []) as $group => $options) {
+            if (!CatalogOption::isGroup($group)) {
+                continue;
+            }
+
+            $existing = CatalogOption::where('group', $group)->pluck('icon', 'slug')->all();
+            $sort = (int) CatalogOption::where('group', $group)->max('sort_order');
+
+            foreach ((array) $options as $label => $icon) {
+                $label = CatalogOption::cleanLabel((string) $label);
+                $slug  = CatalogOption::slugFor($label);
+                if ($label === '' || $slug === '') {
+                    continue;
+                }
+
+                if (array_key_exists($slug, $existing)) {
+                    if ($icon && empty($existing[$slug])) {
+                        CatalogOption::where('group', $group)->where('slug', $slug)->update(['icon' => $icon]);
+                    }
+                    continue;
+                }
+
+                CatalogOption::create([
+                    'group' => $group, 'label' => $label, 'slug' => $slug, 'icon' => $icon,
+                    'sort_order' => $sort += 10, 'is_active' => true,
+                ]);
+                $existing[$slug] = $icon;
+                $added++;
+            }
+        }
+        $this->flush();
+
+        return $added;
+    }
+
+    /** Whether a label is one of the standard choices of its list (config/catalog-defaults.php). */
+    public function isStandard(string $group, string $slug): bool
+    {
+        static $map = null;
+        if ($map === null) {
+            $map = [];
+            foreach ((array) config('catalog-defaults', []) as $g => $options) {
+                foreach (array_keys((array) $options) as $label) {
+                    $map[$g][CatalogOption::slugFor(CatalogOption::cleanLabel((string) $label))] = true;
+                }
+            }
+        }
+
+        return isset($map[$group][$slug]);
+    }
+
+    /**
      * How many listings use each option of a list.
      *
      * @return array<int, int> option id => listings
@@ -364,19 +425,22 @@ class CatalogService
     /** Calls $fn($model, $storedValue, $shape, $column) for every listing row of the list's table. */
     private function eachListing(string $group, callable $fn): void
     {
-        [$class, $column, $shape] = CatalogOption::USED_BY[$group] ?? [null, null, null];
-        if (!$class) {
+        $usedBy = CatalogOption::USED_BY[$group] ?? null;
+        if (!$usedBy) {
             return;
         }
 
-        $class::query()->select(['id', $column])->whereNotNull($column)->chunkById(200, function ($rows) use ($fn, $column, $shape) {
-            foreach ($rows as $row) {
-                // Raw value: model accessors (e.g. room image URLs) must not leak into what is written back.
-                $raw = $row->getAttributes()[$column] ?? null;
-                $value = in_array($shape, ['one', 'key'], true) ? $raw : (is_string($raw) ? json_decode($raw, true) : $raw);
-                $fn($row, $value, $shape, $column);
-            }
-        });
+        // One list can feed several columns (smoking policy: rooms and properties).
+        foreach (is_array($usedBy[0]) ? $usedBy : [$usedBy] as [$class, $column, $shape]) {
+            $class::query()->select(['id', $column])->whereNotNull($column)->chunkById(200, function ($rows) use ($fn, $column, $shape) {
+                foreach ($rows as $row) {
+                    // Raw value: model accessors (e.g. room image URLs) must not leak into what is written back.
+                    $raw = $row->getAttributes()[$column] ?? null;
+                    $value = in_array($shape, ['one', 'key'], true) ? $raw : (is_string($raw) ? json_decode($raw, true) : $raw);
+                    $fn($row, $value, $shape, $column);
+                }
+            });
+        }
     }
 
     /** @return list<string> */

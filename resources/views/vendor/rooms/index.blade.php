@@ -111,10 +111,10 @@
                         <td>
                             <div class="d-flex align-items-center gap-2 flex-wrap">
                                 <span class="badge bg-light text-dark border px-2.5 py-1 d-inline-flex align-items-center" style="font-size:11.5px; font-weight:600;">
-                                    <i class="fa-solid fa-bed text-primary" style="margin-right:6px;"></i> {{ $r->bed_type ?: 'Standard Bed' }}
+                                    <i class="fa-solid fa-bed text-primary" style="margin-right:6px;"></i> {{ $r->bed_type ?: '—' }}
                                 </span>
                                 <span class="badge bg-light text-secondary border px-2.5 py-1 d-inline-flex align-items-center" style="font-size:11px;">
-                                    <i class="fa-solid fa-user" style="margin-right:6px;"></i> {{ $r->max_adults }} Adults @if($r->max_children) + {{ $r->max_children }} Child @endif
+                                    <i class="fa-solid fa-user" style="margin-right:6px;"></i> {{ $r->max_adults }} Adults @if($r->max_children) + {{ $r->max_children }} Child @endif @if($r->max_extra_beds) · {{ $r->max_extra_beds }} extra {{ \Illuminate\Support\Str::plural('bed', $r->max_extra_beds) }} @endif
                                 </span>
                             </div>
                         </td>

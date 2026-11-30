@@ -41,14 +41,35 @@ class BookingPriceCalculator
         private readonly RewardPointService $rewards,
     ) {}
 
-    /** Add-ons a guest can attach at checkout. Prices are computed server-side only. */
-    public function availableAddons(int $guests, int $nights): array
+    /**
+     * Add-ons a guest can attach at checkout, priced server-side from the listing's own facts:
+     * an airport transfer only when the hotel sells one (its one-way fee), breakfast only when the
+     * hotel sells it and the chosen room does not already include it (price per guest per night).
+     * A hotel that states nothing offers no add-on.
+     *
+     * @return array<string, array{key: string, name: string, price: float}>
+     */
+    public function availableAddons(Property $property, ?Room $room, int $guests, int $nights): array
     {
-        return [
-            'airport_transfer' => ['key' => 'airport_transfer', 'name' => 'Private Airport Pickup & Transfer', 'price' => 1500.0],
-            'daily_breakfast'  => ['key' => 'daily_breakfast', 'name' => 'Buffet Breakfast (All Guests)', 'price' => 500.0 * max(1, $guests) * max(1, $nights)],
-            'spa_package'      => ['key' => 'spa_package', 'name' => '60-Min Wellness Spa Voucher', 'price' => 2000.0],
-        ];
+        $addons = [];
+
+        $transferFee = (float) ($property->airport_transfer_fee ?? 0);
+        if ($property->airport_transfer === 'paid' && $transferFee > 0) {
+            $addons['airport_transfer'] = ['key' => 'airport_transfer', 'name' => 'Airport transfer (one way)', 'price' => round($transferFee, 2)];
+        }
+
+        $breakfastPrice = (float) ($property->breakfast_charge ?? 0);
+        if ($property->breakfast === 'paid' && $breakfastPrice > 0 && !($room?->breakfast_included)) {
+            $guests = max(1, $guests);
+            $nights = max(1, $nights);
+            $addons['daily_breakfast'] = [
+                'key'   => 'daily_breakfast',
+                'name'  => 'Breakfast for ' . $guests . ' ' . ($guests === 1 ? 'guest' : 'guests') . ', ' . $nights . ' ' . ($nights === 1 ? 'night' : 'nights'),
+                'price' => round($breakfastPrice * $guests * $nights, 2),
+            ];
+        }
+
+        return $addons;
     }
 
     public function taxRatePercent(): float
@@ -118,7 +139,7 @@ class BookingPriceCalculator
         $points = $this->resolvePointsRedemption($user, $redeemPoints, $afterDiscounts);
 
         // ── Add-ons ─────────────────────────────────────────────────────
-        $catalog     = $this->availableAddons($guests, $nights);
+        $catalog     = $this->availableAddons($property, $room, $guests, $nights);
         $addons      = [];
         $addonsTotal = 0.0;
         foreach (array_unique(array_map('strval', $addonKeys)) as $key) {
@@ -136,7 +157,7 @@ class BookingPriceCalculator
         $total     = round($taxable + $taxAmount, 2);
 
         // ── Commission is charged on what the guest pays for the room ───
-        $commissionRate   = (float) ($property->commission_rate ?? 12.0);
+        $commissionRate   = (float) ($property->commission_rate ?? \App\Services\AccountingService::defaultCommissionRate());
         $commissionBase   = round(max(0, $subtotal - $coupon['discount'] - $vipDiscount), 2);
         $commissionAmount = round($commissionBase * $commissionRate / 100, 2);
         $vendorPayout     = round(max(0, $commissionBase - $commissionAmount), 2);

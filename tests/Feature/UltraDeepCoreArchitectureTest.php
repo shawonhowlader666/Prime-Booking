@@ -15,7 +15,7 @@ use App\Services\AccountingService;
 use App\Services\CouponService;
 use App\Services\DynamicPricingService;
 use App\Services\InventoryService;
-use App\Services\PaymentVerificationService;
+use App\Services\Booking\BookingLifecycleService;
 use App\Services\RewardPointService;
 use App\Services\VIPLoyaltyService;
 use Carbon\Carbon;
@@ -80,6 +80,8 @@ class UltraDeepCoreArchitectureTest extends TestCase
     public function test_full_end_to_end_booking_creation_transaction(): void
     {
         [$property, $room] = $this->createTestPropertyAndRoom(totalRooms: 5, price: 6000.0);
+        // Breakfast is sold as an add-on only by a hotel that states a breakfast price.
+        $property->update(['breakfast' => 'paid', 'breakfast_charge' => 500]);
 
         $coupon = Coupon::create([
             'code'        => 'DEEPTEST10',
@@ -347,9 +349,9 @@ class UltraDeepCoreArchitectureTest extends TestCase
     }
 
     /**
-     * 7. Test Payment Verification Sandbox & Duplicate Guard.
+     * 7. A confirmed payment is applied once; a retried gateway callback changes nothing.
      */
-    public function test_payment_verification_service_sandbox_and_duplicate_guard(): void
+    public function test_payment_confirmation_is_idempotent(): void
     {
         [$property, $room] = $this->createTestPropertyAndRoom();
         $booking = Booking::create([
@@ -372,17 +374,16 @@ class UltraDeepCoreArchitectureTest extends TestCase
             'status'            => 'pending',
         ]);
 
-        $payService = app(PaymentVerificationService::class);
-        $paymentId = 'BKASH_SANDBOX_' . Str::random(8);
+        $lifecycle = app(BookingLifecycleService::class);
 
-        // 1. Sandbox verification should approve
-        $res = $payService->verifyBkash($booking->id, $paymentId);
-        $this->assertTrue($res['success']);
-        $this->assertEquals($paymentId, $res['txn_id']);
+        // 1. The first verified payment confirms the booking.
+        $this->assertSame(BookingLifecycleService::PAID, $lifecycle->confirmPayment($booking, 'bkash', 'TRX-ONCE', 10750.0));
+        $this->assertSame('paid', $booking->fresh()->payment_status);
 
-        // 2. Duplicate detection check
-        $this->assertTrue($payService->isDuplicateTransaction($booking->id, $paymentId));
-        $this->assertFalse($payService->isDuplicateTransaction($booking->id, 'NON_EXISTENT_TXN'));
+        // 2. A gateway retry is a no-op: one transaction, one ledger credit.
+        $this->assertSame(BookingLifecycleService::ALREADY_PAID, $lifecycle->confirmPayment($booking, 'bkash', 'TRX-ONCE', 10750.0));
+        $this->assertSame(1, \App\Models\PaymentTransaction::where('booking_id', $booking->id)->count());
+        $this->assertSame(1, \App\Models\AccountingLedger::where('booking_id', $booking->id)->where('type', 'credit')->count());
     }
 
     /**

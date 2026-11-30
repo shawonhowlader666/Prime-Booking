@@ -26,9 +26,6 @@ class HotelPageData
         'value_score'       => 'Value for money',
     ];
 
-    /** Statuses that make a listing visible to guests. */
-    public const LIVE_STATUSES = ['active', 'published', 'approved'];
-
     /**
      * Score label on the 10-point scale used across the site.
      */
@@ -90,7 +87,7 @@ class HotelPageData
         $city = trim((string) $property->city);
 
         return Cache::remember('hotel_page_counts_' . md5(strtolower($city)), 600, function () use ($city) {
-            $live = fn () => Property::whereIn('status', self::LIVE_STATUSES);
+            $live = fn () => Property::active();
 
             return [
                 'country' => $live()->count(),
@@ -317,7 +314,7 @@ class HotelPageData
     public function destinations(int $limit = 12): array
     {
         return Cache::remember('hotel_page_destinations_' . $limit, 600, function () use ($limit) {
-            $live = Property::whereIn('status', self::LIVE_STATUSES)
+            $live = Property::active()
                 ->selectRaw('city, COUNT(*) as n')
                 ->groupBy('city')
                 ->pluck('n', 'city');
@@ -345,6 +342,11 @@ class HotelPageData
      */
     public function parking(Property $property): ?array
     {
+        // The parking fact the listing states wins; amenity names are read only when it is blank.
+        if (in_array($property->parking, ['free', 'paid', 'none'], true)) {
+            return ['available' => $property->parking !== 'none', 'free' => $property->parking === 'free', 'paid' => $property->parking === 'paid'];
+        }
+
         $amenities = array_map(fn ($a) => strtolower(is_array($a) ? (string) ($a['name'] ?? '') : (string) $a), (array) $property->amenities);
         $mentions = array_values(array_filter($amenities, fn ($a) => str_contains($a, 'parking')));
 
@@ -354,6 +356,118 @@ class HotelPageData
 
         $free = (bool) array_filter($mentions, fn ($a) => str_contains($a, 'free'));
 
-        return ['available' => true, 'free' => $free];
+        return ['available' => true, 'free' => $free, 'paid' => false];
+    }
+
+    /**
+     * The "Some helpful facts" and policy lines of the hotel page, built only from what the
+     * listing states. A fact not stated is null, and the page prints "—" for it.
+     *
+     * @return array<string, mixed>
+     */
+    public function facts(Property $property): array
+    {
+        $money = fn ($v) => $v === null ? null : \App\Services\CurrencyService::format((float) $v);
+        $time  = fn (?string $t) => $t ? substr($t, 0, 5) : null;
+        $join  = function (array $parts, string $sep = ' · '): ?string {
+            $parts = array_values(array_filter($parts, fn ($x) => $x !== null && $x !== ''));
+            return $parts === [] ? null : implode($sep, $parts);
+        };
+        $km = fn ($v) => $v === null ? null : rtrim(rtrim(number_format((float) $v, 1), '0'), '.') . ' km';
+
+        // Check-in / check-out windows.
+        $checkIn  = ($t = $property->checkInText()) ? ucfirst($t) : null;
+        $checkOut = ($t = $property->checkOutText()) ? ucfirst($t) : null;
+
+        // Getting around.
+        $airportTransfer = match ($property->airport_transfer) {
+            'free'  => 'Free airport transfer',
+            'paid'  => $property->airport_transfer_fee ? 'Airport transfer ' . $money($property->airport_transfer_fee) . ' one way' : 'Airport transfer for a fee',
+            'none'  => 'No airport transfer',
+            default => null,
+        };
+        $airport = $join([
+            $property->nearest_airport,
+            $km($property->airport_distance_km),
+            $property->airport_travel_minutes ? $property->airport_travel_minutes . ' min drive' : null,
+        ]);
+
+        // Food.
+        $breakfastKinds = $join((array) ($property->breakfast_types ?? []), ', ');
+        $breakfastHours = $property->breakfast_from && $property->breakfast_until
+            ? $time($property->breakfast_from) . '–' . $time($property->breakfast_until)
+            : ($property->breakfast_from ? 'from ' . $time($property->breakfast_from) : null);
+        $breakfast = match ($property->breakfast) {
+            'free'  => $join(['Free breakfast', $breakfastKinds, $breakfastHours]),
+            'paid'  => $join([$property->breakfast_charge ? 'Breakfast ' . $money($property->breakfast_charge) . ' per guest' : 'Breakfast for a fee', $breakfastKinds, $breakfastHours]),
+            'none'  => 'No breakfast',
+            default => null,
+        };
+        $dining = $join([
+            $property->restaurants_count !== null ? $property->restaurants_count . ' ' . Str::plural('restaurant', (int) $property->restaurants_count) : null,
+            $property->bars_count !== null ? $property->bars_count . ' ' . Str::plural('bar', (int) $property->bars_count) : null,
+        ]);
+
+        // Parking.
+        $where = $property->parking_location ? strtolower((string) (Property::FACT_CHOICES['parking_location'][$property->parking_location] ?? '')) : null;
+        $parking = match ($property->parking) {
+            'free'  => $join(['Free parking', $where], ' '),
+            'paid'  => $join(['Paid parking', $where, $property->parking_fee ? '(' . $money($property->parking_fee) . ' per day)' : null], ' '),
+            'none'  => 'No parking',
+            default => null,
+        };
+
+        // Children and extra beds.
+        $kids = match (true) {
+            $property->children_allowed === false => 'Adults only' . ($property->min_guest_age ? ' (' . $property->min_guest_age . '+)' : ''),
+            $property->children_allowed === true  => 'Children welcome' . ($property->child_age_until ? ' (up to ' . $property->child_age_until . ' years)' : ''),
+            default => null,
+        };
+        $infants = match (true) {
+            $property->infants_allowed === false => 'No infants',
+            $property->infants_allowed === true  => 'Infants welcome' . ($property->infant_age_until !== null ? ' (0–' . $property->infant_age_until . ' years)' : ''),
+            default => null,
+        };
+        $childPrices = array_map(fn ($r) => [
+            'ages'  => $r['from'] === $r['to'] ? $r['from'] . ' years' : $r['from'] . '–' . $r['to'] . ' years',
+            'price' => $r['price'] === null ? 'Free' : $money($r['price']) . ' per night',
+            'note'  => $r['note'],
+        ], $property->child_price_list);
+        $beds = $join([
+            $property->extra_bed_price !== null ? 'Extra bed ' . $money($property->extra_bed_price) . ' per night' : null,
+            $property->baby_cot_price !== null
+                ? ((float) $property->baby_cot_price > 0 ? 'Baby cot ' . $money($property->baby_cot_price) . ' per night' : 'Free baby cot')
+                : null,
+        ]);
+
+        return [
+            'check_in'         => $checkIn,
+            'check_out'        => $checkOut,
+            'city_centre'      => $km($property->city_center_distance_km),
+            'airport'          => $airport,
+            'airport_transfer' => $airportTransfer,
+            'rooms_floors'     => $join([
+                $property->total_rooms_count ? $property->total_rooms_count . ' rooms' : null,
+                $property->total_floors ? $property->total_floors . ' ' . Str::plural('floor', (int) $property->total_floors) : null,
+            ]),
+            'building'         => $join([
+                $property->year_built ? 'Opened ' . $property->year_built : null,
+                $property->year_renovated ? 'Renovated ' . $property->year_renovated : null,
+                $property->room_voltage ? $property->room_voltage . 'V' : null,
+            ]),
+            'breakfast'        => $breakfast,
+            'dining'           => $dining,
+            'parking'          => $parking,
+            'internet'         => $property->factLabel('internet'),
+            'pets'             => $property->pets_policy ?: null,
+            'smoking'          => $property->smoking_policy ?: null,
+            'languages'        => $join((array) ($property->languages_spoken ?? []), ', '),
+            'payment_methods'  => $join((array) ($property->payment_methods ?? []), ', '),
+            'deposit'          => $property->deposit_policy ?: null,
+            'children'         => $kids,
+            'infants'          => $infants,
+            'child_prices'     => $childPrices,
+            'beds'             => $beds,
+        ];
     }
 }

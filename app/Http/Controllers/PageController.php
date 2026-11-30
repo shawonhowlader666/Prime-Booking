@@ -91,7 +91,7 @@ class PageController extends Controller
 
         // ── Property Type Stats from DB (live count, cached 30 min) ───────
         $propertyTypeCounts = Cache::remember('property_type_counts', 1800, function () {
-            $counts = Property::whereIn('status', ['active', 'published'])
+            $counts = Property::active()
                 ->selectRaw('LOWER(type) as property_type, COUNT(*) as count')
                 ->groupBy('property_type')
                 ->pluck('count', 'property_type');

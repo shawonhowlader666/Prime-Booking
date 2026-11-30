@@ -2,7 +2,12 @@
 @section('title', 'Earnings & Payout Statement | Vendor Portal')
 
 @section('content')
-@php use App\Services\CurrencyService; @endphp
+@php
+    use App\Services\CurrencyService;
+    // Effective rates across the earned bookings (each property has its own rate); "—" when nothing was earned yet.
+    $rateText = \App\Services\AccountingService::effectiveRateLabel($earnings['commission'], $earnings['gross']);
+    $netText  = \App\Services\AccountingService::effectiveRateLabel($earnings['net'], $earnings['gross']);
+@endphp
 
 <div class="page-header-card">
     <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
@@ -28,7 +33,7 @@
                 <div style="display:flex; align-items:flex-start; gap:14px;">
                     <div class="kpi-icon" style="background:#7367f0;"><i class="fa-solid fa-wallet"></i></div>
                     <div>
-                        <p class="kpi-value">{{ CurrencyService::format($totalRevenue) }}</p>
+                        <p class="kpi-value">{{ CurrencyService::format($earnings['gross']) }}</p>
                         <p class="kpi-label">Gross Revenue</p>
                         <p class="kpi-growth-up"><i class="fa-solid fa-arrow-up"></i> Total Bookings Value</p>
                     </div>
@@ -42,9 +47,9 @@
                 <div style="display:flex; align-items:flex-start; gap:14px;">
                     <div class="kpi-icon" style="background:#28c76f;"><i class="fa-solid fa-hand-holding-dollar"></i></div>
                     <div>
-                        <p class="kpi-value">{{ CurrencyService::format($totalRevenue * 0.88) }}</p>
-                        <p class="kpi-label">Net Earnings (88%)</p>
-                        <p class="kpi-growth-up"><i class="fa-solid fa-check"></i> Platform Commission 12%</p>
+                        <p class="kpi-value">{{ CurrencyService::format($earnings['net']) }}</p>
+                        <p class="kpi-label">Net Earnings ({{ $netText }})</p>
+                        <p class="kpi-growth-up"><i class="fa-solid fa-check"></i> Platform Commission {{ $rateText }}</p>
                     </div>
                 </div>
                 <div class="kpi-accent-bar" style="background:#28c76f;"></div>
@@ -104,19 +109,18 @@
                         <th style="width:36px; text-align:center;"><input type="checkbox" class="tbl-select-checkbox tbl-master-check" onclick="toggleAllRows('vendorEarningsTable', this)" title="Select All Rows"></th>
                         <th>Month</th>
                         <th>Gross Booking Volume</th>
-                        <th>Platform Fee (12%)</th>
+                        <th>Platform Fee ({{ $rateText }})</th>
                         <th style="text-align:right;">Net Payable <div style="position:relative; display:inline-block; margin-left:4px;"><button type="button" class="btn-tbl-gear" onclick="toggleColVis('vendorEarningsTable', this)" title="Column Settings"><i class="fa-solid fa-gear"></i></button><div class="col-vis-dropdown" id="colVisDropdown_vendorEarningsTable" style="display:none;"></div></div></th>
                     </tr>
                 </thead>
                 <tbody>
-                @foreach(($monthlyData['labels'] ?? []) as $idx => $label)
-                    @php $rev = $monthlyData['revenue'][$idx] ?? 0; @endphp
+                @foreach($earnings['months'] as $month)
                     <tr>
                         <td style="text-align:center;"><input type="checkbox" class="tbl-row-check tbl-select-checkbox" onchange="updateRowHighlight(this)"></td>
-                        <td><strong>{{ $label }}</strong></td>
-                        <td>{{ CurrencyService::format($rev) }}</td>
-                        <td style="color:#dc2626;">-{{ CurrencyService::format($rev * 0.12) }}</td>
-                        <td style="color:#16a34a; font-weight:700;">{{ CurrencyService::format($rev * 0.88) }}</td>
+                        <td><strong>{{ $month['label'] }}</strong></td>
+                        <td>{{ CurrencyService::format($month['gross']) }}</td>
+                        <td style="color:#dc2626;">-{{ CurrencyService::format($month['commission']) }}</td>
+                        <td style="color:#16a34a; font-weight:700;">{{ CurrencyService::format($month['net']) }}</td>
                     </tr>
                 @endforeach
                 </tbody>

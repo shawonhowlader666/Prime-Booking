@@ -571,8 +571,12 @@ class AccountingDeepIntegrityTest extends TestCase
             'status'       => 'completed',
         ]);
 
-        $ledger = AccountingLedger::where('booking_id', $booking->id)->first();
-        $this->assertNotNull($ledger->metadata['cryptographic_seal']);
+        // Exactly one ledger credit, and a verified transaction on record.
+        $this->assertSame(1, AccountingLedger::where('booking_id', $booking->id)->where('type', 'credit')->count());
+        $this->assertDatabaseHas('payment_transactions', [
+            'booking_id' => $booking->id,
+            'status'     => 'verified',
+        ]);
 
         // 3. Assert User Loyalty Points were auto-credited (20,000 / 1000 = 20 points)
         $this->assertDatabaseHas('user_rewards', [

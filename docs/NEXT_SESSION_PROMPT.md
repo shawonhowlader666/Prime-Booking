@@ -68,23 +68,51 @@ Reply to me in Bangla. Work through the backlog below in order and keep going wi
 - Property types are a Listing options list (`CatalogOption::PROPERTY_TYPE`, keyed like gallery tabs: label editable, key fixed), seeded by migration `2026_12_01_000002` with the existing nine types; form + validation read it.
 - Local DB only: migrations `2026_12_01_000001/2` ran.
 
+**Session 6 (on `hardening/session-1-3`, not pushed; 171 tests green, 0 deprecations). The owner said: from now on do not commit until all work is done, and ask first. Commits up to `c0243a2` plus a later SEO fix were made before that; the PHPUnit attribute change and this doc are uncommitted.**
+- Property types: `catalog_options.meta` (`search_tabs`, `entire_home`), edited in Listing options → Property types; migration `2026_12_02_000001` seeds the nine types with the old grouping. Repository tab/sidebar/entire-home filters, `FilterAggregator` and the sidebar read the catalog, matching the stored type case-blind. Usage/merge now see capitalised stored types ("Hotel"). Tests: `PropertyTypeSearchTest`.
+- Search card (phone): no-review cards show "—" / "No reviews yet" so the price no longer wraps at 320–335px. Price column is 99px for all cards (baseline varied 73–170px only because of fake badges).
+- Checkout: the badge slot had two `style` attributes, so "Best Seller" showed on every hotel; fixed. `OtaHotelNormalizerService` (fake defaults) deleted.
+- Home "Popular searches" hub: cities and hotels are live (`PageController` `$seoHub`), queries and SEO text are settings (`home_seo_heading/_text_1/_text_2/_queries`, helpers `home_seo_queries()`, `home_seo_text()`); guarantee wording follows `price_guarantee()`. Every block has measured per-breakpoint `min-height` → identical to HEAD 320–1440. Settings defaults no longer save "#1"/"Best prices guaranteed"/fake phone/e-mail.
+- `AdminVendorValidSubmitTest`: every main admin/vendor form with valid data; found and fixed a 500 on featured-destination edit.
+- 268 empty PHP files deleted; dead `Property::images()` removed; `SystemMessage` (never existed) → `Message` for package approval.
+- Notifications: `BookingObserver` (vendor new booking, guest receipt on paid), `PayoutObserver` (paid/rejected), `bookings:request-reviews` daily 10:00 (migration `2026_12_02_000002`, `bookings.review_requested_at`). Tests: `BookingNotificationsTest`.
+- Hotel page duplicate title/description sections removed.
+- Parity: home, about, contact, deals identical at 1440/390; search 1440 identical, 390 −161 (fake badges removed, see above); hotel +18/+48 (session-2 uniform staycation/location sizes).
+
+**Session 7 (launch audit, uncommitted on `hardening/session-1-3`; no UI change):**
+- Checkout accepted `payment_method=cash|bank_transfer` from any client and confirmed the booking with no money taken (also `pay_at_hotel` while the admin had it off). Now `BookingFlowController::acceptedPaymentMethods()`: online methods (sslcommerz, card, bkash, nagad, rocket — all end on a gateway) plus `pay_at_hotel` only when offered.
+- Simulated payments were on for every APP_ENV except the exact string `production`. Now only `local` and `testing` (`BookingLifecycleService::simulationAllowed()`).
+- `/api/v1/payment/callback/{gateway}` had its own copy of the payment logic: it re-confirmed cancelled/expired bookings (overbooking) and skipped the lifecycle rules. It now verifies with the gateway and calls `BookingLifecycleService::confirmPayment()`; only `sslcommerz|bkash`, throttled.
+- Root `index.php` copied `.env.example` (APP_DEBUG=true, no APP_KEY) when `.env` was missing. Now it copies only the live app's real `.env`, otherwise answers 503.
+- Deleted `public/downloads/prime-booking-importer.zip` (Agoda scraper extension, publicly downloadable) and the unused `PaymentVerificationService` (auto-approved sandbox and Nagad payments).
+- Admin/vendor chart scripts and hotel-page `hls.js` pinned to exact versions with SRI (chart.js 4.6.2, apexcharts 8.9.2, hls.js 1.7.4 — the versions `latest` served, so rendering is unchanged).
+- Tests: 4 new in `CheckoutIntegrityTest`; `UltraDeepCoreArchitectureTest` payment test now checks lifecycle idempotency.
+
+## Open questions for the owner (session 6)
+
+1. Footer developer credit (name + phone): keep or remove?
+2. "24/7 support" appears on 10 pages (footer, about, contact, checkout confirmation, vouchers…): true, or replace with the real hours (as a setting)?
+3. Home "Browse Accommodations by Property Type": six fixed types with Unsplash stock photos. Make it admin-managed (type image upload in Listing options)?
+4. Refund through the gateway API (SSLCommerz/bKash): which gateways are live, and are sandbox credentials available?
+5. Featured Destinations: only 5 exist; the owner adds the rest in admin (no invented destinations).
+6. Squash the session commits into one before pushing?
+
 ## Owner actions (not done by Claude — need the owner)
 
 1. **Change passwords on live now**: `php artisan users:set-password admin.primebooking.bd@gmail.com` and the same for every admin/vendor account that may still use `password` (locally: admin@primebooking.com, admin@primeavn.com, vendor@primebooking.com, vendor@primeavn.com). Also set `ADMIN_LOGIN_SLUG` in the live `.env` (the default `pb-control-gate-99` is in the public repo).
-2. Push the branch `hardening/session-1-3`; then on live (after a DB backup): `php artisan migrate --force` (2026_11_29_*, 2026_11_30_*, 2026_12_01_*), `php artisan catalog:sync`, `php artisan reviews:sync-ratings`, `php artisan optimize:clear`.
-3. Live `.env`: `APP_ENV=production`, `APP_DEBUG=false`, a real `MAIL_MAILER`.
+2. Push the branch `hardening/session-1-3`; then on live (after a DB backup): `php artisan migrate --force` (2026_11_29_*, 2026_11_30_*, 2026_12_01_*, 2026_12_02_*), make sure the scheduler (`schedule:run`) and a queue worker run (e-mails are queued), `php artisan catalog:sync`, `php artisan reviews:sync-ratings`, `php artisan optimize:clear`.
+3. Live `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=warning`, `PAYMENT_ALLOW_SIMULATION=false`, a real `MAIL_MAILER`. Cron: `* * * * * php artisan schedule:run` (pending bookings expire only through it) and a queue worker (`queue:work --stop-when-empty` from cron on shared hosting), otherwise no e-mail is sent.
+5. In the SSLCommerz merchant panel, check the IPN URL: `https://primebooking.com.bd/payment/ssl/ipn`.
+6. `deploy_live.sh` only runs `git pull origin master`: it needs `php artisan down`, `composer install --no-dev -o`, `php artisan migrate --force`, `config:cache`, `route:cache`, `view:cache`, `up`. It also disables SSH host-key checking.
 4. Decide whether to switch on the price-match guarantee (Settings → Booking) and add reward partners.
 
 ## Backlog, in order
 
-1. **Property type search filters**: `PropertyRepository::resolveTypeAliases()` and the "Entire homes" filter still use fixed type lists; a type an admin adds is not filterable in the search sidebar. Read groups/aliases from the catalog. Also check `FilterAggregator` type counts.
-2. **Checkout leftover**: `Room` 46 m² default; verify `$pbBadge` label casing.
-3. **Static SEO copy**: the home page "Welcome to Prime Booking…" paragraph names other hotels ("Sea Pearl", "Ocean Paradise") and claims ("most trusted", "zero hidden fees") — make it a CMS/setting text. Footer developer credit (name + phone) — ask the owner whether to keep it.
-4. **Admin and vendor completeness**: Featured Destinations (only 5 exist; rows need ≥9); bulk image/video upload; submit every admin/vendor form with *valid* data in tests (the sweep only sends empty/invalid input).
-5. **Backend core**: ~268 empty PHP files in `app/`, `config/`, `database/seeders/`, `routes/admin.php`, `routes/vendor.php`. Delete the unused ones (check each is not referenced, e.g. providers in `bootstrap/providers.php`); implement what is needed: notifications (payment receipt, review request, vendor new-booking, payout), Policies, refund via gateway API (now manual `refund_pending` → admin enters reference).
-6. **SEO and quality**: canonical/hreflang, sitemap, accessibility (keyboard and ARIA on clickable divs), performance budget, error monitoring. `hotel-detail.blade.php` defines `@section('title')` twice (lines ~18 and ~153).
-7. 8 PHPUnit deprecations (`@test` doc-comments → attributes).
-8. At the end: `graphify update .`, full test suite, visual parity run on all main pages at 1440 and 390 (and the 320→1440 scan for hotel and search), Bangla summary, then ask before committing.
+Items 1–7 of the session-5 backlog are done (session 6). Remaining:
+
+1. Act on the owner's answers to "Open questions" above (footer credit, 24/7, property-type cards, gateway refund).
+2. **SEO and quality**: canonical/hreflang, sitemap content check, accessibility (keyboard and ARIA on clickable divs), performance budget, error monitoring. `hls.js@1` on the hotel page is an unpinned CDN version — pin it.
+3. At the end: `graphify update .`, full test suite, parity run, Bangla summary, then ask before committing.
 
 ## Decisions already taken by the owner
 

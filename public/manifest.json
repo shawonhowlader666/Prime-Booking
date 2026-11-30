@@ -4,6 +4,10 @@
   "description": "Book hotels, luxury resorts, domestic flights and tour packages in Bangladesh at lowest guaranteed prices.",
   "start_url": "/",
   "display": "standalone",
+  "capture_links": "none",
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
   "background_color": "#0f172a",
   "theme_color": "#2067e1",
   "orientation": "portrait-primary",

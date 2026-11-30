@@ -150,8 +150,6 @@
     $isWishlisted = auth()->check() && \App\Models\Wishlist::where('user_id', auth()->id())->where('property_id', $property->id)->exists();
 @endphp
 
-@section('title', e($property->name) . ' — Book Hotels in ' . ($property->city ?: 'Bangladesh') . ' | PRIME BOOKING')
-@section('meta_description', 'Book ' . e($property->name) . ' in ' . e($property->city) . '. ' . ($hasReviews ? $revCount . ' verified guest ' . \Illuminate\Support\Str::plural('review', $totalReviewsInt) . '. ' : '') . 'Best rate guaranteed.')
 
 {{-- The Hotel JSON-LD is emitted once, in @section('schema') above. A second Hotel block confuses Google. --}}
 

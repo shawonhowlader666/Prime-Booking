@@ -139,7 +139,7 @@ Route::get('/lang/switch/{lang}', function ($lang) {
 })->name('lang.switch');
 // Dynamic robots.txt (blocks admin/vendor from indexing, guides Googlebot)
 Route::get('/robots.txt', function () {
-    $content = "User-agent: *\nDisallow: /admin\nDisallow: /vendor\nDisallow: /api/deploy-sync-secret-key-*\nDisallow: /payment/\nCrawl-delay: 1\nSitemap: " . url('/sitemap.xml');
+    $content = "User-agent: *\nDisallow: /admin\nDisallow: /vendor\nDisallow: /payment/\nCrawl-delay: 1\nSitemap: " . url('/sitemap.xml');
     return response($content, 200, ['Content-Type' => 'text/plain']);
 });
 

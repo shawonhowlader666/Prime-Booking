@@ -56,23 +56,25 @@ class ApplyListingPrices extends Command
                     }
                     $price = round((float) $p['price'], 2);
                     $was = (float) ($p['original'] ?? 0);
+                    // Bookable only with what the admin room form requires: guests and number of rooms.
+                    $sellable = (int) $room->max_adults >= 1 && (int) $room->total_rooms >= 1;
                     $room->update([
                         'price_per_night' => $price,
                         'original_price'  => $was > $price ? round($was, 2) : null,
-                        'status'          => 'active',
+                        'status'          => $sellable ? 'active' : 'inactive',
                     ]);
-                    $set[] = "{$room->name}: ৳" . number_format($price) . " (source: {$p['source']})";
+                    $set[] = "{$room->name}: ৳" . number_format($price) . " (source: {$p['source']})"
+                        . ($sellable ? '' : ' — stays offline until max guests and number of rooms are entered');
                 }
 
+                // Starting price = cheapest priced room, even while the listing is offline.
+                $priced = $property->rooms()->where('price_per_night', '>', 0)->min('price_per_night');
                 $cheapest = $property->cheapestRoomPrice();
-                if ($cheapest !== null) {
-                    $property->update([
-                        'price_per_night'    => $cheapest,
-                        'status'             => 'active',
-                        'approved_at'        => $property->approved_at ?? now(),
-                        'admin_suspended_at' => null,
-                    ]);
-                }
+                $property->update(array_filter([
+                    'price_per_night' => $priced !== null ? (float) $priced : null,
+                ], fn ($v) => $v !== null) + ($cheapest !== null
+                    ? ['status' => 'active', 'approved_at' => $property->approved_at ?? now(), 'admin_suspended_at' => null]
+                    : ['status' => 'inactive']));
             });
 
             if ($set) {

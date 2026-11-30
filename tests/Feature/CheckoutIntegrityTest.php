@@ -86,6 +86,9 @@ class CheckoutIntegrityTest extends TestCase
             // 5000 x 2 nights x 2 rooms = 20,000 + 10% tax
             ->assertSee('22,000');
 
+        // No ribbon and no bookings: the badge slot keeps its size but is invisible (one style attribute).
+        $response->assertSee('style="height: 22px; visibility: hidden;"', false);
+
         $this->assertDatabaseHas('room_holds', ['room_id' => $this->room->id, 'rooms_count' => 2]);
     }
 

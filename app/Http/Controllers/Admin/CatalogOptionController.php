@@ -61,6 +61,11 @@ class CatalogOptionController extends Controller
             'icon'       => ['nullable', 'string', 'max:60', 'regex:/^fa-[a-z0-9-]+$/'],
             'sort_order' => 'nullable|integer|min:0|max:100000',
             'is_active'  => 'nullable|boolean',
+            // Property types only: where search lists the type.
+            'search_settings' => 'nullable|boolean',
+            'search_tabs'     => 'nullable|array',
+            'search_tabs.*'   => ['string', Rule::in(array_keys(CatalogOption::SEARCH_TABS))],
+            'entire_home'     => 'nullable|boolean',
         ]);
 
         $result = DB::transaction(function () use ($opt, $data, $request) {
@@ -73,7 +78,14 @@ class CatalogOptionController extends Controller
                 'icon'       => $request->has('icon') ? ($data['icon'] ?? null) : $opt->icon,
                 'sort_order' => $data['sort_order'] ?? $opt->sort_order,
                 'is_active'  => $request->has('is_active') ? (bool) $data['is_active'] : $opt->is_active,
-            ])->save();
+            ]);
+            if ($opt->group === CatalogOption::PROPERTY_TYPE && $request->boolean('search_settings')) {
+                $opt->meta = array_merge((array) $opt->meta, [
+                    'search_tabs' => array_values(array_unique($data['search_tabs'] ?? [])),
+                    'entire_home' => (bool) ($data['entire_home'] ?? false),
+                ]);
+            }
+            $opt->save();
 
             return $opt;
         });

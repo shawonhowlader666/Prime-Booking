@@ -48,14 +48,18 @@ class FilterAggregator
             $avgPrice = round((float) ($priceStats->avg_price ?? 5000));
 
             // 2. Property Type Counts
+            // Grouped case-blind ("Hotel" and "hotel" are one type), named from Listing options.
+            $catalog = app(\App\Services\Catalog\CatalogService::class);
             $types = (clone $baseQuery)
-                ->selectRaw('type, COUNT(*) as count')
+                ->selectRaw('LOWER(TRIM(type)) as type_key, MIN(type) as type_name, COUNT(*) as count')
                 ->whereNotNull('type')
-                ->groupBy('type')
+                ->where('type', '!=', '')
+                ->groupBy('type_key')
+                ->orderByDesc('count')
                 ->get()
                 ->map(fn ($r) => [
-                    'type'  => $r->type,
-                    'label' => ucfirst($r->type),
+                    'type'  => $r->type_key,
+                    'label' => $catalog->propertyTypeLabel($r->type_name),
                     'count' => (int) $r->count,
                 ])
                 ->values()

@@ -21,6 +21,7 @@ use Illuminate\Support\Str;
  * @property string      $label
  * @property string      $slug
  * @property string|null $icon
+ * @property array|null  $meta        property types: ['search_tabs' => list<string>, 'entire_home' => bool]
  * @property int         $sort_order
  * @property bool        $is_active
  * @property int|null    $created_by
@@ -107,9 +108,29 @@ class CatalogOption extends Model
         self::PROPERTY_TYPE    => [Property::class, 'type', 'key'],
     ];
 
-    protected $fillable = ['group', 'label', 'slug', 'icon', 'sort_order', 'is_active', 'created_by'];
+    /**
+     * Search-bar tabs a property type can be listed under (tab key => tab name on the search bar).
+     * The "Hotels" tab lists every property, so it is not here.
+     */
+    public const SEARCH_TABS = [
+        'homes'             => 'Homes & Apts',
+        'sundarban_ship'    => 'Sundarbans Ship',
+        'tanguar_houseboat' => 'Tanguar Haor Houseboat',
+        'homestay'          => 'Home Stay',
+    ];
+
+    /** Other spellings of the tab keys used by links and older URLs. */
+    public const SEARCH_TAB_ALIASES = [
+        'home' => 'homes',
+        'sundarban' => 'sundarban_ship', 'sundarbans' => 'sundarban_ship', 'sundarbans_ship' => 'sundarban_ship',
+        'tanguar' => 'tanguar_houseboat', 'tanguar_haor' => 'tanguar_houseboat',
+        'homestays' => 'homestay', 'home_stay' => 'homestay',
+    ];
+
+    protected $fillable = ['group', 'label', 'slug', 'icon', 'meta', 'sort_order', 'is_active', 'created_by'];
 
     protected $casts = [
+        'meta'       => 'array',
         'sort_order' => 'integer',
         'is_active'  => 'boolean',
         'created_by' => 'integer',
@@ -133,6 +154,17 @@ class CatalogOption extends Model
     public function isKeyed(): bool
     {
         return in_array($this->group, self::KEYED, true);
+    }
+
+    /** @return list<string> search-bar tabs this property type is listed under */
+    public function searchTabs(): array
+    {
+        return array_values(array_intersect((array) ($this->meta['search_tabs'] ?? []), array_keys(self::SEARCH_TABS)));
+    }
+
+    public function isEntireHome(): bool
+    {
+        return (bool) ($this->meta['entire_home'] ?? false);
     }
 
     public function isBuiltInGalleryTab(): bool

@@ -503,12 +503,16 @@
               {{-- Review Score Box with Pb Typo --}}
               <div class="Box-sc-kv6pi1-0 krcUda PropertyCard__PricingHeadliner" style="text-align: right; width: 100%;">
                 <div class="ReviewWithDemographic" data-element-name="ReviewWithDemographic" role="button" tabindex="0">
-                  <div class="abb64-items-end abb64-flex abb64-flex-col" role="group" aria-label="Average rating {{ $ratingLabel }} {{ $score }} out of 10 with {{ $reviewsCount }} reviews" data-element-name="property-card-review" style="text-align: right; display: flex; flex-direction: column; align-items: flex-end;">
+                  {{-- No reviews: "—" on the score line and "No reviews yet" on the small line, so the block stays narrow and
+                       never pushes the price under it on 320px phones (same two lines, same height). --}}
+                  <div class="abb64-items-end abb64-flex abb64-flex-col" role="group" aria-label="{{ $hasReviews ? 'Average rating ' . $ratingLabel . ' ' . $score . ' out of 10 with ' . $reviewsCount . ' reviews' : 'No reviews yet' }}" data-element-name="property-card-review" style="text-align: right; display: flex; flex-direction: column; align-items: flex-end;">
                     <div style="display: flex; align-items: baseline; justify-content: flex-end; gap: 5px;">
                       <span style="color: #2067e1; font-weight: 700; font-size: 15px; line-height: 1.2;">{{ $hasReviews ? $score : '—' }}</span>
+                      @if($hasReviews)
                       <span style="color: #2067e1; font-weight: 700; font-size: 15px; line-height: 1.2;">{{ $ratingLabel }}</span>
+                      @endif
                     </div>
-                    <span style="color: #687176; font-size: 11px; margin-top: 2px;">{{ $reviewsCount }} {{ \Illuminate\Support\Str::plural('review', $revCountInt) }}</span>
+                    <span style="color: #687176; font-size: 11px; margin-top: 2px;">{{ $hasReviews ? $reviewsCount . ' ' . \Illuminate\Support\Str::plural('review', $revCountInt) : 'No reviews yet' }}</span>
                     @if($hasLocScore)
                       <span style="color: #687176; font-size: 11px; margin-top: 1px;">{{ $locScore }} Location score</span>
                     @endif

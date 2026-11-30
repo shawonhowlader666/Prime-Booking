@@ -10,6 +10,7 @@
     $meta = Opt::GROUPS[$group];
     $others = $options->pluck('label', 'id');
     $isGallery = in_array($group, Opt::KEYED, true);
+    $isType = $group === Opt::PROPERTY_TYPE;
 @endphp
 
 @section('content')
@@ -71,6 +72,7 @@
                             <tr>
                                 <th style="min-width:220px">Name</th>
                                 @if($isGallery)<th>Key</th>@endif
+                                @if($isType)<th style="min-width:200px">Search</th>@endif
                                 <th style="width:120px">Icon</th>
                                 <th style="width:90px">Order</th>
                                 <th style="width:90px">Used by</th>
@@ -89,6 +91,21 @@
                                     @if($o->creator)<div class="form-text">added by {{ $o->creator->name }}{{ $o->creator->role === 'vendor' ? ' (vendor)' : '' }}</div>@endif
                                 </td>
                                 @if($isGallery)<td><code>{{ $o->slug }}</code></td>@endif
+                                @if($isType)
+                                <td>
+                                    <input form="{{ $formId }}" type="hidden" name="search_settings" value="1">
+                                    @foreach(Opt::SEARCH_TABS as $tabKey => $tabName)
+                                        <div class="form-check m-0">
+                                            <input form="{{ $formId }}" class="form-check-input" type="checkbox" name="search_tabs[]" value="{{ $tabKey }}" id="{{ $formId }}_{{ $tabKey }}" @checked(in_array($tabKey, $o->searchTabs(), true))>
+                                            <label class="form-check-label" for="{{ $formId }}_{{ $tabKey }}">“{{ $tabName }}” tab</label>
+                                        </div>
+                                    @endforeach
+                                    <div class="form-check m-0">
+                                        <input form="{{ $formId }}" class="form-check-input" type="checkbox" name="entire_home" value="1" id="{{ $formId }}_eh" @checked($o->isEntireHome())>
+                                        <label class="form-check-label" for="{{ $formId }}_eh">Entire home</label>
+                                    </div>
+                                </td>
+                                @endif
                                 <td><input form="{{ $formId }}" name="icon" value="{{ $o->icon }}" class="form-control form-control-sm" maxlength="60" pattern="fa-[a-z0-9-]+" aria-label="Icon"></td>
                                 <td><input form="{{ $formId }}" type="number" name="sort_order" value="{{ $o->sort_order }}" min="0" class="form-control form-control-sm" aria-label="Order"></td>
                                 <td>{{ $used }} {{ $used === 1 ? 'listing' : 'listings' }}</td>
@@ -127,6 +144,7 @@
                         </tbody>
                     </table>
                 </div>
+                @if($isType)<p class="form-text mt-2 mb-0">Search: the search-bar tabs that list this type (the Hotels tab lists every property), and whether the "Entire homes" box includes it. The search sidebar lists every type its results contain.</p>@endif
                 <p class="form-text mt-2 mb-0">Renaming changes the value on every listing that uses it. Hidden options are no longer offered in forms but stay on listings. Options in use cannot be deleted — merge them instead.</p>
                 @endif
             </section>

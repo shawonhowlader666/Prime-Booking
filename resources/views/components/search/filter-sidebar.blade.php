@@ -251,12 +251,21 @@
                     })->count();
                 };
 
-                $getTypeCount = function($typeStr) use ($resultsList) {
-                    return collect($resultsList)->filter(function($p) use ($typeStr) {
-                        $t = strtolower(is_object($p) ? ($p->type ?? '') : ($p['type'] ?? ''));
-                        return str_contains($t, strtolower($typeStr));
-                    })->count();
-                };
+                // Property type rows: the admin list (Listing options → Property types) in its order,
+                // then any type a listing stores that the list lacks. Counted on the exact stored type.
+                $typeCounts = [];
+                $typeRows   = [];
+                foreach (app(\App\Services\Catalog\CatalogService::class)->all(\App\Models\CatalogOption::PROPERTY_TYPE) as $typeOpt) {
+                    $typeRows[$typeOpt->slug] = $typeOpt->label;
+                }
+                foreach ($resultsList as $p) {
+                    $rawType = trim((string) (is_object($p) ? ($p->type ?? '') : ($p['type'] ?? '')));
+                    $typeKey = mb_strtolower($rawType);
+                    if ($typeKey === '') { continue; }
+                    $typeCounts[$typeKey] = ($typeCounts[$typeKey] ?? 0) + 1;
+                    $typeRows[$typeKey] ??= $rawType;
+                }
+                $pTypesKeys = array_map(fn ($t) => mb_strtolower(trim((string) $t)), $pTypes);
 
                 $getScoreCount = function($minScore) use ($resultsList) {
                     return collect($resultsList)->filter(function($p) use ($minScore) {
@@ -378,29 +387,15 @@
             <div class="pb-filter-group">
                 <div class="pb-filter-title">Property type</div>
 
+                {{-- Hotel and Resort keep their row at 0 (the sidebar always showed them); other types appear when results have them or they are ticked. --}}
+                @foreach($typeRows as $typeKey => $typeLabel)
+                    @php $typeCount = $typeCounts[$typeKey] ?? 0; $typeChecked = in_array($typeKey, $pTypesKeys, true); @endphp
+                    @continue($typeCount === 0 && !$typeChecked && !in_array($typeKey, ['hotel', 'resort'], true))
                 <label class="pb-check-row">
-                    <input type="checkbox" name="property_type[]" value="hotel" @checked(in_array('hotel', $pTypes)) onchange="triggerSidebarSubmit()">
-                    <span class="pb-check-label">Hotel <span class="pb-check-count">({{ $getTypeCount('hotel') }})</span></span>
+                    <input type="checkbox" name="property_type[]" value="{{ $typeKey }}" @checked($typeChecked) onchange="triggerSidebarSubmit()">
+                    <span class="pb-check-label">{{ $typeLabel }} <span class="pb-check-count">({{ $typeCount }})</span></span>
                 </label>
-
-                <label class="pb-check-row">
-                    <input type="checkbox" name="property_type[]" value="resort" @checked(in_array('resort', $pTypes)) onchange="triggerSidebarSubmit()">
-                    <span class="pb-check-label">Resort <span class="pb-check-count">({{ $getTypeCount('resort') }})</span></span>
-                </label>
-
-                @if($getTypeCount('apartment') > 0)
-                <label class="pb-check-row">
-                    <input type="checkbox" name="property_type[]" value="apartment" @checked(in_array('apartment', $pTypes)) onchange="triggerSidebarSubmit()">
-                    <span class="pb-check-label">Apartment <span class="pb-check-count">({{ $getTypeCount('apartment') }})</span></span>
-                </label>
-                @endif
-
-                @if($getTypeCount('villa') > 0)
-                <label class="pb-check-row">
-                    <input type="checkbox" name="property_type[]" value="villa" @checked(in_array('villa', $pTypes)) onchange="triggerSidebarSubmit()">
-                    <span class="pb-check-label">Villa <span class="pb-check-count">({{ $getTypeCount('villa') }})</span></span>
-                </label>
-                @endif
+                @endforeach
             </div>
 
             {{-- 8. Section: Star rating (Exact Pb 5, 4, 3, 2, 1 Stars) --}}

@@ -38,6 +38,48 @@ class CatalogService
         return $this->byGroup[$group] ?? collect();
     }
 
+    /**
+     * Property type keys a search-bar tab or a `?type=` value stands for. A tab gives the types an
+     * admin listed under it (possibly none); a type key or its plural gives that one type.
+     * Null means the value names nothing, so no type filter applies.
+     *
+     * @return list<string>|null
+     */
+    public function propertyTypeKeysFor(string $value): ?array
+    {
+        $v   = mb_strtolower(trim($value));
+        $tab = CatalogOption::SEARCH_TAB_ALIASES[$v] ?? (in_array($v, ['ship', 'ships'], true) ? 'sundarban_ship' : $v);
+        $all = $this->all(CatalogOption::PROPERTY_TYPE);
+
+        if (isset(CatalogOption::SEARCH_TABS[$tab])) {
+            return $all->filter(fn (CatalogOption $o) => in_array($tab, $o->searchTabs(), true))->pluck('slug')->values()->all();
+        }
+
+        foreach ([$v, rtrim($v, 's')] as $key) {
+            if ($key !== '' && $all->firstWhere('slug', $key)) {
+                return [$key];
+            }
+        }
+
+        return null;
+    }
+
+    /** @return list<string> keys of the property types an admin marked as an entire home */
+    public function entireHomeTypeKeys(): array
+    {
+        return $this->all(CatalogOption::PROPERTY_TYPE)
+            ->filter(fn (CatalogOption $o) => $o->isEntireHome())
+            ->pluck('slug')->values()->all();
+    }
+
+    /** Guest-facing name of a stored property type: the list's label, else the stored text itself. */
+    public function propertyTypeLabel(?string $stored): string
+    {
+        $key = mb_strtolower(trim((string) $stored));
+
+        return $this->all(CatalogOption::PROPERTY_TYPE)->firstWhere('slug', $key)?->label ?? trim((string) $stored);
+    }
+
     /** @return list<string> */
     public function labels(string $group): array
     {
@@ -201,9 +243,12 @@ class CatalogService
         $this->eachListing($group, function ($model, $value, string $shape) use ($group, &$counts) {
             $ids = [];
             foreach ($this->valuesOf($value, $shape) as $v) {
-                $hit = in_array($shape, ['gallery', 'key'], true)
-                    ? $this->all($group)->firstWhere('slug', $v)
-                    : $this->find($group, $v);
+                $hit = match ($shape) {
+                    'gallery' => $this->all($group)->firstWhere('slug', $v),
+                    // Older listings store the key capitalised ("Hotel"); search matches it case-blind too.
+                    'key'     => $this->all($group)->firstWhere('slug', mb_strtolower(trim((string) $v))),
+                    default   => $this->find($group, $v),
+                };
                 if ($hit) {
                     $ids[$hit->id] = true;
                 }
@@ -267,7 +312,9 @@ class CatalogService
         $group   = $from->group;
         $changed = $this->replaceInListings($group, function (string $v) use ($group, $from, $into) {
             if ($from->isKeyed()) {
-                return $v === $from->slug ? $into->slug : null;
+                $stored = $from->group === CatalogOption::PROPERTY_TYPE ? mb_strtolower(trim($v)) : $v;
+
+                return $stored === $from->slug ? $into->slug : null;
             }
 
             return $this->find($group, $v)?->is($from) ? $into->label : null;

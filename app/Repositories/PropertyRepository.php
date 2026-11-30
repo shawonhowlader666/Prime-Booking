@@ -141,7 +141,8 @@ class PropertyRepository
      */
     public function search(array $params): array
     {
-        $cacheKey = 'search:' . md5(json_encode($params, JSON_THROW_ON_ERROR));
+        // The property-type grouping is admin data: editing it must not serve stale cached results.
+        $cacheKey = 'search:' . md5(json_encode($params, JSON_THROW_ON_ERROR) . '|' . $this->typeGroupingFingerprint());
 
         $result = Cache::remember($cacheKey, self::TTL_SEARCH, function () use ($params): array {
             $query = $this->buildSearchQuery($params);
@@ -322,28 +323,26 @@ class PropertyRepository
         }
 
         // ── Property type filter (Top Tabs: 'hotel'/'hotels'/'all' represents general stays search across all properties) ──
+        // A tab lists the types an admin put under it (Listing options → Property types); a type key lists that type.
         if ($searchType !== '' && !in_array($searchType, ['all', 'hotel', 'hotels', 'stays'], true)) {
-            $types = $this->resolveTypeAliases($searchType);
-            if (!empty($types)) {
-                $query->whereIn('type', $types);
+            $types = $this->catalog()->propertyTypeKeysFor($searchType);
+            if ($types !== null) {
+                $this->whereTypeIn($query, $types);
             }
         }
 
-        // ── Sidebar Property type multi-filter ──────────────────────────
-        $sidebarPropertyTypes = array_filter((array) ($params['property_type'] ?? []));
+        // ── Sidebar Property type multi-filter (exact stored types) ─────
+        $sidebarPropertyTypes = array_values(array_filter(array_map(
+            fn ($t) => mb_strtolower(trim((string) $t)),
+            (array) ($params['property_type'] ?? [])
+        ), fn ($t) => $t !== ''));
         if (!empty($sidebarPropertyTypes)) {
-            $expandedTypes = [];
-            foreach ($sidebarPropertyTypes as $pt) {
-                $expandedTypes = array_merge($expandedTypes, $this->resolveTypeAliases((string)$pt));
-            }
-            if (!empty($expandedTypes)) {
-                $query->whereIn('type', array_unique($expandedTypes));
-            }
+            $this->whereTypeIn($query, $sidebarPropertyTypes);
         }
 
-        // ── Entire Homes filter ─────────────────────────────────────────
+        // ── Entire Homes filter (types an admin marked as an entire home) ──
         if (!empty($params['entire_home'])) {
-            $query->whereIn('type', ['apartment', 'Apartment', 'homestay', 'Homestay', 'villa', 'Villa', 'home', 'Home']);
+            $this->whereTypeIn($query, $this->catalog()->entireHomeTypeKeys());
         }
 
         // ── Price range ────────────────────────────────────────────────
@@ -478,28 +477,31 @@ class PropertyRepository
         return $query;
     }
 
-    /**
-     * Resolve search type aliases to actual DB type values.
-     * Centralizes type mapping — no magic strings scattered across codebase.
-     *
-     * @return list<string>
-     */
-    private function resolveTypeAliases(string $searchType): array
+    private function catalog(): \App\Services\Catalog\CatalogService
     {
-        return match (strtolower(trim($searchType))) {
-            'hotel', 'hotels'      => ['hotel', 'Hotel', 'resort', 'Resort'],
-            'resort', 'resorts'    => ['resort', 'Resort'],
-            'home', 'homes'        => ['homestay', 'Homestay', 'apartment', 'Apartment', 'home', 'Home', 'villa', 'Villa'],
-            'long_stay','longstays'=> ['long_stay', 'apartment', 'Apartment', 'villa', 'Villa'],
-            'villa'                => ['villa', 'Villa'],
-            'apartment'            => ['apartment', 'Apartment'],
-            'boat', 'ships', 'ship', 'houseboat' => ['houseboat', 'Houseboat', 'cruise', 'Cruise', 'ship', 'Ship', 'boat', 'Boat'],
-            'sundarban_ship', 'sundarbans_ship'  => ['ship', 'Ship', 'cruise', 'Cruise', 'boat', 'Boat'],
-            'tanguar_houseboat'                  => ['houseboat', 'Houseboat', 'boat', 'Boat'],
-            'homestay', 'homestays', 'home_stay' => ['homestay', 'Homestay', 'guesthouse', 'Guesthouse', 'cottage', 'Cottage'],
-            'cottage'              => ['cottage', 'Cottage', 'eco_lodge', 'Eco Lodge'],
-            default                => [],   // Unknown type = no filter (show all)
-        };
+        return app(\App\Services\Catalog\CatalogService::class);
+    }
+
+    /**
+     * Case-blind match on the stored type (older listings store "Hotel"). An empty list matches
+     * nothing: a tab no type is listed under shows no results instead of every property.
+     *
+     * @param list<string> $keys lower-case type keys
+     */
+    private function whereTypeIn(Builder $query, array $keys): void
+    {
+        if ($keys === []) {
+            $query->whereRaw('1 = 0');
+            return;
+        }
+        $query->whereIn(DB::raw('LOWER(TRIM(type))'), array_values(array_unique($keys)));
+    }
+
+    /** Changes whenever an admin edits the property type list. */
+    private function typeGroupingFingerprint(): string
+    {
+        return md5(json_encode($this->catalog()->all(\App\Models\CatalogOption::PROPERTY_TYPE)
+            ->map(fn ($o) => [$o->slug, $o->meta])->values()->all()));
     }
 
     // ─── FILTER AGGREGATION ───────────────────────────────────────────────

@@ -105,6 +105,10 @@ class MediaService
                 $img = self::createGdImage($realPath, $ext);
 
                 if ($img) {
+                    // imagewebp() rejects palette images (8-bit PNG/GIF); convert them first.
+                    if (!imageistruecolor($img)) {
+                        imagepalettetotruecolor($img);
+                    }
                     $img = self::resizeGdImage($img, $maxWidth);
                     ob_start();
                     imagewebp($img, null, $quality);

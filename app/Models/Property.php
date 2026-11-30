@@ -83,7 +83,7 @@ class Property extends Model
         'total_floors', 'total_rooms_count', 'year_built', 'languages_spoken', 'pets_policy',
         'rejection_reason', 'approved_at', 'rejected_at', 'cancellation_policy',
         'feature_snippet', 'ribbon_badge', 'is_sold_out', 'admin_suspended_at',
-        // Guest facts (Agoda content set): see Property::FACT_CHOICES
+        // Guest facts (full hotel content set): see Property::FACT_CHOICES
         'checkin_until', 'checkout_from', 'smoking_policy', 'payment_methods', 'deposit_policy',
         'children_allowed', 'infants_allowed', 'min_guest_age', 'infant_age_until', 'child_age_until',
         'child_price_rules', 'extra_bed_price', 'baby_cot_price',

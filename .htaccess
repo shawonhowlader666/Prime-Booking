@@ -5,6 +5,10 @@
 
     RewriteEngine On
 
+    # Uploaded photos and videos: /storage/x is served from public/storage (= storage/app/public only).
+    # Must come before the block below, which would otherwise forbid every /storage URL.
+    RewriteRule ^storage/(.*)$ public/storage/$1 [END]
+
     # Block access to hidden files and sensitive directories
     RewriteRule ^\.(.*) - [F,L]
     RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor)/ - [F,L]

@@ -122,15 +122,24 @@
     }
 </style>
 
+@php
+    // Real confirmed bookings from the last 24 hours only (guests are never named). No bookings, no toast.
+    try {
+        $socialProofFeed = app(\App\Services\SocialProofService::class)->recentBookingsFeed(5);
+    } catch (\Throwable $e) {
+        $socialProofFeed = [];
+    }
+@endphp
+@if(!empty($socialProofFeed))
 <div id="social-proof-toast">
     <div class="sp-avatar-pulse" id="spIcon">
-        <i class="fa-solid fa-fire text-warning"></i>
+        <i class="fa-solid fa-hotel text-white"></i>
     </div>
     <div class="sp-content">
-        <div class="sp-title" id="spTitle">Shafiq from Dhaka</div>
+        <div class="sp-title" id="spTitle"></div>
         <div class="sp-time">
             <i class="fa-solid fa-circle-check text-emerald-400" style="color: #00b074;"></i>
-            <span id="spSubtitle">Booked Sea Crown Hotel (2 mins ago)</span>
+            <span id="spSubtitle"></span>
         </div>
     </div>
     <button type="button" class="sp-close" id="spCloseBtn" aria-label="Close">&times;</button>
@@ -138,24 +147,23 @@
 
 <script>
 (function() {
-    const notifications = [
-        { title: 'Shafiq from Dhaka', subtitle: 'Booked Sea Crown Hotel, Cox\'s Bazar', time: '2 mins ago', icon: 'fa-solid fa-fire' },
-        { title: 'High Demand Alert', subtitle: '6 travelers are looking at Sylhet Resorts', time: 'Just now', icon: 'fa-solid fa-bolt' },
-        { title: 'Tanvir from Chittagong', subtitle: 'Reserved Deluxe Room at Hotel The Cox Today', time: '5 mins ago', icon: 'fa-solid fa-circle-check' },
-        { title: 'Secret Member Deal', subtitle: 'Member saved ৳1,800 on Saint Martin Resort', time: '8 mins ago', icon: 'fa-solid fa-tag' },
-        { title: 'Anika from Rajshahi', subtitle: 'Booked Grand Sultan Tea Resort, Sreemangal', time: '12 mins ago', icon: 'fa-solid fa-hotel' }
-    ];
+    const notifications = @json($socialProofFeed);
 
     let currentIndex = 0;
-    let toastElem, titleElem, subElem, iconElem, closeBtn;
+    let toastElem, titleElem, subElem, closeBtn;
+
+    function ago(mins) {
+        if (mins < 60) return mins + (mins === 1 ? ' min ago' : ' mins ago');
+        const h = Math.floor(mins / 60);
+        return h + (h === 1 ? ' hour ago' : ' hours ago');
+    }
 
     function initSocialProof() {
         toastElem = document.getElementById('social-proof-toast');
-        if (!toastElem) return;
+        if (!toastElem || !notifications.length) return;
 
         titleElem = document.getElementById('spTitle');
         subElem = document.getElementById('spSubtitle');
-        iconElem = document.getElementById('spIcon');
         closeBtn = document.getElementById('spCloseBtn');
 
         if (closeBtn) {
@@ -174,9 +182,8 @@
         const current = notifications[currentIndex];
         currentIndex = (currentIndex + 1) % notifications.length;
 
-        titleElem.textContent = current.title;
-        subElem.textContent = `${current.subtitle} (${current.time})`;
-        iconElem.innerHTML = `<i class="${current.icon} text-white"></i>`;
+        titleElem.textContent = current.property;
+        subElem.textContent = `Booked in ${current.city} (${ago(current.minutes_ago)})`;
 
         toastElem.classList.add('show');
 
@@ -191,3 +198,4 @@
     document.addEventListener('DOMContentLoaded', initSocialProof);
 })();
 </script>
+@endif

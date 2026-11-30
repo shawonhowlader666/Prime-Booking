@@ -1163,34 +1163,67 @@ $activeTypes = array_filter($propertyTypeConfig, fn($k) => ($propertyTypeCounts[
 {{-- ============================================================ --}}
 {{-- POPULAR HOTEL SEARCHES & KEYWORD HUB (Pb & Booking.com Exact SEO Semantic Architecture) --}}
 {{-- ============================================================ --}}
+{{-- Live names and admin text vary in length: links stay on one line and each block keeps the height
+     the original static copy had at every width (measured 320-1440px), so the layout never moves. --}}
+<style>
+.pb-seo-hub-row li > a{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:767px){.pb-seo-hub-row{min-height:845.392px}}
+@media (min-width:768px) and (max-width:792px){.pb-seo-hub-row{min-height:340.298px}}
+@media (min-width:793px) and (max-width:797px){.pb-seo-hub-row{min-height:320.798px}}
+@media (min-width:798px) and (max-width:827px){.pb-seo-hub-row{min-height:301.298px}}
+@media (min-width:828px){.pb-seo-hub-row{min-height:281.798px}}
+@media (max-width:323px){.pb-seo-hub-text{min-height:589.407px}}
+@media (min-width:324px) and (max-width:336px){.pb-seo-hub-text{min-height:567.142px}}
+@media (min-width:337px) and (max-width:355px){.pb-seo-hub-text{min-height:544.876px}}
+@media (min-width:356px) and (max-width:361px){.pb-seo-hub-text{min-height:522.61px}}
+@media (min-width:362px) and (max-width:378px){.pb-seo-hub-text{min-height:500.345px}}
+@media (min-width:379px) and (max-width:388px){.pb-seo-hub-text{min-height:481.157px}}
+@media (min-width:389px) and (max-width:406px){.pb-seo-hub-text{min-height:458.892px}}
+@media (min-width:407px) and (max-width:418px){.pb-seo-hub-text{min-height:436.626px}}
+@media (min-width:419px) and (max-width:433px){.pb-seo-hub-text{min-height:414.36px}}
+@media (min-width:434px) and (max-width:490px){.pb-seo-hub-text{min-height:392.095px}}
+@media (min-width:491px) and (max-width:498px){.pb-seo-hub-text{min-height:369.829px}}
+@media (min-width:499px) and (max-width:549px){.pb-seo-hub-text{min-height:347.564px}}
+@media (min-width:550px) and (max-width:614px){.pb-seo-hub-text{min-height:325.298px}}
+@media (min-width:615px) and (max-width:638px){.pb-seo-hub-text{min-height:303.032px}}
+@media (min-width:639px) and (max-width:641px){.pb-seo-hub-text{min-height:280.767px}}
+@media (min-width:642px) and (max-width:720px){.pb-seo-hub-text{min-height:261.579px}}
+@media (min-width:721px) and (max-width:891px){.pb-seo-hub-text{min-height:239.314px}}
+@media (min-width:892px) and (max-width:903px){.pb-seo-hub-text{min-height:217.048px}}
+@media (min-width:904px) and (max-width:1146px){.pb-seo-hub-text{min-height:194.782px}}
+@media (min-width:1147px){.pb-seo-hub-text{min-height:172.517px}}
+@media (max-width:347px){.pb-seo-hub-head{min-height:109.001px}}
+@media (min-width:348px) and (max-width:492px){.pb-seo-hub-head{min-height:89.501px}}
+@media (min-width:493px) and (max-width:637px){.pb-seo-hub-head{min-height:65.501px}}
+@media (min-width:638px){.pb-seo-hub-head{min-height:46.001px}}
+</style>
 <section class="py-5" style="background: #f8fafc; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0;">
     <div class="pb-exact-container">
-        <div class="mb-4 text-start">
+        <div class="mb-4 text-start pb-seo-hub-head">
             <h2 class="fw-bold mb-1 text-dark" style="font-size: 20px; font-family: 'Plus Jakarta Sans', sans-serif;">
                 Popular Hotel Booking Searches in Bangladesh
             </h2>
             <p class="text-secondary mb-0" style="font-size: 13px;">
-                Explore top destinations, 5-star beach resorts, and verified accommodations at guaranteed lowest prices.
+                @if(price_guarantee())Explore top destinations, 5-star beach resorts, and verified accommodations at guaranteed lowest prices.@else Explore top destinations, 5-star beach resorts, and verified accommodations with live prices in BDT.@endif
             </p>
         </div>
 
-        <div class="row g-4 mb-4 text-start">
+        <div class="row g-4 mb-4 text-start pb-seo-hub-row">
             {{-- Col 1: Top Destinations --}}
             <div class="col-12 col-md-4">
                 <h6 class="fw-bold text-dark mb-3" style="font-size: 14px;">
                     <i class="fa-solid fa-location-dot text-primary me-2"></i>Top Hotel Destinations
                 </h6>
                 <ul class="list-unstyled mb-0 d-flex flex-column gap-2" style="font-size: 13px;">
-                    <li><a href="{{ url('/hotels-in-coxs-bazar') }}" class="text-decoration-none text-secondary hover-primary">Hotels in Cox's Bazar (19+ Stays)</a></li>
-                    <li><a href="{{ url('/hotels-in-kolatoli') }}" class="text-decoration-none text-secondary hover-primary">Kolatoli Beach Hotels &amp; Suites</a></li>
-                    <li><a href="{{ url('/hotels-in-inani') }}" class="text-decoration-none text-secondary hover-primary">Inani Beach Luxury Resorts</a></li>
-                    <li><a href="{{ url('/hotels-in-dhaka') }}" class="text-decoration-none text-secondary hover-primary">Hotels in Dhaka (Gulshan &amp; Banani)</a></li>
-                    <li><a href="{{ url('/hotels-in-sylhet') }}" class="text-decoration-none text-secondary hover-primary">Sylhet Tea Garden Resorts</a></li>
-                    <li><a href="{{ url('/hotels-in-sajek') }}" class="text-decoration-none text-secondary hover-primary">Sajek Valley Cloud View Cottages</a></li>
-                    <li><a href="{{ url('/hotels-in-kuakata') }}" class="text-decoration-none text-secondary hover-primary">Kuakata Sunset Sea Beach Hotels</a></li>
-                    <li><a href="{{ url('/hotels-in-sreemangal') }}" class="text-decoration-none text-secondary hover-primary">Sreemangal Eco &amp; Nature Stays</a></li>
-                    <li><a href="{{ url('/hotels-in-saint-martin') }}" class="text-decoration-none text-secondary hover-primary">Saint Martin Island Beach Resorts</a></li>
-                    <li><a href="{{ url('/hotels-in-sundarban') }}" class="text-decoration-none text-secondary hover-primary">Sundarbans Ship Cruise Booking</a></li>
+                    {{-- Cities with live listings, most listings first. Ten rows always: unused rows keep their height, invisible. --}}
+                    @for($i = 0; $i < 10; $i++)
+                        @php $hubCity = $seoHub['cities'][$i] ?? null; @endphp
+                        @if($hubCity)
+                    <li><a href="{{ route('seo.city.hotels', \Illuminate\Support\Str::slug($hubCity['city'])) }}" class="text-decoration-none text-secondary hover-primary" title="Hotels in {{ $hubCity['city'] }}">Hotels in {{ $hubCity['city'] }} ({{ $hubCity['count'] }} {{ $hubCity['count'] === 1 ? 'stay' : 'stays' }})</a></li>
+                        @else
+                    <li style="visibility: hidden;" aria-hidden="true">—</li>
+                        @endif
+                    @endfor
                 </ul>
             </div>
 
@@ -1200,16 +1233,15 @@ $activeTypes = array_filter($propertyTypeConfig, fn($k) => ($propertyTypeCounts[
                     <i class="fa-solid fa-hotel text-primary me-2"></i>Top 5-Star Resorts &amp; Hotels
                 </h6>
                 <ul class="list-unstyled mb-0 d-flex flex-column gap-2" style="font-size: 13px;">
-                    <li><a href="{{ url('/hotel/sea-pearl-beach-resort-spa') }}" class="text-decoration-none text-secondary hover-primary">Sea Pearl Beach Resort &amp; Spa (5-Star)</a></li>
-                    <li><a href="{{ url('/hotel/ocean-paradise-hotel-resorts') }}" class="text-decoration-none text-secondary hover-primary">Ocean Paradise Hotel &amp; Resorts</a></li>
-                    <li><a href="{{ url('/hotel/ramada-by-wyndham-coxs-bazar') }}" class="text-decoration-none text-secondary hover-primary">Ramada by Wyndham Cox's Bazar</a></li>
-                    <li><a href="{{ url('/hotel/long-beach-hotel-coxs-bazar') }}" class="text-decoration-none text-secondary hover-primary">Long Beach Hotel Cox's Bazar</a></li>
-                    <li><a href="{{ url('/hotel/hotel-the-cox-today') }}" class="text-decoration-none text-secondary hover-primary">Hotel The Cox Today (Kolatoli)</a></li>
-                    <li><a href="{{ url('/hotel/seagull-hotels-ltd') }}" class="text-decoration-none text-secondary hover-primary">Seagull Hotels Ltd (Sugandha)</a></li>
-                    <li><a href="{{ url('/hotel/dera-resort-spa-coxs-bazar') }}" class="text-decoration-none text-secondary hover-primary">Dera Resort &amp; Spa (Inani Beach)</a></li>
-                    <li><a href="{{ url('/hotel/hotel-suite-sadaf') }}" class="text-decoration-none text-secondary hover-primary">Hotel Suite Sadaf (Marine Drive)</a></li>
-                    <li><a href="{{ url('/hotel/green-nature-resort-suites') }}" class="text-decoration-none text-secondary hover-primary">Green Nature Resort &amp; Suites</a></li>
-                    <li><a href="{{ url('/hotel/grace-cox-smart-hotel') }}" class="text-decoration-none text-secondary hover-primary">Grace Cox Smart Hotel &amp; Stays</a></li>
+                    {{-- Listed properties, highest star rating first. --}}
+                    @for($i = 0; $i < 10; $i++)
+                        @php $hubHotel = $seoHub['hotels'][$i] ?? null; @endphp
+                        @if($hubHotel)
+                    <li><a href="{{ $hubHotel['slug'] ? route('hotel.show', $hubHotel['slug']) : route('hotels.show', $hubHotel['id']) }}" class="text-decoration-none text-secondary hover-primary" title="{{ $hubHotel['name'] }}">{{ $hubHotel['name'] }}@if($hubHotel['stars'] > 0) ({{ $hubHotel['stars'] }}-Star)@endif</a></li>
+                        @else
+                    <li style="visibility: hidden;" aria-hidden="true">—</li>
+                        @endif
+                    @endfor
                 </ul>
             </div>
 
@@ -1219,30 +1251,31 @@ $activeTypes = array_filter($propertyTypeConfig, fn($k) => ($propertyTypeCounts[
                     <i class="fa-solid fa-magnifying-glass text-primary me-2"></i>Popular Hotel Booking Queries
                 </h6>
                 <ul class="list-unstyled mb-0 d-flex flex-column gap-2" style="font-size: 13px;">
-                    <li><a href="{{ route('search.index', ['destination' => 'Cox\'s Bazar', 'min_price' => 1500, 'max_price' => 4000]) }}" class="text-decoration-none text-secondary hover-primary">Cheap hotels in Cox's Bazar near sea beach</a></li>
-                    <li><a href="{{ route('search.index', ['destination' => 'Cox\'s Bazar', 'star_rating' => [5]]) }}" class="text-decoration-none text-secondary hover-primary">5-star luxury resorts in Cox's Bazar 2026</a></li>
-                    <li><a href="{{ route('search.index', ['destination' => 'Cox\'s Bazar']) }}" class="text-decoration-none text-secondary hover-primary">Couple friendly hotels in Cox's Bazar</a></li>
-                    <li><a href="{{ route('search.index', ['destination' => 'Cox\'s Bazar', 'amenities' => ['swimming_pool']]) }}" class="text-decoration-none text-secondary hover-primary">Hotels with swimming pool &amp; private beach</a></li>
-                    <li><a href="{{ route('search.index', ['destination' => 'Sajek']) }}" class="text-decoration-none text-secondary hover-primary">Sajek Valley best wooden resort booking</a></li>
-                    <li><a href="{{ route('search.index', ['destination' => 'Sylhet']) }}" class="text-decoration-none text-secondary hover-primary">Luxury tea garden resorts in Sreemangal</a></li>
-                    <li><a href="{{ route('search.index', ['destination' => 'Dhaka', 'star_rating' => [5]]) }}" class="text-decoration-none text-secondary hover-primary">5-star hotel in Gulshan &amp; airport transfer</a></li>
-                    <li><a href="{{ url('/hotels-in-coxs-bazar') }}" class="text-decoration-none text-secondary hover-primary">Last minute hotel deals in Cox's Bazar</a></li>
-                    <li><a href="{{ route('deals') }}" class="text-decoration-none text-secondary hover-primary">Hotel booking with bKash discount &amp; coupon</a></li>
-                    <li><a href="{{ route('services') }}?type=houseboat" class="text-decoration-none text-secondary hover-primary">Tanguar Haor luxury houseboat booking</a></li>
+                    {{-- Admin → Settings → SEO → "Popular searches" (one "Label | link" per line). Ten rows always. --}}
+                    @php $hubQueries = home_seo_queries(); @endphp
+                    @for($i = 0; $i < 10; $i++)
+                        @if(isset($hubQueries[$i]))
+                    <li><a href="{{ $hubQueries[$i]['url'] }}" class="text-decoration-none text-secondary hover-primary" title="{{ $hubQueries[$i]['label'] }}">{{ $hubQueries[$i]['label'] }}</a></li>
+                        @else
+                    <li style="visibility: hidden;" aria-hidden="true">—</li>
+                        @endif
+                    @endfor
                 </ul>
             </div>
         </div>
 
         {{-- Authoritative SEO Content Paragraph (Guaranteed Google Quality Score & Context Authority) --}}
-        <div class="p-4 rounded-3 bg-white border text-start" style="border-color: #e2e8f0 !important;">
+        <div class="p-4 rounded-3 bg-white border text-start pb-seo-hub-text" style="border-color: #e2e8f0 !important;">
+            {{-- Text from Admin → Settings → SEO ("Home page SEO text"); the built-in text below makes no claim the site cannot back. --}}
+            @php $seoText = home_seo_text(); @endphp
             <h3 class="fw-bold text-dark mb-2" style="font-size: 16px;">
-                Online Hotel Booking in Bangladesh — Guaranteed Lowest Rates on Prime Booking
+                {{ $seoText['heading'] }}
             </h3>
             <p class="text-secondary mb-2" style="font-size: 13.5px; line-height: 1.65;">
-                Welcome to <strong>Prime Booking</strong> (প্রাইম বুকিং), Bangladesh's most trusted online travel platform for booking hotels, luxury beach resorts, eco-cottages, domestic flights, and Sundarbans ship cruises. Whether you are searching for a <strong>5-star luxury resort in Cox's Bazar</strong> like Sea Pearl Beach Resort or Ocean Paradise, a budget-friendly hotel near Kolatoli beach, a scenic cloud-view wooden cottage in <strong>Sajek Valley</strong>, or a tranquil tea garden retreat in <strong>Sylhet &amp; Sreemangal</strong>, Prime Booking offers instant confirmation with transparent pricing and zero hidden fees.
+                {!! $seoText['p1'] !!}
             </p>
             <p class="text-secondary mb-0" style="font-size: 13.5px; line-height: 1.65;">
-                Enjoy hassle-free payment via <strong>bKash, Nagad, Visa, and Mastercard</strong>, flexible pay-at-hotel policies, free cancellation on selected stays, and round-the-clock 24/7 dedicated traveler support. For instant reservation assistance, contact our official support hotline at <strong>{{ support_phone() ?: '—' }}</strong>.
+                {!! $seoText['p2'] !!}
             </p>
         </div>
     </div>

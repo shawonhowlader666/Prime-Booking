@@ -158,7 +158,7 @@ class PageController extends Controller
         // ── Platform settings used in homepage hero ────────────────────────
         $siteSettings = [
             'site_name'    => SiteSetting::get('site_name', $company['name'] ?? 'Prime Booking'),
-            'site_tagline' => SiteSetting::get('site_tagline', 'Best Price Guarantee'),
+            'site_tagline' => SiteSetting::get('site_tagline', ''),
         ];
 
         // ── Personalized Recent Searches for "Continue Your Search" ──────
@@ -179,7 +179,25 @@ class PageController extends Controller
             ->limit(4)
             ->get();
 
+        // ── "Popular searches" hub: live cities and listings (cached 30 min) ──
+        $seoHub = Cache::remember('home:seo_hub', 1800, function () {
+            $cities = Property::active()
+                ->whereNotNull('city')->where('city', '!=', '')
+                ->selectRaw('city, COUNT(*) as n')
+                ->groupBy('city')->orderByDesc('n')->orderBy('city')
+                ->limit(10)->get()
+                ->map(fn ($r) => ['city' => (string) $r->city, 'count' => (int) $r->n])->all();
+
+            $hotels = Property::active()
+                ->orderByDesc('star_rating')->orderByDesc('total_reviews')->orderByDesc('rating_score')->orderBy('name')
+                ->limit(10)->get(['id', 'slug', 'name', 'star_rating', 'city'])
+                ->map(fn ($p) => ['id' => $p->id, 'slug' => $p->slug, 'name' => (string) $p->name, 'stars' => (int) $p->star_rating])->all();
+
+            return compact('cities', 'hotels');
+        });
+
         return view('home', compact(
+            'seoHub',
             'company', 'theme', 'featuredProperties', 'destinations', 'stats',
             'accommodationPromos', 'flightActivityPromos', 'propertyTypeCounts',
             'currentUser', 'userBookings', 'recentBookings', 'recentSearches',

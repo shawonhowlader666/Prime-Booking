@@ -108,9 +108,9 @@ class SiteSettingsController extends Controller
 
             // ── General ───────────────────────────────────────────────────
             ['key'=>'site_name',         'group'=>'general', 'value'=>'PRIME BOOKING', 'type'=>'text', 'label'=>'Site Name'],
-            ['key'=>'site_tagline',      'group'=>'general', 'value'=>'Bangladesh\'s #1 Hotel Booking Platform', 'type'=>'text', 'label'=>'Tagline'],
-            ['key'=>'support_email',     'group'=>'general', 'value'=>'support@primeaviation.com', 'type'=>'text', 'label'=>'Support Email'],
-            ['key'=>'support_phone',     'group'=>'general', 'value'=>'+880 1700 000000', 'type'=>'text', 'label'=>'Support Phone'],
+            ['key'=>'site_tagline',      'group'=>'general', 'value'=>'', 'type'=>'text', 'label'=>'Tagline'],
+            ['key'=>'support_email',     'group'=>'general', 'value'=>'', 'type'=>'text', 'label'=>'Support Email'],
+            ['key'=>'support_phone',     'group'=>'general', 'value'=>'', 'type'=>'text', 'label'=>'Support Phone'],
             ['key'=>'maintenance_mode',  'group'=>'general', 'value'=>'0', 'type'=>'boolean', 'label'=>'Maintenance Mode'],
             ['key'=>'new_registrations', 'group'=>'general', 'value'=>'1', 'type'=>'boolean', 'label'=>'Allow New Registrations'],
         ];

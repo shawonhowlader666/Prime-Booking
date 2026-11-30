@@ -430,7 +430,7 @@
     <div class="f73 bold val-residence">{{ $booking->country_of_residence ?? 'Bangladesh / Bangladesh' }}</div>
 
     <div class="f73 lbl-property">Property :</div>
-    <div class="white-box val-property">{{ $booking->property?->name ?? ($booking->hotel_name ?? 'Sea Pearl Beach Resort & Spa') }}</div>
+    <div class="white-box val-property">{{ $booking->property?->name ?? ($booking->hotel_name ?? '—') }}</div>
 
     <div class="f73 lbl-address">Address :</div>
     <div class="white-box val-address">{{ $booking->property?->address ?? ($booking->hotel_address ?? "Jaliapalong, Inani Beach, Marine Drive, Cox's Bazar 4750, Bangladesh") }}</div>

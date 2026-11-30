@@ -622,6 +622,27 @@
                                     <label class="saas-label">Default Meta Description</label>
                                     <textarea name="seo_meta_description" class="form-control saas-input" rows="2" style="height:auto !important;" placeholder="150-160 character SEO-optimised site description...">{{ old('seo_meta_description', $siteSettings['seo_meta_description']) }}</textarea>
                                 </div>
+                                <div class="col-12 pt-2 border-top">
+                                    <strong class="d-block text-dark" style="font-size:12.5px;">Home page SEO box</strong>
+                                    <small class="text-muted d-block mb-2" style="font-size:11px;">Bottom of the home page. Leave blank to show the built-in text, which only states what the site does (it mentions the price-match guarantee only when that switch is on). Bold with &lt;strong&gt;; other HTML is removed.</small>
+                                </div>
+                                <div class="col-12">
+                                    <label class="saas-label">Heading</label>
+                                    <input type="text" name="home_seo_heading" maxlength="160" class="form-control saas-input" value="{{ old('home_seo_heading', $siteSettings['home_seo_heading']) }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="saas-label">First paragraph</label>
+                                    <textarea name="home_seo_text_1" maxlength="2000" class="form-control saas-input" rows="4" style="height:auto !important;">{{ old('home_seo_text_1', $siteSettings['home_seo_text_1']) }}</textarea>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="saas-label">Second paragraph</label>
+                                    <textarea name="home_seo_text_2" maxlength="2000" class="form-control saas-input" rows="4" style="height:auto !important;">{{ old('home_seo_text_2', $siteSettings['home_seo_text_2']) }}</textarea>
+                                </div>
+                                <div class="col-12">
+                                    <label class="saas-label">Popular searches (up to 10)</label>
+                                    <textarea name="home_seo_queries" maxlength="3000" class="form-control saas-input" rows="5" style="height:auto !important;" placeholder="Hotels with a pool in Cox's Bazar | /search?destination=Cox%27s+Bazar">{{ old('home_seo_queries', $siteSettings['home_seo_queries']) }}</textarea>
+                                    <small class="text-muted" style="font-size:11px;">One per line: <code>Label | link</code>. The link is a page of this site (starting with /) or a full https:// address. The home page lists the first 10; Destinations and Resorts columns next to it come from live listings.</small>
+                                </div>
                                 <div class="col-md-6">
                                     <label class="saas-label">Google Analytics Measurement ID</label>
                                     <input type="text" name="google_analytics_id" class="form-control saas-input" value="{{ old('google_analytics_id', $siteSettings['google_analytics_id']) }}" placeholder="e.g. G-XXXXXXXXXX">

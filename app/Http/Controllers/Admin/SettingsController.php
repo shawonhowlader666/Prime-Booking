@@ -16,7 +16,7 @@ class SettingsController extends Controller
         $siteSettings = [
             // General & Company
             'site_name'                 => SiteSetting::get('site_name', 'PRIME BOOKING'),
-            'site_tagline'              => SiteSetting::get('site_tagline', "Bangladesh's #1 Hotel & Flight Platform"),
+            'site_tagline'              => SiteSetting::get('site_tagline', ''),
             'primary_color'             => SiteSetting::get('primary_color', '#1890ff'),
             'site_logo'                 => SiteSetting::get('site_logo', asset('images/logo.png')),
             'site_favicon'              => SiteSetting::get('site_favicon', asset('favicon.ico')),
@@ -85,8 +85,12 @@ class SettingsController extends Controller
             'mail_from_address'         => SiteSetting::get('mail_from_address', 'noreply@primebooking.com.bd'),
 
             // SEO & Analytics
-            'seo_meta_title'            => SiteSetting::get('seo_meta_title', 'Prime Booking — Bangladesh\'s Best Hotel & Flight Platform'),
-            'seo_meta_description'      => SiteSetting::get('seo_meta_description', 'Book hotels, tour packages and airport transfers across Bangladesh. Best prices guaranteed.'),
+            'seo_meta_title'            => SiteSetting::get('seo_meta_title', ''),
+            'seo_meta_description'      => SiteSetting::get('seo_meta_description', ''),
+            'home_seo_heading'          => SiteSetting::get('home_seo_heading', ''),
+            'home_seo_text_1'           => SiteSetting::get('home_seo_text_1', ''),
+            'home_seo_text_2'           => SiteSetting::get('home_seo_text_2', ''),
+            'home_seo_queries'          => SiteSetting::get('home_seo_queries', ''),
             'google_analytics_id'       => SiteSetting::get('google_analytics_id', ''),
             'google_search_console'     => SiteSetting::get('google_search_console', ''),
             'facebook_pixel_id'         => SiteSetting::get('facebook_pixel_id', ''),
@@ -147,6 +151,10 @@ class SettingsController extends Controller
             'avatar'            => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
             'site_logo_file'    => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
             'site_favicon_file' => 'nullable|file|mimes:ico,png|max:2048',
+            'home_seo_heading'  => 'nullable|string|max:160',
+            'home_seo_text_1'   => 'nullable|string|max:2000',
+            'home_seo_text_2'   => 'nullable|string|max:2000',
+            'home_seo_queries'  => 'nullable|string|max:3000',
         ]);
 
         // Profile Avatar Upload
@@ -182,6 +190,7 @@ class SettingsController extends Controller
             'mail_from_name', 'mail_from_address',
             // SEO & Analytics
             'seo_meta_title', 'seo_meta_description',
+            'home_seo_heading', 'home_seo_text_1', 'home_seo_text_2', 'home_seo_queries',
             'google_analytics_id', 'google_search_console', 'facebook_pixel_id', 'google_tag_manager_id',
             // Social Media
             'social_facebook', 'social_instagram', 'social_youtube',

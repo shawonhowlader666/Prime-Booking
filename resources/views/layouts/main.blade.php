@@ -10,7 +10,7 @@
 
     <!-- Comprehensive SEO Meta Tags (Bilingual English & Bangla for BD Market) -->
     <meta name="description"
-        content="@yield('meta_description', \App\Models\SiteSetting::get('seo_meta_description', 'Book hotels, resorts, ship cruises, houseboats and transfers across Bangladesh.'))">
+        content="@yield('meta_description', \App\Models\SiteSetting::get('seo_meta_description', '') ?: 'Book hotels, resorts, ship cruises, houseboats and transfers across Bangladesh.')">
     <meta name="keywords"
         content="@yield('meta_keywords', 'hotel booking bangladesh, online hotel booking bd, cheap hotels coxs bazar, sajek valley resort, sundarban cruise booking, sundarbans ship booking, tanguar haor houseboat, tanguar haor luxury houseboat, sylhet hotel booking, dhaka 5 star hotel, air ticket booking bangladesh, হোটেল বুকিং বাংলাদেশ, সুন্দরবন শিপ বুকিং, টাঙ্গুয়ার হাওর হাউসবোট, কক্সবাজার হোটেল, সাজেক রিসোর্ট, প্রাইম বুকিং')">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">

@@ -11,26 +11,7 @@
     $currentPage = isset($paginator) ? $paginator->currentPage() : 1;
     $lastPage = isset($paginator) ? max(1, $paginator->lastPage()) : 1;
     
-    // Extract dynamic highlights, prices, and Schema items
-    $prices = [];
-    $hotelNames = [];
-    $schemaItems = [];
     
-    foreach ($merged as $idx => $mItem) {
-        $mIsObj = is_object($mItem);
-        $mPrice = (float)($mIsObj ? ($mItem->price_per_night ?? $mItem->price ?? 0) : ($mItem['price_per_night'] ?? $mItem['price'] ?? 0));
-        if ($mPrice > 0) $prices[] = $mPrice;
-        
-        $mName = $mIsObj ? ($mItem->name ?? '') : ($mItem['name'] ?? '');
-        if (!empty($mName) && count($hotelNames) < 5) {
-            $hotelNames[] = $mName;
-        }
-    }
-    
-    $minFoundPrice = !empty($prices) ? min($prices) : 2388;
-    $maxFoundPrice = !empty($prices) ? max($prices) : 11017;
-    $minPriceText = '৳' . number_format($minFoundPrice, 0);
-    $hotelHighlights = !empty($hotelNames) ? implode(', ', $hotelNames) : 'Sea Pearl, Ocean Paradise, Seagull Hotel';
 
     $checkinCarbon = \Carbon\Carbon::parse($checkIn ?: now());
     $checkoutCarbon = \Carbon\Carbon::parse($checkOut ?: now()->addDays(7));

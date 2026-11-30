@@ -97,3 +97,76 @@ if (!function_exists('price_guarantee')) {
         return (string) \App\Models\SiteSetting::get('price_guarantee_enabled', '0') === '1';
     }
 }
+
+if (!function_exists('home_seo_queries')) {
+    /**
+     * Home page "Popular Hotel Booking Queries" links, from Admin → Settings → SEO.
+     * One "Label | link" per line; a link is a site path (/search?...) or an https URL.
+     *
+     * @return list<array{label: string, url: string}>
+     */
+    function home_seo_queries(): array
+    {
+        $out = [];
+        foreach (preg_split('/\R/', (string) \App\Models\SiteSetting::get('home_seo_queries', '')) as $line) {
+            [$label, $url] = array_map('trim', array_pad(explode('|', $line, 2), 2, ''));
+            if ($label === '' || $url === '') {
+                continue;
+            }
+            if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
+                $url = url($url);
+            } elseif (!preg_match('#^https?://#i', $url)) {
+                continue;
+            }
+            $out[] = ['label' => mb_substr($label, 0, 120), 'url' => $url];
+            if (count($out) === 10) {
+                break;
+            }
+        }
+
+        return $out;
+    }
+}
+
+if (!function_exists('home_seo_text')) {
+    /**
+     * Heading and two paragraphs (sanitised HTML) of the home page SEO box. Admin text from
+     * Settings → SEO wins; the built-in text only states what the site does today.
+     *
+     * @return array{heading: string, p1: string, p2: string}
+     */
+    function home_seo_text(): array
+    {
+        $get = fn (string $k) => trim((string) \App\Models\SiteSetting::get($k, ''));
+
+        $heading = $get('home_seo_heading') ?: (price_guarantee()
+            ? 'Online Hotel Booking in Bangladesh — Guaranteed Lowest Rates on Prime Booking'
+            : 'Online Hotel Booking in Bangladesh — Compare Live Rates on Prime Booking');
+
+        $p1 = $get('home_seo_text_1');
+        $p1 = $p1 !== '' ? safe_html($p1) : 'Welcome to <strong>Prime Booking</strong> (প্রাইম বুকিং), an online platform for booking hotels, beach resorts, eco-cottages, homestays and Sundarbans ship cruises across Bangladesh. Whether you are searching for a <strong>5-star resort in Cox\'s Bazar</strong>, a budget-friendly hotel near Kolatoli beach, a cloud-view wooden cottage in <strong>Sajek Valley</strong>, or a tea garden retreat in <strong>Sylhet &amp; Sreemangal</strong>, Prime Booking shows live room rates, the room\'s own cancellation terms and the full price in BDT, tax included, before you pay.';
+
+        $p2 = $get('home_seo_text_2');
+        if ($p2 !== '') {
+            $p2 = safe_html($p2);
+        } else {
+            $on = fn (string $k) => (string) \App\Models\SiteSetting::get($k, '1') === '1';
+            $methods = array_keys(array_filter([
+                'bKash' => $on('payment_bkash_enabled'), 'Nagad' => $on('payment_nagad_enabled'), 'Visa and Mastercard' => $on('payment_card_enabled'),
+            ]));
+            $parts = [];
+            if ($methods) {
+                $last = array_pop($methods);
+                $parts[] = 'Pay online via <strong>' . e($methods ? implode(', ', $methods) . ' or ' . $last : $last) . '</strong>';
+            }
+            if ($on('allow_pay_at_hotel')) {
+                $parts[] = ($parts ? 'or ' : 'You can ') . 'pay at the hotel where the property allows it';
+            }
+            $phone = support_phone();
+            $p2 = ($parts ? implode(' ', $parts) . ', and see' : 'See') . ' the cancellation terms of every room before booking. '
+                . 'For reservation assistance, contact our support line at <strong>' . e($phone !== '' ? $phone : '—') . '</strong>.';
+        }
+
+        return ['heading' => $heading, 'p1' => $p1, 'p2' => $p2];
+    }
+}

@@ -194,11 +194,6 @@ class Property extends Model
         return $this->hasMany(Review::class)->latest();
     }
 
-    public function images(): HasMany
-    {
-        return $this->hasMany(PropertyImage::class)->orderBy('sort_order');
-    }
-
     // ─── ACCESSORS (PHP 8+ attribute syntax) ─────────────────────────────
 
     /** Primary display image with a reliable fallback and CDN resolution. */

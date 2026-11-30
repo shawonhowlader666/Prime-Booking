@@ -86,7 +86,7 @@ class FeaturedDestinationController extends Controller
             'sort_order'              => 'nullable|integer|min:0',
         ]);
 
-        $imageUrl = $validated['image_url'] ?: $dest->image_url;
+        $imageUrl = ($validated['image_url'] ?? null) ?: $dest->image_url;
 
         if ($request->hasFile('image_file') && $request->file('image_file')->isValid()) {
             $path = $request->file('image_file')->store('uploads/destinations', 'public');

@@ -170,3 +170,18 @@ if (!function_exists('home_seo_text')) {
         return ['heading' => $heading, 'p1' => $p1, 'p2' => $p2];
     }
 }
+
+if (!function_exists('booking_date')) {
+    /** "12 Dec 2026" from a date, a date string or null ("—"). */
+    function booking_date(mixed $date): string
+    {
+        if ($date === null || $date === '') {
+            return '—';
+        }
+        try {
+            return \Illuminate\Support\Carbon::parse($date)->format('d M Y');
+        } catch (\Throwable) {
+            return (string) $date;
+        }
+    }
+}

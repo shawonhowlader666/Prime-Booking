@@ -413,7 +413,11 @@ class VendorController extends Controller
             $items->push([
                 'id'         => 'booking_' . $b->id,
                 'type'       => $isCancel ? 'booking_cancelled' : 'booking_new',
-                'title'      => $isCancel ? 'Booking Cancelled' : 'New Reservation Confirmed',
+                'title'      => match (true) {
+                    $isCancel                                              => 'Booking Cancelled',
+                    in_array($b->status, ['confirmed', 'completed'], true) => 'Reservation Confirmed',
+                    default                                                => 'New Reservation (' . str_replace('_', ' ', (string) $b->status) . ')',
+                },
                 'message'    => "Ref #{$b->booking_reference} for " . ($b->property->name ?? 'Property') . " by {$b->guest_name} (৳" . number_format($b->total_price ?? 0) . ")",
                 'time'       => $b->created_at,
                 'link'       => route('vendor.bookings.show', $b->id),

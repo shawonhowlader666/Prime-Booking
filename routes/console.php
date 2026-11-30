@@ -56,3 +56,8 @@ Schedule::command('db:backup')->dailyAt('02:00')->withoutOverlapping();
  */
 Schedule::command('alerts:check-price-drops')->dailyAt('09:00')->withoutOverlapping();
 
+/*
+ * "How was your stay" e-mail, once per booking, after check-out
+ */
+Schedule::command('bookings:request-reviews')->dailyAt('10:00')->withoutOverlapping();
+

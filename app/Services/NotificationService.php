@@ -36,14 +36,14 @@ class NotificationService
         // 1. Prepare Shortcode Replacements
         $replacements = [
             '{guest_name}'    => (string) $booking->guest_name,
-            '{property_name}' => (string) ($booking->property?->name ?? 'Hotel Stay'),
-            '{room_name}'     => (string) ($booking->room?->name ?? 'Standard Room'),
+            '{property_name}' => (string) ($booking->property?->name ?? '—'),
+            '{room_name}'     => (string) ($booking->room?->name ?? '—'),
             '{booking_ref}'   => (string) $booking->booking_reference,
             '{check_in}'      => (string) $booking->check_in,
             '{check_out}'     => (string) $booking->check_out,
             '{total_price}'   => 'BDT ' . number_format((float)$booking->total_price),
             '{guest_phone}'   => (string) $booking->guest_phone,
-            '{property_phone}'=> (string) ($booking->property?->contact_phone ?? '01700000000'),
+            '{property_phone}'=> (string) ($booking->property?->contact_phone ?: (support_phone() ?: '—')),
         ];
 
         // 2. Send SMS to Guest

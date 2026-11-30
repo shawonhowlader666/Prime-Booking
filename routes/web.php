@@ -23,7 +23,6 @@ use App\Http\Controllers\Admin\PayoutController;
 use App\Http\Controllers\Admin\ReviewManagementController;
 use App\Http\Controllers\Admin\ContentController;
 use App\Http\Controllers\Admin\ActivityLogController;
-use App\Http\Controllers\Admin\AmenityController;
 use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\FeaturedDestinationController;
 use App\Http\Controllers\Admin\SiteSettingsController;

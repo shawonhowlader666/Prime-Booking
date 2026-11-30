@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\TourPackage;
-use App\Models\SystemMessage;
+use App\Models\Message;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -54,16 +54,17 @@ class AdminTourPackageController extends Controller
             Cache::forget('tour_packages_active');
 
             if ($package->vendor_id && $package->status === 'active') {
+                // Vendor inbox message (the same Message model the vendor panel reads).
                 try {
-                    SystemMessage::create([
-                        'sender_id'    => auth()->id() ?? 1,
-                        'recipient_id' => $package->vendor_id,
-                        'subject'      => 'Tour Package Approved: ' . $package->title,
-                        'message'      => "Congratulations! Your tour package '{$package->title}' has been verified, approved, and is now live on Prime Booking.",
-                        'type'         => 'notification',
-                        'is_read'      => false,
+                    Message::create([
+                        'sender_id'   => auth()->id(),
+                        'receiver_id' => $package->vendor_id,
+                        'subject'     => 'Tour package approved: ' . $package->title,
+                        'message'     => "Your tour package '{$package->title}' is approved and now live on Prime Booking.",
                     ]);
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                    report($e);
+                }
             }
         });
 

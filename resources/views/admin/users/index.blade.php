@@ -109,30 +109,30 @@
     </div>
 
     {{-- ENTERPRISE BULK ACTIONS BAR (Appears dynamically when 1+ users checked) --}}
-    <div id="bulkActionBar" class="card shadow-sm border-0 mb-3" style="display:none; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color:#ffffff; border-radius:6px; box-shadow:0 4px 16px rgba(15,23,42,0.18);">
-        <div class="card-body py-2.5 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <div id="bulkActionBar" class="card mb-3" style="display:none; background:#ffffff; color:#202124; border:1px solid #dadce0; border-left:4px solid #14b8a6;">
+        <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
             <div class="d-flex align-items-center gap-2">
-                <span class="badge bg-primary text-white px-2.5 py-1.5" id="bulkSelectedCountBadge" style="font-size:12px; font-weight:700; border-radius:4px;">0 Selected</span>
-                <span style="font-size:13px; font-weight:600; color:#e2e8f0;">Bulk Actions:</span>
+                <span class="badge text-white px-2.5 py-1.5" id="bulkSelectedCountBadge" style="font-size:12px; font-weight:700; background-color:#14b8a6;">0 Selected</span>
+                <span style="font-size:13px; font-weight:600; color:#3c4043;">Bulk Actions:</span>
             </div>
             
             <div class="d-flex align-items-center gap-2 flex-wrap">
-                <button type="button" class="btn btn-sm btn-success fw-bold text-white px-3 shadow-sm d-inline-flex align-items-center gap-1.5" onclick="submitBulkAction('activate')" style="height:32px; font-size:12px; border-radius:4px;">
+                <button type="button" class="btn btn-sm btn-success fw-bold text-white px-3 d-inline-flex align-items-center gap-1.5" onclick="submitBulkAction('activate')" style="height:30px; font-size:12px;">
                     <i class="fa-solid fa-user-check"></i> Activate Selected
                 </button>
-                <button type="button" class="btn btn-sm btn-danger fw-bold text-white px-3 shadow-sm d-inline-flex align-items-center gap-1.5" onclick="submitBulkAction('ban')" style="height:32px; font-size:12px; border-radius:4px;">
+                <button type="button" class="btn btn-sm btn-danger fw-bold text-white px-3 d-inline-flex align-items-center gap-1.5" onclick="submitBulkAction('ban')" style="height:30px; font-size:12px;">
                     <i class="fa-solid fa-ban"></i> Ban Selected
                 </button>
-                <button type="button" class="btn btn-sm btn-info fw-bold text-white px-3 shadow-sm d-inline-flex align-items-center gap-1.5" onclick="submitBulkAction('make_vendor')" style="height:32px; font-size:12px; border-radius:4px;">
+                <button type="button" class="btn btn-sm btn-info fw-bold text-white px-3 d-inline-flex align-items-center gap-1.5" onclick="submitBulkAction('make_vendor')" style="height:30px; font-size:12px;">
                     <i class="fa-solid fa-user-gear"></i> Make Vendor
                 </button>
-                <button type="button" class="btn btn-sm btn-light fw-bold text-dark px-3 shadow-sm d-inline-flex align-items-center gap-1.5" onclick="submitBulkAction('make_customer')" style="height:32px; font-size:12px; border-radius:4px;">
+                <button type="button" class="btn btn-sm btn-light border fw-bold text-dark px-3 d-inline-flex align-items-center gap-1.5" onclick="submitBulkAction('make_customer')" style="height:30px; font-size:12px;">
                     <i class="fa-solid fa-user"></i> Make Customer
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-danger fw-bold px-3 shadow-sm d-inline-flex align-items-center gap-1.5" onclick="submitBulkAction('delete')" style="height:32px; font-size:12px; border-radius:4px; border-color:#f87171; color:#fca5a5;">
+                <button type="button" class="btn btn-sm btn-outline-danger fw-bold px-3 d-inline-flex align-items-center gap-1.5" onclick="submitBulkAction('delete')" style="height:30px; font-size:12px;">
                     <i class="fa-solid fa-trash-can"></i> Delete
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-light text-white px-2.5" onclick="clearAllSelections()" style="height:32px; font-size:12px; border-radius:4px;" title="Cancel Selection">
+                <button type="button" class="btn btn-sm btn-light border text-secondary px-2.5" onclick="clearAllSelections()" style="height:30px; font-size:12px;" title="Cancel Selection">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>

@@ -436,16 +436,16 @@
 {{-- ── Admin Interactive Quick View / Preview Modal ────────────────────────────── --}}
 <div class="modal fade" id="adminBookingPreviewModal" tabindex="-1" aria-labelledby="adminBookingPreviewModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow-lg" style="border-radius:12px; overflow:hidden;">
-            <div class="modal-header text-white" style="background:linear-gradient(135deg, #1e293b, #0f172a); padding:16px 20px;">
+        <div class="modal-content border shadow-lg" style="overflow:hidden;">
+            <div class="modal-header bg-white text-dark border-bottom" style="padding:14px 20px;">
                 <div class="d-flex align-items-center gap-2">
-                    <i class="fa-solid fa-shield-halved fs-5 text-warning"></i>
+                    <i class="fa-solid fa-shield-halved fs-5" style="color:#14b8a6;"></i>
                     <div>
                         <h5 class="modal-title m-0 fw-bold" id="adminBookingPreviewModalLabel" style="font-size:16px;">Admin Reservation Overview</h5>
-                        <small class="text-secondary" style="font-size:11.5px;">Reference: <strong id="apv_ref" class="text-white font-monospace"></strong></small>
+                        <small class="text-muted" style="font-size:11.5px;">Reference: <strong id="apv_ref" class="text-dark font-monospace"></strong></small>
                     </div>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4" style="background:#f8fafc;">
                 <div class="row g-3">

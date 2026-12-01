@@ -317,6 +317,7 @@
     @yield('head')
 
 <body class="@yield('body_class', '')">
+@include('partials.impersonation-banner')
     {{-- Global Pb 1:1 Fast 7-Color Dots Loading Overlay --}}
     @include('components.search.loading-skeleton-modal')
 

@@ -120,7 +120,7 @@
     <div class="pb-filter-body">
         <div class="pb-filter-head">
             <h6>Filter by</h6>
-            <a href="{{ route('search.index', array_filter(request()->only(['destination', 'search_type', 'check_in', 'check_out', 'guests', 'rooms', 'children']))) }}" class="pb-link">CLEAR ALL</a>
+            <a href="{{ route('search.index', array_filter(request()->only(['destination', 'search_type', 'check_in', 'check_out', 'guests', 'rooms', 'children', 'entire_home', 'lat', 'lng']))) }}" class="pb-link">CLEAR ALL</a>
         </div>
 
         <form action="{{ route('search.index') }}" method="GET" id="filterSidebarForm">
@@ -140,6 +140,9 @@
             @endif
             @if(request('lng'))
                 <input type="hidden" name="lng" value="{{ request('lng') }}">
+            @endif
+            @if(request('entire_home'))
+                <input type="hidden" name="entire_home" value="1">
             @endif
             @if(request('children'))
                 <input type="hidden" name="children" value="{{ request('children') }}">
@@ -213,24 +216,24 @@
                     <div style="position: relative; background: #ffffff; border: 1px solid #94a3b8; border-radius: 8px; height: 38px; display: flex; align-items: center; padding: 0 12px; box-sizing: border-box;">
                         <div style="position: absolute; top: -8px; left: 10px; background: #ffffff; padding: 0 4px; font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; line-height: 1;">MIN</div>
                         <span style="font-size: 13.5px; font-weight: 600; color: #64748b; margin-right: 8px; flex-shrink: 0;">{{ $currencyCode }}</span>
-                        <input type="number" id="priceMinInput" name="min_price" value="{{ $selMin }}" min="{{ $dbMinPrice }}" max="{{ $dbMaxPrice }}"
+                        <input type="number" id="priceMinInput" name="min_price" data-bound="{{ $dbMinPrice }}" value="{{ $selMin }}" min="{{ $dbMinPrice }}" max="{{ $dbMaxPrice }}"
                                style="border: none; outline: none; background: transparent; width: 100%; font-size: 14px; font-weight: 600; color: #1e293b; padding: 0;"
-                               onchange="document.getElementById('filterSidebarForm').submit();">
+                               onchange="pbApplyBudget()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); pbApplyBudget(); }">
                     </div>
 
                     {{-- MAX Box with Floating Label --}}
                     <div style="position: relative; background: #ffffff; border: 1px solid #94a3b8; border-radius: 8px; height: 38px; display: flex; align-items: center; padding: 0 12px; box-sizing: border-box;">
                         <div style="position: absolute; top: -8px; left: 10px; background: #ffffff; padding: 0 4px; font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; line-height: 1;">MAX</div>
                         <span style="font-size: 13.5px; font-weight: 600; color: #64748b; margin-right: 8px; flex-shrink: 0;">{{ $currencyCode }}</span>
-                        <input type="number" id="priceMaxInput" name="max_price" value="{{ $selMax }}" min="{{ $dbMinPrice }}" max="{{ $dbMaxPrice }}"
+                        <input type="number" id="priceMaxInput" name="max_price" data-bound="{{ $dbMaxPrice }}" value="{{ $selMax }}" min="{{ $dbMinPrice }}" max="{{ $dbMaxPrice }}"
                                style="border: none; outline: none; background: transparent; width: 100%; font-size: 14px; font-weight: 600; color: #1e293b; padding: 0;"
-                               onchange="document.getElementById('filterSidebarForm').submit();">
+                               onchange="pbApplyBudget()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); pbApplyBudget(); }">
                     </div>
                 </div>
 
                 {{-- Price Range Summary Text --}}
                 <div style="margin-top: 10px;">
-                    <p style="font-size: 12.5px; color: #64748b; margin: 0;">Price range: {{ $currencyCode }} {{ number_format($selMin) }} to {{ $currencyCode }} {{ number_format($selMax) }}</p>
+                    <p id="pbBudgetSummary" style="font-size: 12.5px; color: #64748b; margin: 0;">Price range: {{ $currencyCode }} {{ number_format($selMin) }} to {{ $currencyCode }} {{ number_format($selMax) }}</p>
                 </div>
             </div>
 
@@ -570,8 +573,18 @@
         if (!main || !window.fetch || !window.DOMParser) { form.submit(); return; }
 
         var params = new URLSearchParams();
+        var seen = {};
         new FormData(form).forEach(function(value, key) {
-            if (value !== '' && value !== null) params.append(key, value);
+            if (value === '' || value === null) return;
+            // A budget box left at the catalog bound is "no limit": don't pin it into the URL.
+            if (key === 'min_price' || key === 'max_price') {
+                var box = document.getElementById(key === 'min_price' ? 'priceMinInput' : 'priceMaxInput');
+                if (box && String(parseInt(value, 10)) === String(box.dataset.bound)) return;
+            }
+            // The same filter appears in two sections (e.g. Swimming pool) — send it once.
+            var sig = key + '=' + value;
+            if (key.slice(-2) === '[]') { if (seen[sig]) return; seen[sig] = 1; }
+            params.append(key, value);
         });
         var targetUrl = form.action + '?' + params.toString();
 
@@ -593,6 +606,7 @@
                 if (fresh && current) current.innerHTML = fresh.innerHTML;
             });
             if (doc.title) document.title = doc.title;
+            refreshSidebarCounts(doc);
             main.style.opacity = '1';
             history.pushState(null, '', targetUrl);
             document.dispatchEvent(new CustomEvent('search:results-updated'));
@@ -602,6 +616,52 @@
             main.style.opacity = '1';
             form.submit();
         });
+    };
+
+    // After an AJAX filter, copy the fresh "(n)" counts into the live sidebar (keeps focus + scroll).
+    function refreshSidebarCounts(doc) {
+        var freshForm = doc.getElementById('filterSidebarForm');
+        var form = document.getElementById('filterSidebarForm');
+        if (!freshForm || !form) return;
+        var fresh = freshForm.querySelectorAll('input[type="checkbox"]');
+        var live = form.querySelectorAll('input[type="checkbox"]');
+        // Same template, same order → pair by position, verified by name+value.
+        live.forEach(function(cb, i) {
+            var f = fresh[i];
+            if (!f || f.name !== cb.name || f.value !== cb.value) return;
+            var fc = f.closest('label') && f.closest('label').querySelector('.pb-check-count');
+            var lc = cb.closest('label') && cb.closest('label').querySelector('.pb-check-count');
+            if (fc && lc) lc.textContent = fc.textContent;
+        });
+    }
+
+    // Keep twin checkboxes (same filter in "Popular" and "Facilities") in the same state,
+    // otherwise unticking one leaves the other ticked and the filter can never be removed.
+    document.addEventListener('change', function(e) {
+        var cb = e.target;
+        if (!cb || cb.type !== 'checkbox' || !cb.form || cb.form.id !== 'filterSidebarForm') return;
+        cb.form.querySelectorAll('input[type="checkbox"]').forEach(function(other) {
+            if (other !== cb && other.name === cb.name && other.value === cb.value) other.checked = cb.checked;
+        });
+    }, true);
+
+    // Budget: clean numbers, swap if reversed, clamp to the catalog range, then filter via AJAX.
+    window.pbApplyBudget = function() {
+        var minEl = document.getElementById('priceMinInput');
+        var maxEl = document.getElementById('priceMaxInput');
+        if (!minEl || !maxEl) return;
+        var lo = parseInt(minEl.dataset.bound, 10) || 0;
+        var hi = parseInt(maxEl.dataset.bound, 10) || 10000000;
+        var min = parseInt(minEl.value, 10); if (isNaN(min)) min = lo;
+        var max = parseInt(maxEl.value, 10); if (isNaN(max)) max = hi;
+        if (min > max) { var t = min; min = max; max = t; }
+        min = Math.max(0, Math.min(min, hi));
+        max = Math.max(min, max);
+        minEl.value = min; maxEl.value = max;
+        var sum = document.getElementById('pbBudgetSummary');
+        var cur = (sum && sum.textContent.match(/Price range:\s*(\S+)/) || [])[1] || '';
+        if (sum) sum.textContent = 'Price range: ' + cur + ' ' + min.toLocaleString() + ' to ' + cur + ' ' + max.toLocaleString();
+        triggerSidebarSubmit();
     };
 
     // Back/forward after AJAX filtering: reload so results match the URL.

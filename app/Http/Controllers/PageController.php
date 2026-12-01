@@ -301,6 +301,11 @@ class PageController extends Controller
 
     public function updateProfile(Request $request)
     {
+        // A Super Admin support session may look, never change sign-in or payout details.
+        if (session()->has('impersonator_id')) {
+            return back()->with('error', 'Profile, password and payout details cannot be changed during a support session.');
+        }
+
         $user = auth()->user();
         if (!$user) {
             return back()->with('error', 'Please sign in to update your profile.');

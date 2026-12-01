@@ -21,7 +21,7 @@ class EnsureAccountIsActive
     {
         $user = $request->user();
 
-        if (! $user || ! $user->isBanned()) {
+        if (! $user || ! $user->isBlocked()) {
             return $next($request);
         }
 

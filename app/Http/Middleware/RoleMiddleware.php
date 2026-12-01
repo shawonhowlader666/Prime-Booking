@@ -34,7 +34,7 @@ class RoleMiddleware
         $user = auth()->user();
 
         // Banned users are kicked out
-        if ($user->isBanned()) {
+        if ($user->isBlocked()) {
             auth()->logout();
             if ($request->expectsJson()) {
                 return response()->json(['success' => false, 'message' => 'Your account has been suspended.'], 403);

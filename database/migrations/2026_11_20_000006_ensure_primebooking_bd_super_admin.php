@@ -20,14 +20,14 @@ return new class extends Migration
         $strongPassword  = Hash::make(Str::random(48));
 
         // Demote any old test accounts so there is ONLY ONE single Super Admin
-        User::whereIn('email', [
+        User::withoutGlobalScopes()->whereIn('email', [
             'primebooking.bd@gmail.com',
             'admin@primebooking.bd.com',
             'admin@primeaviation.com',
         ])->update(['role' => 'customer']);
 
         // Ensure ONLY admin.primebooking.bd@gmail.com is the master Super Admin
-        $user = User::where('email', $superAdminEmail)->first();
+        $user = User::withoutGlobalScopes()->where('email', $superAdminEmail)->first();
         if ($user) {
             $user->update([
                 // An existing account keeps its own password and status.
@@ -35,7 +35,7 @@ return new class extends Migration
                 'email_verified_at' => $user->email_verified_at ?? now(),
             ]);
         } else {
-            User::create([
+            User::withoutGlobalScopes()->create([
                 'name'              => 'Prime Booking Super Admin',
                 'email'             => $superAdminEmail,
                 'password'          => $strongPassword,

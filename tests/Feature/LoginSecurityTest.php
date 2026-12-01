@@ -23,7 +23,7 @@ class LoginSecurityTest extends TestCase
     public function test_admin_login_cannot_create_or_reset_the_super_admin(): void
     {
         // An old migration creates this account (with a random password); start without it.
-        User::where('email', self::OLD_HARDCODED_EMAIL)->delete();
+        User::where('email', self::OLD_HARDCODED_EMAIL)->forceDelete();
 
         $this->post(route('admin.login.post'), ['email' => self::OLD_HARDCODED_EMAIL, 'password' => self::OLD_HARDCODED_PASSWORD])
             ->assertSessionHasErrors('email');

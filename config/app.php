@@ -13,6 +13,9 @@ return [
     |
     */
 
+    // Marking a payout above this amount (BDT) as paid needs a Super Admin.
+    'payout_super_admin_threshold' => (float) env('PAYOUT_SUPER_ADMIN_THRESHOLD', 100000),
+
     'name' => env('APP_NAME', 'Laravel'),
 
     /*

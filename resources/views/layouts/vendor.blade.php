@@ -1266,6 +1266,7 @@
     <link rel="stylesheet" href="{{ asset('css/panel-google-theme.css') }}?v={{ @filemtime(public_path('css/panel-google-theme.css')) }}">
     @yield('head')
 <body>
+@include('partials.impersonation-banner')
     @include('partials.brand-preloader')
     <div id="sbBackdrop" onclick="toggleSidebar()"></div>
 

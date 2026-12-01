@@ -56,6 +56,8 @@
                         <option value="all" {{ request('status') == 'all' ? 'selected' : '' }}>All Statuses</option>
                         <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Active</option>
                         <option value="banned" {{ request('status') == 'banned' ? 'selected' : '' }}>Banned / Suspended</option>
+                        <option value="suspended" {{ request('status') == 'suspended' ? 'selected' : '' }}>Suspended (time-boxed) ({{ $stats['suspended'] ?? 0 }})</option>
+                        <option value="archived" {{ request('status') == 'archived' ? 'selected' : '' }}>Archived ({{ $stats['archived'] ?? 0 }})</option>
                     </select>
                 </div>
                 <div class="col-12 col-md-5">
@@ -237,6 +239,16 @@
                                                 <i class="fa-solid fa-eye text-primary me-2"></i> View Profile &amp; History
                                             </a>
                                         </li>
+                                        @if($u->trashed())
+                                        <li>
+                                            <form action="{{ route('admin.users.restore', $u->id) }}" method="POST" class="m-0">
+                                                @csrf
+                                                <button type="submit" class="dropdown-item py-1.5 px-3 text-success">
+                                                    <i class="fa-solid fa-rotate-left me-2"></i> Restore Archived Account
+                                                </button>
+                                            </form>
+                                        </li>
+                                        @endif
                                         <li>
                                             <button type="button" class="dropdown-item py-1.5 px-3 text-dark"
                                                 data-id="{{ $u->id }}"

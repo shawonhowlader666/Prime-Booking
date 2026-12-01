@@ -6,6 +6,7 @@ namespace App\Services\User;
 
 use App\Models\ActivityLog;
 use App\Models\BannedIp;
+use App\Models\Booking;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -40,12 +41,12 @@ class AccountModerationService
         return $target->role !== 'admin' || $actor->isSuperAdmin();
     }
 
-    public function ban(User $target, User $actor, ?string $actorIp = null): void
+    public function ban(User $target, User $actor, ?string $actorIp = null, ?string $reason = null): void
     {
         $alreadyBanned = $target->isBanned();
 
-        DB::transaction(function () use ($target, $actor, $actorIp): void {
-            $target->forceFill(['status' => 'banned'])->save();
+        DB::transaction(function () use ($target, $actor, $actorIp, $reason): void {
+            $target->forceFill(['status' => 'banned', 'moderation_reason' => $reason ?? $target->moderation_reason])->save();
             $target->tokens()->delete();
             $this->endWebSessions($target);
             $this->firewallLastKnownIp($target, $actor, $actorIp);
@@ -61,7 +62,7 @@ class AccountModerationService
         $wasBanned = $target->isBanned();
 
         DB::transaction(function () use ($target): void {
-            $target->forceFill(['status' => 'active'])->save();
+            $target->forceFill(['status' => 'active', 'suspended_until' => null, 'moderation_reason' => null])->save();
             BannedIp::where('user_id', $target->id)->delete();
         });
 
@@ -90,6 +91,73 @@ class AccountModerationService
         }
 
         $target->forceFill(['status' => $status])->save();
+    }
+
+    /**
+     * Suspend an account until a date: it is signed out everywhere, cannot sign back in,
+     * and (for a vendor) its listings leave the public site until the date passes.
+     */
+    public function suspend(User $target, \DateTimeInterface $until, string $reason): void
+    {
+        DB::transaction(function () use ($target, $until, $reason): void {
+            $target->forceFill(['suspended_until' => $until, 'moderation_reason' => $reason])->save();
+            $target->tokens()->delete();
+            $this->endWebSessions($target);
+        });
+
+        if ($target->isVendor()) {
+            $this->refreshPublicListings();
+        }
+    }
+
+    public function liftSuspension(User $target): void
+    {
+        $target->forceFill(['suspended_until' => null, 'moderation_reason' => null])->save();
+
+        if ($target->isVendor()) {
+            $this->refreshPublicListings();
+        }
+    }
+
+    /**
+     * True when guests hold a confirmed or pending stay at one of the vendor's hotels that
+     * has not ended yet. Such a vendor may not be demoted or archived: someone must honour it.
+     */
+    public function vendorHasUpcomingStays(User $vendor): bool
+    {
+        return Booking::whereHas('property', fn ($q) => $q->where('vendor_id', $vendor->id))
+            ->whereIn('status', ['confirmed', 'pending'])
+            ->where('check_out', '>=', now()->toDateString())
+            ->exists();
+    }
+
+    /**
+     * Change a role. Leaving the vendor role takes the vendor's listings off the site
+     * (Property::scopeActive hides listings of a customer-owned account).
+     */
+    public function changeRole(User $target, string $role): void
+    {
+        $wasVendor = $target->isVendor();
+        $target->forceFill(['role' => $role])->save();
+
+        if ($wasVendor !== $target->isVendor()) {
+            $this->refreshPublicListings();
+        }
+    }
+
+    /**
+     * Archive (soft delete) an account. Bookings, ledger lines and payouts keep their owner;
+     * the person is signed out everywhere and their listings leave the site.
+     */
+    public function archive(User $target): void
+    {
+        DB::transaction(function () use ($target): void {
+            $target->tokens()->delete();
+            $this->endWebSessions($target);
+            $target->delete();
+        });
+
+        $this->refreshPublicListings();
     }
 
     /** Remove every stored session of the user (database session driver only). */
@@ -123,7 +191,7 @@ class AccountModerationService
     }
 
     /** Listing pages and counts are cached; a vendor's ban changes what guests may see. */
-    private function refreshPublicListings(): void
+    public function refreshPublicListings(): void
     {
         Cache::flush();
     }

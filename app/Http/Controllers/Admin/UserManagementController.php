@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\Payout;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use App\Models\Booking;
 use App\Models\Property;
 use App\Models\ActivityLog;
@@ -27,7 +30,11 @@ class UserManagementController extends Controller
             $query->where('role', $role);
         }
         if ($status = $request->status and $status !== 'all') {
-            $query->where('status', $status);
+            match ($status) {
+                'archived'  => $query->onlyTrashed(),
+                'suspended' => $query->where('suspended_until', '>', now()),
+                default     => $query->where('status', $status),
+            };
         }
         if ($search = $request->search) {
             $query->where(fn($q) => $q
@@ -45,6 +52,8 @@ class UserManagementController extends Controller
             'vendors'   => User::where('role', 'vendor')->count(),
             'customers' => User::where('role', 'customer')->count(),
             'banned'    => User::where('status', 'banned')->count(),
+            'suspended' => User::where('suspended_until', '>', now())->count(),
+            'archived'  => User::onlyTrashed()->count(),
         ];
 
         return view('admin.users.index', compact('users', 'stats'));
@@ -54,14 +63,15 @@ class UserManagementController extends Controller
 
     public function show($id)
     {
-        $user     = User::withCount(['bookings','properties'])->findOrFail($id);
+        $user     = User::withTrashed()->withCount(['bookings','properties'])->findOrFail($id);
         $bookings = Booking::with('property:id,name,city,primary_image')
             ->where('user_id', $id)
             ->latest()
             ->paginate(per_page(10));
-        $properties = Property::where('vendor_id', $id)->latest()->get();
+        $properties = Property::where('vendor_id', $id)->withCount('rooms')->latest()->get();
+        $vendor360  = $user->isVendor() || $properties->isNotEmpty() ? $this->vendorOverview($user) : null;
 
-        return view('admin.users.show', compact('user', 'bookings', 'properties'));
+        return view('admin.users.show', compact('user', 'bookings', 'properties', 'vendor360'));
     }
 
     // ─── Create User ─────────────────────────────────────────────────────
@@ -99,15 +109,16 @@ class UserManagementController extends Controller
 
     public function ban($id)
     {
-        $user = User::findOrFail($id);
+        $user   = User::findOrFail($id);
+        $reason = request()->validate(['reason' => 'nullable|string|max:500'])['reason'] ?? null;
 
         if (! $this->moderation->canModerate(auth()->user(), $user)) {
             return back()->with('error', 'Unauthorized to suspend this account.');
         }
 
         // Status, API tokens, every open web session, IP firewall and (for a vendor) public listings.
-        $this->moderation->ban($user, auth()->user(), request()->ip());
-        $this->log('banned', $user, "BANNED user account: {$user->name} ({$user->email})");
+        $this->moderation->ban($user, auth()->user(), request()->ip(), $reason);
+        $this->log('banned', $user, "BANNED user account: {$user->name} ({$user->email})" . ($reason ? " — Reason: {$reason}" : ''));
 
         return back()->with('success', "User \"{$user->name}\" has been banned successfully.");
     }
@@ -146,7 +157,11 @@ class UserManagementController extends Controller
             return back()->with('error', 'Cannot demote the active Super Admin account.');
         }
 
-        $user->update(['role' => $targetRole]);
+        if ($user->isVendor() && $targetRole !== 'vendor' && $this->moderation->vendorHasUpcomingStays($user)) {
+            return back()->with('error', "\"{$user->name}\" still has upcoming guest stays. Settle or reassign them before removing the vendor role.");
+        }
+
+        $this->moderation->changeRole($user, $targetRole);
         $this->log('updated_role', $user, "Changed role of {$user->email} to {$targetRole}");
         return back()->with('success', "User role updated to {$targetRole} successfully.");
     }
@@ -170,7 +185,7 @@ class UserManagementController extends Controller
             return back()->with('error', 'Only Super Admin can alter administrative accounts.');
         }
         $old  = $user->role;
-        $user->update(['role' => 'vendor']);
+        $this->moderation->changeRole($user, 'vendor');
         $this->log('promoted', $user, "Promoted {$user->email} from {$old} → vendor");
         return back()->with('success', "\"{$user->name}\" is now a Vendor.");
     }
@@ -184,8 +199,15 @@ class UserManagementController extends Controller
         if ($user->isAdmin()) {
             return back()->with('error', 'Cannot demote an admin to customer from here. Use Settings.');
         }
+        if (! $this->moderation->canModerate(auth()->user(), $user)) {
+            return back()->with('error', 'You are not allowed to change this account.');
+        }
+        if ($user->isVendor() && $this->moderation->vendorHasUpcomingStays($user)) {
+            return back()->with('error', "\"{$user->name}\" still has upcoming guest stays. Settle or reassign them before demoting.");
+        }
 
-        $user->update(['role' => 'customer']);
+        // Their listings leave the public site automatically (Property::scopeActive).
+        $this->moderation->changeRole($user, 'customer');
         $this->log('demoted', $user, "Demoted {$user->email} → customer");
         return back()->with('success', "\"{$user->name}\" is now a Customer.");
     }
@@ -221,6 +243,11 @@ class UserManagementController extends Controller
             $roleToSet = $user->role;
         }
 
+        if ($user->isVendor() && $roleToSet !== 'vendor' && $this->moderation->vendorHasUpcomingStays($user)) {
+            return back()->withInput()->with('error', "\"{$user->name}\" still has upcoming guest stays. Settle or reassign them before removing the vendor role.");
+        }
+        $roleChanged = $roleToSet !== $user->role;
+
         DB::transaction(function () use ($request, $user, $roleToSet): void {
             $user->update($request->only(['name', 'email', 'phone']) + ['role' => $roleToSet]);
 
@@ -228,6 +255,10 @@ class UserManagementController extends Controller
                 $user->update(['password' => Hash::make($request->password)]);
             }
         });
+
+        if ($roleChanged) {
+            $this->moderation->refreshPublicListings();
+        }
 
         // A move into or out of "banned" also ends sessions, revokes tokens and hides/restores listings.
         if ($statusChanges) {
@@ -259,22 +290,18 @@ class UserManagementController extends Controller
 
         // Security Guard: Prevent deleting vendors with active or upcoming reservations
         if ($user->isVendor()) {
-            $hasActiveBookings = Booking::whereHas('property', fn($q) => $q->where('vendor_id', $user->id))
-                ->whereIn('status', ['confirmed', 'pending'])
-                ->where('check_out', '>=', now()->toDateString())
-                ->exists();
-            if ($hasActiveBookings) {
+            if ($this->moderation->vendorHasUpcomingStays($user)) {
                 return back()->with('error', "Cannot delete vendor \"{$user->name}\" because their properties have active or upcoming guest reservations.");
             }
         }
 
+        // Archived (soft deleted): bookings, ledger lines and payouts keep their owner; restorable.
         $name = $user->name;
-        $user->tokens()->delete();
-        $user->delete();
+        $this->moderation->archive($user);
 
-        $this->log('deleted', null, "Deleted user: {$name} (ID: {$id})");
+        $this->log('deleted', $user, "Archived user: {$name} (ID: {$id})");
 
-        return back()->with('success', "User \"{$name}\" deleted.");
+        return redirect()->route('admin.users.index')->with('success', "User \"{$name}\" archived. It can be restored from the Archived filter.");
     }
 
     // ─── Bulk Actions ─────────────────────────────────────────────────────
@@ -321,35 +348,35 @@ class UserManagementController extends Controller
                 return back()->with('success', "{$count} users have been activated successfully.");
 
             case 'make_vendor':
-                User::whereKey($targetUsers->modelKeys())->update(['role' => 'vendor']);
+                $targetUsers->each(fn (User $user) => $user->forceFill(['role' => 'vendor'])->save());
+                $this->moderation->refreshPublicListings();
                 $this->log('bulk_promoted_vendor', null, "Bulk promoted {$count} users to Vendor");
                 return back()->with('success', "{$count} users have been promoted to Vendor role.");
 
             case 'make_customer':
-                User::whereKey($targetUsers->modelKeys())->update(['role' => 'customer']);
-                $this->log('bulk_demoted_customer', null, "Bulk changed {$count} users to Customer");
-                return back()->with('success', "{$count} users have been set to Customer role.");
+                [$protected, $movable] = $targetUsers->partition(fn (User $user) => $user->isVendor() && $this->moderation->vendorHasUpcomingStays($user));
+                $movable->each(fn (User $user) => $user->forceFill(['role' => 'customer'])->save());
+                $this->moderation->refreshPublicListings();
+                $moved = $movable->count();
+                $this->log('bulk_demoted_customer', null, "Bulk changed {$moved} users to Customer");
+                if ($protected->isNotEmpty()) {
+                    return back()->with('warning', "Changed {$moved} users. Vendors with upcoming guest stays were kept: " . $protected->pluck('name')->implode(', '));
+                }
+                return back()->with('success', "{$moved} users have been set to Customer role.");
 
             case 'delete':
-                $today = now()->toDateString();
                 $deletedCount = 0;
                 $blockedVendors = [];
 
                 foreach ($targetUsers as $user) {
                     if ($user->isVendor()) {
-                        $hasActive = Booking::whereHas('property', fn($q) => $q->where('vendor_id', $user->id))
-                            ->whereIn('status', ['confirmed', 'pending'])
-                            ->where('check_out', '>=', $today)
-                            ->exists();
-
-                        if ($hasActive) {
+                        if ($this->moderation->vendorHasUpcomingStays($user)) {
                             $blockedVendors[] = $user->name;
                             continue;
                         }
                     }
 
-                    $user->tokens()->delete();
-                    $user->delete();
+                    $this->moderation->archive($user);
                     $deletedCount++;
                 }
 
@@ -364,6 +391,115 @@ class UserManagementController extends Controller
             default:
                 return back()->with('error', 'Invalid bulk action specified.');
         }
+    }
+
+    // ─── Suspend (time-boxed) ─────────────────────────────────────────────
+
+    public function suspend(Request $request, $id)
+    {
+        $data = $request->validate([
+            'until'  => 'required|date|after:now|before:+2 years',
+            'reason' => 'required|string|min:5|max:500',
+        ]);
+        $user = User::findOrFail($id);
+
+        if (! $this->moderation->canModerate(auth()->user(), $user)) {
+            return back()->with('error', 'Unauthorized to suspend this account.');
+        }
+
+        $until = Carbon::parse($data['until']);
+        $this->moderation->suspend($user, $until, $data['reason']);
+        $this->log('suspended', $user, "Suspended {$user->email} until {$until->toDayDateTimeString()} — Reason: {$data['reason']}");
+
+        return back()->with('success', "\"{$user->name}\" is suspended until {$until->format('d M Y, h:i A')}.");
+    }
+
+    public function liftSuspension($id)
+    {
+        $user = User::findOrFail($id);
+        if (! $this->moderation->canModerate(auth()->user(), $user)) {
+            return back()->with('error', 'Unauthorized to modify this account.');
+        }
+
+        $this->moderation->liftSuspension($user);
+        $this->log('suspension_lifted', $user, "Lifted suspension of {$user->email}");
+
+        return back()->with('success', "Suspension of \"{$user->name}\" lifted.");
+    }
+
+    // ─── Restore an archived account ──────────────────────────────────────
+
+    public function restore($id)
+    {
+        $user = User::onlyTrashed()->findOrFail($id);
+        if ($user->isAdmin() && ! auth()->user()->isSuperAdmin()) {
+            return back()->with('error', 'Only Super Admin can restore admin accounts.');
+        }
+
+        $user->restore();
+        $this->moderation->refreshPublicListings();
+        $this->log('restored', $user, "Restored archived user: {$user->email}");
+
+        return back()->with('success', "\"{$user->name}\" restored.");
+    }
+
+    // ─── Sign in as user (support) ────────────────────────────────────────
+
+    /**
+     * Super Admin only: open the vendor or customer panel as that person, to see exactly
+     * what they see. Never for staff or blocked accounts. Logged when it starts and ends.
+     */
+    public function impersonate(Request $request, $id)
+    {
+        $admin  = auth()->user();
+        $target = User::findOrFail($id);
+
+        if (! $admin->isSuperAdmin()) {
+            return back()->with('error', 'Only Super Admin can sign in as another user.');
+        }
+        if ($target->isAdmin() || $target->is($admin)) {
+            return back()->with('error', 'Staff accounts cannot be impersonated.');
+        }
+        if ($target->isBlocked()) {
+            return back()->with('error', 'Lift the ban or suspension before signing in as this user.');
+        }
+
+        $this->log('impersonation_started', $target, "Signed in as {$target->email}");
+
+        Auth::guard('web')->login($target);
+        $request->session()->regenerate();
+        $request->session()->put('impersonator_id', $admin->id);
+        // Keep the user's own last-login record untouched by this support session.
+        $request->session()->put('last_login_tracked_' . $target->id, true);
+
+        return redirect($target->isVendor() ? route('vendor.dashboard') : url('/'));
+    }
+
+    // ─── Vendor 360 overview ──────────────────────────────────────────────
+
+    private function vendorOverview(User $vendor): array
+    {
+        $bookings = Booking::whereHas('property', fn ($q) => $q->where('vendor_id', $vendor->id));
+        $settled  = (clone $bookings)->whereNotIn('status', ['cancelled', 'refunded']);
+
+        $earned  = (float) (clone $settled)->sum('vendor_payout_amount');
+        $paid    = (float) Payout::where('vendor_id', $vendor->id)->where('status', 'paid')->sum('amount');
+        $pending = (float) Payout::where('vendor_id', $vendor->id)->where('status', 'pending')->sum('amount');
+
+        return [
+            'properties'     => Property::where('vendor_id', $vendor->id)->count(),
+            'live'           => Property::where('vendor_id', $vendor->id)->active()->count(),
+            'bookings'       => (clone $bookings)->count(),
+            'upcoming'       => $this->moderation->vendorHasUpcomingStays($vendor),
+            'gross'          => (float) (clone $settled)->sum('total_price'),
+            'commission'     => (float) (clone $settled)->sum('commission_amount'),
+            'earned'         => $earned,
+            'paid'           => $paid,
+            'pending'        => $pending,
+            'balance'        => max(0, $earned - $paid - $pending),
+            'recentBookings' => (clone $bookings)->with('property:id,name')->latest()->limit(10)->get(),
+            'recentPayouts'  => Payout::where('vendor_id', $vendor->id)->latest()->limit(5)->get(),
+        ];
     }
 
     // ─── Audit Helper ─────────────────────────────────────────────────────

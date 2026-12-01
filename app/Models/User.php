@@ -6,11 +6,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVerifyEmail
 {
-    use HasFactory, Notifiable, HasApiTokens;
+    use HasFactory, Notifiable, HasApiTokens, SoftDeletes;
 
     protected $fillable = [
         'name', 'email', 'password', 'role', 'status',
@@ -21,6 +22,7 @@ class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVer
         'email_verified_at',
         'last_login_at', 'last_login_ip',
         'total_bookings', 'total_spent',
+        'suspended_until', 'moderation_reason',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -30,6 +32,7 @@ class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVer
         return [
             'email_verified_at'  => 'datetime',
             'last_login_at'      => 'datetime',
+            'suspended_until'    => 'datetime',
             'password'           => 'hashed',
             'total_spent'        => 'decimal:2',
             'pointsmax_programs' => 'array',
@@ -66,6 +69,18 @@ class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVer
     public function isBanned(): bool
     {
         return $this->status === 'banned';
+    }
+
+    /** Banned or currently suspended: the account may not sign in or act. */
+    public function isBlocked(): bool
+    {
+        return $this->isBanned() || $this->isSuspended();
+    }
+
+    /** A time-boxed suspension; it lifts itself when the date passes. */
+    public function isSuspended(): bool
+    {
+        return $this->suspended_until !== null && $this->suspended_until->isFuture();
     }
 
     // ─── Accessors ────────────────────────────────────────────────────────

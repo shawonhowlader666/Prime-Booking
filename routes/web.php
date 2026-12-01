@@ -638,6 +638,9 @@ Route::post('/api/sidebar-badge/mark-seen', function (\Illuminate\Http\Request $
     return response()->json(['status' => 'ignored']);
 })->middleware('auth')->name('api.sidebar-badge.mark-seen');
 
+Route::post('/impersonation/leave', App\Http\Controllers\Auth\LeaveImpersonationController::class)
+    ->middleware('auth')->name('impersonation.leave');
+
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_admin'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -731,6 +734,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
     Route::post('/users/{id}/promote-vendor', [UserManagementController::class, 'promoteVendor'])->name('users.promote-vendor');
     Route::post('/users/{id}/demote', [UserManagementController::class, 'demote'])->name('users.demote');
     Route::delete('/users/{id}', [UserManagementController::class, 'destroy'])->name('users.destroy');
+    Route::post('/users/{id}/suspend', [UserManagementController::class, 'suspend'])->name('users.suspend');
+    Route::post('/users/{id}/lift-suspension', [UserManagementController::class, 'liftSuspension'])->name('users.lift-suspension');
+    Route::post('/users/{id}/restore', [UserManagementController::class, 'restore'])->name('users.restore');
+    Route::post('/users/{id}/impersonate', [UserManagementController::class, 'impersonate'])->name('users.impersonate');
     Route::post('/users/bulk-action', [UserManagementController::class, 'bulkAction'])->name('users.bulk-action');
 
     // Vendor Tenants & PMS Management

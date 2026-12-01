@@ -275,15 +275,23 @@
     <div class="pb-search-card">
         
         @php
-            $rawCheckIn = request('check_in', date('Y-m-d'));
-            $rawCheckOut = request('check_out', date('Y-m-d', strtotime('+1 day')));
-            if ($rawCheckOut <= $rawCheckIn) {
+            // Dates: reject malformed or past values (old bookmarks) and keep check-out after check-in.
+            $pbToday = date('Y-m-d');
+            $pbIsYmd = fn ($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && strtotime($v) !== false;
+            $rawCheckIn = request('check_in');
+            if (!$pbIsYmd($rawCheckIn) || $rawCheckIn < $pbToday) {
+                $rawCheckIn = $pbToday;
+            }
+            $rawCheckOut = request('check_out');
+            if (!$pbIsYmd($rawCheckOut) || $rawCheckOut <= $rawCheckIn) {
                 $rawCheckOut = date('Y-m-d', strtotime($rawCheckIn . ' +1 day'));
             }
             $initNights = max(1, (int)round((strtotime($rawCheckOut) - strtotime($rawCheckIn)) / 86400));
-            $defaultAdults = (int)request('guests', 2);
-            $defaultRooms = (int)request('rooms', 1);
-            $defaultChildren = (int)request('children', 0);
+            // "guests" in the URL is the total head count (adults + children), so adults = guests - children.
+            $defaultChildren = max(0, min(10, (int)request('children', 0)));
+            $defaultRooms = max(1, min(10, (int)request('rooms', 1)));
+            $defaultAdults = max(1, min(30, (int)request('guests', 2 + $defaultChildren) - $defaultChildren));
+            $defaultAdults = max($defaultAdults, $defaultRooms);
         @endphp
 
         <!-- Form 1: Standard Hotel / Homes / Long Stays Search Form -->
@@ -305,6 +313,11 @@
                             <input type="hidden" name="lat" id="homeGpsLatInput" value="{{ request('lat') }}">
                             <input type="hidden" name="lng" id="homeGpsLngInput" value="{{ request('lng') }}">
                             <i class="fa-solid fa-circle-xmark text-secondary" id="pbClearDestinationBtn" style="cursor: pointer; font-size: 1.1rem; display: {{ request('destination') ? 'inline-block' : 'none' }};" title="Clear destination"></i>
+                            {{-- Nearby: one tap searches hotels around the user's GPS position --}}
+                            <button type="button" id="pbNearbyBtn" onclick="useHomeCurrentLocation(event)" title="{{ __('Hotels near me') }}" aria-label="{{ __('Hotels near me') }}"
+                                    style="flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; border: 1px solid {{ request('lat') ? '#2067e1' : '#cbd5e1' }}; background: {{ request('lat') ? '#e9f2ff' : '#ffffff' }}; color: #2067e1; border-radius: 20px; padding: 5px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                                <i id="pbNearbyIcon" class="fa-solid fa-location-crosshairs"></i><span class="pb-nearby-label">{{ __('Nearby') }}</span>
+                            </button>
                         </div>
                     </div>
 
@@ -578,7 +591,7 @@
                         <i class="fa-solid fa-user-group" style="font-size: 1.25rem; color: #2067e1; flex-shrink: 0;"></i>
                         <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left;">
                             <div>
-                                <span style="font-weight: 700; color: #1e293b; display: block; font-size: 15px; line-height: 1.2;" id="displayAdultsCount">{{ $defaultAdults }} adults{{ $defaultChildren > 0 ? ', ' . $defaultChildren . ' children' : '' }}</span>
+                                <span style="font-weight: 700; color: #1e293b; display: block; font-size: 15px; line-height: 1.2;" id="displayAdultsCount">{{ $defaultAdults }} {{ $defaultAdults === 1 ? 'adult' : 'adults' }}{{ $defaultChildren > 0 ? ', ' . $defaultChildren . ($defaultChildren === 1 ? ' child' : ' children') : '' }}</span>
                                 <small style="color: #64748b; font-size: 12px;" id="displayRoomsCount">{{ $defaultRooms }} {{ $defaultRooms > 1 ? 'rooms' : 'room' }}</small>
                             </div>
                             <i class="fa-solid fa-chevron-down" style="color: #94a3b8; font-size: 0.8rem;"></i>
@@ -745,18 +758,40 @@
 // ════════════════════════════════════════════════════════════════
 const PB_SEARCH_KEY = 'pb_recent_searches_v2';
 const PB_MAX_HISTORY = 5;
+const PB_MAX_ROOMS = 10;     // matches SearchRequest rooms max
+const PB_MAX_ADULTS = 30;
+const PB_MAX_CHILDREN = 10;
+
+// HTML-escape any text placed into innerHTML / attributes (destinations come from users + API).
+function pbEsc(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Local-time date helpers: "YYYY-MM-DD" must never be parsed as UTC (shifts the day in BD/UTC+6).
+function pbParseYmd(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+}
+function pbYmd(d) {
+    const p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function pbTodayYmd() { return pbYmd(new Date()); }
 
 function pbGetRecentSearches() {
     try {
-        return JSON.parse(localStorage.getItem(PB_SEARCH_KEY) || '[]');
+        const list = JSON.parse(localStorage.getItem(PB_SEARCH_KEY) || '[]');
+        return Array.isArray(list) ? list.filter(s => s && typeof s.destination === 'string' && s.destination) : [];
     } catch(e) { return []; }
 }
 
 function pbSaveSearch(destination, checkIn, checkOut, guests) {
+    destination = String(destination || '').trim();
+    if (!destination) return;
     try {
         let searches = pbGetRecentSearches();
-        // Remove duplicate
-        searches = searches.filter(s => s.destination !== destination);
+        // Remove duplicate (case-insensitive)
+        searches = searches.filter(s => s.destination.toLowerCase() !== destination.toLowerCase());
         // Prepend new
         searches.unshift({ destination, checkIn, checkOut, guests, ts: Date.now() });
         // Keep only latest 5
@@ -768,7 +803,8 @@ function pbSaveSearch(destination, checkIn, checkOut, guests) {
 function pbFormatDate(dateStr) {
     if (!dateStr) return '';
     try {
-        const d = new Date(dateStr);
+        const d = pbParseYmd(dateStr);
+        if (!d) return dateStr;
         const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
         return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
     } catch(e) { return dateStr; }
@@ -795,16 +831,15 @@ function pbHydrateRecentSearches() {
         const dateRange = (s.checkIn && s.checkOut)
             ? `${pbFormatDate(s.checkIn)} - ${pbFormatDate(s.checkOut)}`
             : 'Flexible dates';
-        const guestText = s.guests ? `<i class="fa-solid fa-user" style="font-size: 10px;"></i> ${s.guests}` : '';
-        const safeName  = (s.destination || '').replace(/'/g, "\\'");
+        const guestText = s.guests ? `<i class="fa-solid fa-user" style="font-size: 10px;"></i> ${pbEsc(s.guests)}` : '';
         return `
-            <div onclick="selectDestination('${safeName}')"
+            <div data-destination="${pbEsc(s.destination)}" onclick="selectDestination(this.dataset.destination)"
                  style="background: #f0f5fc; border-radius: 8px; padding: 10px 12px; cursor: pointer; transition: background 0.15s ease;"
                  onmouseover="this.style.background='#e2eeff'" onmouseout="this.style.background='#f0f5fc'">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 4px;">
                     <span style="font-weight: 700; color: #1e293b; font-size: 13px; line-height: 1.25;
                                  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
-                        ${s.destination}
+                        ${pbEsc(s.destination)}
                     </span>
                     <span style="font-size: 11.5px; color: #64748b; flex-shrink: 0;">${guestText}</span>
                 </div>
@@ -857,6 +892,11 @@ function selectDestination(name) {
         input.value = name;
         input.dispatchEvent(new Event('change', { bubbles: true }));
     }
+    // A picked place replaces any earlier "near me" GPS search.
+    const latEl = document.getElementById('homeGpsLatInput');
+    const lngEl = document.getElementById('homeGpsLngInput');
+    if (latEl) latEl.value = '';
+    if (lngEl) lngEl.value = '';
     if (popover) popover.style.display = 'none';
     if (backdrop) backdrop.style.display = 'none';
     if (clearBtn) clearBtn.style.display = 'inline-block';
@@ -893,16 +933,26 @@ let isSelectingCheckOut = false;
 let checkInVal  = "{{ $rawCheckIn }}";
 let checkOutVal = "{{ $rawCheckOut }}";
 
-let currentNavYear  = new Date(checkInVal).getFullYear() || new Date().getFullYear();
-let currentNavMonth = new Date(checkInVal).getMonth() || new Date().getMonth();
+// Navigate calendar to the check-in month (January = 0 must not fall back to "now").
+const pbInitNav = pbParseYmd(checkInVal) || new Date();
+let currentNavYear  = pbInitNav.getFullYear();
+let currentNavMonth = pbInitNav.getMonth();
+
+function pbJumpCalendarTo(ymd) {
+    const d = pbParseYmd(ymd) || new Date();
+    currentNavYear = d.getFullYear();
+    currentNavMonth = d.getMonth();
+    renderPbDynamicCalendar();
+}
 
 function updateNightsPill() {
     const pill = document.getElementById('pbNightsPill');
     const countEl = document.getElementById('pbNightsCount');
     if (!pill || !countEl || !checkInVal || !checkOutVal) return;
 
-    const dIn = new Date(checkInVal);
-    const dOut = new Date(checkOutVal);
+    const dIn = pbParseYmd(checkInVal);
+    const dOut = pbParseYmd(checkOutVal);
+    if (!dIn || !dOut) return;
     const diffTime = dOut - dIn;
     const nights = Math.max(1, Math.round(diffTime / (1000 * 60 * 60 * 24)));
     countEl.textContent = nights + (nights === 1 ? ' night' : ' nights');
@@ -979,6 +1029,9 @@ window.setQuickDateRange = function(type) {
 };
 
 function prevCalendarMonth() {
+    // Never page back before the current month — those dates are all disabled.
+    const now = new Date();
+    if (currentNavYear < now.getFullYear() || (currentNavYear === now.getFullYear() && currentNavMonth <= now.getMonth())) return;
     currentNavMonth--;
     if (currentNavMonth < 0) {
         currentNavMonth = 11;
@@ -1024,7 +1077,7 @@ function buildSingleMonthHtml(year, month) {
 
     const firstDayIndex = new Date(year, month, 1).getDay();
     const totalDays = new Date(year, month + 1, 0).getDate();
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = pbTodayYmd(); // local date, not UTC
 
     let offset = firstDayIndex; // Sunday is 0 (Exact Pb Screenshot 2 Parity)
 
@@ -1095,6 +1148,23 @@ function selectCalendarDay(dateStr, formattedStr, dayName) {
             btnIn.classList.remove('active-border');
         }
         if (btnOut) btnOut.classList.add('active-border');
+
+        // Keep the range valid even if the user closes the calendar now:
+        // a check-out on/before the new check-in moves to the next day.
+        if (!checkOutVal || checkOutVal <= dateStr) {
+            const nextDay = pbParseYmd(dateStr);
+            nextDay.setDate(nextDay.getDate() + 1);
+            checkOutVal = pbYmd(nextDay);
+            if (inputOut) inputOut.value = checkOutVal;
+            if (btnOut) {
+                const mn = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                const dn = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+                const s = btnOut.querySelector('#displayCheckOutDate');
+                const sm = btnOut.querySelector('#displayCheckOutDay');
+                if (s) s.textContent = `${nextDay.getDate()} ${mn[nextDay.getMonth()]} ${nextDay.getFullYear()}`;
+                if (sm) sm.textContent = dn[nextDay.getDay()];
+            }
+        }
     } else {
         checkOutVal = dateStr;
         isSelectingCheckOut = false;
@@ -1111,6 +1181,8 @@ function selectCalendarDay(dateStr, formattedStr, dayName) {
 
         // AUTOMATIC ADVANCE (Pb Exact 1:1 Flow as requested!):
         // Automatically open the Guests & Rooms popover!
+        // (guestTrigger is scoped inside DOMContentLoaded, so look it up here.)
+        const guestTrigger = document.getElementById('pbGuestBoxTrigger');
         setTimeout(() => {
             if (guestTrigger) {
                 guestTrigger.click();
@@ -1395,13 +1467,21 @@ document.addEventListener('DOMContentLoaded', function() {
         updateUI();
     };
 
+    // Remember chosen child ages so re-rendering the selects never resets them.
+    const childAges = @json(array_map('intval', (array) request('child_ages', [])));
+
     function updateUI() {
+        // Occupancy rules: 1..10 rooms, every room needs an adult, caps match SearchRequest.
+        currentRooms    = Math.min(PB_MAX_ROOMS, Math.max(1, currentRooms));
+        currentChildren = Math.min(PB_MAX_CHILDREN, Math.max(0, currentChildren));
+        currentAdults   = Math.min(PB_MAX_ADULTS, Math.max(currentRooms, currentAdults));
+
         if (valRooms) valRooms.textContent = currentRooms;
         if (valAdults) valAdults.textContent = currentAdults;
         if (valChildren) valChildren.textContent = currentChildren;
 
-        if (displayAdultsCount) displayAdultsCount.textContent = currentAdults + ' adults' + (currentChildren > 0 ? ', ' + currentChildren + ' children' : '');
-        if (displayRoomsCount) displayRoomsCount.textContent = currentRooms + ' rooms';
+        if (displayAdultsCount) displayAdultsCount.textContent = currentAdults + (currentAdults === 1 ? ' adult' : ' adults') + (currentChildren > 0 ? ', ' + currentChildren + (currentChildren === 1 ? ' child' : ' children') : '');
+        if (displayRoomsCount) displayRoomsCount.textContent = currentRooms + (currentRooms === 1 ? ' room' : ' rooms');
 
         const inputGuests = document.getElementById('inputGuests');
         const inputRooms = document.getElementById('inputRooms');
@@ -1411,8 +1491,11 @@ document.addEventListener('DOMContentLoaded', function() {
         if (inputChildren) inputChildren.value = currentChildren;
 
         if (btnMinusRoom) btnMinusRoom.disabled = (currentRooms <= 1);
-        if (btnMinusAdult) btnMinusAdult.disabled = (currentAdults <= 1);
+        if (btnMinusAdult) btnMinusAdult.disabled = (currentAdults <= Math.max(1, currentRooms));
         if (btnMinusChild) btnMinusChild.disabled = (currentChildren <= 0);
+        if (btnPlusRoom) btnPlusRoom.disabled = (currentRooms >= PB_MAX_ROOMS);
+        if (btnPlusAdult) btnPlusAdult.disabled = (currentAdults >= PB_MAX_ADULTS);
+        if (btnPlusChild) btnPlusChild.disabled = (currentChildren >= PB_MAX_CHILDREN);
 
         // Pb Image 5 Dynamic Child Age Selector
         const childContainer = document.getElementById('childAgeContainer');
@@ -1424,25 +1507,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     childHtml += `
                         <div style="margin-bottom: 8px;">
                             <label style="font-size: 11.5px; font-weight: 700; color: #334155; display: block; margin-bottom: 3px;">Age of Child ${i}</label>
-                            <select class="form-select form-select-sm" style="font-size: 12.5px; border-radius: 6px; border-color: #cbd5e1;">
-                                <option value="0">&lt;1 year old</option>
-                                <option value="1">1 year old</option>
-                                <option value="2">2 years old</option>
-                                <option value="3">3 years old</option>
-                                <option value="4">4 years old</option>
-                                <option value="5" selected>5 years old</option>
-                                <option value="6">6 years old</option>
-                                <option value="7">7 years old</option>
-                                <option value="8">8 years old</option>
-                                <option value="9">9 years old</option>
-                                <option value="10">10 years old</option>
-                                <option value="11">11 years old</option>
-                                <option value="12">12 years old</option>
-                                <option value="13">13 years old</option>
-                                <option value="14">14 years old</option>
-                                <option value="15">15 years old</option>
-                                <option value="16">16 years old</option>
-                                <option value="17">17 years old</option>
+                            <select name="child_ages[]" form="pbFormStandard" data-child-index="${i - 1}" class="form-select form-select-sm pb-child-age" style="font-size: 12.5px; border-radius: 6px; border-color: #cbd5e1;">
+                                ${Array.from({ length: 18 }, (_, a) => {
+                                    const sel = (childAges[i - 1] ?? 5) === a ? ' selected' : '';
+                                    const label = a === 0 ? '&lt;1 year old' : (a === 1 ? '1 year old' : a + ' years old');
+                                    return `<option value="${a}"${sel}>${label}</option>`;
+                                }).join('')}
                             </select>
                         </div>
                     `;
@@ -1457,6 +1527,39 @@ document.addEventListener('DOMContentLoaded', function() {
         if (guestsCard && guestsCard.style.display === 'block' && guestTrigger) {
             positionPopover(guestsCard, guestTrigger);
         }
+    }
+
+    document.addEventListener('change', function(e) {
+        if (e.target && e.target.classList && e.target.classList.contains('pb-child-age')) {
+            childAges[+e.target.dataset.childIndex] = parseInt(e.target.value, 10) || 0;
+        }
+    });
+
+    // Clear (×) button: empty destination + GPS, show default suggestions again.
+    const clearDestBtn = document.getElementById('pbClearDestinationBtn');
+    if (clearDestBtn && destInput) {
+        clearDestBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            destInput.value = '';
+            const latEl = document.getElementById('homeGpsLatInput');
+            const lngEl = document.getElementById('homeGpsLngInput');
+            if (latEl) latEl.value = '';
+            if (lngEl) lngEl.value = '';
+            clearDestBtn.style.display = 'none';
+            destInput.dispatchEvent(new Event('input', { bubbles: true }));
+            destInput.focus();
+        });
+        destInput.addEventListener('input', function() {
+            clearDestBtn.style.display = destInput.value ? 'inline-block' : 'none';
+            // Typing a new place cancels a previous "near me" GPS search.
+            if (!/^near /i.test(destInput.value)) {
+                const latEl = document.getElementById('homeGpsLatInput');
+                const lngEl = document.getElementById('homeGpsLngInput');
+                if (latEl) latEl.value = '';
+                if (lngEl) lngEl.value = '';
+            }
+        });
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -1601,9 +1704,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 fetch('/api/search/autocomplete?q=' + encodeURIComponent(query) + '&search_type=' + currentType, {
                     signal: searchAbortController.signal
                 })
-                    .then(res => res.json())
+                    .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
                     .then(res => {
                         const apiData = res.data || res;
+                        // Ignore a late answer for text the user already changed.
+                        if (destInput.value.trim() !== query) return;
                         if (clientSearchMemoryCache.size > 100) {
                             const firstKey = clientSearchMemoryCache.keys().next().value;
                             clientSearchMemoryCache.delete(firstKey);
@@ -1663,64 +1768,73 @@ document.addEventListener('DOMContentLoaded', function() {
 
     window.selectDestination = selectDestination;
 
+    // "Nearby" search: GPS → exact coords; GPS denied/unavailable → approximate IP coords.
+    // The backend searches by lat/lng (30 km, auto-widening when empty), so the text is only a label.
+    let pbNearbyBusy = false;
     window.useHomeCurrentLocation = function(e) {
         if (e) { e.preventDefault(); e.stopPropagation(); }
-        if (!navigator.geolocation) {
-            alert("Geolocation is not supported by your browser.");
-            return;
-        }
+        if (pbNearbyBusy) return;
+        pbNearbyBusy = true;
+
         const destInput = document.getElementById('pbDestinationInput');
-        const icon = document.getElementById('homeGpsIcon');
+        const latInput  = document.getElementById('homeGpsLatInput');
+        const lngInput  = document.getElementById('homeGpsLngInput');
+        const icons     = [document.getElementById('homeGpsIcon'), document.getElementById('pbNearbyIcon')].filter(Boolean);
+        const popover   = document.getElementById('pbDestinationPopoverCard');
+        const form      = document.getElementById('pbFormStandard');
         const origPlaceholder = destInput ? destInput.placeholder : '';
-        if (destInput) destInput.placeholder = "Detecting your GPS location...";
-        if (icon) icon.className = "fa-solid fa-spinner fa-spin text-primary";
 
-        navigator.geolocation.getCurrentPosition(function(pos) {
-            const lat = pos.coords.latitude;
-            const lng = pos.coords.longitude;
-            const latInput = document.getElementById('homeGpsLatInput');
-            const lngInput = document.getElementById('homeGpsLngInput');
-            if (latInput) latInput.value = lat;
-            if (lngInput) lngInput.value = lng;
-            if (destInput) destInput.value = "Near My Location";
-
-            // Smart Instant Reverse Geocoding with 600ms timeout fallback
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 650);
-
-            fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`, { signal: controller.signal })
+        const setBusy = (busy) => icons.forEach(i => {
+            i.className = busy ? 'fa-solid fa-spinner fa-spin' + (i.id === 'homeGpsIcon' ? ' text-primary' : '')
+                               : 'fa-solid fa-location-crosshairs' + (i.id === 'homeGpsIcon' ? ' text-primary' : '');
+        });
+        const fail = (msg) => {
+            pbNearbyBusy = false;
+            setBusy(false);
+            if (destInput) destInput.placeholder = origPlaceholder;
+            alert(msg);
+        };
+        const go = (lat, lng, label) => {
+            if (latInput) latInput.value = (+lat).toFixed(6);
+            if (lngInput) lngInput.value = (+lng).toFixed(6);
+            if (destInput) destInput.value = label ? 'Near ' + label : 'Near My Location';
+            if (popover) popover.style.display = 'none';
+            if (typeof window.hideAllSearchPopovers === 'function') window.hideAllSearchPopovers();
+            if (typeof window.showPbSearchLoading === 'function') window.showPbSearchLoading();
+            if (form) form.submit(); // submit() skips onsubmit, so lat/lng stay set
+        };
+        // Best-effort area name for the label; never blocks the search for more than 1.5 s.
+        const labelFor = (lat, lng) => {
+            const ctl = new AbortController();
+            const t = setTimeout(() => ctl.abort(), 1500);
+            return fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`, { signal: ctl.signal })
                 .then(r => r.json())
-                .then(data => {
-                    clearTimeout(timeoutId);
-                    const area = data.locality || data.city || data.principalSubdivision;
-                    if (area && destInput) {
-                        destInput.value = area;
-                    }
-                })
-                .catch(() => {})
-                .finally(() => {
-                    if (icon) icon.className = "fa-solid fa-location-crosshairs text-primary";
-                    const popover = document.getElementById('pbDestinationPopoverCard');
-                    if (popover) popover.style.display = 'none';
-                    const form = document.getElementById('pbFormStandard');
-                    if (form) form.submit();
-                });
-        }, function(err) {
-            // Silent IP Geolocation Fallback if GPS is blocked or denied
+                .then(d => d.locality || d.city || d.principalSubdivision || '')
+                .catch(() => '')
+                .finally(() => clearTimeout(t));
+        };
+        const ipFallback = () => {
             fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en')
                 .then(r => r.json())
-                .then(data => {
-                    const city = data.city || data.principalSubdivision || "Dhaka";
-                    if (destInput) destInput.value = city;
-                    const form = document.getElementById('pbFormStandard');
-                    if (form) form.submit();
+                .then(d => {
+                    if (d && isFinite(d.latitude) && isFinite(d.longitude) && (d.latitude || d.longitude)) {
+                        go(d.latitude, d.longitude, d.city || d.locality || d.principalSubdivision || '');
+                    } else {
+                        fail('We could not detect your location. Please type a city or area.');
+                    }
                 })
-                .catch(() => {
-                    if (destInput) destInput.placeholder = origPlaceholder;
-                    if (icon) icon.className = "fa-solid fa-location-crosshairs text-primary";
-                    alert("Location access denied. Please select your destination city.");
-                });
-        }, { timeout: 10000, enableHighAccuracy: true });
+                .catch(() => fail('Location access denied. Please allow location or type your destination.'));
+        };
+
+        setBusy(true);
+        if (destInput) destInput.placeholder = 'Detecting your location...';
+
+        if (!navigator.geolocation || !window.isSecureContext) { ipFallback(); return; }
+        navigator.geolocation.getCurrentPosition(
+            pos => labelFor(pos.coords.latitude, pos.coords.longitude).then(label => go(pos.coords.latitude, pos.coords.longitude, label)),
+            () => ipFallback(),
+            { timeout: 10000, enableHighAccuracy: true, maximumAge: 300000 }
+        );
     };
 
     // ============================================================
@@ -1740,10 +1854,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function highlightMatch(text, query) {
         if (!text) return '';
-        if (!query || !query.trim()) return text;
+        if (!query || !query.trim()) return pbEsc(text);
+        // Split on raw text, escape each piece — highlighting never injects HTML.
         const q = query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const regex = new RegExp(`(${q})`, 'gi');
-        return text.replace(regex, '<strong style="font-weight: 700; color: #000000;">$1</strong>');
+        return String(text).split(regex).map((part, i) =>
+            i % 2 === 1 ? `<strong style="font-weight: 700; color: #000000;">${pbEsc(part)}</strong>` : pbEsc(part)
+        ).join('');
     }
 
     function renderLiveSuggestions(data, query) {
@@ -1772,7 +1889,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const safeName = rec.destination.replace(/'/g, "\\'");
                 const highlighted = highlightMatch(rec.destination, query);
                 html += `
-                    <div class="pb-popover-item" onclick="selectDestination('${safeName}')" style="padding: 10px 22px; cursor: pointer; display: flex; align-items: center; gap: 16px; transition: background 0.12s ease;" onmouseover="this.style.background='#f5f8ff'" onmouseout="this.style.background='transparent'">
+                    <div class="pb-popover-item" data-destination="${pbEsc(rec.destination)}" onclick="selectDestination(this.dataset.destination)" style="padding: 10px 22px; cursor: pointer; display: flex; align-items: center; gap: 16px; transition: background 0.12s ease;" onmouseover="this.style.background='#f5f8ff'" onmouseout="this.style.background='transparent'">
                         <i class="fa-regular fa-clock" style="font-size: 16px; color: #2a2a2e; width: 22px; text-align: center; flex-shrink: 0;"></i>
                         <div style="flex: 1; min-width: 0; text-align: left;">
                             <div style="font-size: 14px; color: #2a2a2e; font-weight: 400; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
@@ -1798,16 +1915,16 @@ document.addEventListener('DOMContentLoaded', function() {
                 const fullTitle = cityName + (country && !cityName.includes(country) ? ', ' + country : '');
                 const safeTitle = fullTitle.replace(/'/g, "\\'");
                 const highlightedFullTitle = highlightMatch(fullTitle, query);
-                const bnSpan = loc.bn_name ? `<span style="color:#64748b; font-size:12px; font-weight:400; margin-left:6px;">(${loc.bn_name})</span>` : '';
+                const bnSpan = loc.bn_name ? `<span style="color:#64748b; font-size:12px; font-weight:400; margin-left:6px;">(${pbEsc(loc.bn_name)})</span>` : '';
 
                 html += `
-                    <div class="pb-popover-item" onclick="selectDestination('${safeTitle}')" style="padding: 10px 22px; cursor: pointer; display: flex; align-items: center; gap: 16px; transition: background 0.12s ease;" onmouseover="this.style.background='#f5f8ff'" onmouseout="this.style.background='transparent'">
+                    <div class="pb-popover-item" data-destination="${pbEsc(fullTitle)}" onclick="selectDestination(this.dataset.destination)" style="padding: 10px 22px; cursor: pointer; display: flex; align-items: center; gap: 16px; transition: background 0.12s ease;" onmouseover="this.style.background='#f5f8ff'" onmouseout="this.style.background='transparent'">
                         <i class="fa-solid fa-location-dot" style="font-size: 16px; color: #2067e1; width: 22px; text-align: center; flex-shrink: 0;"></i>
                         <div style="flex: 1; min-width: 0; text-align: left;">
                             <div style="font-size: 14px; color: #2a2a2e; font-weight: 500; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                 ${highlightedFullTitle}${bnSpan}
                             </div>
-                            <div style="color: #737373; font-size: 12px; font-weight: 400; margin-top: 1px;">${locType}</div>
+                            <div style="color: #737373; font-size: 12px; font-weight: 400; margin-top: 1px;">${pbEsc(locType)}</div>
                         </div>
                     </div>
                 `;
@@ -1824,7 +1941,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const highlightedPropTitle = highlightMatch(fullPropTitle, query);
 
                 html += `
-                    <div class="pb-popover-item" onclick="selectDestination('${safeFullTitle}')" style="padding: 10px 22px; cursor: pointer; display: flex; align-items: center; gap: 16px; transition: background 0.12s ease;" onmouseover="this.style.background='#f5f8ff'" onmouseout="this.style.background='transparent'">
+                    <div class="pb-popover-item" data-destination="${pbEsc(fullPropTitle)}" onclick="selectDestination(this.dataset.destination)" style="padding: 10px 22px; cursor: pointer; display: flex; align-items: center; gap: 16px; transition: background 0.12s ease;" onmouseover="this.style.background='#f5f8ff'" onmouseout="this.style.background='transparent'">
                         <i class="fa-solid fa-bed" style="font-size: 15px; color: #2a2a2e; width: 22px; text-align: center; flex-shrink: 0;"></i>
                         <div style="flex: 1; min-width: 0; text-align: left;">
                             <div style="font-size: 14px; color: #2a2a2e; font-weight: 400; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
@@ -1838,7 +1955,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         if (html === '') {
-            html = `<div style="padding: 24px; text-align: center; color: #737373; font-size: 13.5px;">No matching destinations or properties found for "<strong>${query}</strong>".</div>`;
+            html = `<div style="padding: 24px; text-align: center; color: #737373; font-size: 13.5px;">No matching destinations or properties found for "<strong>${pbEsc(query)}</strong>".</div>`;
         }
 
         container.innerHTML = html;
@@ -1853,6 +1970,8 @@ document.addEventListener('DOMContentLoaded', function() {
             if (calendarTriangle) calendarTriangle.style.left = '60px';
             btnCheckIn.classList.add('active-border');
             if (btnCheckOut) btnCheckOut.classList.remove('active-border');
+            isSelectingCheckOut = false; // next click picks check-in
+            pbJumpCalendarTo(checkInVal);
             calendarCard.style.display = 'block';
             if (destCard) destCard.style.display = 'none';
             if (guestsCard) guestsCard.style.display = 'none';
@@ -1867,6 +1986,8 @@ document.addEventListener('DOMContentLoaded', function() {
             if (calendarTriangle) calendarTriangle.style.left = '60px';
             btnCheckOut.classList.add('active-border');
             if (btnCheckIn) btnCheckIn.classList.remove('active-border');
+            isSelectingCheckOut = true; // next click picks check-out (earlier date resets check-in)
+            pbJumpCalendarTo(checkInVal);
             calendarCard.style.display = 'block';
             if (destCard) destCard.style.display = 'none';
             if (guestsCard) guestsCard.style.display = 'none';
@@ -1911,6 +2032,23 @@ document.addEventListener('DOMContentLoaded', function() {
             if (btn) btn.classList.remove('active');
         });
         if (activeBtn) activeBtn.classList.add('active');
+
+        // Leaving a themed tab: drop the destination it auto-filled ("Sundarbans", "Tanguar Haor").
+        const dInput = document.getElementById('pbDestinationInput');
+        const autoFills = { sundarban_ship: 'Sundarbans', tanguar_houseboat: 'Tanguar Haor' };
+        const prevType = searchTypeInput ? searchTypeInput.value : '';
+        if (dInput && autoFills[prevType] && prevType !== searchType && dInput.value === autoFills[prevType]) {
+            dInput.value = '';
+            const cb = document.getElementById('pbClearDestinationBtn');
+            if (cb) cb.style.display = 'none';
+        }
+        // "Entire homes only" belongs to the Homes tab; other tabs start unfiltered.
+        if (searchType !== 'homes') {
+            const cbx = document.getElementById('entireHomesPbMatchExact100');
+            const inEntire = document.getElementById('inputEntireHome');
+            if (cbx) cbx.checked = false;
+            if (inEntire) inEntire.value = 0;
+        }
 
         if (searchTypeInput) searchTypeInput.value = searchType;
 
@@ -2011,15 +2149,35 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // Page opened with ?type=airport: show the transfer form, not the hotel form.
+    if (tabAirport && tabAirport.classList.contains('active')) {
+        if (formHotels) formHotels.style.display = 'none';
+        if (formAirport) formAirport.style.display = 'block';
+    }
+
     updateUI();
 });
 
 /* ─── Pb Empty Destination Interceptor & Validator (Exact Screenshot Parity) ─── */
 function validateAndSubmitPbSearch(e) {
     const destInput = document.getElementById('pbDestinationInput');
-    const destVal = destInput ? destInput.value.trim() : '';
+    if (destInput) destInput.value = destInput.value.replace(/\s+/g, ' ').trim();
+    const destVal = destInput ? destInput.value : '';
     const latInput = document.getElementById('homeGpsLatInput');
     const hasGps = latInput && latInput.value.trim() !== '';
+
+    // Last-line date guard: no past check-in, check-out always after check-in.
+    const inEl = document.getElementById('inputCheckIn');
+    const outEl = document.getElementById('inputCheckOut');
+    if (inEl && outEl) {
+        const today = pbTodayYmd();
+        if (!pbParseYmd(inEl.value) || inEl.value < today) inEl.value = today;
+        if (!pbParseYmd(outEl.value) || outEl.value <= inEl.value) {
+            const d = pbParseYmd(inEl.value); d.setDate(d.getDate() + 1);
+            outEl.value = pbYmd(d);
+        }
+    }
+    if (typeof window.hideAllSearchPopovers === 'function') window.hideAllSearchPopovers();
 
     if (!destVal && !hasGps) {
         if (e) {
@@ -2032,6 +2190,11 @@ function validateAndSubmitPbSearch(e) {
         return false;
     }
 
+    // Typed (not picked) destinations also go into "recent searches".
+    if (destVal && !hasGps && !/^near /i.test(destVal)) {
+        pbSaveSearch(destVal, inEl ? inEl.value : '', outEl ? outEl.value : '', document.getElementById('inputGuests')?.value || '');
+    }
+
     if (typeof window.showPbSearchLoading === 'function') {
         window.showPbSearchLoading();
     }
@@ -2039,16 +2202,22 @@ function validateAndSubmitPbSearch(e) {
 }
 
 function validateAndSubmitPbTransfer(e) {
-    const pickup = document.getElementById('pbPickupInput')?.value.trim();
-    const dropoff = document.getElementById('pbDropoffInput')?.value.trim();
+    const pickupEl = document.getElementById('pbPickupInput');
+    const dropoffEl = document.getElementById('pbDropoffInput');
+    const pickup = pickupEl?.value.trim();
+    const dropoff = dropoffEl?.value.trim();
 
-    if (!pickup && !dropoff) {
+    // A transfer needs both ends; focus the missing one.
+    if (!pickup || !dropoff) {
         if (e) {
             e.preventDefault();
             e.stopPropagation();
         }
-        if (typeof window.showPbEmptyDestinationModal === 'function') {
+        if (!pickup && !dropoff && typeof window.showPbEmptyDestinationModal === 'function') {
             window.showPbEmptyDestinationModal();
+        } else {
+            const missing = !pickup ? pickupEl : dropoffEl;
+            if (missing) { missing.focus(); missing.style.outline = '2px solid #ef4444'; setTimeout(() => missing.style.outline = '', 2000); }
         }
         return false;
     }

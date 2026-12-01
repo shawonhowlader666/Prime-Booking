@@ -26,6 +26,33 @@
             <i class="fa-solid fa-circle-check me-1"></i> {{ session('success') }}
         </div>
     @endif
+    @foreach(['error' => 'danger', 'warning' => 'warning'] as $flash => $tone)
+        @if(session($flash))
+            <div class="alert alert-{{ $tone }} mb-3" style="font-size:13px;">
+                <i class="fa-solid fa-triangle-exclamation me-1"></i> {{ session($flash) }}
+            </div>
+        @endif
+    @endforeach
+    @if($errors->any())
+        <div class="alert alert-danger mb-3" style="font-size:13px;">
+            <i class="fa-solid fa-triangle-exclamation me-1"></i> {{ $errors->first() }}
+        </div>
+    @endif
+    @if($user->trashed())
+        <div class="alert alert-secondary mb-3 d-flex align-items-center justify-content-between" style="font-size:13px;">
+            <span><i class="fa-solid fa-box-archive me-1"></i> This account was archived on {{ $user->deleted_at->format('d M Y, h:i A') }}.</span>
+            <form action="{{ route('admin.users.restore', $user->id) }}" method="POST" class="m-0">@csrf
+                <button class="btn btn-sm btn-success">Restore</button>
+            </form>
+        </div>
+    @endif
+    @if($user->isSuspended() || ($user->isBanned() && $user->moderation_reason))
+        <div class="alert alert-warning mb-3" style="font-size:13px;">
+            <i class="fa-solid fa-user-lock me-1"></i>
+            @if($user->isSuspended()) Suspended until <strong>{{ $user->suspended_until->format('d M Y, h:i A') }}</strong>. @else Banned. @endif
+            Reason: {{ $user->moderation_reason ?? '—' }}
+        </div>
+    @endif
 
     <div class="row g-3">
         <div class="col-lg-8">
@@ -94,6 +121,75 @@
                 </div>
             </div>
 
+            @if($vendor360)
+            {{-- Vendor 360 --}}
+            <div class="data-table-card mb-3">
+                <div class="data-table-card-header d-flex justify-content-between align-items-center">
+                    <h6>Vendor Overview</h6>
+                    <a href="{{ route('admin.payouts.index') }}" style="font-size:12px;">Payouts <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+                <div class="row g-2" style="padding:16px;">
+                    @foreach([
+                        ['Hotels (live / total)', $vendor360['live'] . ' / ' . $vendor360['properties']],
+                        ['Bookings', number_format($vendor360['bookings'])],
+                        ['Gross sales', 'BDT ' . number_format($vendor360['gross'])],
+                        ['Platform commission', 'BDT ' . number_format($vendor360['commission'])],
+                        ['Vendor earned', 'BDT ' . number_format($vendor360['earned'])],
+                        ['Paid out', 'BDT ' . number_format($vendor360['paid'])],
+                        ['Payouts pending', 'BDT ' . number_format($vendor360['pending'])],
+                        ['Balance owed', 'BDT ' . number_format($vendor360['balance'])],
+                    ] as [$label, $value])
+                        <div class="col-6 col-md-3">
+                            <div style="border:1px solid #e2e8f0; border-radius:6px; padding:10px;">
+                                <div style="font-size:11px; color:#64748b; font-weight:600; text-transform:uppercase;">{{ $label }}</div>
+                                <div style="font-size:15px; font-weight:800; color:#1e293b;">{{ $value }}</div>
+                            </div>
+                        </div>
+                    @endforeach
+                    @if($vendor360['upcoming'])
+                        <div class="col-12" style="font-size:12px; color:#b45309;"><i class="fa-solid fa-calendar-check me-1"></i> Has upcoming guest stays: demote and archive are blocked until they end.</div>
+                    @endif
+                </div>
+                <div style="overflow-x:auto;">
+                    <table class="table-stockifly" style="width:100%;">
+                        <thead><tr><th>Hotel</th><th>City</th><th>Rooms</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                        @forelse($properties as $p)
+                            <tr>
+                                <td>{{ Str::limit($p->name, 30) }}</td>
+                                <td>{{ $p->city ?? '—' }}</td>
+                                <td>{{ $p->rooms_count }}</td>
+                                <td><span class="badge-status {{ strtolower($p->status) }}">{{ ucfirst($p->status) }}</span></td>
+                                <td><a href="{{ route('admin.properties.edit', $p->id) }}" style="color:var(--primary); font-weight:700;">Manage</a></td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="5" style="text-align:center; padding:18px; color:#8c8c8c;">No hotels yet.</td></tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                <div class="data-table-card-header"><h6>Recent bookings at this vendor's hotels</h6></div>
+                <div style="overflow-x:auto;">
+                    <table class="table-stockifly" style="width:100%;">
+                        <thead><tr><th>Ref</th><th>Hotel</th><th>Dates</th><th>Amount</th><th>Status</th></tr></thead>
+                        <tbody>
+                        @forelse($vendor360['recentBookings'] as $b)
+                            <tr>
+                                <td><a href="{{ route('admin.bookings.show', $b->id) }}" style="color:var(--primary); font-weight:700;">{{ $b->booking_reference ?? 'PRM-'.$b->id }}</a></td>
+                                <td>{{ Str::limit(optional($b->property)->name ?? '—', 25) }}</td>
+                                <td style="font-size:12px;">{{ $b->check_in }} → {{ $b->check_out }}</td>
+                                <td>BDT {{ number_format($b->total_price ?? 0) }}</td>
+                                <td><span class="badge-status {{ strtolower($b->status ?? '') }}">{{ ucfirst($b->status ?? '—') }}</span></td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="5" style="text-align:center; padding:18px; color:#8c8c8c;">No bookings yet.</td></tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            @endif
+
             {{-- Booking History --}}
             <div class="data-table-card">
                 <div class="data-table-card-header">
@@ -144,7 +240,7 @@
                         @csrf
                         <label class="form-label mb-1" style="font-size:11px; font-weight:600; color:#8c8c8c;">SELECT ROLE</label>
                         <select name="role" class="form-select mb-3" style="height:36px; font-size:13px;">
-                            <option value="user" {{ ($user->role ?? 'user') == 'user' ? 'selected' : '' }}>Guest / Customer (user)</option>
+                            <option value="customer" {{ in_array($user->role, ['customer', 'user', null], true) ? 'selected' : '' }}>Guest / Customer</option>
                             <option value="vendor" {{ $user->role == 'vendor' ? 'selected' : '' }}>Hotel Partner (vendor)</option>
                             <option value="admin" {{ $user->role == 'admin' ? 'selected' : '' }}>System Admin (admin)</option>
                         </select>
@@ -166,6 +262,9 @@
                     </p>
                     <form action="{{ route('admin.users.toggle-status', $user->id) }}" method="POST">
                         @csrf
+                        @if($user->status != 'banned')
+                            <input type="text" name="reason" maxlength="500" class="form-control mb-2" style="font-size:12.5px;" placeholder="Reason (saved in the audit log)">
+                        @endif
                         <button type="submit" class="btn-table-action {{ $user->status == 'banned' ? 'success' : 'danger' }} w-100" style="justify-content:center; padding:8px;">
                             {{ $user->status == 'banned' ? 'Re-activate User Account' : 'Ban / Suspend Account' }} <i class="fa-solid fa-ban ms-1"></i>
                         </button>
@@ -173,16 +272,52 @@
                 </div>
             </div>
 
+            {{-- Time-boxed suspension --}}
+            @unless($user->isAdmin())
+            <div class="data-table-card mb-3">
+                <div class="data-table-card-header"><h6>Temporary Suspension</h6></div>
+                <div style="padding:16px;">
+                    @if($user->isSuspended())
+                        <form action="{{ route('admin.users.lift-suspension', $user->id) }}" method="POST">@csrf
+                            <button type="submit" class="btn-table-action success w-100" style="justify-content:center; padding:8px;">Lift Suspension Now</button>
+                        </form>
+                    @else
+                        <form action="{{ route('admin.users.suspend', $user->id) }}" method="POST">@csrf
+                            <label class="form-label mb-1" style="font-size:11px; font-weight:600; color:#8c8c8c;">SUSPEND UNTIL</label>
+                            <input type="datetime-local" name="until" required class="form-control mb-2" style="font-size:12.5px;" min="{{ now()->addHour()->format('Y-m-d\TH:i') }}">
+                            <input type="text" name="reason" required minlength="5" maxlength="500" class="form-control mb-2" style="font-size:12.5px;" placeholder="Reason (required)">
+                            <button type="submit" class="btn-table-action danger w-100" style="justify-content:center; padding:8px;">Suspend <i class="fa-solid fa-clock ms-1"></i></button>
+                        </form>
+                        <p style="font-size:11px; color:#8c8c8c; margin:8px 0 0;">Signs them out, blocks sign-in and hides their hotels until the date. Lifts itself automatically.</p>
+                    @endif
+                </div>
+            </div>
+            @endunless
+
+            {{-- Sign in as user (Super Admin) --}}
+            @if(auth()->user()->isSuperAdmin() && ! $user->isAdmin() && ! $user->trashed())
+            <div class="data-table-card mb-3">
+                <div class="data-table-card-header"><h6>Support Access</h6></div>
+                <div style="padding:16px;">
+                    <form action="{{ route('admin.users.impersonate', $user->id) }}" method="POST" onsubmit="return confirm('Sign in as {{ e($user->name) }}? Every step is logged.')">@csrf
+                        <button type="submit" class="btn-add-primary w-100" style="justify-content:center; padding:8px;">
+                            Sign in as {{ $user->isVendor() ? 'this vendor' : 'this user' }} <i class="fa-solid fa-user-secret ms-1"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+            @endif
+
             {{-- Delete Account --}}
             <div class="data-table-card">
                 <div class="data-table-card-header">
                     <h6>Danger Zone</h6>
                 </div>
                 <div style="padding:16px;">
-                    <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST" onsubmit="return confirm('Permanently delete this user account?')">
+                    <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST" onsubmit="return confirm('Archive this account? They are signed out, their hotels go offline, and history is kept. It can be restored.')">
                         @csrf @method('DELETE')
                         <button type="submit" class="btn-table-action danger w-100" style="justify-content:center; padding:8px;">
-                            Delete Account Permanently <i class="fa-solid fa-trash ms-1"></i>
+                            Archive Account <i class="fa-solid fa-box-archive ms-1"></i>
                         </button>
                     </form>
                 </div>

@@ -90,7 +90,7 @@ class AuthController extends Controller
             return $this->error('Invalid email or password.', 401);
         }
 
-        if ($user->isBanned() || \App\Models\BannedIp::where('ip_address', $request->ip())->exists()) {
+        if ($user->isBlocked() || \App\Models\BannedIp::where('ip_address', $request->ip())->exists()) {
             return $this->error('Your account or network has been suspended due to security policy violations. Contact support.', 403);
         }
 

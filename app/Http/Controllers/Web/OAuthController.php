@@ -236,7 +236,7 @@ class OAuthController extends Controller
                 ->withErrors(['email' => 'These credentials do not match our records.']);
         }
 
-        if ($user->isBanned()) {
+        if ($user->isBlocked()) {
             return back()->withErrors(['email' => 'Your account has been suspended. Contact support.']);
         }
 
@@ -353,7 +353,7 @@ class OAuthController extends Controller
             return back()->withInput($request->only('email'))->withErrors(['email' => 'These credentials do not match an administrator account.']);
         }
 
-        if ($user->isBanned()) {
+        if ($user->isBlocked()) {
             return back()->withInput($request->only('email'))->withErrors(['email' => 'This administrator account has been suspended.']);
         }
 
@@ -406,7 +406,7 @@ class OAuthController extends Controller
             return back()->withInput($request->only('email'))->withErrors(['email' => 'These credentials do not match a partner account.']);
         }
 
-        if ($user->isBanned()) {
+        if ($user->isBlocked()) {
             return back()->withInput($request->only('email'))->withErrors(['email' => 'This vendor account has been suspended.']);
         }
 
@@ -571,7 +571,7 @@ class OAuthController extends Controller
      */
     private function socialLoginDenied(User $user): ?string
     {
-        if ($user->isBanned()) {
+        if ($user->isBlocked()) {
             return 'Your account has been suspended. Contact support.';
         }
 

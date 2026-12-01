@@ -75,6 +75,17 @@ class PayoutController extends Controller
             return back();
         }
 
+        // Four-eyes rule for large transfers: only a Super Admin may mark them paid.
+        $threshold = (float) config('app.payout_super_admin_threshold', 100000);
+        if ($request->status === 'paid' && (float) $payout->amount > $threshold && ! auth()->user()->isSuperAdmin()) {
+            return back()->with('error', 'Payouts above BDT ' . number_format($threshold) . ' need Super Admin approval.');
+        }
+
+        // Never pay out to an archived, banned or suspended vendor without a deliberate unblock.
+        if ($request->status === 'paid' && $payout->vendor && ($payout->vendor->trashed() || $payout->vendor->isBlocked())) {
+            return back()->with('error', 'This vendor is archived, banned or suspended. Restore the account before paying out.');
+        }
+
         $updateData = [
             'status'           => $request->status,
             'reference_number' => $request->reference_number ?? $payout->reference_number,

@@ -30,6 +30,6 @@ class Payout extends Model
 
     public function vendor()
     {
-        return $this->belongsTo(User::class, 'vendor_id');
+        return $this->belongsTo(User::class, 'vendor_id')->withTrashed();
     }
 }

@@ -266,7 +266,7 @@ class Property extends Model
 
     public function vendor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'vendor_id');
+        return $this->belongsTo(User::class, 'vendor_id')->withTrashed();
     }
 
     /** Rooms ordered cheapest first (always use this, never rooms() without order). */
@@ -465,13 +465,18 @@ class Property extends Model
 
     /**
      * Only live (guest-visible, bookable) properties. Always apply this first.
-     * A listing whose vendor is banned is never live, whatever its own status says;
-     * lifting the ban brings it back unchanged. Platform-owned listings (no vendor) are unaffected.
+     * A listing is never live while its owner is banned, suspended, archived (deleted)
+     * or no longer a vendor (demoted to customer), whatever its own status says; lifting
+     * the restriction brings it back unchanged. Platform-owned listings (no vendor) are unaffected.
      */
     public function scopeActive(Builder $query): Builder
     {
         return $query->whereIn('status', self::LIVE_STATUSES)
-            ->whereDoesntHave('vendor', fn (Builder $vendor) => $vendor->where('status', 'banned'));
+            ->whereDoesntHave('vendor', fn (Builder $vendor) => $vendor->where(fn (Builder $owner) => $owner
+                ->where('status', 'banned')
+                ->orWhere('role', 'customer')
+                ->orWhereNotNull('deleted_at')
+                ->orWhere('suspended_until', '>', now())));
     }
 
     /** True when an admin took the listing offline; only an admin may bring it back. */

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Property;
 
 use App\Models\CatalogOption;
+use App\Models\Property;
 use App\Models\Room;
+use App\Models\RoomRatePlan;
 use App\Services\Catalog\CatalogService;
 use App\Services\Media\MediaService;
 use Illuminate\Http\Request;
@@ -47,6 +49,21 @@ class RoomFormService
             'smoking_policy'    => 'nullable|string|max:50',
             'balcony_type'      => 'nullable|string|max:100',
             'cancellation_policy' => 'nullable|string|max:5000',
+            'description'       => 'nullable|string|max:5000',
+            'rate_plans'                       => 'nullable|array|max:' . RoomRatePlan::MAX_PER_ROOM,
+            'rate_plans.*.id'                  => 'nullable|integer',
+            'rate_plans.*.name'                => 'nullable|string|max:120',
+            'rate_plans.*.meal_plan'           => ['nullable', Rule::in(array_keys(RoomRatePlan::MEAL_PLANS))],
+            'rate_plans.*.refundable'          => 'nullable|boolean',
+            'rate_plans.*.adjustment_type'     => ['nullable', Rule::in(array_keys(RoomRatePlan::ADJUSTMENT_TYPES))],
+            'rate_plans.*.adjustment'          => ['nullable', 'numeric', 'min:-9999999', 'max:9999999', function (string $a, mixed $v, \Closure $fail): void {
+                $type = request()->input(str_replace('.adjustment', '.adjustment_type', $a));
+                if ($type === 'percent' && is_numeric($v) && ((float) $v <= -100 || (float) $v > 500)) {
+                    $fail('A percent change must be above -100% and at most +500%.');
+                }
+            }],
+            'rate_plans.*.cancellation_policy' => 'nullable|string|max:2000',
+            'rate_plans.*.status'              => ['nullable', Rule::in(['active', 'inactive'])],
             'amenities'         => 'nullable|array|max:200',
             'amenities.*'       => 'nullable|string|max:120',
             'facilities'        => 'nullable|array|max:200',
@@ -72,7 +89,8 @@ class RoomFormService
             'original_price' => 'price before discount', 'max_adults' => 'maximum adults', 'max_children' => 'maximum children',
             'room_size_sqm' => 'room size', 'total_rooms' => 'number of rooms of this type', 'view_type' => 'room view',
             'bathroom_count' => 'number of bathrooms', 'smoking_policy' => 'smoking policy', 'balcony_type' => 'balcony / window',
-            'max_extra_beds' => 'extra beds', 'max_baby_cots' => 'baby cots',
+            'max_extra_beds' => 'extra beds', 'max_baby_cots' => 'baby cots', 'description' => 'room description',
+            'rate_plans.*.name' => 'offer name', 'rate_plans.*.adjustment' => 'price change', 'rate_plans.*.cancellation_policy' => 'offer cancellation policy',
             'image_files.*' => 'room photo',
         ];
     }
@@ -109,8 +127,10 @@ class RoomFormService
             $attrs['original_price'] = $was > $attrs['price_per_night'] ? round($was, 2) : null;
         }
 
-        if ($creating || $request->has('cancellation_policy')) {
-            $attrs['cancellation_policy'] = trim((string) $request->input('cancellation_policy')) ?: null;
+        foreach (['cancellation_policy', 'description'] as $field) {
+            if ($creating || $request->has($field)) {
+                $attrs[$field] = trim((string) $request->input($field)) ?: null;
+            }
         }
 
         foreach (['room_size_sqm', 'bathroom_count'] as $field) {
@@ -164,6 +184,87 @@ class RoomFormService
         }
 
         return $attrs;
+    }
+
+    /**
+     * Runs after the room row is saved: stores its offers and enforces the selling rule.
+     * Returns a warning for the editor when the room was kept offline, or null.
+     */
+    public function afterSave(Room $room, Request $request): ?string
+    {
+        if ($request->boolean('_full_form') || $request->has('rate_plans')) {
+            $this->syncRatePlans($room, (array) $request->input('rate_plans', []));
+        }
+
+        return $this->enforceSellable($room);
+    }
+
+    /**
+     * A room goes on sale only with what a guest needs to book it. An incomplete room is
+     * saved but kept offline, and a live listing left with nothing to sell goes offline too.
+     */
+    public function enforceSellable(Room $room): ?string
+    {
+        $room->refresh();
+        $missing = $room->sellingBlockers();
+        if ($room->status !== 'active' || $missing === []) {
+            return null;
+        }
+
+        $room->update(['status' => 'inactive']);
+
+        $property = $room->property;
+        $note = '';
+        if ($property && in_array($property->status, Property::LIVE_STATUSES, true)
+            && !$property->rooms()->get()->contains(fn (Room $r) => $r->status === 'active' && $r->sellingBlockers() === [])) {
+            $property->update(['status' => 'inactive']);
+            $note = ' The property has no other room on sale, so it is offline too.';
+        }
+
+        return '"' . $room->name . '" is saved but stays offline until it has: ' . implode(', ', $missing) . '.' . $note;
+    }
+
+    /**
+     * Offers from the form's repeater. Rows are matched by id; a row without a name is
+     * ignored, an existing offer missing from the post is deleted. Past bookings keep the
+     * offer's name and refund terms on the booking itself, so deleting is safe.
+     */
+    private function syncRatePlans(Room $room, array $rows): void
+    {
+        $existing = $room->ratePlans()->get()->keyBy('id');
+        $keep = [];
+        $order = 0;
+
+        foreach (array_values($rows) as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $name = mb_substr(CatalogOption::cleanLabel((string) ($row['name'] ?? '')), 0, 120);
+            if ($name === '' || $order >= RoomRatePlan::MAX_PER_ROOM) {
+                continue;
+            }
+            $type = ($row['adjustment_type'] ?? 'fixed') === 'percent' ? 'percent' : 'fixed';
+            $data = [
+                'name'                => $name,
+                'meal_plan'           => array_key_exists($row['meal_plan'] ?? '', RoomRatePlan::MEAL_PLANS) ? $row['meal_plan'] : 'room_only',
+                'refundable'          => filter_var($row['refundable'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                'cancellation_policy' => trim((string) ($row['cancellation_policy'] ?? '')) ?: null,
+                'adjustment_type'     => $type,
+                'adjustment'          => is_numeric($row['adjustment'] ?? null) ? round((float) $row['adjustment'], 2) : 0,
+                'status'              => ($row['status'] ?? 'active') === 'inactive' ? 'inactive' : 'active',
+                'sort_order'          => $order++,
+            ];
+
+            $plan = isset($row['id']) ? $existing->get((int) $row['id']) : null;
+            if ($plan) {
+                $plan->update($data);
+            } else {
+                $plan = $room->ratePlans()->create($data);
+            }
+            $keep[] = $plan->id;
+        }
+
+        $room->ratePlans()->whereNotIn('id', $keep ?: [0])->delete();
     }
 
     /** No second room type with the same name in one property. */

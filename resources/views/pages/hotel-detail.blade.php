@@ -2213,7 +2213,31 @@
                     // Second offer: the same room and price paid at the hotel, offered when the site allows pay-at-hotel.
                     // It sits on the rooms where the design shows two offers (alternate rooms).
                     $payAtHotelAllowed = (string) \App\Models\SiteSetting::get('allow_pay_at_hotel', '1') === '1';
-                    $hasSecondOffer = $payAtHotelAllowed && $rIdx % 2 === 0;
+                    // Extra offer cards under the room's own rate: the room's real offers (rate plans)
+                    // when it has any, otherwise the pay-at-hotel offer of the same price, which every
+                    // room has whenever the site accepts pay-at-hotel (never chosen by card position).
+                    $extraOffers = [];
+                    foreach ($room->relationLoaded('activeRatePlans') ? $room->activeRatePlans : $room->activeRatePlans()->get() as $plan) {
+                        $extraOffers[] = [
+                            'plan_id'      => $plan->id,
+                            'name'         => $plan->name,
+                            'meal'         => $plan->mealLabel(),
+                            'breakfast'    => $plan->includesBreakfast(),
+                            'free_cancel'  => (bool) $plan->refundable,
+                            'pay_at_hotel' => false,
+                            'price'        => $plan->nightlyPrice($finalPrice1),
+                            'orig'         => $plan->nightlyPrice($origPrice1),
+                            'discount'     => $discountPercent1,
+                        ];
+                    }
+                    if ($extraOffers === [] && $payAtHotelAllowed) {
+                        $extraOffers[] = [
+                            'plan_id' => null, 'name' => 'Pay at the hotel', 'meal' => 'Breakfast included',
+                            'breakfast' => $hasBreakfast, 'free_cancel' => $hasFreeCancel, 'pay_at_hotel' => true,
+                            'price' => $finalPrice1, 'orig' => $origPrice1, 'discount' => $discountPercent1,
+                        ];
+                    }
+                    $hasSecondOffer = $extraOffers !== [];
                     $roomsLeftText = $availableRoomsLeft === 1 ? 'Our last room!' : ($availableRoomsLeft > 1 && $availableRoomsLeft <= 5 ? 'Our last ' . $availableRoomsLeft . '!' : 'Available for your dates');
                     $discountPercent2 = $discountPercent1;
                     $finalPrice2 = $finalPrice1;
@@ -2997,7 +3021,7 @@
                                     </div>
                                 </div>
 
-                                @if($hasSecondOffer)
+                                @foreach($extraOffers as $xo)
                                     {{-- OFFER 2 CARD (Standalone White Card - Pb 1:1) --}}
                                     <div class="flex-grow-1 d-flex flex-column justify-content-start"
                                         style="background: #ffffff; border: 1px solid #cdd4de; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.02); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
@@ -3023,10 +3047,10 @@
                                                     style="color: #00805a; font-size: 13.5px; font-weight: 700; gap: 8px;">
                                                     <i class="fa-solid fa-utensils flex-shrink-0"
                                                         style="font-size: 13px; color: #00805a; width: 14px; text-align: center;"></i>
-                                                    <span>{{ $hasBreakfast ? 'Breakfast included' : 'Breakfast not included' }}</span>
+                                                    <span>{{ $xo['breakfast'] ? $xo['meal'] : 'Breakfast not included' }}</span>
                                                 </div>
                                                 <div class="d-flex align-items-center mb-2"
-                                                    style="color: #00805a; font-size: 13px; font-weight: 700; gap: 8px;{{ $hasFreeCancel ? '' : ' visibility: hidden;' }}">
+                                                    style="color: #00805a; font-size: 13px; font-weight: 700; gap: 8px;{{ $xo['free_cancel'] ? '' : ' visibility: hidden;' }}">
                                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="#00805a"
                                                         class="flex-shrink-0">
                                                         <path
@@ -3045,8 +3069,8 @@
                                                         class="flex-shrink-0">
                                                         <polyline points="20 6 9 17 4 12" />
                                                     </svg>
-                                                    <span>Pay at the hotel on
-                                                        {{ \Carbon\Carbon::parse($checkIn)->format('M d, Y') }}</span>
+                                                    <span>@if($xo['pay_at_hotel'])Pay at the hotel on
+                                                        {{ \Carbon\Carbon::parse($checkIn)->format('M d, Y') }}@else{{ $xo['name'] }}@endif</span>
                                                 </div>
                                                 {{-- Perks from the listing's amenities (parking, express check-in, Wi-Fi). --}}
                                                 @foreach($offerPerks as $perkIdx => $perk)
@@ -3071,11 +3095,11 @@
                                             {{-- Sub-col 2: Pricing Breakdown --}}
                                             <div class="col-md-4 pb-room-subcol-price text-end d-flex flex-column justify-content-start"
                                                 style="border-right: 1px solid #d2d9e3; padding: 14px 18px !important;">
-                                                <div style="display: contents;{{ $discountPercent1 > 0 ? '' : ' visibility: hidden;' }}">
+                                                <div style="display: contents;{{ $xo['discount'] > 0 ? '' : ' visibility: hidden;' }}">
                                                 <div class="d-flex align-items-center justify-content-end gap-1 mb-0.5"
                                                     style="font-size: 12.5px; color: #737373;">
                                                     <span
-                                                        style="text-decoration: line-through;">{{ \App\Services\CurrencyService::format($origPrice2) }}</span>
+                                                        style="text-decoration: line-through;">{{ \App\Services\CurrencyService::format($xo['orig']) }}</span>
                                                 </div>
                                                 </div>
                                                 <div style="display: contents;{{ ($voucher1 ?? 0) > 0 ? '' : ' visibility: hidden;' }}">
@@ -3093,7 +3117,7 @@
                                                     style="color: #222222; font-size: 26px; line-height: 1; letter-spacing: -0.5px;">
                                                     <span
                                                         style="font-size: 14px; font-weight: 700; margin-right: 2px;">{{ \App\Services\CurrencyService::currentCode() }}</span><span
-                                                        class="pb-final-price-num">{{ number_format(\App\Services\CurrencyService::convert($finalPrice2)) }}</span>
+                                                        class="pb-final-price-num">{{ number_format(\App\Services\CurrencyService::convert($xo['price'])) }}</span>
                                                 </div>
                                                 <div class="pb-price-unit-text"
                                                     style="font-size: 11.5px; color: #64748b; margin-top: 4px;">Per night before
@@ -3155,24 +3179,23 @@
                                                         <i class="{{ $isWishlisted ? 'fa-solid text-danger' : 'fa-regular' }} fa-heart fs-6"
                                                             style="color: {{ $isWishlisted ? '#dc2626' : '#475569' }};"></i>
                                                     </button>
-                                                    <a href="{{ route('booking.form', $property->id) }}?room_id={{ $room->id }}&{!! $stayQuery !!}"
+                                                    <a href="{{ route('booking.form', $property->id) }}?room_id={{ $room->id }}&{!! $stayQuery !!}{{ $xo['plan_id'] ? '&rate_plan_id=' . $xo['plan_id'] : '' }}"
                                                         class="btn flex-grow-1 text-white d-flex flex-column align-items-center justify-content-center pb-book-btn"
                                                         style="background: #1765c7; border-radius: 20px; height: 42px; text-decoration: none; padding: 2px 10px; line-height: 1.15;">
                                                         <span style="font-size: 15px; font-weight: 700;">Book</span>
-                                                        <span style="font-size: 11px; font-weight: 600; opacity: 0.95;">Pay
-                                                            later</span>
+                                                        <span style="font-size: 11px; font-weight: 600; opacity: 0.95;">{{ $xo['pay_at_hotel'] ? 'Pay later' : 'Pay now' }}</span>
                                                     </a>
                                                 </div>
                                                 <div
                                                     style="font-size: 13px; color: #00805a; font-weight: 700; text-align: center; margin-top: 4px;">
-                                                    {{ $hasFreeCancel ? '+ Free Cancellation' : '+ Pay at the hotel' }}</div>
+                                                    {{ $xo['free_cancel'] ? '+ Free Cancellation' : ($xo['pay_at_hotel'] ? '+ Pay at the hotel' : 'Non-refundable') }}</div>
                                                 <div
                                                     style="font-size: 11.5px; color: {{ $availableRoomsLeft >= 1 && $availableRoomsLeft <= 5 ? '#ba2a26' : '#0b66c2' }}; font-weight: 700; text-align: center; margin-top: 2px;">
                                                     {{ $roomsLeftText }}</div>
                                             </div>
                                         </div>
                                     </div>
-                                @endif
+                                @endforeach
                             </div>
                         </div>
                     </div>
@@ -3225,6 +3248,10 @@
                                     style="font-size: 22px; color: #2a2a2e; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing: -0.2px; line-height: 1.3; padding-right: 42px;">
                                     {{ $room->name }}
                                 </h3>
+
+                                @if($room->description)
+                                    <p class="mb-4" style="font-size: 13.5px; color: #555555; line-height: 1.6; white-space: pre-line;">{{ $room->description }}</p>
+                                @endif
 
                                 {{-- Featured amenities (Exact Pb Header & Horizontal Chips Row) --}}
                                 <div class="mb-4">
@@ -4559,7 +4586,7 @@
                             ['Check-in', $facts['check_in']], ['Check-out', $facts['check_out']],
                         ]],
                         ['fa-car-side', '#f0fdf4', '#16a34a', 'Getting around', [
-                            ['Distance from city centre', $facts['city_centre']], ['Airport', $facts['airport']], ['Transfer', $facts['airport_transfer']],
+                            ['Distance from city centre', $facts['city_centre']], ['Area', $facts['area']], ['Airport', $facts['airport']], ['Transfer', $facts['airport_transfer']],
                         ]],
                         ['fa-building', '#fdf4ff', '#9333ea', 'The property', [
                             ['Size', $facts['rooms_floors']], ['Building', $facts['building']], ['Languages', $facts['languages']],
@@ -4575,10 +4602,13 @@
                             ['Child prices', $childPriceText !== '' ? $childPriceText : null],
                         ]],
                         ['fa-scroll', '#f8fafc', '#64748b', 'House rules', [
-                            ['Pets', $facts['pets']], ['Smoking', $facts['smoking']],
+                            ['Couples', $facts['couples']], ['Photo ID', $facts['photo_id']], ['Pets', $facts['pets']], ['Smoking', $facts['smoking']],
                         ]],
                         ['fa-wallet', '#f0fdfa', '#0d9488', 'Payment', [
-                            ['Accepted', $facts['payment_methods']], ['Deposit', $facts['deposit']],
+                            ['Accepted', $facts['payment_methods']], ['Deposit', $facts['deposit']], ['Taxes', $facts['taxes']],
+                        ]],
+                        ['fa-wheelchair', '#eef2ff', '#4f46e5', 'Accessibility', [
+                            ['Features', $facts['accessibility']],
                         ]],
                     ];
                 @endphp

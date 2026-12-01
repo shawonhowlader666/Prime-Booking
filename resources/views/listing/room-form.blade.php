@@ -11,7 +11,20 @@
     $v = fn (string $field) => old($field, $room->{$field});
     $photos = $editing ? json_decode((string) $room->getRawOriginal('images'), true) : [];
     $photos = array_values(array_filter(is_array($photos) ? $photos : [], 'is_string'));
+    $planRows = old('rate_plans', $editing ? $room->ratePlans()->get()->map(fn ($p) => [
+        'id' => $p->id, 'name' => $p->name, 'meal_plan' => $p->meal_plan, 'refundable' => $p->refundable,
+        'adjustment' => $p->adjustment, 'adjustment_type' => $p->adjustment_type,
+        'status' => $p->status, 'cancellation_policy' => $p->cancellation_policy,
+    ])->all() : []);
+    $roomBlockers = $editing ? $room->sellingBlockers() : [];
 @endphp
+
+@if($roomBlockers !== [])
+    <div class="lf-errors" role="status" style="background:#fffbeb;border-color:#fcd34d;color:#92400e;">
+        <strong><i class="fa-solid fa-lock me-1"></i> This room stays offline until it has:</strong>
+        <ul>@foreach($roomBlockers as $b)<li>{{ $b }}</li>@endforeach</ul>
+    </div>
+@endif
 
 @if($errors->any())
     <div class="lf-errors" role="alert">
@@ -52,6 +65,12 @@
                                 <option value="inactive" @selected($v('status') === 'inactive')>Hidden — not bookable</option>
                             </select>
                         </div>
+                        <div class="form-text">Goes on sale only with price, guests, number of rooms, bed type and a photo.</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="f_rdesc">Room description<span class="opt">optional</span></label>
+                        <textarea id="f_rdesc" name="description" rows="3" maxlength="5000" class="form-control @error('description') is-invalid @enderror" placeholder="What the room is like: layout, view, furniture, who it suits.">{{ $v('description') }}</textarea>
+                        @error('description')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                 </div>
             </section>
@@ -174,6 +193,23 @@
                     <div class="col-12">
                         <label class="form-label" for="f_rcxl">Cancellation terms for this room<span class="opt">optional · blank uses the property policy</span></label>
                         <textarea id="f_rcxl" name="cancellation_policy" rows="2" maxlength="5000" class="form-control" placeholder="e.g. Free cancellation up to 24 hours before check-in.">{{ $v('cancellation_policy') }}</textarea>
+                    </div>
+
+                    <div class="col-12 mt-2" data-repeater="rate_plans" data-max="{{ \App\Models\RoomRatePlan::MAX_PER_ROOM }}">
+                        <div class="form-label d-flex justify-content-between align-items-center">
+                            <span>More offers for this room<span class="opt">optional · e.g. breakfast included, non-refundable saver</span></span>
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-repeater-add>+ Add offer</button>
+                        </div>
+                        <div class="lf-rep-row lf-rep-row--plans lf-rep-head"><span>Offer name</span><span>Meals</span><span>Cancellation</span><span>Price change</span><span>Unit</span><span>Visibility</span><span></span></div>
+                        <div data-repeater-body>
+                            @foreach($planRows as $row)
+                                @include('listing.partials.rate-plan-row', ['row' => $row])
+                            @endforeach
+                        </div>
+                        <template data-repeater-row>@include('listing.partials.rate-plan-row', ['row' => []])</template>
+                        <div class="form-text" data-repeater-empty>Only the price above is sold. Add an offer to sell this room a second way, e.g. "Breakfast included" at +৳800 a night, or "Non-refundable" at -10%.</div>
+                        <div class="form-text">The price change applies to the room's price on each date, including calendar prices. Guests see every offer as its own line with its own price.</div>
+                        @error('rate_plans.*')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                     </div>
                 </div>
             </section>

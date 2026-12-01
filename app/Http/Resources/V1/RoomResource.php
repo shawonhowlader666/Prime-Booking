@@ -26,6 +26,15 @@ class RoomResource extends JsonResource
             'smoking_policy'      => $this->smoking_policy,
             'max_extra_beds'      => $this->max_extra_beds,
             'max_baby_cots'       => $this->max_baby_cots,
+            'description'        => $this->description,
+            'rate_plans'         => $this->whenLoaded('activeRatePlans', fn () => $this->activeRatePlans->map(fn ($p) => [
+                'id'              => $p->id,
+                'name'            => $p->name,
+                'meal_plan'       => $p->meal_plan,
+                'refundable'      => (bool) $p->refundable,
+                'price_per_night' => $p->nightlyPrice((float) $this->price_per_night),
+                'cancellation_policy' => $p->cancellation_policy,
+            ])->values()),
         ];
     }
 }

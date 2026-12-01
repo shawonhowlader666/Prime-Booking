@@ -38,6 +38,7 @@ class Room extends Model
     protected $fillable = [
         'property_id',
         'name',
+        'description',
         'room_type',
         'capacity',
         'max_guests',
@@ -116,6 +117,36 @@ class Room extends Model
     public function availabilities()
     {
         return $this->hasMany(RoomAvailability::class);
+    }
+
+    /**
+     * What stops this room type from being sold. Empty = it can be put on sale.
+     * Price, who fits, how many exist, what the bed is and one photo: the facts a
+     * guest needs to choose the room and the hotel needs to honour the booking.
+     *
+     * @return list<string>
+     */
+    public function sellingBlockers(): array
+    {
+        $checks = [
+            'Price per night'   => (float) $this->price_per_night >= 1,
+            'Maximum adults'    => (int) $this->max_adults >= 1,
+            'Number of rooms'   => (int) $this->total_rooms >= 1,
+            'Bed type'          => trim((string) $this->bed_type) !== '',
+            'At least 1 photo'  => $this->images !== [],
+        ];
+
+        return array_keys(array_filter($checks, fn ($ok) => !$ok));
+    }
+
+    public function ratePlans()
+    {
+        return $this->hasMany(RoomRatePlan::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function activeRatePlans()
+    {
+        return $this->ratePlans()->where('status', 'active');
     }
 
     /**

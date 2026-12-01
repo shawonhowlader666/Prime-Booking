@@ -370,7 +370,7 @@
                     @php
                         $cleanAreaName = trim(preg_replace('/\(.*?\)|\d+\.?\d*\s*(km|m)\b/i', '', $areaName));
                         $areaCount = collect($resultsList)->filter(function($p) use ($cleanAreaName) {
-                            $addr = is_object($p) ? ($p->address . ' ' . $p->city . ' ' . ($p->nearest_landmark ?? '')) : (($p['address'] ?? '') . ' ' . ($p['city'] ?? '') . ' ' . ($p['nearest_landmark'] ?? ''));
+                            $addr = is_object($p) ? ($p->address . ' ' . $p->city . ' ' . ($p->area ?? '') . ' ' . ($p->nearest_landmark ?? '')) : (($p['address'] ?? '') . ' ' . ($p['city'] ?? '') . ' ' . ($p['area'] ?? '') . ' ' . ($p['nearest_landmark'] ?? ''));
                             return stripos($addr, $cleanAreaName) !== false;
                         })->count();
                         $isChecked = in_array($cleanAreaName, $selAreas) || in_array($areaName, $selAreas) || (request('q') === $cleanAreaName);

@@ -64,10 +64,11 @@ class VendorRoomController extends Controller
         $request->validate($form->rules($property->id), [], $form->attributeNames());
 
         $room = Room::create($form->attributes($request, null) + ['property_id' => $property->id]);
+        $warning = $form->afterSave($room, $request);
 
         return $request->input('after') === 'another'
-            ? redirect()->route('vendor.rooms.create', $property->id)->with('success', '"' . $room->name . '" saved. Add the next room type.')
-            : redirect()->route('vendor.rooms.index', $property->id)->with('success', '"' . $room->name . '" saved.');
+            ? redirect()->route('vendor.rooms.create', $property->id)->with('success', '"' . $room->name . '" saved. Add the next room type.')->with('warning', $warning)
+            : redirect()->route('vendor.rooms.index', $property->id)->with('success', '"' . $room->name . '" saved.')->with('warning', $warning);
     }
 
     public function edit($propertyId, $roomId)
@@ -86,10 +87,12 @@ class VendorRoomController extends Controller
         $request->validate($form->rules($property->id, $room), [], $form->attributeNames());
 
         $room->update($form->attributes($request, $room));
+        $warning = $form->afterSave($room, $request);
 
         return redirect()
             ->route('vendor.rooms.index', $property->id)
-            ->with('success', '"' . $room->name . '" updated.');
+            ->with('success', '"' . $room->name . '" updated.')
+            ->with('warning', $warning);
     }
 
     private function ownProperty($propertyId): Property

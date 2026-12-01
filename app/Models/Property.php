@@ -91,6 +91,7 @@ class Property extends Model
         'airport_transfer', 'airport_transfer_fee', 'breakfast', 'breakfast_charge', 'breakfast_types',
         'breakfast_from', 'breakfast_until', 'restaurants_count', 'bars_count', 'parking', 'parking_location',
         'parking_fee', 'internet', 'year_renovated', 'room_voltage', 'is_preferred',
+        'area', 'couple_policy', 'id_required', 'vat_percent', 'service_charge_percent', 'accessibility',
     ];
 
     /** @var array<string, string> */
@@ -105,6 +106,10 @@ class Property extends Model
         'children_allowed'        => 'boolean',
         'infants_allowed'         => 'boolean',
         'payment_methods'         => 'array',
+        'accessibility'           => 'array',
+        'id_required'             => 'boolean',
+        'vat_percent'             => 'decimal:2',
+        'service_charge_percent'  => 'decimal:2',
         'breakfast_types'         => 'array',
         'child_price_rules'       => 'array',
         'extra_bed_price'         => 'decimal:2',
@@ -142,7 +147,7 @@ class Property extends Model
 
     /** Columns safe to select in list queries (avoids SELECT * on wide table). */
     public const LIST_COLUMNS = [
-        'id', 'name', 'slug', 'type', 'city', 'address', 'nearest_landmark',
+        'id', 'name', 'slug', 'type', 'city', 'area', 'address', 'nearest_landmark',
         'latitude', 'longitude',
         'star_rating', 'rating_score', 'total_reviews',
         'price_per_night', 'original_price',
@@ -176,6 +181,57 @@ class Property extends Model
         static::deleted(function (): void {
             \Illuminate\Support\Facades\Cache::flush();
         });
+    }
+
+    /** Photos a listing needs, cover included, before it may go live. */
+    public const MIN_LIVE_PHOTOS = 5;
+
+    /**
+     * What stops this listing from going live. Empty = it may be published.
+     *
+     * The hard minimum a guest needs to book with confidence and the hotel needs to honour
+     * the booking: who and where the hotel is, how to reach it, when guests arrive and leave,
+     * photos, and at least one room that can actually be sold. Everything else is a soft
+     * gap shown by the completeness score, never a blocker.
+     *
+     * @return list<string>
+     */
+    public function publishBlockers(): array
+    {
+        $photos = $this->primary_image ? [(string) $this->primary_image] : [];
+        foreach (is_array($this->images) ? $this->images : [] as $img) {
+            $url = is_array($img) ? ($img['url'] ?? null) : $img;
+            if (is_string($url) && $url !== '') {
+                $photos[] = $url;
+            }
+        }
+        $photoCount = count(array_unique($photos));
+
+        $checks = [
+            'Property name'                                   => trim((string) $this->name) !== '',
+            'City'                                            => trim((string) $this->city) !== '',
+            'Street address'                                  => trim((string) $this->address) !== '',
+            'Reservation phone'                               => trim((string) $this->contact_phone) !== '',
+            'Check-in time'                                   => !empty($this->checkin_time),
+            'Check-out time'                                  => !empty($this->checkout_time),
+            'Cover photo'                                     => !empty($this->primary_image),
+            'At least ' . self::MIN_LIVE_PHOTOS . " photos (now {$photoCount})" => $photoCount >= self::MIN_LIVE_PHOTOS,
+            'At least one room ready to sell (price, guests, number of rooms, bed type and a photo)'
+                                                              => $this->rooms()->get()->contains(fn (Room $r) => $r->status === 'active' && $r->sellingBlockers() === []),
+        ];
+
+        return array_keys(array_filter($checks, fn ($ok) => !$ok));
+    }
+
+    public function canGoLive(): bool
+    {
+        return $this->publishBlockers() === [];
+    }
+
+    /** One sentence for an error flash: why this listing cannot go live yet. */
+    public function publishBlockersMessage(): string
+    {
+        return '"' . $this->name . '" cannot go live yet. Missing: ' . implode('; ', $this->publishBlockers()) . '.';
     }
 
     /** Lowest nightly price among active rooms, or null when no room is on sale (the listing is not bookable). */
@@ -471,6 +527,7 @@ class Property extends Model
         return $query->where(function (Builder $q) use ($escaped): void {
             $q->where('name',              'like', "%{$escaped}%")
               ->orWhere('city',             'like', "%{$escaped}%")
+              ->orWhere('area',             'like', "%{$escaped}%")
               ->orWhere('address',          'like', "%{$escaped}%")
               ->orWhere('nearest_landmark', 'like', "%{$escaped}%")
               ->orWhereHas('location', function (Builder $lq) use ($escaped): void {
@@ -588,6 +645,12 @@ class Property extends Model
      * @var array<string, array<string, string>>
      */
     public const FACT_CHOICES = [
+        // Bangladesh: many hotels admit unmarried couples only with proof, or not at all.
+        'couple_policy'    => [
+            'allowed'      => 'Unmarried couples welcome',
+            'married_only' => 'Couples must show a marriage certificate',
+            'not_allowed'  => 'Unmarried couples not allowed',
+        ],
         'airport_transfer' => ['free' => 'Free airport transfer', 'paid' => 'Airport transfer for a fee', 'none' => 'No airport transfer'],
         'breakfast'        => ['free' => 'Free breakfast for every guest', 'paid' => 'Breakfast for a fee', 'none' => 'No breakfast'],
         'parking'          => ['free' => 'Free parking', 'paid' => 'Paid parking', 'none' => 'No parking'],

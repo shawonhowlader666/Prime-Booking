@@ -56,23 +56,23 @@ class ApplyListingPrices extends Command
                     }
                     $price = round((float) $p['price'], 2);
                     $was = (float) ($p['original'] ?? 0);
-                    // Bookable only with what the admin room form requires: guests and number of rooms.
-                    $sellable = (int) $room->max_adults >= 1 && (int) $room->total_rooms >= 1;
-                    $room->update([
+                    $room->fill([
                         'price_per_night' => $price,
                         'original_price'  => $was > $price ? round($was, 2) : null,
-                        'status'          => $sellable ? 'active' : 'inactive',
                     ]);
+                    // On sale only when the room passes the same check as the room form.
+                    $missing = $room->sellingBlockers();
+                    $room->status = $missing === [] ? 'active' : 'inactive';
+                    $room->save();
                     $set[] = "{$room->name}: ৳" . number_format($price) . " (source: {$p['source']})"
-                        . ($sellable ? '' : ' — stays offline until max guests and number of rooms are entered');
+                        . ($missing === [] ? '' : ' — stays offline until it has: ' . implode(', ', $missing));
                 }
 
                 // Starting price = cheapest priced room, even while the listing is offline.
                 $priced = $property->rooms()->where('price_per_night', '>', 0)->min('price_per_night');
-                $cheapest = $property->cheapestRoomPrice();
                 $property->update(array_filter([
                     'price_per_night' => $priced !== null ? (float) $priced : null,
-                ], fn ($v) => $v !== null) + ($cheapest !== null
+                ], fn ($v) => $v !== null) + ($property->refresh()->canGoLive()
                     ? ['status' => 'active', 'approved_at' => $property->approved_at ?? now(), 'admin_suspended_at' => null]
                     : ['status' => 'inactive']));
             });

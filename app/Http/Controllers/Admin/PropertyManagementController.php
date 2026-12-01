@@ -152,8 +152,12 @@ class PropertyManagementController extends Controller
         if ($request->filled('status') && $request->input('status') !== $property->status) {
             $status = $request->input('status');
             $goingLive = in_array($status, Property::LIVE_STATUSES, true) && !in_array($property->status, Property::LIVE_STATUSES, true);
-            if ($goingLive && $property->cheapestRoomPrice() === null) {
-                return back()->withInput()->with('error', 'Add at least one active room with a price before setting this listing live.');
+            if ($goingLive) {
+                // Judge the listing as it will be after this save (new phone, photos ...).
+                $preview = (clone $property)->fill($attributes);
+                if (!$preview->canGoLive()) {
+                    return back()->withInput()->with('error', $preview->publishBlockersMessage());
+                }
             }
             $attributes['status'] = $status;
             // Offline by an admin's hand stays offline until an admin says otherwise.
@@ -187,9 +191,9 @@ class PropertyManagementController extends Controller
         $oldStatus = $property->status;
         $isLive    = in_array($oldStatus, Property::LIVE_STATUSES, true);
 
-        // Going live needs something to sell, exactly like approve().
-        if (!$isLive && !\App\Models\Room::where('property_id', $property->id)->where('status', 'active')->where('price_per_night', '>', 0)->exists()) {
-            return back()->with('error', '"' . $property->name . '" has no bookable room type yet. Add at least one active room with a price before publishing.');
+        // Going live needs the minimum listing facts and something to sell, exactly like approve().
+        if (!$isLive && !$property->canGoLive()) {
+            return back()->with('error', $property->publishBlockersMessage());
         }
 
         $newStatus = $isLive ? 'inactive' : 'active';
@@ -210,8 +214,8 @@ class PropertyManagementController extends Controller
 
         $request->validate(['commission_rate' => 'nullable|numeric|min:0|max:100']);
 
-        if (!\App\Models\Room::where('property_id', $property->id)->where('status', 'active')->where('price_per_night', '>', 0)->exists()) {
-            return back()->with('error', '"' . $property->name . '" has no bookable room type yet. Add at least one active room with a price before publishing.');
+        if (!$property->canGoLive()) {
+            return back()->with('error', $property->publishBlockersMessage());
         }
 
         DB::transaction(function () use ($property, $request) {
@@ -293,10 +297,8 @@ class PropertyManagementController extends Controller
         // Bulk actions save model by model (never a raw query update), so every listing gets the
         // same audit-log entry and cache refresh as a single action. Selections are one page at most.
         if ($action === 'approve') {
-            // Same rule as a single approval: only listings with a room on sale can go live.
-            $bookable = Property::whereIn('id', $ids)
-                ->whereHas('rooms', fn ($q) => $q->where('status', 'active')->where('price_per_night', '>', 0))
-                ->get();
+            // Same rule as a single approval: only listings that pass the publish check go live.
+            $bookable = Property::whereIn('id', $ids)->get()->filter(fn (Property $p) => $p->canGoLive());
             DB::transaction(fn () => $bookable->each(fn (Property $p) => $p->update([
                 'status'             => 'active',
                 'rejection_reason'   => null,
@@ -308,7 +310,7 @@ class PropertyManagementController extends Controller
             $skipped = count($ids) - count($bookable);
             $msg = '✅ ' . count($bookable) . ' properties approved and published live.';
             if ($skipped > 0) {
-                $msg .= " {$skipped} skipped: no active room with a price yet.";
+                $msg .= " {$skipped} skipped: required details missing (open each listing to see what).";
             }
             return back()->with($skipped > 0 && $bookable === [] ? 'error' : 'success', $msg);
         }

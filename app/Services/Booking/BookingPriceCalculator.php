@@ -6,6 +6,7 @@ namespace App\Services\Booking;
 
 use App\Models\Property;
 use App\Models\Room;
+use App\Models\RoomRatePlan;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Models\UserReward;
@@ -23,12 +24,16 @@ use Carbon\Carbon;
  * amount that is charged. Nothing in here trusts a price sent by the browser.
  *
  * Order of operations:
- *   subtotal        = nightly rates x rooms (dynamic pricing engine)
+ *   subtotal        = nightly rates x rooms (dynamic pricing engine), each night
+ *                     adjusted by the chosen offer (rate plan) when there is one
  *   - coupon        (a valid coupon replaces the VIP discount; they do not stack)
  *   - VIP discount  (only when no coupon is applied)
  *   - points        (reward points, capped so the stay never goes below zero)
  *   + add-ons
- *   + tax           (admin "tax_rate" setting, applied to the amount after discounts)
+ *   + service charge (the hotel's own %, when it sets one)
+ *   + VAT           (the hotel's own %, else the admin "tax_rate" setting) on the
+ *                   amount after discounts plus service charge. Both are returned
+ *                   together as tax_amount ("Taxes & fees").
  */
 class BookingPriceCalculator
 {
@@ -49,7 +54,7 @@ class BookingPriceCalculator
      *
      * @return array<string, array{key: string, name: string, price: float}>
      */
-    public function availableAddons(Property $property, ?Room $room, int $guests, int $nights): array
+    public function availableAddons(Property $property, ?Room $room, int $guests, int $nights, ?RoomRatePlan $plan = null): array
     {
         $addons = [];
 
@@ -59,7 +64,8 @@ class BookingPriceCalculator
         }
 
         $breakfastPrice = (float) ($property->breakfast_charge ?? 0);
-        if ($property->breakfast === 'paid' && $breakfastPrice > 0 && !($room?->breakfast_included)) {
+        $breakfastIncluded = $plan ? $plan->includesBreakfast() : (bool) $room?->breakfast_included;
+        if ($property->breakfast === 'paid' && $breakfastPrice > 0 && !$breakfastIncluded) {
             $guests = max(1, $guests);
             $nights = max(1, $nights);
             $addons['daily_breakfast'] = [
@@ -79,6 +85,22 @@ class BookingPriceCalculator
     }
 
     /**
+     * The hotel's service charge and VAT in percent. A hotel that states no VAT uses the
+     * platform rate; a hotel that states no service charge has none.
+     *
+     * @return array{service: float, vat: float}
+     */
+    public function propertyTaxRates(Property $property): array
+    {
+        $clamp = fn ($v) => max(0.0, min(50.0, (float) $v));
+
+        return [
+            'service' => $property->service_charge_percent !== null ? $clamp($property->service_charge_percent) : 0.0,
+            'vat'     => $property->vat_percent !== null ? $clamp($property->vat_percent) : $this->taxRatePercent(),
+        ];
+    }
+
+    /**
      * @param array<int,string> $addonKeys
      */
     public function quote(
@@ -92,7 +114,12 @@ class BookingPriceCalculator
         ?User $user = null,
         array $addonKeys = [],
         int $redeemPoints = 0,
+        ?RoomRatePlan $plan = null,
     ): array {
+        // An offer counts only for the room it belongs to and only while it is on sale.
+        if ($plan && (!$room || (int) $plan->room_id !== (int) $room->id || $plan->status !== 'active')) {
+            $plan = null;
+        }
         $start  = Carbon::parse($checkIn)->startOfDay();
         $end    = Carbon::parse($checkOut)->startOfDay();
         $nights = max(1, (int) $start->diffInDays($end));
@@ -106,6 +133,23 @@ class BookingPriceCalculator
             $subtotal      = (float) $stay['final_price'];
             $pricePerNight = (float) $stay['avg_nightly_rate'];
             $breakdown     = $stay['nightly_breakdown'] ?? [];
+
+            if ($plan) {
+                if ($breakdown !== []) {
+                    $perRoom = 0.0;
+                    foreach ($breakdown as &$night) {
+                        $night['effective_rate'] = $plan->nightlyPrice((float) $night['effective_rate']);
+                        $night['pricing_note']   = trim(($night['pricing_note'] ?? '') . ' · ' . $plan->name, ' ·');
+                        $perRoom += $night['effective_rate'];
+                    }
+                    unset($night);
+                    $subtotal      = $perRoom * $rooms;
+                    $pricePerNight = round($perRoom / max(1, count($breakdown)), 2);
+                } else {
+                    $subtotal      = $plan->applyTo($subtotal, $nights * $rooms);
+                    $pricePerNight = round($subtotal / max(1, $nights * $rooms), 2);
+                }
+            }
         } else {
             $pricePerNight = (float) ($property->price_per_night ?? 0);
             $subtotal      = $pricePerNight * $nights * $rooms;
@@ -139,7 +183,7 @@ class BookingPriceCalculator
         $points = $this->resolvePointsRedemption($user, $redeemPoints, $afterDiscounts);
 
         // ── Add-ons ─────────────────────────────────────────────────────
-        $catalog     = $this->availableAddons($property, $room, $guests, $nights);
+        $catalog     = $this->availableAddons($property, $room, $guests, $nights, $plan);
         $addons      = [];
         $addonsTotal = 0.0;
         foreach (array_unique(array_map('strval', $addonKeys)) as $key) {
@@ -152,9 +196,13 @@ class BookingPriceCalculator
         // ── Tax and total ───────────────────────────────────────────────
         $roomNet   = round(max(0, $afterDiscounts - $points['discount']), 2);
         $taxable   = round($roomNet + $addonsTotal, 2);
-        $taxRate   = $this->taxRatePercent();
-        $taxAmount = round($taxable * $taxRate / 100);
-        $total     = round($taxable + $taxAmount, 2);
+        $rates         = $this->propertyTaxRates($property);
+        $serviceCharge = round($taxable * $rates['service'] / 100);
+        $vatAmount     = round(($taxable + $serviceCharge) * $rates['vat'] / 100);
+        $taxAmount     = $serviceCharge + $vatAmount;
+        // One combined rate for "Taxes & fees (x%)": 10% service + 15% VAT = 26.5%.
+        $taxRate       = round(((1 + $rates['service'] / 100) * (1 + $rates['vat'] / 100) - 1) * 100, 2);
+        $total         = round($taxable + $taxAmount, 2);
 
         // ── Commission is charged on what the guest pays for the room ───
         $commissionRate   = (float) ($property->commission_rate ?? \App\Services\AccountingService::defaultCommissionRate());
@@ -182,6 +230,17 @@ class BookingPriceCalculator
             'taxable'            => $taxable,
             'tax_rate'           => $taxRate,
             'tax_amount'         => $taxAmount,
+            'service_charge_rate'   => $rates['service'],
+            'service_charge_amount' => $serviceCharge,
+            'vat_rate'           => $rates['vat'],
+            'vat_amount'         => $vatAmount,
+            'rate_plan'          => $plan ? [
+                'id'         => $plan->id,
+                'name'       => $plan->name,
+                'meal_plan'  => $plan->mealLabel(),
+                'refundable' => (bool) $plan->refundable,
+            ] : null,
+            'is_refundable'      => $plan ? (bool) $plan->refundable : (bool) ($room?->free_cancellation ?? $property->free_cancellation ?? false),
             'total'              => $total,
             'currency'           => 'BDT',
             'commission_rate'    => $commissionRate,

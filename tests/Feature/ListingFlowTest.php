@@ -163,12 +163,20 @@ class ListingFlowTest extends TestCase
         $property = Property::create([
             'vendor_id' => $this->vendor->id, 'name' => 'Empty Hotel', 'slug' => 'empty-hotel', 'type' => 'hotel',
             'city' => 'Dhaka', 'address' => 'x', 'price_per_night' => 3000, 'status' => 'pending',
-        ]);
+            'contact_phone' => '+8801700000000', 'checkin_time' => '14:00', 'checkout_time' => '12:00',
+            'primary_image' => 'https://cdn.example.com/cover.jpg',
+            'images' => array_map(fn ($i) => ['url' => "https://cdn.example.com/p{$i}.jpg", 'category' => 'property_views', 'title' => 'Photo'], range(1, 5)),
+            ]);
 
         $this->actingAs($this->admin)->post(route('admin.properties.approve', $property->id));
         $this->assertSame('pending', $property->fresh()->status);
 
-        Room::create(['property_id' => $property->id, 'name' => 'Std', 'price_per_night' => 3000, 'total_rooms' => 1, 'max_adults' => 2, 'max_guests' => 2, 'status' => 'active']);
+        // A room without a photo or bed type is not sellable yet, so the listing still cannot go live.
+        $room = Room::create(['property_id' => $property->id, 'name' => 'Std', 'price_per_night' => 3000, 'total_rooms' => 1, 'max_adults' => 2, 'max_guests' => 2, 'status' => 'active']);
+        $this->actingAs($this->admin)->post(route('admin.properties.approve', $property->id))->assertSessionHas('error');
+        $this->assertSame('pending', $property->fresh()->status);
+
+        $room->update(['bed_type' => '1 Queen Bed', 'images' => ['https://cdn.example.com/std.jpg']]);
 
         $this->actingAs($this->admin)->post(route('admin.properties.approve', $property->id));
         $this->assertSame('active', $property->fresh()->status);
@@ -498,7 +506,9 @@ class ListingFlowTest extends TestCase
         ]);
         $this->assertNull($room->refresh()->original_price, 'A "was" price below the price is not a discount.');
 
-        $room->update(['original_price' => 6250]);
+        // The vendor's room has no photo, so saving it took it (and the listing) off sale; put the legacy data back on sale for the page check.
+        $room->update(['original_price' => 6250, 'status' => 'active']);
+        $property->refresh()->update(['status' => 'active']);
         $this->get("/hotels/{$property->id}")->assertOk()
             ->assertSee('-20%', false)
             ->assertDontSee('images.unsplash.com', false);

@@ -54,10 +54,11 @@ class RoomController extends Controller
         $request->validate($form->rules($property->id), [], $form->attributeNames());
 
         $room = Room::create($form->attributes($request, null) + ['property_id' => $property->id]);
+        $warning = $form->afterSave($room, $request);
 
         return $request->input('after') === 'another'
-            ? redirect()->route('admin.rooms.create', $property->id)->with('success', '"' . $room->name . '" saved. Add the next room type.')
-            : redirect()->route('admin.rooms.index', $property->id)->with('success', '"' . $room->name . '" saved.');
+            ? redirect()->route('admin.rooms.create', $property->id)->with('success', '"' . $room->name . '" saved. Add the next room type.')->with('warning', $warning)
+            : redirect()->route('admin.rooms.index', $property->id)->with('success', '"' . $room->name . '" saved.')->with('warning', $warning);
     }
 
     /** GET /admin/properties/{propertyId}/rooms/{roomId}/edit */
@@ -76,10 +77,12 @@ class RoomController extends Controller
         $request->validate($form->rules((int) $propertyId, $room), [], $form->attributeNames());
 
         $room->update($form->attributes($request, $room));
+        $warning = $form->afterSave($room, $request);
 
         return redirect()
             ->route('admin.rooms.index', $propertyId)
-            ->with('success', '"' . $room->name . '" updated.');
+            ->with('success', '"' . $room->name . '" updated.')
+            ->with('warning', $warning);
     }
 
     private function formPage(Property $property, Room $room)

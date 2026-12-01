@@ -184,8 +184,8 @@ class VendorController extends Controller
 
         // Live (active or published) goes offline; an offline listing goes back live only with a room on sale.
         $isLive = in_array($property->status, Property::LIVE_STATUSES, true);
-        if (!$isLive && !$property->rooms()->where('status', 'active')->where('price_per_night', '>', 0)->exists()) {
-            return back()->with('error', 'Add at least one active room with a price before activating this listing.');
+        if (!$isLive && !$property->canGoLive()) {
+            return back()->with('error', $property->publishBlockersMessage());
         }
         $newStatus = $isLive ? 'inactive' : 'active';
         $property->update(['status' => $newStatus]);

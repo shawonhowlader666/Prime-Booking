@@ -55,6 +55,16 @@
             <i class="fa-solid fa-circle-check me-1.5"></i> {{ session('success') }}
         </div>
     @endif
+    @if(session('warning'))
+        <div class="admin-alert mb-3" style="border-radius:6px; background:#fffbeb; border:1px solid #fcd34d; color:#92400e;">
+            <i class="fa-solid fa-triangle-exclamation me-2"></i> {{ session('warning') }}
+        </div>
+    @endif
+    @if(session('error'))
+        <div class="admin-alert mb-3" style="border-radius:6px; background:#fef2f2; border:1px solid #fca5a5; color:#991b1b;">
+            <i class="fa-solid fa-circle-exclamation me-2"></i> {{ session('error') }}
+        </div>
+    @endif
 
     {{-- MAIN CLEAN DATA CARD --}}
     <div class="data-table-card p-0 mb-4" style="border-radius:6px; background:#ffffff; border:1px solid #e8e8e8; box-shadow:0 1px 3px rgba(0,0,0,0.03);">

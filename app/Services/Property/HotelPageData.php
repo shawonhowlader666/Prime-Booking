@@ -468,6 +468,28 @@ class HotelPageData
             'infants'          => $infants,
             'child_prices'     => $childPrices,
             'beds'             => $beds,
+            'area'             => $property->area ?: null,
+            'couples'          => $property->factLabel('couple_policy'),
+            'photo_id'         => match ($property->id_required) {
+                true    => 'Every adult shows NID or passport at check-in',
+                false   => 'Not required',
+                default => null,
+            },
+            'accessibility'    => $join((array) ($property->accessibility ?? []), ', '),
+            'taxes'            => $this->taxText($property),
         ];
+    }
+
+    /** "Prices exclude 10% service charge and 15% VAT", from the hotel's own rates or the platform VAT. */
+    private function taxText(Property $property): string
+    {
+        $rates = app(\App\Services\Booking\BookingPriceCalculator::class)->propertyTaxRates($property);
+        $pct = fn (float $v) => rtrim(rtrim(number_format($v, 2), '0'), '.') . '%';
+        $parts = array_values(array_filter([
+            $rates['service'] > 0 ? $pct($rates['service']) . ' service charge' : null,
+            $rates['vat'] > 0 ? $pct($rates['vat']) . ' VAT' : null,
+        ]));
+
+        return $parts === [] ? 'Prices include all taxes' : 'Room prices exclude ' . implode(' and ', $parts) . ', added at checkout';
     }
 }

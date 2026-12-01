@@ -119,3 +119,8 @@
 .lf-rep-row--kids { grid-template-columns: 90px 90px minmax(0, 1fr) minmax(0, 2fr) 38px; }
 @media (max-width: 767.98px) { .lf-rep-row--kids { grid-template-columns: 1fr 1fr; } .lf-rep-row--kids > :first-child { grid-column: auto; } }
 [data-show-when][hidden] { display: none !important; }
+
+/* Room offer rows: name, meals, refund, price change, unit, visibility, remove; terms on a second line */
+.lf-rep-row--plans { grid-template-columns: minmax(0, 2fr) minmax(0, 1.6fr) minmax(0, 1.3fr) 110px minmax(0, 1.4fr) 100px 38px; }
+.lf-rep-row--plans .lf-rep-wide { grid-column: 1 / -1; }
+@media (max-width: 767.98px) { .lf-rep-row--plans { grid-template-columns: 1fr 1fr; } }

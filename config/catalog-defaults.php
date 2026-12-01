@@ -193,6 +193,16 @@ return [
         'Halal' => null, 'Vegetarian' => null, 'À la carte' => null, 'Breakfast in the room' => null,
     ],
 
+    'accessibility' => [
+        'Wheelchair-accessible entrance' => 'fa-wheelchair', 'Wheelchair-accessible lift' => 'fa-elevator',
+        'Wheelchair-accessible room' => 'fa-wheelchair', 'Roll-in shower' => 'fa-shower',
+        'Grab rails in bathroom' => 'fa-hand-holding', 'Step-free access to rooms' => 'fa-person-walking',
+        'Accessible parking' => 'fa-square-parking', 'Ramp at entrance' => 'fa-road',
+        'Lowered sink' => 'fa-sink', 'Emergency cord in bathroom' => 'fa-bell',
+        'Visual fire alarm' => 'fa-lightbulb', 'Braille signage' => 'fa-braille',
+        'Wheelchair available on request' => 'fa-wheelchair',
+    ],
+
     'room_name' => [
         'Standard Room' => null, 'Standard Double Room' => null, 'Standard Twin Room' => null,
         'Superior Room' => null, 'Superior Double Room' => null, 'Deluxe Room' => null,

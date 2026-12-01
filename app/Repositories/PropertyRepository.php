@@ -423,7 +423,8 @@ class PropertyRepository
             $query->where(function ($aq) use ($areas) {
                 foreach ($areas as $area) {
                     $like = '%' . addcslashes($area, '%_\\') . '%';
-                    $aq->orWhere('city', 'LIKE', $like)
+                    $aq->orWhere('area', 'LIKE', $like)
+                       ->orWhere('city', 'LIKE', $like)
                        ->orWhere('address', 'LIKE', $like)
                        ->orWhere('nearest_landmark', 'LIKE', $like);
                 }
@@ -578,7 +579,7 @@ class PropertyRepository
     {
         $dbProp = Property::active()
             ->with([
-                'rooms',
+                'rooms.activeRatePlans',
             ])
             ->find($id);
 
@@ -595,7 +596,7 @@ class PropertyRepository
         return Cache::remember("property:slug:{$slug}", self::TTL_DETAIL, function () use ($slug): ?Property {
             return Property::active()
                 ->with([
-                    'rooms',
+                    'rooms.activeRatePlans',
                 ])
                 ->where('slug', $slug)
                 ->first();

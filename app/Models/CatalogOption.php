@@ -43,6 +43,7 @@ class CatalogOption extends Model
     public const PROPERTY_TYPE    = 'property_type';
     public const PAYMENT_METHOD   = 'payment_method';
     public const BREAKFAST_TYPE   = 'breakfast_type';
+    public const ACCESSIBILITY    = 'accessibility';
 
     /** Lists whose listings store the option's key (slug), not its label: renaming changes only the label. */
     public const KEYED = [self::GALLERY_CATEGORY, self::PROPERTY_TYPE];
@@ -68,6 +69,7 @@ class CatalogOption extends Model
         self::PETS_POLICY      => ['label' => 'Pet policies',        'help' => 'Pet rule of a property.', 'vendor' => false],
         self::PAYMENT_METHOD   => ['label' => 'Payment methods',     'help' => 'Ways a guest can pay at the property, e.g. "bKash" or "Visa".', 'vendor' => true],
         self::BREAKFAST_TYPE   => ['label' => 'Breakfast types',     'help' => 'Kinds of breakfast a property serves, e.g. "Buffet".', 'vendor' => true],
+        self::ACCESSIBILITY    => ['label' => 'Accessibility',       'help' => 'Features for guests with limited mobility, sight or hearing, e.g. "Wheelchair-accessible lift".', 'vendor' => true],
         self::RIBBON_BADGE     => ['label' => 'Photo ribbon badges', 'help' => 'Admin-only badge printed over a hotel photo in search results.', 'vendor' => false],
     ];
 
@@ -110,6 +112,7 @@ class CatalogOption extends Model
         self::PETS_POLICY      => [Property::class, 'pets_policy', 'one'],
         self::PAYMENT_METHOD   => [Property::class, 'payment_methods', 'many'],
         self::BREAKFAST_TYPE   => [Property::class, 'breakfast_types', 'many'],
+        self::ACCESSIBILITY    => [Property::class, 'accessibility', 'many'],
         self::RIBBON_BADGE     => [Property::class, 'ribbon_badge', 'one'],
         self::GALLERY_CATEGORY => [Property::class, 'images', 'gallery'],
         self::PROPERTY_TYPE    => [Property::class, 'type', 'key'],

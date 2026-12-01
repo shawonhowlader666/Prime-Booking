@@ -204,6 +204,14 @@ class PropertyFormService
 
             'year_renovated'         => 'nullable|integer|min:1800|max:' . ((int) date('Y') + 2),
             'room_voltage'           => 'nullable|integer|min:100|max:400',
+
+            'area'                   => 'nullable|string|max:120',
+            'couple_policy'          => $choice('couple_policy'),
+            'id_required'            => $yesNo,
+            'vat_percent'            => 'nullable|numeric|min:0|max:50',
+            'service_charge_percent' => 'nullable|numeric|min:0|max:50',
+            'accessibility'          => 'nullable|array|max:40',
+            'accessibility.*'        => 'nullable|string|max:120',
         ];
     }
 
@@ -227,6 +235,8 @@ class PropertyFormService
             'airport_travel_minutes' => 'travel time to airport', 'airport_transfer_fee' => 'airport transfer fee',
             'breakfast_charge' => 'breakfast price', 'breakfast_from' => 'breakfast start time', 'breakfast_until' => 'breakfast end time',
             'parking_fee' => 'parking fee', 'year_renovated' => 'year renovated', 'room_voltage' => 'room voltage',
+            'area' => 'area / neighbourhood', 'couple_policy' => 'couple policy', 'id_required' => 'photo ID at check-in',
+            'vat_percent' => 'VAT', 'service_charge_percent' => 'service charge',
         ];
     }
 
@@ -250,14 +260,18 @@ class PropertyFormService
             }
         }
 
-        foreach (['extra_bed_price', 'baby_cot_price', 'city_center_distance_km', 'airport_distance_km', 'airport_transfer_fee', 'breakfast_charge', 'parking_fee'] as $f) {
+        if ($posted('area')) {
+            $attrs['area'] = $blank('area') ? null : mb_substr(CatalogOption::cleanLabel((string) $request->input('area')), 0, 120);
+        }
+
+        foreach (['extra_bed_price', 'baby_cot_price', 'city_center_distance_km', 'airport_distance_km', 'airport_transfer_fee', 'breakfast_charge', 'parking_fee', 'vat_percent', 'service_charge_percent'] as $f) {
             if ($posted($f)) {
                 $attrs[$f] = $blank($f) ? null : round((float) $request->input($f), 2);
             }
         }
 
         // Yes / no / not stated.
-        foreach (['children_allowed', 'infants_allowed'] as $f) {
+        foreach (['children_allowed', 'infants_allowed', 'id_required'] as $f) {
             if ($posted($f)) {
                 $attrs[$f] = $blank($f) ? null : $request->boolean($f);
             }
@@ -287,6 +301,9 @@ class PropertyFormService
         }
         if ($posted('payment_methods')) {
             $attrs['payment_methods'] = $this->catalog->resolveMany(CatalogOption::PAYMENT_METHOD, (array) $request->input('payment_methods', []), 30);
+        }
+        if ($posted('accessibility') || $request->boolean('_full_form')) {
+            $attrs['accessibility'] = $this->catalog->resolveMany(CatalogOption::ACCESSIBILITY, (array) $request->input('accessibility', []), 40);
         }
         if ($posted('breakfast_types') || $noBreakfast) {
             $attrs['breakfast_types'] = $noBreakfast ? [] : $this->catalog->resolveMany(CatalogOption::BREAKFAST_TYPE, (array) $request->input('breakfast_types', []), 20);

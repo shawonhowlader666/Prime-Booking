@@ -148,7 +148,10 @@ class BookingLifecycleService
             return ['allowed' => false, 'refundable' => false, 'reason' => 'Reservations cannot be cancelled online on or after the check-in date. Please contact support.'];
         }
 
-        $refundable = (bool) ($booking->room?->free_cancellation ?? $booking->property?->free_cancellation ?? false);
+        // The terms the guest booked under, frozen on the booking; older bookings fall back to the room.
+        $refundable = $booking->is_refundable !== null
+            ? (bool) $booking->is_refundable
+            : (bool) ($booking->room?->free_cancellation ?? $booking->property?->free_cancellation ?? false);
 
         return ['allowed' => true, 'refundable' => $refundable, 'reason' => null];
     }

@@ -48,10 +48,14 @@ class AdminVendorAuditRegressionTest extends TestCase
             'vendor_id' => $this->vendor->id, 'name' => 'Audit Hotel', 'slug' => 'audit-hotel', 'type' => 'hotel', 'city' => 'Dhaka',
             'address' => 'Gulshan', 'price_per_night' => 5000, 'commission_rate' => 10, 'status' => 'active',
             'description' => 'Audit.',
-        ]);
+            'contact_phone' => '+8801700000000', 'checkin_time' => '14:00', 'checkout_time' => '12:00',
+            'primary_image' => 'https://cdn.example.com/cover.jpg',
+            'images' => array_map(fn ($i) => ['url' => "https://cdn.example.com/p{$i}.jpg", 'category' => 'property_views', 'title' => 'Photo'], range(1, 5)),
+            ]);
         $this->room = Room::create([
             'property_id' => $this->property->id, 'name' => 'Deluxe', 'price_per_night' => 5000,
             'total_rooms' => 3, 'max_adults' => 2, 'max_children' => 0, 'max_guests' => 2, 'status' => 'active',
+            'bed_type' => '1 King Bed', 'images' => ['https://cdn.example.com/room.jpg'],
         ]);
     }
 

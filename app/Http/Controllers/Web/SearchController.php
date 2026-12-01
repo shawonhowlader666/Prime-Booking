@@ -145,7 +145,20 @@ class SearchController extends Controller
         $cacheKey = 'popular_areas:' . md5(strtolower(trim($destination)));
 
         return Cache::remember($cacheKey, 600, function () use ($destination): array {
-            $areas = [];
+            // 0. The area the listing itself states (Kolatoli, Gulshan ...), most-listed first.
+            $areas = Property::active()
+                ->where(function ($q) use ($destination) {
+                    $q->where('city', 'LIKE', "%{$destination}%")
+                        ->orWhere('area', 'LIKE', "%{$destination}%");
+                })
+                ->whereNotNull('area')
+                ->where('area', '!=', '')
+                ->selectRaw('area, COUNT(*) as n')
+                ->groupBy('area')
+                ->orderByDesc('n')
+                ->limit(6)
+                ->pluck('area')
+                ->all();
 
             // 1. Distinct nearest_landmark values (most precise neighborhood labels)
             $landmarks = Property::active()

@@ -69,6 +69,7 @@ class BookingFlowController extends Controller
         }
 
         $room->setRelation('property', $property);
+        $plan = $this->ratePlan($room, $request->input('rate_plan_id'));
 
         [$checkIn, $checkOut] = $this->resolveStayDates($request->input('check_in'), $request->input('check_out'));
 
@@ -91,7 +92,7 @@ class BookingFlowController extends Controller
             $couponCode = 'PRIMECASH8';
         }
 
-        $quote = $this->calculator->quote($property, $room, $checkIn, $checkOut, $rooms, $guests, $couponCode ?: null, $user);
+        $quote = $this->calculator->quote($property, $room, $checkIn, $checkOut, $rooms, $guests, $couponCode ?: null, $user, [], 0, $plan);
         if (!$quote['coupon']['valid']) {
             $couponCode = '';
         }
@@ -111,7 +112,8 @@ class BookingFlowController extends Controller
             'guests'            => $guests,
             'quote'             => $quote,
             'couponCode'        => $couponCode,
-            'addonCatalog'      => $this->calculator->availableAddons($property, $room, $guests, $quote['nights']),
+            'addonCatalog'      => $this->calculator->availableAddons($property, $room, $guests, $quote['nights'], $plan),
+            'ratePlan'          => $plan,
             'user'              => $user,
             'holdToken'         => $holdToken,
             'holdSeconds'       => $this->inventory->holdSecondsRemaining($holdToken),
@@ -135,6 +137,7 @@ class BookingFlowController extends Controller
             'addons'        => 'nullable|array|max:10',
             'addons.*'      => 'string|max:40',
             'redeem_points' => 'nullable|integer|min:0|max:10000000',
+            'rate_plan_id'  => 'nullable|integer',
         ]);
 
         $property = Property::active()->findOrFail($data['property_id']);
@@ -151,6 +154,7 @@ class BookingFlowController extends Controller
             $request->user(),
             $data['addons'] ?? [],
             (int) ($data['redeem_points'] ?? 0),
+            $this->ratePlan($room, $data['rate_plan_id'] ?? null),
         );
 
         return response()->json(['success' => true, 'quote' => $this->publicQuote($quote)]);
@@ -204,6 +208,7 @@ class BookingFlowController extends Controller
             'redeem_points'     => 'nullable|integer|min:0|max:10000000',
             'idempotency_token' => 'nullable|string|max:64',
             'hold_token'        => 'nullable|string|max:64',
+            'rate_plan_id'      => 'nullable|integer',
         ], [
             'check_in.after_or_equal' => 'Check-in date cannot be in the past. Please select today or a future date.',
             'check_out.after'         => 'Check-out date must be at least 1 night after the check-in date.',
@@ -267,7 +272,14 @@ class BookingFlowController extends Controller
             $user,
             (array) $request->input('addons', []),
             (int) $request->input('redeem_points', 0),
+            $room ? $this->ratePlan($room, $request->input('rate_plan_id')) : null,
         );
+
+        // The offer was withdrawn while the guest was on the checkout page: never sell a different price silently.
+        if ($request->filled('rate_plan_id') && $quote['rate_plan'] === null) {
+            $this->unlock($lockKey);
+            return $this->fail($request, 'This offer is no longer available. Please go back to the hotel page and choose again.');
+        }
 
         if ($request->filled('coupon_code') && !$quote['coupon']['valid']) {
             $this->unlock($lockKey);
@@ -318,6 +330,10 @@ class BookingFlowController extends Controller
                     'price_per_night'        => $quote['price_per_night'],
                     'subtotal'               => $quote['subtotal'],
                     'tax_amount'             => $quote['tax_amount'],
+                    'service_charge_amount'  => $quote['service_charge_amount'] ?: null,
+                    'rate_plan_id'           => $quote['rate_plan']['id'] ?? null,
+                    'rate_plan_name'         => $quote['rate_plan']['name'] ?? null,
+                    'is_refundable'          => $quote['is_refundable'],
                     'total_price'            => $quote['total'],
                     'total_amount'           => $quote['total'],
                     'currency'               => 'BDT',
@@ -692,6 +708,16 @@ class BookingFlowController extends Controller
     }
 
     /** The parts of a quote the browser needs. Commission and payout figures stay server-side. */
+    /** The room's offer the guest picked, only while it is on sale; null = the room's own rate. */
+    private function ratePlan(Room $room, mixed $id): ?\App\Models\RoomRatePlan
+    {
+        if (!is_numeric($id) || (int) $id <= 0) {
+            return null;
+        }
+
+        return $room->activeRatePlans()->whereKey((int) $id)->first();
+    }
+
     private function publicQuote(array $quote): array
     {
         return collect($quote)->except(['commission_rate', 'commission_amount', 'vendor_payout'])->all();

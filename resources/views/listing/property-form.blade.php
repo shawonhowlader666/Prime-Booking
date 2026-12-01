@@ -58,6 +58,25 @@
     </div>
 @endif
 
+@if($editing)
+    @php
+        $blockers = $property->publishBlockers();
+        $isLive = in_array($property->status, \App\Models\Property::LIVE_STATUSES, true);
+        $soft = $property->completeness['missing'];
+    @endphp
+    @if($blockers !== [])
+        <div class="lf-errors" role="status" style="background:#fffbeb;border-color:#fcd34d;color:#92400e;">
+            <strong><i class="fa-solid fa-lock me-1"></i> {{ $isLive ? 'This listing is live but would not pass the publish check today.' : 'This listing cannot go live until it has:' }}</strong>
+            <ul>@foreach($blockers as $b)<li>{{ $b }}</li>@endforeach</ul>
+        </div>
+    @elseif($soft !== [])
+        <div class="lf-errors" role="status" style="background:#f0fdfa;border-color:#5eead4;color:#115e59;">
+            <strong><i class="fa-solid fa-circle-check me-1"></i> Ready to go live. To match a full hotel page, also add:</strong>
+            <ul>@foreach($soft as $m)<li>{{ $m }}</li>@endforeach</ul>
+        </div>
+    @endif
+@endif
+
 <form action="{{ $action }}" method="POST" enctype="multipart/form-data" data-listing-form data-catalog-add-url="{{ $isAdmin ? route('admin.catalog.store') : '' }}" novalidate>
     @csrf
     @if($editing) @method('PUT') @endif
@@ -205,6 +224,12 @@
                             <span class="input-group-text lf-ig-icon"><i class="fa-solid fa-money-bill-wave"></i></span>
                             <input type="text" id="f_deposit" name="deposit_policy" class="form-control" value="{{ $v('deposit_policy') }}" maxlength="500" placeholder="e.g. ৳2,000 cash deposit">
                         </div>
+                    </div>
+                    <div class="col-md-6">
+                        <x-listing.choice name="couple_policy" label="Couple policy" :choices="$choices['couple_policy']" :value="$property->couple_policy" icon="fa-user-group" help="Shown before booking so couples are never turned away at the desk." />
+                    </div>
+                    <div class="col-md-6">
+                        <x-listing.choice name="id_required" label="Photo ID at check-in" :choices="['1' => 'Every adult shows NID / passport', '0' => 'Not required']" :value="$yn('id_required')" icon="fa-id-card" />
                     </div>
                     <div class="col-md-6">
                         <div class="lf-switch">
@@ -444,6 +469,16 @@
                             <label for="f_sold"><strong>Stop sales</strong><small>Shows as sold out for all dates until turned off.</small></label>
                         </div>
                     </div>
+                    @php $platformTax = rtrim(rtrim(number_format(app(\App\Services\Booking\BookingPriceCalculator::class)->taxRatePercent(), 2), '0'), '.'); @endphp
+                    <div class="col-md-4">
+                        <x-listing.number name="service_charge_percent" label="Service charge" :value="$property->service_charge_percent" icon="fa-bell-concierge" step="0.01" :max="50" placeholder="e.g. 10" suffix="%" hint="blank = none" />
+                    </div>
+                    <div class="col-md-4">
+                        <x-listing.number name="vat_percent" label="VAT" :value="$property->vat_percent" icon="fa-percent" step="0.01" :max="50" placeholder="e.g. 15" suffix="%" :hint="'blank = platform rate ' . $platformTax . '%'" />
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-text mt-md-4">Room prices are before tax ("++"). At checkout the guest pays the service charge on the room price, then VAT on room price plus service charge.</div>
+                    </div>
                 </div>
             </section>
 
@@ -452,6 +487,9 @@
                 <h2><i class="fa-solid fa-list-check"></i> Amenities</h2>
                 <p class="lf-card-help">Property-wide facilities. Tick what the property has; type a new one if it is missing — it is saved for everyone and never added twice.</p>
                 <x-listing.chips name="amenities[]" :group="Opt::PROPERTY_AMENITY" :selected="old('amenities', $property->amenities ?? [])" label="Property amenities" />
+                <div class="mt-3">
+                    <x-listing.chips name="accessibility[]" :group="Opt::ACCESSIBILITY" :selected="old('accessibility', $property->accessibility ?? [])" label="Accessibility" icon="fa-wheelchair" placeholder="e.g. Wheelchair-accessible lift…" />
+                </div>
             </section>
 
             {{-- ── Platform settings (admin only) ─────────────────────────── --}}
@@ -470,7 +508,7 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="form-text">Live only with at least one active priced room.</div>
+                            <div class="form-text">Live only when the publish check passes (box at the top of this page).</div>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label" for="f_comm">Commission rate (%)</label>
@@ -658,6 +696,20 @@
                             @endforeach
                         </datalist>
                         @error('city')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="f_area">Area / neighbourhood<span class="opt">optional · search filter</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text lf-ig-icon"><i class="fa-solid fa-map-location-dot"></i></span>
+                            <input type="text" id="f_area" name="area" list="dl_areas" class="form-control @error('area') is-invalid @enderror" value="{{ $v('area') }}" maxlength="120" autocomplete="off" placeholder="e.g. Kolatoli, Gulshan 2">
+                        </div>
+                        {{-- Areas other listings already use, so one area is never spelt two ways. --}}
+                        <datalist id="dl_areas">
+                            @foreach(\App\Models\Property::whereNotNull('area')->where('area', '!=', '')->distinct()->orderBy('area')->limit(500)->pluck('area') as $areaName)
+                                <option value="{{ $areaName }}"></option>
+                            @endforeach
+                        </datalist>
+                        @error('area')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-md-4">
                         <label class="form-label" for="f_address">Street address<span class="req">*</span></label>

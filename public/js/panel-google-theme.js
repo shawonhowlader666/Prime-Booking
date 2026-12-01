@@ -65,10 +65,32 @@
         group.appendChild(el);
     }
 
+    function enhanceTable(tbl) {
+        if (!tbl || tbl.dataset.pbTableEnhanced) return;
+        tbl.dataset.pbTableEnhanced = '1';
+        const existing = tbl.closest('.table-responsive, .pb-table-scroll');
+        if (existing) {
+            existing.classList.add('pb-table-scroll');
+            existing.style.setProperty('overflow-x', 'auto', 'important');
+            existing.style.setProperty('max-width', '100%', 'important');
+            return;
+        }
+        const parent = tbl.parentNode;
+        if (!parent) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'table-responsive pb-table-scroll';
+        parent.insertBefore(wrap, tbl);
+        wrap.appendChild(tbl);
+    }
+
     function run() {
         document.querySelectorAll('.card input, .card select, .stockifly-card input, .stockifly-card select, .modal-content input, .modal-content select, form input, form select')
             .forEach((el) => {
                 try { enhanceField(el); } catch (_) {}
+            });
+        document.querySelectorAll('#stockiflyContent table, #vendorContent table, .card table, .stockifly-card table, .data-table-card table')
+            .forEach((tbl) => {
+                try { enhanceTable(tbl); } catch (_) {}
             });
     }
 

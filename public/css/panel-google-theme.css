@@ -230,6 +230,54 @@ select option:focus,
     background-color: rgba(20, 184, 166, 0.14) !important;
 }
 
+/* Responsive layout & table scroll containment across all Admin & Vendor pages */
+html,
+body {
+    overflow-x: hidden;
+    max-width: 100%;
+}
+#stockiflyContent,
+#vendorContent,
+.main-content,
+.content-wrapper,
+.page-content {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+}
+.card,
+.stockifly-card,
+.data-table-card,
+.saas-card {
+    max-width: 100% !important;
+    min-width: 0 !important;
+}
+.table-responsive,
+.pb-table-scroll {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+}
+.table-responsive > table,
+.pb-table-scroll > table {
+    width: 100% !important;
+    margin-bottom: 0 !important;
+}
+.table-responsive th,
+.table-responsive td,
+.pb-table-scroll th,
+.pb-table-scroll td {
+    padding: 6px 8px !important;
+    font-size: 12px !important;
+    vertical-align: middle !important;
+}
+.table-responsive th,
+.pb-table-scroll th {
+    font-size: 11px !important;
+    white-space: nowrap;
+}
+
 /* Table action buttons: Icon-only compact square buttons (no text labels) */
 table tbody td > a.btn:has(i),
 table tbody td > button.btn:has(i),

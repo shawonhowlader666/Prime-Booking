@@ -80,17 +80,17 @@
             </div>
         </div>
 
-        <div class="table-responsive" style="overflow: visible !important; min-height: 280px; padding-bottom: 30px;">
+        <div class="table-responsive pb-table-scroll">
             <table class="table table-stockifly mb-0 align-middle" id="tenantsTable">
                 <thead>
                     <tr>
-                        <th style="min-width: 170px;">Vendor / Business</th>
-                        <th style="min-width: 190px;">Owner &amp; Contact</th>
-                        <th style="min-width: 110px;">SaaS Plan</th>
-                        <th style="min-width: 120px;">Commission Rate</th>
-                        <th style="min-width: 180px;">Properties &amp; Rooms</th>
-                        <th style="min-width: 90px;">Status</th>
-                        <th style="text-align:right; min-width: 170px;">Actions</th>
+                        <th>Vendor / Business</th>
+                        <th>Owner &amp; Contact</th>
+                        <th>SaaS Plan</th>
+                        <th>Commission Rate</th>
+                        <th>Properties &amp; Rooms</th>
+                        <th>Status</th>
+                        <th style="text-align:right;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>

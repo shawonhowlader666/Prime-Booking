@@ -122,7 +122,7 @@
                         <small class="text-muted">Private Sedan, SUV &amp; Microbus</small>
                     </div>
                 </div>
-                <p class="text-secondary small mb-3">24/7 Door-to-door pickup &amp; drop-off service for Hazrat Shahjalal International Airport.</p>
+                <p class="text-secondary small mb-3">{{ transfer_hours() }} Door-to-door pickup &amp; drop-off service for Hazrat Shahjalal International Airport.</p>
                 <a href="{{ route('contact') }}#inquiry" class="btn btn-outline-danger btn-sm fw-bold rounded-2 mt-auto align-self-start">
                     BOOK CAR RIDE <i class="fa-solid fa-arrow-right ms-1"></i>
                 </a>

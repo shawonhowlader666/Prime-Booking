@@ -12,7 +12,7 @@
                 <i class="fa-solid fa-headset text-warning me-2" style="font-size: 20px;"></i> {{ __('Customer Support & Contact') }}
             </h2>
             <p class="mb-0" style="font-size: 13.5px; color: #e2e8f0 !important; font-weight: 500;">
-                {{ __('We are available 24/7 to assist you with your hotel, flight & holiday bookings') }}
+                {{ __('We are available :hours to assist you with your hotel, flight & holiday bookings', ['hours' => support_hours()]) }}
             </p>
         </div>
 
@@ -20,7 +20,7 @@
             <div style="background: rgba(255,255,255,0.12); backdrop-filter: blur(8px); padding: 8px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2);" class="d-flex align-items-center gap-2">
                 <span style="font-size: 28px;">📞</span>
                 <div>
-                    <div style="font-size: 11px; font-weight: 700; color: #fbbf24; text-transform: uppercase;">{{ __('24/7 Dedicated Customer Care') }}</div>
+                    <div style="font-size: 11px; font-weight: 700; color: #fbbf24; text-transform: uppercase;">{{ __(':hours Dedicated Customer Care', ['hours' => support_hours()]) }}</div>
                     <div style="font-size: 12px; font-weight: 800; color: #fff;"><a href="{{ tel_href(support_phone()) }}" style="color: #fff; text-decoration: none;">{{ support_phone() ?: '—' }}</a></div>
                 </div>
             </div>

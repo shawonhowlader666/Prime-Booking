@@ -25,11 +25,15 @@ class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVer
         'suspended_until', 'moderation_reason',
     ];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'];
 
     protected function casts(): array
     {
         return [
+            'two_factor_secret'         => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at'   => 'datetime',
+            'two_factor_last_step'      => 'integer',
             'email_verified_at'  => 'datetime',
             'last_login_at'      => 'datetime',
             'suspended_until'    => 'datetime',

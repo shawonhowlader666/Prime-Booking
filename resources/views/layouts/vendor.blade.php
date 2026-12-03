@@ -1470,10 +1470,11 @@
                     <img src="{{ $vendorAvatar ?: ('https://ui-avatars.com/api/?name=' . urlencode(auth()->user()->name ?? 'Vendor') . '&background=fa8c16&color=fff&size=64') }}"
                         class="topbar-avatar" alt="Vendor"
                         onerror="this.src='https://ui-avatars.com/api/?name={{ urlencode(auth()->user()->name ?? 'Vendor') }}&background=fa8c16&color=fff&size=64'">
-                    <div class="d-none d-sm-block">
+                    {{-- Name links to account security (two-step sign-in); looks unchanged. --}}
+                    <a href="{{ route('two-factor.settings') }}" class="d-none d-sm-block" style="color:inherit;text-decoration:none;" title="Account security: two-step sign-in">
                         <span class="topbar-user-name">{{ auth()->user()->name ?? 'Vendor Partner' }}</span>
                         <span class="topbar-user-role">{{ ucfirst(auth()->user()->role ?? 'Vendor') }} Account</span>
-                    </div>
+                    </a>
                 </div>
                 <form action="{{ route('logout') }}" method="POST" style="margin:0;">
                     @csrf
@@ -1930,6 +1931,7 @@
     <script src="{{ asset('js/panel-google-theme.js') }}?v={{ @filemtime(public_path('js/panel-google-theme.js')) }}"></script>
     @yield('scripts')
     @stack('scripts')
+<script src="{{ asset('js/a11y-clickables.js') }}" defer></script>
 </body>
 </html>
 

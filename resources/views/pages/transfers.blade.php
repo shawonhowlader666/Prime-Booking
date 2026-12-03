@@ -10,7 +10,7 @@
         <div class="card border-0 rounded-4 shadow-sm p-4 p-md-5 mb-4 text-white" style="background: linear-gradient(135deg, #0b2545 0%, #1d2b45 100%);">
             <div class="row align-items-center">
                 <div class="col-lg-7">
-                    <span class="badge bg-primary px-3 py-1.5 rounded-pill mb-2 font-semibold">24/7 Door-to-Door Airport Pickups</span>
+                    <span class="badge bg-primary px-3 py-1.5 rounded-pill mb-2 font-semibold">{{ transfer_hours() }} Door-to-Door Airport Pickups</span>
                     <h2 class="fw-bold mb-2 display-6">Airport Transfer &amp; Private Taxi</h2>
                     <p class="text-white-50 mb-0">Hassle-free airport pick-up &amp; drop-off services across Hazrat Shahjalal (Dhaka), Cox's Bazar, and Sylhet with professional chauffeurs.</p>
                 </div>

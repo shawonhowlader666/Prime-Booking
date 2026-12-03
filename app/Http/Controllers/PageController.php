@@ -105,6 +105,29 @@ class PageController extends Controller
             return $result;
         });
 
+        // ── Home "Browse by Property Type" cards (Admin → Listing options → Property types) ──
+        $homeTypeCards = Cache::remember('home_type_cards', 1800, function () {
+            $counts = Property::active()
+                ->selectRaw('LOWER(TRIM(type)) as t, COUNT(*) as n')
+                ->groupBy('t')
+                ->pluck('n', 't');
+
+            return \App\Models\CatalogOption::query()
+                ->where('group', \App\Models\CatalogOption::PROPERTY_TYPE)
+                ->where('is_active', true)
+                ->get()
+                ->filter(fn ($o) => $o->isHomeCard())
+                ->sortBy(fn ($o) => [$o->homeOrder(), $o->id])
+                ->map(fn ($o) => [
+                    'type'  => $o->slug,
+                    'label' => $o->homeLabel(),
+                    'img'   => $o->homeImageUrl(),
+                    'count' => (int) ($counts[mb_strtolower($o->slug)] ?? $counts[mb_strtolower((string) $o->label)] ?? 0),
+                ])
+                ->values()
+                ->all();
+        });
+
         // ── Logged-in User Data ───────────────────────────────────────────
         $currentUser     = Auth::user();
         $userBookings    = 0;
@@ -199,7 +222,7 @@ class PageController extends Controller
         return view('home', compact(
             'seoHub',
             'company', 'theme', 'featuredProperties', 'destinations', 'stats',
-            'accommodationPromos', 'flightActivityPromos', 'propertyTypeCounts',
+            'accommodationPromos', 'flightActivityPromos', 'propertyTypeCounts', 'homeTypeCards',
             'currentUser', 'userBookings', 'recentBookings', 'recentSearches',
             'vipTier', 'vipDiscount', 'vipNextTier', 'vipNextRequired', 'vipThresholds',
             'siteSettings'
@@ -631,8 +654,4 @@ class PageController extends Controller
         return view('pages.host_property', ['company' => config('company')]);
     }
 
-    public function signin()
-    {
-        return view('pages.signin', ['company' => config('company')]);
-    }
 }

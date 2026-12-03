@@ -78,6 +78,41 @@ if (!function_exists('support_email')) {
     }
 }
 
+if (!function_exists('support_hours')) {
+    /**
+     * Customer-support availability as the site words it, e.g. "24/7" or "9 AM–10 PM"
+     * (Admin → Settings → Company → "Support hours"). Empty when not set.
+     */
+    function support_hours(): string
+    {
+        return trim((string) \App\Models\SiteSetting::get('support_hours', ''));
+    }
+}
+
+if (!function_exists('transfer_hours')) {
+    /** Airport-transfer service hours as the site words them (Admin → Settings → Company). */
+    function transfer_hours(): string
+    {
+        return trim((string) \App\Models\SiteSetting::get('transfer_hours', ''));
+    }
+}
+
+if (!function_exists('developer_credit')) {
+    /**
+     * Footer "Engineered & Maintained by" credit (Admin → Settings → Company).
+     *
+     * @return array{name: string, title: string, phone: string}
+     */
+    function developer_credit(): array
+    {
+        return [
+            'name'  => trim((string) \App\Models\SiteSetting::get('developer_name', '')),
+            'title' => trim((string) \App\Models\SiteSetting::get('developer_title', '')),
+            'phone' => trim((string) \App\Models\SiteSetting::get('developer_phone', '')),
+        ];
+    }
+}
+
 if (!function_exists('tel_href')) {
     /** "tel:" link value: digits and a leading + only. */
     function tel_href(string $phone): string

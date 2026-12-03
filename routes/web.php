@@ -156,6 +156,8 @@ Route::middleware(['throttle:120,1,web-l152'])->group(function () {
 
 // Dynamic XML Sitemap for Googlebot & Search Engine Indexing
 Route::get('/sitemap.xml', [\App\Http\Controllers\Web\SitemapController::class, 'index'])->name('sitemap.xml');
+Route::get('/sitemap-pages.xml', [\App\Http\Controllers\Web\SitemapController::class, 'pages'])->name('sitemap.pages');
+Route::get('/sitemap-hotels-{page}.xml', [\App\Http\Controllers\Web\SitemapController::class, 'hotels'])->whereNumber('page')->name('sitemap.hotels');
 
 Route::get('/search', [SearchController::class, 'index'])->name('search.index');
 Route::get('/hotels', [SearchController::class, 'index'])->name('hotels.index');
@@ -1164,6 +1166,15 @@ $adminSecretSlug = config('app.admin_login_slug') ?: 'pb-control-gate-99';
 // Official Stealth Admin Login Route (Secret Entrance Only)
 Route::get("/{$adminSecretSlug}", [OAuthController::class, 'showAdminLogin'])->name('admin.login');
 Route::post("/{$adminSecretSlug}", [OAuthController::class, 'loginAdmin'])->name('admin.login.post')->middleware('throttle:5,1,web-l1136');
+
+// Two-step sign-in (staff and partners): code page after the password, and the on/off page.
+Route::get('/two-factor/challenge', [\App\Http\Controllers\Auth\TwoFactorController::class, 'challenge'])->name('two-factor.challenge');
+Route::post('/two-factor/challenge', [\App\Http\Controllers\Auth\TwoFactorController::class, 'verifyChallenge'])->middleware('throttle:5,1,two-factor-verify')->name('two-factor.verify');
+Route::middleware(['auth', 'role:vendor,admin'])->group(function () {
+    Route::get('/account/two-factor', [\App\Http\Controllers\Auth\TwoFactorController::class, 'settings'])->name('two-factor.settings');
+    Route::post('/account/two-factor/enable', [\App\Http\Controllers\Auth\TwoFactorController::class, 'enable'])->middleware('throttle:10,1,two-factor-enable')->name('two-factor.enable');
+    Route::post('/account/two-factor/disable', [\App\Http\Controllers\Auth\TwoFactorController::class, 'disable'])->middleware('throttle:5,1,two-factor-disable')->name('two-factor.disable');
+});
 
 // Decoy / Honeypot: Block public probing on standard admin paths with 404 Not Found
 Route::any('/admin/login', fn () => abort(404));

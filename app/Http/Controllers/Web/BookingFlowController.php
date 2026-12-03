@@ -248,14 +248,14 @@ class BookingFlowController extends Controller
         $idempotencyKey   = $idempotencyToken !== '' ? 'checkout_done_' . hash('sha256', $idempotencyToken) : null;
         $lockKey          = $idempotencyToken !== '' ? 'checkout_lock_' . hash('sha256', $idempotencyToken) : null;
 
-        if ($idempotencyKey && ($existingRef = Cache::get($idempotencyKey))) {
+        if ($idempotencyKey && ($existingRef = Cache::store('durable')->get($idempotencyKey))) {
             $existing = Booking::where('booking_reference', $existingRef)->first();
             if ($existing) {
                 return $this->bookingCreatedResponse($request, $existing);
             }
         }
 
-        if ($lockKey && !Cache::add($lockKey, 1, 30)) {
+        if ($lockKey && !Cache::store('durable')->add($lockKey, 1, 30)) {
             return $this->fail($request, 'Your booking request is already being processed. Please wait a moment.', 409);
         }
 
@@ -391,7 +391,7 @@ class BookingFlowController extends Controller
         $request->session()->put('last_booking_ref', $booking->booking_reference);
 
         if ($idempotencyKey) {
-            Cache::put($idempotencyKey, $booking->booking_reference, now()->addHours(2));
+            Cache::store('durable')->put($idempotencyKey, $booking->booking_reference, now()->addHours(2));
         }
 
         if ($user) {
@@ -703,7 +703,7 @@ class BookingFlowController extends Controller
     private function unlock(?string $lockKey): void
     {
         if ($lockKey) {
-            Cache::forget($lockKey);
+            Cache::store('durable')->forget($lockKey);
         }
     }
 

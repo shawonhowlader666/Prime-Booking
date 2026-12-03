@@ -214,7 +214,7 @@
                     </div>
                     <div style="font-size: 11px; color: #94a3b8; line-height: 1.8;">
                         <i class="fa-solid fa-shield-halved" style="color: #4ade80; margin-right: 5px;"></i>SSL 256-Bit Encrypted<br>
-                        <i class="fa-solid fa-headset" style="color: #60a5fa; margin-right: 5px;"></i>24/7 Customer Support<br>
+                        <i class="fa-solid fa-headset" style="color: #60a5fa; margin-right: 5px;"></i>{{ support_hours() }} Customer Support<br>
                         <i class="fa-solid fa-envelope" style="color: #f59e0b; margin-right: 5px;"></i><a href="mailto:{{ \App\Models\SiteSetting::get('support_email', 'primebooking.bd@gmail.com') }}" style="color: #60a5fa; text-decoration: none; font-weight: 500;">{{ \App\Models\SiteSetting::get('support_email', 'primebooking.bd@gmail.com') }}</a>
                     </div>
                 </div>
@@ -230,10 +230,12 @@
                     &nbsp;·&nbsp; Support: <a href="mailto:{{ \App\Models\SiteSetting::get('support_email', 'primebooking.bd@gmail.com') }}" style="color: #60a5fa; text-decoration: none; font-weight: 500;">{{ \App\Models\SiteSetting::get('support_email', 'primebooking.bd@gmail.com') }}</a>
                     &nbsp;·&nbsp; Trade License: {{ \App\Models\SiteSetting::get('company_trade_license', '19/515') }} &nbsp;·&nbsp; {{ \App\Models\SiteSetting::get('company_city', 'Khulna, Bangladesh') }}
                 </p>
-                <div style="margin: 0; font-size: 11.5px; color: #94a3b8; font-weight: 500;">
-                    Engineered &amp; Maintained by 
-                    <a href="tel:+8801606352642" class="fw-semibold text-decoration-none" style="color: #60a5fa; transition: color 0.2s;" title="Contact Developer: +8801606352642">
-                        Shawon Howlader <span style="font-weight: 400; font-size: 11px; color: #cbd5e1;">(Software Engineer)</span>
+                @php $dev = developer_credit(); @endphp
+                {{-- Admin → Settings → Company → Developer credit. Blank name keeps the slot (no layout shift). --}}
+                <div style="margin: 0; font-size: 11.5px; color: #94a3b8; font-weight: 500;{{ $dev['name'] === '' ? ' visibility: hidden;' : '' }}">
+                    Engineered &amp; Maintained by
+                    <a @if($dev['phone'] !== '') href="{{ tel_href($dev['phone']) }}" title="Contact Developer: {{ $dev['phone'] }}" @endif class="fw-semibold text-decoration-none" style="color: #60a5fa; transition: color 0.2s;">
+                        {{ $dev['name'] }}@if($dev['title'] !== '') <span style="font-weight: 400; font-size: 11px; color: #cbd5e1;">({{ $dev['title'] }})</span>@endif
                     </a>
                 </div>
             </div>

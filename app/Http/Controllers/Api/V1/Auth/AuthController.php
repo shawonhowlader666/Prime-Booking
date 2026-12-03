@@ -98,6 +98,18 @@ class AuthController extends Controller
             return $this->error('Your account is inactive. Contact support.', 403);
         }
 
+        // Two-step sign-in applies to the API too: the app sends the code as two_factor_code.
+        $twoFactor = app(\App\Services\Auth\TwoFactorService::class);
+        if ($twoFactor->enabledFor($user)) {
+            $code = (string) $request->input('two_factor_code', '');
+            if ($code === '') {
+                return $this->error('Two-step sign-in code required.', 401, ['two_factor_required' => true]);
+            }
+            if (! $twoFactor->verify($user, $code)) {
+                return $this->error('Invalid two-step sign-in code.', 401, ['two_factor_required' => true]);
+            }
+        }
+
         // Revoke old tokens (single device login)
         $user->tokens()->delete();
 

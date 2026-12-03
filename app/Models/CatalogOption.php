@@ -172,6 +172,43 @@ class CatalogOption extends Model
         return array_values(array_intersect((array) ($this->meta['search_tabs'] ?? []), array_keys(self::SEARCH_TABS)));
     }
 
+    /** Property types: shown as a card in the home page "Browse by Property Type" row. */
+    public function isHomeCard(): bool
+    {
+        return (bool) ($this->meta['home_card'] ?? false);
+    }
+
+    /** Property types: the home card's title (falls back to the option label). */
+    public function homeLabel(): string
+    {
+        $label = trim((string) ($this->meta['home_label'] ?? ''));
+
+        return $label !== '' ? $label : (string) $this->label;
+    }
+
+    /** Property types: the home card's picture path or URL, '' when none was uploaded. */
+    public function homeImage(): string
+    {
+        return trim((string) ($this->meta['home_image'] ?? ''));
+    }
+
+    /** Property types: the home card picture as a URL (site placeholder when none). */
+    public function homeImageUrl(): string
+    {
+        $img = $this->homeImage();
+
+        // Bundled pictures live in public/images; admin uploads in media storage.
+        return str_starts_with($img, '/images/')
+            ? asset(ltrim($img, '/'))
+            : media_url($img !== '' ? $img : null, asset('images/placeholder-hotel.svg'));
+    }
+
+    /** Property types: position of the home card (lower first). */
+    public function homeOrder(): int
+    {
+        return (int) ($this->meta['home_order'] ?? ($this->sort_order ?? 0));
+    }
+
     public function isEntireHome(): bool
     {
         return (bool) ($this->meta['entire_home'] ?? false);

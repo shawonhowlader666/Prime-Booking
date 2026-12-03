@@ -79,15 +79,15 @@
                     <p class="text-secondary small mb-0">
                         Email: <strong>{{ $booking->guest_email }}</strong><br>
                         Phone: <strong>{{ $booking->guest_phone }}</strong><br>
-                        Payment Method: <strong class="text-uppercase">{{ $booking->payment_method ?? 'bKash Online' }}</strong>
+                        Payment Method: <strong class="text-uppercase">{{ $booking->payment_method ? str_replace('_', ' ', $booking->payment_method) : '—' }}</strong>
                     </p>
                 </div>
                 <div class="col-md-6 border-start-md ps-md-4">
                     <h6 class="fw-bold text-muted small text-uppercase mb-2">Reservation Details</h6>
-                    <h5 class="fw-bold text-dark mb-1">{{ $booking->property->name ?? 'Hotel Stay' }}</h5>
+                    <h5 class="fw-bold text-dark mb-1">{{ $booking->property->name ?? '—' }}</h5>
                     <p class="text-secondary small mb-0">
-                        Location: <strong>{{ $booking->property->address ?? $booking->property->city ?? 'Bangladesh' }}</strong><br>
-                        Room Type: <strong>{{ $booking->room->name ?? 'Standard Room' }}</strong><br>
+                        Location: <strong>{{ $booking->property->address ?? $booking->property->city ?? '—' }}</strong><br>
+                        Room Type: <strong>{{ $booking->room->name ?? '—' }}</strong><br>
                         Stay Period: <strong>{{ \Carbon\Carbon::parse($booking->check_in)->format('d M Y') }} → {{ \Carbon\Carbon::parse($booking->check_out)->format('d M Y') }}</strong> ({{ \Carbon\Carbon::parse($booking->check_in)->diffInDays(\Carbon\Carbon::parse($booking->check_out)) }} Nights)
                     </p>
                 </div>
@@ -114,8 +114,8 @@
                         @endphp
                         <tr>
                             <td class="ps-0 py-3">
-                                <strong class="text-dark d-block">{{ $booking->property->name ?? 'Hotel Room Stay' }}</strong>
-                                <small class="text-secondary">{{ $booking->room->name ?? 'Standard Suite' }} (Max {{ $booking->guests ?? 2 }} Guests)</small>
+                                <strong class="text-dark d-block">{{ $booking->property->name ?? '—' }}</strong>
+                                <small class="text-secondary">{{ $booking->room->name ?? '—' }} ({{ $booking->guests ?: '—' }} Guests)</small>
                             </td>
                             <td class="text-center">{{ \App\Services\CurrencyService::format($roomRate) }}</td>
                             <td class="text-center">{{ $nights }}</td>

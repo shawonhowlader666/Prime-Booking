@@ -50,7 +50,7 @@
                 </div>
                 <div class="text-end">
                     <span class="badge bg-success text-white px-3 py-1.5 rounded-pill fw-bold" style="font-size: 12px;">
-                        <i class="fa-solid fa-check-circle me-1"></i> {{ $booking['status'] ?? 'CONFIRMED' }}
+                        <i class="fa-solid fa-check-circle me-1"></i> {{ strtoupper($booking['status'] ?? '—') }}
                     </span>
                     <div class="mt-1 font-monospace text-white-50 small" style="font-size: 12px;">
                         Ref: <strong class="text-white">{{ $booking['reference'] }}</strong>
@@ -62,16 +62,16 @@
             <div class="p-4 border-bottom bg-light">
                 <div class="row g-3 align-items-center">
                     <div class="col-md-3">
-                        <img src="{{ $booking['package']->featured_image ?? 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400' }}" class="w-100 rounded-3 shadow-xs" style="height: 95px; object-fit: cover;" alt="Tour Thumb">
+                        <img src="{{ media_url($booking['package']->featured_image ?? null, asset('images/placeholder-hotel.svg')) }}" class="w-100 rounded-3 shadow-xs" style="height: 95px; object-fit: cover;" alt="Tour Thumb">
                     </div>
                     <div class="col-md-9">
                         <span class="badge bg-primary bg-opacity-10 text-primary fw-bold mb-1" style="font-size: 11px;">
-                            {{ $booking['package']->destination ?? 'Bangladesh' }}
+                            {{ $booking['package']->destination ?? '—' }}
                         </span>
-                        <h5 class="fw-bold text-dark mb-1">{{ $booking['package']->title ?? 'Scenic Tour Package' }}</h5>
+                        <h5 class="fw-bold text-dark mb-1">{{ $booking['package']->title ?? '—' }}</h5>
                         <p class="text-secondary small mb-0">
-                            <i class="fa-regular fa-clock me-1 text-warning"></i> {{ $booking['package']->duration_days ?? 3 }} Days / {{ $booking['package']->duration_nights ?? 2 }} Nights
-                            • Operator: <strong>{{ $booking['package']->vendor?->name ?? 'Prime Verified Partner' }}</strong>
+                            <i class="fa-regular fa-clock me-1 text-warning"></i> {{ $booking['package']->duration_days ?? '—' }} Days / {{ $booking['package']->duration_nights ?? '—' }} Nights
+                            • Operator: <strong>{{ $booking['package']->vendor?->name ?? (\App\Models\SiteSetting::get('site_name') ?: 'Prime Booking') }}</strong>
                         </p>
                     </div>
                 </div>
@@ -93,7 +93,7 @@
                             </li>
                             <li class="d-flex justify-content-between">
                                 <span class="text-secondary">Meeting Point:</span>
-                                <strong class="text-dark">{{ $booking['package']->destination ?? 'Dhaka City Center' }}</strong>
+                                <strong class="text-dark">{{ $booking['package']->destination ?? '—' }}</strong>
                             </li>
                         </ul>
                     </div>
@@ -136,7 +136,7 @@
             {{-- Footer Notes --}}
             <div class="p-4 bg-dark text-white d-flex align-items-center justify-content-between flex-wrap gap-2" style="font-size: 12px;">
                 <span class="text-white-50">Please present this voucher or show on your phone upon tour departure.</span>
-                <span class="text-white-50">24/7 Helpline: <strong>+880 9610-000000</strong></span>
+                <span class="text-white-50">{{ support_hours() }} Helpline: <strong>{{ support_phone() ?: "—" }}</strong></span>
             </div>
         </div>
 

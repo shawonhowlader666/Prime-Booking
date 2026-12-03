@@ -272,6 +272,26 @@
                                     <input type="text" name="company_city" class="form-control saas-input" value="{{ old('company_city', $siteSettings['company_city']) }}">
                                 </div>
                                 <div class="col-md-6">
+                                    <label class="saas-label">Support Hours (shown as "… Customer Support")</label>
+                                    <input type="text" name="support_hours" class="form-control saas-input" maxlength="40" placeholder="e.g. 24/7 or 9 AM–10 PM" value="{{ old('support_hours', $siteSettings['support_hours']) }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="saas-label">Airport Transfer Hours</label>
+                                    <input type="text" name="transfer_hours" class="form-control saas-input" maxlength="40" placeholder="e.g. 24/7" value="{{ old('transfer_hours', $siteSettings['transfer_hours']) }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="saas-label">Developer Credit: Name (footer)</label>
+                                    <input type="text" name="developer_name" class="form-control saas-input" maxlength="80" value="{{ old('developer_name', $siteSettings['developer_name']) }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="saas-label">Developer Credit: Title</label>
+                                    <input type="text" name="developer_title" class="form-control saas-input" maxlength="60" value="{{ old('developer_title', $siteSettings['developer_title']) }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="saas-label">Developer Credit: Phone</label>
+                                    <input type="text" name="developer_phone" class="form-control saas-input" maxlength="20" value="{{ old('developer_phone', $siteSettings['developer_phone']) }}">
+                                </div>
+                                <div class="col-md-6">
                                     <div class="form-check form-switch pt-1">
                                         <input class="form-check-input" type="checkbox" name="maintenance_mode" id="checkMaintenance" {{ $siteSettings['maintenance_mode'] == '1' ? 'checked' : '' }}>
                                         <label class="form-check-label fw-bold ms-1" style="font-size:12px;" for="checkMaintenance">Enable Maintenance Mode</label>

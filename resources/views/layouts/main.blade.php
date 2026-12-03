@@ -56,7 +56,7 @@
 
     <!-- Schema.org JSON-LD Structured Data (Google & Bing Rich Snippets for Travel Agency) -->
     <script type="application/ld+json">
-    {!! json_encode([
+    {!! json_encode(array_filter([
     chr(64) . 'context' => 'https://schema.org',
     chr(64) . 'type' => 'TravelAgency',
     'name' => 'Prime Booking',
@@ -65,24 +65,21 @@
     'logo' => 'https://primebooking.com.bd/android-chrome-512x512.png',
     'image' => 'https://primebooking.com.bd/android-chrome-512x512.png',
     'description' => 'Leading online travel platform in Bangladesh for booking hotels, luxury resorts, Sundarbans ship cruises, Tanguar Haor houseboats, domestic flights and transfers.',
-    'telephone' => '+8801606352642',
+    // Contact, address and profiles come from Admin → Settings; empty values are left out.
+    'telephone' => support_phone() ?: null,
+    'email' => support_email() ?: null,
     'priceRange' => '৳৳ - ৳৳৳৳',
-    'address' => [
+    'address' => array_filter([
         chr(64) . 'type' => 'PostalAddress',
-        'streetAddress' => 'Gulshan 2',
-        'addressLocality' => 'Dhaka',
-        'postalCode' => '1212',
-        'addressCountry' => 'BD'
-    ],
-    'geo' => [
-        chr(64) . 'type' => 'GeoCoordinates',
-        'latitude' => 23.8103,
-        'longitude' => 90.4125
-    ],
-    'sameAs' => [
-        'https://www.facebook.com/primebookingbd'
-    ]
-], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+        'streetAddress' => trim((string) \App\Models\SiteSetting::get('support_address', '')) ?: null,
+        'addressLocality' => trim((string) \App\Models\SiteSetting::get('company_city', '')) ?: null,
+        'addressCountry' => 'BD',
+    ]),
+    'sameAs' => array_values(array_filter(array_map(
+        fn ($k) => trim((string) \App\Models\SiteSetting::get($k, '')),
+        ['social_facebook', 'social_instagram', 'social_youtube', 'social_linkedin', 'social_twitter']
+    ), fn ($u) => str_starts_with($u, 'http'))) ?: null,
+], fn ($v) => $v !== null), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
     </script>
     @yield('schema')
 
@@ -456,6 +453,7 @@
     @include('components.modals.rewards-program-modal')
     <!-- Enterprise Sub-Zero Latency Page Prefetcher (Instant.page: 0ms navigation on hover/touch) -->
     <script src="https://cdn.jsdelivr.net/npm/instant.page@5.2.0/instantpage.js" type="module" defer></script>
+<script src="{{ asset('js/a11y-clickables.js') }}" defer></script>
 </body>
 
 </html>

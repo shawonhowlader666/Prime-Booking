@@ -240,6 +240,10 @@ class OAuthController extends Controller
             return back()->withErrors(['email' => 'Your account has been suspended. Contact support.']);
         }
 
+        if ($challenge = $this->twoFactorChallenge($request, $user, $remember)) {
+            return $challenge;
+        }
+
         Auth::login($user, $remember);
 
         $request->session()->regenerate();
@@ -357,6 +361,10 @@ class OAuthController extends Controller
             return back()->withInput($request->only('email'))->withErrors(['email' => 'This administrator account has been suspended.']);
         }
 
+        if ($challenge = $this->twoFactorChallenge($request, $user, $remember)) {
+            return $challenge;
+        }
+
         Auth::login($user, $remember);
         $request->session()->regenerate();
         if (method_exists($user, 'recordLogin')) {
@@ -408,6 +416,10 @@ class OAuthController extends Controller
 
         if ($user->isBlocked()) {
             return back()->withInput($request->only('email'))->withErrors(['email' => 'This vendor account has been suspended.']);
+        }
+
+        if ($challenge = $this->twoFactorChallenge($request, $user, $remember)) {
+            return $challenge;
         }
 
         Auth::login($user, $remember);
@@ -569,6 +581,32 @@ class OAuthController extends Controller
      * Staff and suspended accounts may not be entered through a social provider.
      * Returns the message to show, or null when the login may proceed.
      */
+    /**
+     * When the account has two-step sign-in on, stop here (no login yet) and send the
+     * user to the code page; it logs them in and goes where this login would have gone.
+     */
+    private function twoFactorChallenge(Request $request, User $user, bool $remember): ?RedirectResponse
+    {
+        $twoFactor = app(\App\Services\Auth\TwoFactorService::class);
+        if (! $twoFactor->enabledFor($user)) {
+            return null;
+        }
+
+        $intended = (string) session()->pull('url.intended', '');
+        if ($user->isAdmin()) {
+            $to = $intended !== '' && str_contains($intended, '/admin') ? $intended : route('admin.dashboard');
+            $welcome = "Welcome back, Admin {$user->name}!";
+        } elseif ($user->isVendor()) {
+            $to = $intended !== '' && str_contains($intended, '/vendor') ? $intended : route('vendor.dashboard');
+            $welcome = "Welcome back, Partner {$user->name}!";
+        } else {
+            $to = $intended !== '' ? $intended : route('home');
+            $welcome = "Welcome back, {$user->name}!";
+        }
+
+        return $twoFactor->startChallenge($request, $user, $remember, $to, $welcome);
+    }
+
     private function socialLoginDenied(User $user): ?string
     {
         if ($user->isBlocked()) {

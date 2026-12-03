@@ -97,6 +97,20 @@ Reply to me in Bangla. Work through the backlog below in order and keep going wi
 - Tests: `tests/Feature/LaunchAuditSession8Test.php` (7 tests).
 - Known limits (not bugs, note for scale): `Cache::flush()` in 12 admin actions drops every cache key site-wide (rate-limit buckets, checkout idempotency keys) — replace with targeted `forget`/tags when a Redis store is in place; search by place uses `LIKE '%…%'` on name/address (add FULLTEXT or a search engine past ~100k listings); the sitemap lists the newest 1,000 hotels (split into a sitemap index past that); CMS admin page still seeds four skeleton legal pages when the table is empty (structural placeholders, editable).
 
+**Session 9 (owner: "sob best kore daw … developer Shawon Howlader 01606352642 … sob dynamic … design change na"):**
+- Live (session 8 follow-up): 9 of 10 staff accounts used known passwords and `ADMIN_LOGIN_SLUG` on live equalled the public default. Passwords were reset to random ones (given to the owner in chat), the slug rotated, `LOG_LEVEL=warning`.
+- Owner answers to the session-6 questions: footer credit stays, now settings `developer_name/_title/_phone` (seeded "Shawon Howlader", "Software Engineer", "+8801606352642"); "24/7" is setting `support_hours` (seeded "24/7") on footer, about, contact, checkout confirmation, package voucher, vendor login; transfer pages use `transfer_hours`. Admin → Settings → Company. Migration `2026_12_03_000001`.
+- Home "Browse by Property Type" cards: Listing options → Property types (`meta.home_card/home_label/home_order/home_image`, picture upload). The six former Unsplash photos are self-hosted in `public/images/pb/property-types/`; same labels/order, so the page looks the same.
+- Removed invented values: schema.org phone was the developer's number and the address "Gulshan 2, Dhaka 1212" with Dhaka coordinates (now settings, geo dropped); booking voucher printed a fake card number, guest "NAZMUL MIA", fake dates, remarks, room, benefits, promotion, address and a made-up "free cancellation 3 days before" policy (now the booking's real frozen terms); "+880 9610-000000" helplines on package/transfer vouchers; invoice "bKash Online"/"Standard Room"/2 guests; package voucher Unsplash image and 3 days/2 nights; unused `pages/signin.blade.php` with admin/vendor demo passwords; admin settings default office "Gulshan-2, Dhaka-1212".
+- Cache: every property save ran `Cache::flush()`, which also erased rate-limit counters and the checkout lock/idempotency keys. New `durable` cache store (own folder) for those; `cache.limiter = durable`.
+- Two-step sign-in (TOTP, opt-in) for admin/super admin/vendor: `App\Services\Auth\TwoFactorService`, `TwoFactorController`, `/account/two-factor` (linked from the name in the admin/vendor topbar), code page `/two-factor/challenge` after every password login path (admin, vendor, generic `/login`) and `two_factor_code` on API login; 8 single-use recovery codes; codes single use. Migration `2026_12_03_000002`. QR library self-hosted `public/js/vendor/qrcode-generator-1.4.4.min.js`.
+- Admin topbar showed "Super Administrator" for plain admins and "Super_admin" for super admins; fixed.
+- Sitemap: all hotels (was capped at 1,000); past 10,000 `/sitemap.xml` becomes an index of `/sitemap-pages.xml` + `/sitemap-hotels-{n}.xml`.
+- Keyboard access: `public/js/a11y-clickables.js` (role=button, tabindex, Enter/Space) on clickable divs; no visual change.
+- `deploy_live.sh` / `.ps1` rewritten for the real Hostinger flow (wait for auto-deploy → `db:backup` → migrate → caches → smoke test; `StrictHostKeyChecking=accept-new`).
+- Not done, needs the owner: SMTP credentials (live `MAIL_MAILER=log`), hPanel cron, offsite backup target, error-monitoring DSN, gateway refund API (needs sandbox credentials; manual refund flow works). Slow-query log entries on live are server latency (tables have 15–189 rows; primary-key lookups also slow), not missing indexes.
+- Tests: `Session9HardeningTest` (13). Suite: 251 green.
+
 ## Open questions for the owner (session 6)
 
 1. Footer developer credit (name + phone): keep or remove?

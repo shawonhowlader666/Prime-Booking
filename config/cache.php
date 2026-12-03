@@ -53,6 +53,15 @@ return [
             'lock_path' => storage_path('framework/cache/data'),
         ],
 
+        // Short-lived state that must survive Cache::flush() of the default store
+        // (admin saves flush page caches): rate-limit counters, checkout locks and
+        // idempotency keys. Own folder, so flushing the default store never touches it.
+        'durable' => [
+            'driver' => env('CACHE_DURABLE_DRIVER', 'file'),
+            'path' => storage_path('framework/cache/durable'),
+            'lock_path' => storage_path('framework/cache/durable'),
+        ],
+
         'memcached' => [
             'driver' => 'memcached',
             'persistent_id' => env('MEMCACHED_PERSISTENT_ID'),
@@ -113,5 +122,12 @@ return [
     */
 
     'prefix' => env('CACHE_PREFIX', Str::slug((string) env('APP_NAME', 'laravel')).'-cache-'),
+
+    /*
+    | Store used by the rate limiter (login, OTP, checkout throttles). Kept apart from
+    | the page cache so an admin save that flushes pages never resets these counters.
+    */
+
+    'limiter' => env('CACHE_LIMITER', 'durable'),
 
 ];

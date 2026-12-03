@@ -86,7 +86,7 @@
                             @php $used = $usage[$o->id] ?? 0; $formId = 'opt' . $o->id; @endphp
                             <tr class="{{ $o->is_active ? '' : 'table-secondary' }}">
                                 <td>
-                                    <form id="{{ $formId }}" method="POST" action="{{ route('admin.catalog.update', $o->id) }}">@csrf @method('PUT')</form>
+                                    <form id="{{ $formId }}" method="POST" action="{{ route('admin.catalog.update', $o->id) }}" @if($isType) enctype="multipart/form-data" @endif>@csrf @method('PUT')</form>
                                     <input form="{{ $formId }}" name="label" value="{{ $o->label }}" class="form-control form-control-sm" maxlength="120" required aria-label="Name">
                                     @if($o->creator)<div class="form-text">added by {{ $o->creator->name }}{{ $o->creator->role === 'vendor' ? ' (vendor)' : '' }}</div>@endif
                                 </td>
@@ -103,6 +103,18 @@
                                     <div class="form-check m-0">
                                         <input form="{{ $formId }}" class="form-check-input" type="checkbox" name="entire_home" value="1" id="{{ $formId }}_eh" @checked($o->isEntireHome())>
                                         <label class="form-check-label" for="{{ $formId }}_eh">Entire home</label>
+                                    </div>
+                                    <div class="border-top mt-2 pt-2">
+                                        <div class="form-check m-0">
+                                            <input form="{{ $formId }}" class="form-check-input" type="checkbox" name="home_card" value="1" id="{{ $formId }}_hc" @checked($o->isHomeCard())>
+                                            <label class="form-check-label" for="{{ $formId }}_hc">Card on home page</label>
+                                        </div>
+                                        <input form="{{ $formId }}" name="home_label" value="{{ $o->meta['home_label'] ?? '' }}" class="form-control form-control-sm mt-1" maxlength="60" placeholder="Card title (default: name)" aria-label="Home card title">
+                                        <div class="d-flex gap-1 mt-1 align-items-center">
+                                            @if($o->homeImage() !== '')<img src="{{ $o->homeImageUrl() }}" alt="" style="width:44px;height:30px;object-fit:cover;border-radius:4px;">@endif
+                                            <input form="{{ $formId }}" type="file" name="home_image_file" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm" aria-label="Home card picture">
+                                        </div>
+                                        <input form="{{ $formId }}" type="number" name="home_order" value="{{ $o->meta['home_order'] ?? '' }}" min="0" class="form-control form-control-sm mt-1" placeholder="Card order" aria-label="Home card order">
                                     </div>
                                 </td>
                                 @endif

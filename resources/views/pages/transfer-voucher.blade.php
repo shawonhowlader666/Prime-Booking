@@ -50,7 +50,7 @@
                 </div>
                 <div class="text-end">
                     <span class="badge bg-success text-white px-3 py-1.5 rounded-pill fw-bold" style="font-size: 12px;">
-                        <i class="fa-solid fa-check-circle me-1"></i> {{ strtoupper($booking->status ?? 'CONFIRMED') }}
+                        <i class="fa-solid fa-check-circle me-1"></i> {{ strtoupper($booking->status ?: '—') }}
                     </span>
                     <div class="mt-1 font-monospace text-white-50 small" style="font-size: 12px;">
                         Ref: <strong class="text-white">{{ $booking->booking_reference }}</strong>
@@ -140,7 +140,7 @@
             {{-- Footer Notes --}}
             <div class="p-4 bg-dark text-white d-flex align-items-center justify-content-between flex-wrap gap-2" style="font-size: 12px;">
                 <span class="text-white-50">Driver will contact you via WhatsApp / Phone 30 minutes prior to pickup.</span>
-                <span class="text-white-50">24/7 Airport Support: <strong>+880 9610-000000</strong></span>
+                <span class="text-white-50">{{ transfer_hours() }} Airport Support: <strong>{{ support_phone() ?: "—" }}</strong></span>
             </div>
         </div>
 

@@ -748,5 +748,6 @@ See all coupons</span></div></a></div></div></div></div></div></div></div><div c
 
 
 
+<script src="{{ asset('js/a11y-clickables.js') }}" defer></script>
 </body>
 </html>

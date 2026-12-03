@@ -15,9 +15,108 @@ use Illuminate\Support\Facades\Cache;
  */
 class SitemapController extends Controller
 {
+    /** Hotels per sitemap file (protocol limit is 50,000 URLs / 50 MB). */
+    public const HOTELS_PER_FILE = 10000;
+
+    /**
+     * /sitemap.xml — one urlset while all hotels fit in one file; past that a sitemap
+     * index pointing at /sitemap-pages.xml and /sitemap-hotels-{n}.xml, so no hotel is
+     * ever left out however large the catalogue grows.
+     */
     public function index(): Response
     {
-        $xml = Cache::remember('sitemap_xml_output', 21600, function () {
+        $hotelFiles = $this->hotelFileCount();
+        if ($hotelFiles <= 1) {
+            return $this->xmlResponse($this->urlsetXml(true));
+        }
+
+        $xml = Cache::remember('sitemap_index_xml', 21600, function () use ($hotelFiles) {
+            $base  = $this->baseUrl();
+            $now   = now()->toIso8601String();
+            $lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'];
+            $locs  = ["{$base}/sitemap-pages.xml"];
+            for ($i = 1; $i <= $hotelFiles; $i++) {
+                $locs[] = "{$base}/sitemap-hotels-{$i}.xml";
+            }
+            foreach ($locs as $loc) {
+                $lines[] = '  <sitemap><loc>' . htmlspecialchars($loc, ENT_XML1, 'UTF-8') . "</loc><lastmod>{$now}</lastmod></sitemap>";
+            }
+            $lines[] = '</sitemapindex>';
+
+            return implode("\n", $lines);
+        });
+
+        return $this->xmlResponse($xml);
+    }
+
+    /** /sitemap-pages.xml — every page except the hotel pages. */
+    public function pages(): Response
+    {
+        return $this->xmlResponse($this->urlsetXml(false));
+    }
+
+    /** /sitemap-hotels-{n}.xml — the n-th block of live hotels, newest first. */
+    public function hotels(int $page): Response
+    {
+        abort_if($page < 1 || $page > max(1, $this->hotelFileCount()), 404);
+
+        $xml = Cache::remember("sitemap_hotels_xml_{$page}", 21600, function () use ($page) {
+            $base  = $this->baseUrl();
+            $lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'];
+            foreach ($this->hotelUrls($base, ($page - 1) * self::HOTELS_PER_FILE) as $u) {
+                $lines[] = '  <url><loc>' . htmlspecialchars($u['loc'], ENT_XML1, 'UTF-8') . "</loc><lastmod>{$u['lastmod']}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>";
+            }
+            $lines[] = '</urlset>';
+
+            return implode("\n", $lines);
+        });
+
+        return $this->xmlResponse($xml);
+    }
+
+    private function hotelFileCount(): int
+    {
+        return (int) Cache::remember('sitemap_hotel_files', 21600, fn () => (int) ceil(Property::active()->count() / self::HOTELS_PER_FILE));
+    }
+
+    private function baseUrl(): string
+    {
+        $base = rtrim((string) config('app.url', 'https://primebooking.com.bd'), '/');
+
+        return str_starts_with($base, 'http') ? $base : 'https://primebooking.com.bd';
+    }
+
+    /** @return list<array{loc: string, lastmod: string}> */
+    private function hotelUrls(string $base, int $offset): array
+    {
+        $now = now()->toIso8601String();
+
+        return Property::select(['id', 'slug', 'updated_at'])
+            ->active()
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->offset($offset)
+            ->limit(self::HOTELS_PER_FILE)
+            ->get()
+            ->map(fn ($p) => [
+                'loc'     => !empty($p->slug) ? "{$base}/hotel/{$p->slug}" : "{$base}/hotels/{$p->id}",
+                'lastmod' => $p->updated_at ? $p->updated_at->toIso8601String() : $now,
+            ])
+            ->all();
+    }
+
+    private function xmlResponse(string $xml): Response
+    {
+        return response($xml, 200, [
+            'Content-Type' => 'text/xml; charset=utf-8',
+            'Cache-Control' => 'public, max-age=21600, s-maxage=86400',
+        ]);
+    }
+
+    /** The page urlset; with $withHotels the (single) hotel block is appended. */
+    private function urlsetXml(bool $withHotels): string
+    {
+        return Cache::remember('sitemap_xml_output_' . ($withHotels ? 'all' : 'pages'), 21600, function () use ($withHotels) {
             $baseUrl = rtrim(config('app.url', 'https://primebooking.com.bd'), '/');
             if (!str_starts_with($baseUrl, 'http')) {
                 $baseUrl = 'https://primebooking.com.bd';
@@ -212,28 +311,11 @@ class SitemapController extends Controller
                 }
             }
 
-            // All Active Hotels & Resorts
-            try {
-                $properties = Property::select(['id', 'slug', 'updated_at'])
-                    ->active()
-                    ->orderByDesc('updated_at')
-                    ->limit(1000)
-                    ->get();
-
-                foreach ($properties as $prop) {
-                    $propUrl = !empty($prop->slug) 
-                        ? "{$baseUrl}/hotel/{$prop->slug}" 
-                        : "{$baseUrl}/hotels/{$prop->id}";
-
-                    $urls[] = [
-                        'loc' => $propUrl,
-                        'lastmod' => $prop->updated_at ? $prop->updated_at->toIso8601String() : $now,
-                        'changefreq' => 'weekly',
-                        'priority' => '0.8',
-                    ];
+            // All active hotels & resorts (only when they fit in this one file; see index()).
+            if ($withHotels) {
+                foreach ($this->hotelUrls($baseUrl, 0) as $u) {
+                    $urls[] = $u + ['changefreq' => 'weekly', 'priority' => '0.8'];
                 }
-            } catch (\Throwable $e) {
-                // Fallback gracefully
             }
 
             // Assemble XML string
@@ -255,10 +337,5 @@ class SitemapController extends Controller
 
             return implode("\n", $xmlLines);
         });
-
-        return response($xml, 200, [
-            'Content-Type' => 'text/xml; charset=utf-8',
-            'Cache-Control' => 'public, max-age=21600, s-maxage=86400',
-        ]);
     }
 }

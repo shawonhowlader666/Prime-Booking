@@ -80,7 +80,7 @@
         <div class="col-md-4">
             <div class="card border border-gray-200 rounded-3 p-4 bg-white text-center h-100" style="border-radius: 12px !important;">
                 <i class="fa-solid fa-headset text-warning display-5 mb-3"></i>
-                <h5 class="fw-bold text-dark mb-2">24/7 Local Support</h5>
+                <h5 class="fw-bold text-dark mb-2">{{ support_hours() }} Local Support</h5>
                 <p class="text-secondary small mb-0">Bengali &amp; English support hotline for instant booking assistance.</p>
             </div>
         </div>

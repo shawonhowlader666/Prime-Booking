@@ -415,78 +415,92 @@
 
     <!-- Left Column Details -->
     <div class="f73 lbl-booking-id">Booking ID :</div>
-    <div class="f73 bold val-booking-id">{{ $booking->id ? str_pad($booking->id, 10, '0', STR_PAD_LEFT) : ($booking->booking_id ?? '0969004389') }}</div>
+    <div class="f73 bold val-booking-id">{{ $booking->id ? str_pad($booking->id, 10, '0', STR_PAD_LEFT) : ($booking->booking_id ?: '—') }}</div>
 
     <div class="f73 lbl-ref-no">Booking Reference No :</div>
-    <div class="f73 bold val-ref-no">{{ $booking->booking_reference ?? 'PRM-2026-RL4KNX' }}</div>
+    <div class="f73 bold val-ref-no">{{ $booking->booking_reference ?: '—' }}</div>
 
     <div class="f73 lbl-client">Client :</div>
-    <div class="f73 bold val-client">{{ strtoupper($booking->guest_name ?? $booking->lead_guest_name ?? 'NAZMUL MIA') }}</div>
+    <div class="f73 bold val-client">{{ strtoupper($booking->guest_name ?: ($booking->lead_guest_name ?: '—')) }}</div>
 
     <div class="f73 lbl-member-id">Member ID :</div>
-    <div class="f73 bold val-member-id">PB-{{ $booking->user_id ?? '20462293' }}</div>
+    <div class="f73 bold val-member-id">{{ $booking->user_id ? 'PB-' . $booking->user_id : '—' }}</div>
 
     <div class="f73 lbl-residence">Country of Residence :</div>
-    <div class="f73 bold val-residence">{{ $booking->country_of_residence ?? 'Bangladesh / Bangladesh' }}</div>
+    <div class="f73 bold val-residence">{{ $booking->country_of_residence ?: ($booking->user?->country ?: '—') }}</div>
 
     <div class="f73 lbl-property">Property :</div>
     <div class="white-box val-property">{{ $booking->property?->name ?? ($booking->hotel_name ?? '—') }}</div>
 
     <div class="f73 lbl-address">Address :</div>
-    <div class="white-box val-address">{{ $booking->property?->address ?? ($booking->hotel_address ?? "Jaliapalong, Inani Beach, Marine Drive, Cox's Bazar 4750, Bangladesh") }}</div>
+    <div class="white-box val-address">{{ $booking->property?->address ?? ($booking->hotel_address ?: '—') }}</div>
 
     <div class="f73 lbl-contact">Property Contact Number :</div>
-    <div class="white-box val-contact">{{ $booking->property?->contact_phone ?? ($booking->hotel_phone ?? '+8801606352642') }}</div>
+    <div class="white-box val-contact">{{ $booking->property?->contact_phone ?: ($booking->hotel_phone ?: '—') }}</div>
 
     <!-- Right Column Grey Panel -->
     <div class="right-panel"></div>
 
     <div class="f73 lbl-rooms">Number of Rooms:</div>
-    <div class="right-box val-rooms">{{ $booking->rooms_count ?? ($booking->total_rooms ?? '1') }}</div>
+    <div class="right-box val-rooms">{{ $booking->rooms_count ?? ($booking->total_rooms ?: '—') }}</div>
 
     <div class="f73 lbl-extra-beds">Number of Extra Beds :</div>
     <div class="right-box val-extra-beds">{{ $booking->extra_beds ?? '0' }}</div>
 
     <div class="f73 lbl-adults">Number of Adults :</div>
-    <div class="right-box val-adults">{{ $booking->adults ?? ($booking->guests ?? '2') }}</div>
+    <div class="right-box val-adults">{{ $booking->adults ?? ($booking->guests ?: '—') }}</div>
 
     <div class="f73 lbl-children">Number of Children :</div>
-    <div class="right-box val-children">{{ $booking->children ?? '0' }}</div>
+    <div class="right-box val-children">{{ $booking->children ?? '—' }}</div>
 
     <div class="f73 lbl-room-type">Room Type :</div>
-    <div class="right-box val-room-type">{{ $booking->room?->name ?? ($booking->room_name ?? 'Superior Double Room') }}</div>
+    <div class="right-box val-room-type">{{ $booking->room?->name ?? ($booking->room_name ?: '—') }}</div>
 
     <div class="f73 lbl-promotion">Promotion :</div>
-    <div class="right-box val-promotion">{{ $booking->promotion ?? 'Special Promotion Deal' }}</div>
+    <div class="right-box val-promotion">{{ $booking->promotion ?: ($booking->rate_plan_name ?: ($booking->coupon_code ?: '—')) }}</div>
 
     <div class="promo-subtext">For Full Promotion details and conditions see confirmation email</div>
 
     <!-- Cancellation Policy -->
     <div class="cancellation-box">
-        Cancellation Policy: {{ $booking->cancellation_policy ?? 'Stay flexible! Cancel for free before ' . ($booking->check_in ? \Carbon\Carbon::parse($booking->check_in)->subDays(3)->format('F j, Y') : 'arrival date') . '. Any cancellation received within 3 days prior to the arrival date will be charged for the entire stay. Failure to arrive at your hotel or property will be treated as a No-Show and will incur a charge of 100% of the booking value (Hotel policy).' }}
+        @php
+            // The terms the guest booked under (frozen on the booking), as BookingLifecycleService applies them.
+            $vRefundable = $booking->is_refundable !== null
+                ? (bool) $booking->is_refundable
+                : (bool) ($booking->room?->free_cancellation ?? $booking->property?->free_cancellation ?? false);
+            $vPolicyText = trim((string) ($booking->cancellation_policy ?: ($booking->room?->cancellation_policy ?: $booking->property?->cancellation_policy)));
+            $vLastDay = $booking->check_in ? \Carbon\Carbon::parse($booking->check_in)->subDay()->format('F j, Y') : null;
+        @endphp
+        Cancellation Policy:
+        @if($vRefundable)
+            Free cancellation{{ $vLastDay ? ' until ' . $vLastDay : '' }}; on or after the arrival date the booking can no longer be cancelled online.
+        @else
+            Non-refundable: no refund if the booking is cancelled or not used.
+        @endif
+        {{ $vPolicyText }}
     </div>
 
     <!-- Benefits Included -->
     <div class="benefits-box">
-        Benefits Included {{ $booking->benefits ?? 'Parking, Welcome drink, Free WiFi' }}
+        Benefits Included {{ $booking->benefits ?: ($addons->pluck('addon_name')->filter()->implode(', ') ?: '—') }}
     </div>
 
     <!-- Middle Frame -->
     <div class="middle-frame"></div>
 
     <div class="f73 bold lbl-arrival">Arrival :</div>
-    <div class="pill-arrival">{{ $booking->check_in ? \Carbon\Carbon::parse($booking->check_in)->format('F j, Y') : ($booking->check_in_date ?? 'October 14, 2026') }}</div>
+    <div class="pill-arrival">{{ $booking->check_in ? \Carbon\Carbon::parse($booking->check_in)->format('F j, Y') : ($booking->check_in_date ?: '—') }}</div>
 
     <div class="f73 bold lbl-departure">Departure :</div>
-    <div class="pill-departure">{{ $booking->check_out ? \Carbon\Carbon::parse($booking->check_out)->format('F j, Y') : ($booking->check_out_date ?? 'October 15, 2026') }}</div>
+    <div class="pill-departure">{{ $booking->check_out ? \Carbon\Carbon::parse($booking->check_out)->format('F j, Y') : ($booking->check_out_date ?: '—') }}</div>
 
-    <div class="pill-payment">Payment Method : {{ $booking->payment_method ? strtoupper(str_replace('_', ' ', $booking->payment_method)) : 'CARD' }}</div>
-    <div class="pill-card">Card No : {{ $booking->card_number ?? 'XXXX-XXXX-XXXX-3907' }}</div>
+    <div class="pill-payment">Payment Method : {{ $booking->payment_method ? strtoupper(str_replace('_', ' ', $booking->payment_method)) : '—' }}</div>
+    <div class="pill-card">Card No : {{ $booking->card_number ?: '—' }}</div>
 
     <div class="lbl-booked-through">Booked And Payable Through :</div>
     <div class="box-booked-through">
-        Prime Booking Bangladesh Ltd.<br>
-        Gulshan 2, Dhaka 1212, Bangladesh<br>
+        {{ \App\Models\SiteSetting::get('company_legal_name') ?: 'Prime Booking' }}<br>
+        {{ \App\Models\SiteSetting::get('support_address') ?: (\App\Models\SiteSetting::get('company_city') ?: '—') }}<br>
         Helpline: {{ support_phone() ?: '—' }}
     </div>
 
@@ -496,8 +510,8 @@
 
     <!-- Remarks -->
     <div class="f73 bold lbl-remarks">Remarks :</div>
-    <div class="f73 val-remarks">{{ $booking->special_requests ?? ($booking->remarks ?? 'HighFloor, LargeBed, ArrivalTime:14 00 - 15 00, AdditionalNotes:Car parking.') }}</div>
-    <div class="f73 val-guestlist">Guest List: {{ strtoupper($booking->guest_name ?? $booking->lead_guest_name ?? 'NAZMUL MIA') }}</div>
+    <div class="f73 val-remarks">{{ $booking->special_requests ?: ($booking->remarks ?: '—') }}</div>
+    <div class="f73 val-guestlist">Guest List: {{ strtoupper($booking->guest_name ?: ($booking->lead_guest_name ?: '—')) }}</div>
     <div class="f73 val-special-req">All special requests are subject to availability upon arrival</div>
 
     <!-- Notes -->

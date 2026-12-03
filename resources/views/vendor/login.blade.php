@@ -373,7 +373,7 @@
                 <i class="fa-solid fa-bolt text-cyan-400"></i> Instant Payouts
             </div>
             <div class="partner-trust-item">
-                <i class="fa-solid fa-headset text-amber-400"></i> 24/7 Support
+                <i class="fa-solid fa-headset text-amber-400"></i> {{ support_hours() }} Support
             </div>
         </div>
 

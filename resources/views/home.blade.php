@@ -980,18 +980,6 @@ document.addEventListener('DOMContentLoaded', function () {
 {{-- ============================================================ --}}
 {{-- PROPERTY TYPES — Live counts from DB                       --}}
 {{-- ============================================================ --}}
-@php
-$propertyTypeConfig = [
-    'hotel'      => ['label'=>'Hotels',               'emoji'=>'🏨', 'img'=>'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=400&q=80'],
-    'resort'     => ['label'=>'Resorts',              'emoji'=>'🏖️', 'img'=>'https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=400&q=80'],
-    'houseboat'  => ['label'=>'Ships & Houseboats',   'emoji'=>'🚢', 'img'=>'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=400&q=80'],
-    'homestay'   => ['label'=>'Cottages & Homestays', 'emoji'=>'🏡', 'img'=>'https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=400&q=80'],
-    'apartment'  => ['label'=>'Apartments',           'emoji'=>'🏢', 'img'=>'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=400&q=80'],
-    'villa'      => ['label'=>'Villas',               'emoji'=>'🏡', 'img'=>'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=400&q=80'],
-];
-$activeTypes = array_filter($propertyTypeConfig, fn($k) => ($propertyTypeCounts[$k] ?? 0) > 0 || true, ARRAY_FILTER_USE_KEY);
-@endphp
-
 <section class="py-5 bg-white border-top border-gray-100">
     <div class="container py-2">
         <div class="d-flex justify-content-between align-items-end mb-4">
@@ -1002,8 +990,8 @@ $activeTypes = array_filter($propertyTypeConfig, fn($k) => ($propertyTypeCounts[
         </div>
 
         <div class="row g-3">
-            @foreach($activeTypes as $type => $config)
-            @php $count = $propertyTypeCounts[$type] ?? 0; @endphp
+            @foreach($homeTypeCards as $config)
+            @php $count = $config['count']; $type = $config['type']; @endphp
             <div class="col-6 col-md-4 col-lg-2">
                 <a href="{{ route('search.index') }}?type={{ $type }}" class="text-decoration-none text-dark">
                     <div class="card border rounded-4 overflow-hidden h-100 bg-white" style="border-radius:14px!important;transition:transform .2s,box-shadow .2s;" onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 8px 20px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='';this.style.boxShadow=''">

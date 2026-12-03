@@ -7,9 +7,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\CatalogOption;
 use App\Services\Catalog\CatalogService;
+use App\Services\Media\MediaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -92,6 +94,11 @@ class CatalogOptionController extends Controller
             'search_tabs'     => 'nullable|array',
             'search_tabs.*'   => ['string', Rule::in(array_keys(CatalogOption::SEARCH_TABS))],
             'entire_home'     => 'nullable|boolean',
+            // Property types only: the home page "Browse by Property Type" card.
+            'home_card'       => 'nullable|boolean',
+            'home_label'      => 'nullable|string|max:60',
+            'home_order'      => 'nullable|integer|min:0|max:1000',
+            'home_image_file' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
         ]);
 
         $result = DB::transaction(function () use ($opt, $data, $request) {
@@ -109,9 +116,20 @@ class CatalogOptionController extends Controller
                 $opt->meta = array_merge((array) $opt->meta, [
                     'search_tabs' => array_values(array_unique($data['search_tabs'] ?? [])),
                     'entire_home' => (bool) ($data['entire_home'] ?? false),
+                    'home_card'   => (bool) ($data['home_card'] ?? false),
+                    'home_label'  => trim((string) ($data['home_label'] ?? '')),
+                    'home_order'  => (int) ($data['home_order'] ?? 0),
                 ]);
+                if ($request->hasFile('home_image_file')) {
+                    $opt->meta = array_merge((array) $opt->meta, [
+                        'home_image' => MediaService::uploadImage($request->file('home_image_file'), 'property-types'),
+                    ]);
+                }
             }
             $opt->save();
+            if ($opt->group === CatalogOption::PROPERTY_TYPE) {
+                Cache::forget('home_type_cards');
+            }
 
             return $opt;
         });

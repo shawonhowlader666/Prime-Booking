@@ -134,7 +134,7 @@ class SearchController extends Controller
                 'price_raw'     => (float)$p->price_per_night,
                 'score'         => (float)$p->rating_score,
                 'reviews'       => (int)$p->total_reviews,
-                'image'         => $p->primary_image ?: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=500',
+                'image'         => media_url($p->primary_image, asset('images/placeholder-hotel.svg')),
                 'url'           => route('property.show', $p->slug ?: $p->id),
                 'distance_km'   => $dist,
                 'distance_text' => $dist !== null ? "{$dist} km away" : null,

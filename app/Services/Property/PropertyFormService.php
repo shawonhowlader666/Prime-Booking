@@ -75,9 +75,12 @@ class PropertyFormService
             'city'              => 'required|string|max:120',
             'star_rating'       => 'required|integer|min:0|max:5',
             'address'           => 'required|string|max:255',
-            'price_per_night'   => 'required|numeric|min:1|max:99999999',
+            // On edit, price and description may still be blank (imported listings): the
+            // go-live gate keeps such a hotel offline, and a blank price falls back to the
+            // cheapest priced room, so saving other fields is never blocked.
+            'price_per_night'   => $property ? 'nullable|numeric|min:0|max:99999999' : 'required|numeric|min:1|max:99999999',
             'original_price'    => 'nullable|numeric|min:0|max:99999999',
-            'description'       => 'required|string|min:20|max:20000',
+            'description'       => $property ? 'nullable|string|max:20000' : 'required|string|min:20|max:20000',
             'nearest_landmark'  => 'nullable|string|max:255',
             'nearby_places_text' => 'nullable|string|max:10000',
             'nearby_places'     => 'nullable|array|max:' . self::MAX_NEARBY,
@@ -363,6 +366,12 @@ class PropertyFormService
             'checkout_time'   => (string) $request->input('checkout_time'),
             'pets_policy'     => $this->catalog->resolve(CatalogOption::PETS_POLICY, $request->input('pets_policy')),
         ];
+
+        // Blank starting price on edit: use the cheapest priced room (real data), else keep 0.
+        if (! $creating && $attrs['price_per_night'] <= 0) {
+            $cheapest = $property->rooms()->where('price_per_night', '>', 0)->min('price_per_night');
+            $attrs['price_per_night'] = $cheapest !== null ? round((float) $cheapest, 2) : 0;
+        }
 
         // "Was" price only makes sense when it is higher than the selling price.
         if ($creating || $request->has('original_price')) {

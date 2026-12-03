@@ -680,6 +680,56 @@ class AccountingService
     }
 
     /**
+     * File a vendor payout *request* (status "pending"): the money is not moved until finance
+     * approves it in Admin → Payouts. The vendor row is locked so two parallel requests can
+     * never exceed the withdrawable balance (same rule as the vendor panel form).
+     *
+     * @return array{success: bool, message: string, payout_id?: int, available_balance?: float}
+     */
+    public function requestVendorPayout(int $vendorId, float $amount, string $paymentMethod, array $accountDetails): array
+    {
+        if ($amount <= 0) {
+            return ['success' => false, 'message' => 'Invalid payout amount. Amount must be greater than zero.'];
+        }
+
+        return DB::transaction(function () use ($vendorId, $amount, $paymentMethod, $accountDetails) {
+            $vendor = User::where('id', $vendorId)->lockForUpdate()->first();
+            if (! $vendor) {
+                return ['success' => false, 'message' => 'Vendor account not found.'];
+            }
+
+            $available = (float) $this->getSingleVendorAccounting($vendorId)['withdrawable_balance'];
+            if ($amount > $available) {
+                return [
+                    'success'           => false,
+                    'message'           => "Insufficient withdrawable balance. Requested: ৳{$amount}, Available: ৳{$available}",
+                    'available_balance' => $available,
+                ];
+            }
+
+            $payout = Payout::create([
+                'vendor_id'       => $vendorId,
+                'vendor_name'     => $vendor->name ?? 'Vendor #' . $vendorId,
+                'amount'          => $amount,
+                'payment_method'  => $paymentMethod,
+                'account_details' => json_encode($accountDetails),
+                'account_number'  => $accountDetails['account_number'] ?? ($accountDetails['phone'] ?? null),
+                'status'          => 'pending',
+                'requested_at'    => now(),
+            ]);
+
+            Cache::forget("user_vip_stats_{$vendorId}");
+
+            return [
+                'success'   => true,
+                'message'   => 'Payout request submitted. Finance will process it after review.',
+                'payout_id' => $payout->id,
+                'status'    => 'pending',
+            ];
+        });
+    }
+
+    /**
      * Process Atomic Vendor Payout with Zero Double-Spend & Pessimistic Row Lock Guarantee.
      */
     public function processSecureVendorPayout(

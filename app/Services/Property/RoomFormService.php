@@ -34,9 +34,9 @@ class RoomFormService
         return [
             'name'              => ['required', 'string', 'min:2', 'max:255', $this->uniqueNameRule($propertyId, $room)],
             'bed_type'          => ($room ? 'sometimes|' : '') . 'required|string|max:255',
-            'price_per_night'   => 'required|numeric|min:1|max:99999999',
+            'price_per_night'   => ($room ? 'nullable|numeric|min:0' : 'required|numeric|min:1') . '|max:99999999',
             'original_price'    => 'nullable|numeric|min:0|max:99999999',
-            'max_adults'        => 'required|integer|min:1|max:30',
+            'max_adults'        => ($room ? 'nullable|integer|min:0' : 'required|integer|min:1') . '|max:30',
             'max_children'      => 'nullable|integer|min:0|max:20',
             'room_size_sqm'     => 'nullable|integer|min:1|max:5000',
             'max_extra_beds'    => 'nullable|integer|min:0|max:10',

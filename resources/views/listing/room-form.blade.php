@@ -86,7 +86,7 @@
                         <label class="form-label" for="f_adults">Maximum adults<span class="req">*</span></label>
                         <div class="input-group">
                             <span class="input-group-text lf-ig-icon"><i class="fa-solid fa-user"></i></span>
-                            <input type="number" id="f_adults" name="max_adults" min="1" max="30" class="form-control @error('max_adults') is-invalid @enderror" value="{{ $v('max_adults') }}" required placeholder="e.g. 2">
+                            <input type="number" id="f_adults" name="max_adults" min="{{ $editing ? 0 : 1 }}" max="30" class="form-control @error('max_adults') is-invalid @enderror" value="{{ $v('max_adults') }}" @unless($editing) required @endunless placeholder="e.g. 2">
                         </div>
                         @error('max_adults')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
@@ -153,7 +153,7 @@
                         <label class="form-label" for="f_rprice">Price per night (৳)<span class="req">*</span></label>
                         <div class="input-group">
                             <span class="input-group-text lf-ig-icon"><i class="fa-solid fa-bangladeshi-taka-sign"></i></span>
-                            <input type="number" id="f_rprice" name="price_per_night" min="1" step="1" class="form-control @error('price_per_night') is-invalid @enderror" value="{{ $v('price_per_night') }}" required placeholder="e.g. 5500">
+                            <input type="number" id="f_rprice" name="price_per_night" min="{{ $room->exists ? 0 : 1 }}" step="1" class="form-control @error('price_per_night') is-invalid @enderror" value="{{ $v('price_per_night') }}" @unless($room->exists) required @endunless placeholder="e.g. 5500">
                         </div>
                         @error('price_per_night')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>

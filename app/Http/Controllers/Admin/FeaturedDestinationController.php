@@ -12,20 +12,6 @@ class FeaturedDestinationController extends Controller
 {
     public function index()
     {
-        // Seed default destinations if empty
-        if (FeaturedDestination::count() === 0) {
-            $defaults = [
-                ['city' => 'Cox\'s Bazar', 'country' => 'Bangladesh', 'image_url' => 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800', 'description' => 'World\'s longest natural sea beach with 5-star luxury resorts.', 'is_active' => true, 'is_featured' => true, 'sort_order' => 1],
-                ['city' => 'Sajek Valley', 'country' => 'Bangladesh', 'image_url' => 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800', 'description' => 'Experience serene cloud valley heights and mountain eco-resorts.', 'is_active' => true, 'is_featured' => true, 'sort_order' => 2],
-                ['city' => 'Sylhet & Sreemangal', 'country' => 'Bangladesh', 'image_url' => 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=800', 'description' => 'Lush green tea gardens, Jaflong rivers, and luxury boutique resorts.', 'is_active' => true, 'is_featured' => true, 'sort_order' => 3],
-                ['city' => 'Sundarbans', 'country' => 'Bangladesh', 'image_url' => 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=800', 'description' => 'UNESCO World Heritage mangrove forest & luxury ship cruises.', 'is_active' => true, 'is_featured' => true, 'sort_order' => 4],
-                ['city' => 'Kuakata', 'country' => 'Bangladesh', 'image_url' => 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800', 'description' => 'Daughter of the Sea — famous for sunrise and sunset beach views.', 'is_active' => true, 'is_featured' => true, 'sort_order' => 5],
-            ];
-            foreach ($defaults as $d) {
-                FeaturedDestination::create($d);
-            }
-        }
-
         $destinations = FeaturedDestination::orderBy('sort_order')->get();
         return view('admin.destinations.index', compact('destinations'));
     }

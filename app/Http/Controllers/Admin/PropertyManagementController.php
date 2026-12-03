@@ -93,7 +93,12 @@ class PropertyManagementController extends Controller
             $query->where(function ($q) use ($s) {
                 $q->where('name', 'like', $s)
                   ->orWhere('city', 'like', $s)
-                  ->orWhere('address', 'like', $s);
+                  ->orWhere('address', 'like', $s)
+                  ->orWhere('area', 'like', $s)
+                  // Owner / company: search by the vendor's name, email or phone too.
+                  ->orWhereHas('vendor', fn ($v) => $v->where('name', 'like', $s)
+                      ->orWhere('email', 'like', $s)
+                      ->orWhere('phone', 'like', $s));
             });
         }
 

@@ -165,7 +165,7 @@
                     @endif
                     <div class="col-12">
                         <label class="form-label" for="f_desc">Property description<span class="req">*</span></label>
-                        <textarea id="f_desc" name="description" rows="4" maxlength="20000" class="form-control @error('description') is-invalid @enderror" required data-char-count="#f_desc_count" placeholder="What makes the property special, the rooms, food, location and services.">{{ $v('description') }}</textarea>
+                        <textarea id="f_desc" name="description" rows="4" maxlength="20000" class="form-control @error('description') is-invalid @enderror" @unless($editing) required @endunless data-char-count="#f_desc_count" placeholder="What makes the property special, the rooms, food, location and services.">{{ $v('description') }}</textarea>
                         <div class="form-text d-flex justify-content-between"><span>At least 20 characters.</span><span id="f_desc_count"></span></div>
                         @error('description')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
@@ -446,7 +446,7 @@
                         <label class="form-label" for="f_price">Starting price per night (৳)<span class="req">*</span></label>
                         <div class="input-group">
                             <span class="input-group-text lf-ig-icon"><i class="fa-solid fa-bangladeshi-taka-sign"></i></span>
-                            <input type="number" id="f_price" name="price_per_night" min="1" step="1" class="form-control @error('price_per_night') is-invalid @enderror" value="{{ $v('price_per_night') }}" required placeholder="e.g. 5500">
+                            <input type="number" id="f_price" name="price_per_night" min="{{ $editing ? 0 : 1 }}" step="1" class="form-control @error('price_per_night') is-invalid @enderror" value="{{ ($pp = $v('price_per_night')) !== null && (float) $pp > 0 ? (float) $pp : ($editing ? '' : $pp) }}" @unless($editing) required @endunless placeholder="e.g. 5500">
                         </div>
                         @error('price_per_night')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         @if($editing && ($min = $property->rooms()->where('status', 'active')->where('price_per_night', '>', 0)->min('price_per_night')))

@@ -126,4 +126,16 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Admin Login Slug
+    |--------------------------------------------------------------------------
+    |
+    | Secret path of the staff login page. Read from config (not env() in the
+    | routes file) so it survives `php artisan config:cache`.
+    |
+    */
+
+    'admin_login_slug' => env('ADMIN_LOGIN_SLUG', 'pb-control-gate-99'),
+
 ];

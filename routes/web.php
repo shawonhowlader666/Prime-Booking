@@ -1159,7 +1159,7 @@ Route::get('/reset-password/{token}', [\App\Http\Controllers\Web\ForgotPasswordC
 Route::post('/reset-password', [\App\Http\Controllers\Web\ForgotPasswordController::class, 'resetPassword'])->name('password.update')->middleware('throttle:5,1,web-l1129');
 
 // 🛡️ Enterprise Secret Admin Entrance (Stealth Protection against automated bots and scanners)
-$adminSecretSlug = env('ADMIN_LOGIN_SLUG', 'pb-control-gate-99');
+$adminSecretSlug = config('app.admin_login_slug') ?: 'pb-control-gate-99';
 
 // Official Stealth Admin Login Route (Secret Entrance Only)
 Route::get("/{$adminSecretSlug}", [OAuthController::class, 'showAdminLogin'])->name('admin.login');

@@ -9,63 +9,8 @@ use Illuminate\Support\Str;
 
 class AdminBlogController extends Controller
 {
-    protected function ensureDefaultsExist(): void
-    {
-        if (BlogPost::count() > 0) {
-            return;
-        }
-
-        $defaults = [
-            [
-                'title'          => 'Top 10 Luxury Resorts in Cox\'s Bazar for 2026',
-                'slug'           => 'top-10-luxury-resorts-in-coxs-bazar-2026',
-                'category'       => 'Resort Guides',
-                'excerpt'        => 'Explore the most serene oceanfront resorts, infinity pools, and five-star hospitality on the world\'s longest natural sea beach.',
-                'content'        => '<p>Cox’s Bazar is globally recognized for having the longest natural unbroken sandy beach in the world. Whether you are traveling for a romantic honeymoon, a family vacation, or a high-level corporate retreat, choosing the right luxury resort makes all the difference.</p><h3>1. Ocean Paradise Hotel & Resort</h3><p>Known for panoramic bay views and multi-cuisine rooftop dining, Ocean Paradise continues to be an iconic landmark in Kolatoli.</p><h3>2. Sayeman Beach Resort</h3><p>Direct beachfront infinity pool overlooking the surf, private cabanas, and unmatched sunset cocktails.</p><p>Book early during the winter peak season to secure special PrimeVIP rates.</p>',
-                'featured_image' => 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1200&q=80',
-                'author_name'    => 'Prime Editorial Desk',
-                'is_published'   => true,
-                'is_featured'    => true,
-                'published_at'   => now()->subDays(2),
-                'views_count'    => 1420,
-            ],
-            [
-                'title'          => 'The Ultimate Travel Guide to Sylhet Tea Gardens & Sreemangal',
-                'slug'           => 'ultimate-travel-guide-to-sylhet-tea-gardens-sreemangal',
-                'category'       => 'Travel Guide',
-                'excerpt'        => 'From walking through verdant rolling hills to tasting authentic seven-layer tea, here is everything you need to know about visiting the tea capital.',
-                'content'        => '<p>Known as the Tea Capital of Bangladesh, Sreemangal offers emerald landscapes, pristine rain forests like Lawachara, and cozy boutique eco-resorts nestled among rubber and pineapple groves.</p><h3>Best Time to Visit</h3><p>Between October and March, the morning mist covering the tea estates creates a postcard-perfect view.</p>',
-                'featured_image' => 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80',
-                'author_name'    => 'Farhana Rahman',
-                'is_published'   => true,
-                'is_featured'    => false,
-                'published_at'   => now()->subDays(5),
-                'views_count'    => 980,
-            ],
-            [
-                'title'          => 'How to Maximize Your PrimeVIP Cashback & Reward Points',
-                'slug'           => 'how-to-maximize-your-primevip-cashback-reward-points',
-                'category'       => 'Tips & Deals',
-                'excerpt'        => 'Learn insider tips on stacking coupons, booking advance deals, and earning double miles on domestic and international properties.',
-                'content'        => '<p>Traveling smartly means making every single Taka work for you. With the Prime Booking VIP Club, every night stayed accumulates tier credits that unlock room upgrades and instant cashback.</p>',
-                'featured_image' => 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80',
-                'author_name'    => 'Prime Loyalty Team',
-                'is_published'   => true,
-                'is_featured'    => false,
-                'published_at'   => now()->subDays(8),
-                'views_count'    => 650,
-            ]
-        ];
-
-        foreach ($defaults as $item) {
-            BlogPost::create($item);
-        }
-    }
-
     public function index(Request $request)
     {
-        $this->ensureDefaultsExist();
-
         $query = BlogPost::query();
 
         if ($request->filled('category')) {

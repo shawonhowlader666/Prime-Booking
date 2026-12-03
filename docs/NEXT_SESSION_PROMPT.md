@@ -88,6 +88,15 @@ Reply to me in Bangla. Work through the backlog below in order and keep going wi
 - Admin/vendor chart scripts and hotel-page `hls.js` pinned to exact versions with SRI (chart.js 4.6.2, apexcharts 8.9.2, hls.js 1.7.4 — the versions `latest` served, so rendering is unchanged).
 - Tests: 4 new in `CheckoutIntegrityTest`; `UltraDeepCoreArchitectureTest` payment test now checks lifecycle idempotency.
 
+**Session 8 (security / workflow audit, uncommitted on `master`; no UI change):**
+- `POST /api/v1/accounts/vendor/payout-request` let a vendor create a payout with `status = paid` (ledger "completed") with no admin approval and no money moved. Vendors now get a *pending* request (`AccountingService::requestVendorPayout()`, vendor row locked, balance checked); only staff can record an instant settlement. A vendor cannot pass another `vendor_id`.
+- `POST /api/v1/accounts/rewards/estimate` (public) accepted any `user_id` and exposed that user's points balance. `user_id` is honoured for staff only. Also fixed: `user_available_points` was always 0 (read `points` instead of `points_balance`).
+- `ADMIN_LOGIN_SLUG` was read with `env()` inside `routes/web.php`, so after `php artisan config:cache` the default `pb-control-gate-99` came back. Now `config('app.admin_login_slug')`. SMS `env()` fallbacks in `NotificationService` removed (config already covers them).
+- Fake content removed: admin Blog, Hero and Featured Destinations pages auto-created sample posts (fake authors, 1,420 views, Unsplash photos), slides and destinations whenever the table was empty; a hero slide without a picture defaulted to an Unsplash photo (now a link or upload is required); the map API fell back to an Unsplash hotel photo (now `placeholder-hotel.svg`).
+- Reviewed and found sound: vendor ownership scoping on every vendor controller, role guards in user management/impersonation, booking transaction (row lock + availability re-read + hold token), coupon and points atomic updates, payout double-request lock, SSLCommerz hash + validator check, CSRF exemptions, session cookie flags, rate limits on every public write, `composer audit` clean, raw SQL (constants only).
+- Tests: `tests/Feature/LaunchAuditSession8Test.php` (7 tests).
+- Known limits (not bugs, note for scale): `Cache::flush()` in 12 admin actions drops every cache key site-wide (rate-limit buckets, checkout idempotency keys) — replace with targeted `forget`/tags when a Redis store is in place; search by place uses `LIKE '%…%'` on name/address (add FULLTEXT or a search engine past ~100k listings); the sitemap lists the newest 1,000 hotels (split into a sitemap index past that); CMS admin page still seeds four skeleton legal pages when the table is empty (structural placeholders, editable).
+
 ## Open questions for the owner (session 6)
 
 1. Footer developer credit (name + phone): keep or remove?

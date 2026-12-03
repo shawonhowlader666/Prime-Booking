@@ -174,7 +174,8 @@ class AccountingApiController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthenticated.'], 401);
         }
 
-        $vendorId = ($user->isAdmin() || $user->isSuperAdmin())
+        $isStaff  = $user->isAdmin() || $user->isSuperAdmin();
+        $vendorId = $isStaff
             ? (int) ($validated['vendor_id'] ?? $user->id)
             : (int) $user->id;
 
@@ -188,6 +189,13 @@ class AccountingApiController extends Controller
             'account_name'   => $validated['account_name'] ?? null,
             'phone'          => $validated['account_number'],
         ];
+
+        // A vendor can only *request* a payout (status "pending", settled by finance in
+        // Admin → Payouts). Only staff may record an immediate settlement.
+        if (! $isStaff) {
+            $res = $this->accountingService->requestVendorPayout($vendorId, $amount, $validated['payment_method'], $details);
+            return response()->json($res, $res['success'] ? 201 : 422);
+        }
 
         $res = $this->accountingService->processSecureVendorPayout(
             $vendorId,
@@ -309,14 +317,18 @@ class AccountingApiController extends Controller
         ]);
 
         $amount  = (float) $validated['booking_amount'];
-        $user    = isset($validated['user_id']) ? User::find($validated['user_id']) : auth()->user();
+        // Another user's balance is visible to staff only; everyone else gets their own.
+        $caller = auth()->user();
+        $user   = (isset($validated['user_id']) && $caller && $caller->isAdmin())
+            ? User::find($validated['user_id'])
+            : $caller;
         $property= isset($validated['property_id']) ? \App\Models\Property::find($validated['property_id']) : null;
 
         $rewardService = app(\App\Services\RewardPointService::class);
         $earnablePoints = $rewardService->calculatePoints($amount);
 
         $userSummary = $rewardService->getUserRewardSummary($user);
-        $availablePoints = $userSummary['points'] ?? 0;
+        $availablePoints = $userSummary['points_balance'] ?? 0;
         $maxRedeemableBdt = $rewardService->convertPointsToBdt($availablePoints);
 
         $commRate = (float) ($property?->commission_rate ?? \App\Services\AccountingService::defaultCommissionRate());

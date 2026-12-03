@@ -157,7 +157,7 @@ class EveryPageRendersTest extends TestCase
 
     public function test_no_page_returns_a_server_error_for_any_role(): void
     {
-        $adminSlug = env('ADMIN_LOGIN_SLUG', 'pb-control-gate-99');
+        $adminSlug = config('app.admin_login_slug') ?: 'pb-control-gate-99';
         $failures = [];
         $visited = 0;
 

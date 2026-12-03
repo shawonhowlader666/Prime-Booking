@@ -22,7 +22,7 @@
                 
                 {{-- Destination Input (Clean, No Icon matching screenshot) --}}
                 <div tabindex="-1" class="Box-sc-kv6pi1-0 sc-fUnMCh bxexcZ jDzUYD IconBox IconBox--autocomplete" id="autocomplete-box" style="flex: 1.4; background: #ffffff; border-radius: 4px; height: 48px; display: flex; align-items: center; padding: 0 16px; border: 1px solid #d1d5db;">
-                    <input aria-label="Enter a destination or property" role="combobox" data-selenium="textInput" tabindex="0" type="text" class="SearchBoxTextEditor SearchBoxTextEditor--autocomplete" placeholder="Enter a destination or property" name="destination" id="mainDestInput" value="{{ $destVal }}" style="width: 100%; height: 100% !important; line-height: 46px !important; padding: 0 !important; margin: 0 !important; border: none; outline: none; font-size: 15px; font-weight: 500; color: #2a2a2e; background: transparent;">
+                    <input aria-label="Enter a destination or property" role="combobox" data-selenium="textInput" tabindex="0" type="text" class="SearchBoxTextEditor SearchBoxTextEditor--autocomplete" placeholder="Enter a destination or property" name="destination" id="mainDestInput" value="{{ $destVal }}" style="width: 100%; border: none; outline: none; font-size: 15px; font-weight: 500; color: #2a2a2e; background: transparent;">
                 </div>
 
                 {{-- Check-In & Check-Out Group (Clean Two-Line Text, No Calendar Icon) --}}

@@ -116,9 +116,9 @@ class NotificationService
 
         // Retrieve settings from SiteSetting database store
         $smsProvider = SiteSetting::get('sms_provider', 'bulksmsbd');
-        $smsApiKey   = SiteSetting::get('sms_api_key', config('services.sms.api_key', env('SMS_API_KEY', '')));
-        $smsSenderId = SiteSetting::get('sms_sender_id', config('services.sms.sender_id', env('SMS_SENDER_ID', 'PrimeBooking')));
-        $smsApiUrl   = SiteSetting::get('sms_api_url', config('services.sms.api_url', env('SMS_API_URL', 'http://bulksmsbd.net/api/smsapi')));
+        $smsApiKey   = SiteSetting::get('sms_api_key', config('services.sms.api_key', ''));
+        $smsSenderId = SiteSetting::get('sms_sender_id', config('services.sms.sender_id', 'PrimeBooking'));
+        $smsApiUrl   = SiteSetting::get('sms_api_url', config('services.sms.api_url', ''));
 
         if (!empty($smsApiKey) && !empty($smsApiUrl)) {
             try {

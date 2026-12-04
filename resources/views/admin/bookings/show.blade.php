@@ -241,6 +241,32 @@
         {{-- Actions Side Column --}}
         <div class="col-lg-4">
 
+            {{-- Front desk: arrival --}}
+            @if(strtolower((string) $booking->status) === 'confirmed' || $booking->checked_in_at || $booking->no_show_at)
+            <div class="data-table-card mb-3">
+                <div class="data-table-card-header">
+                    <h6>Front Desk</h6>
+                </div>
+                <div style="padding:16px;">
+                    @if($booking->checked_in_at)
+                        <div class="text-success fw-bold" style="font-size:12.5px;"><i class="fa-solid fa-circle-check me-1"></i> Checked in {{ $booking->checked_in_at->format('d M Y, h:i A') }}</div>
+                    @elseif($booking->no_show_at)
+                        <div class="text-danger fw-bold" style="font-size:12.5px;"><i class="fa-solid fa-user-slash me-1"></i> No-show recorded {{ $booking->no_show_at->format('d M Y, h:i A') }}</div>
+                    @else
+                        <form action="{{ route('admin.bookings.front-desk', $booking->id) }}" method="POST" class="d-flex flex-column gap-2 m-0">
+                            @csrf
+                            <button type="submit" name="action" value="check_in" class="btn btn-success btn-sm w-100 fw-bold" style="padding:7px;">
+                                <i class="fa-solid fa-door-open me-1"></i> Check Guest In
+                            </button>
+                            <button type="submit" name="action" value="no_show" class="btn btn-light border btn-sm w-100 fw-bold text-danger" style="padding:7px;" onclick="return confirm('Mark this guest as a no-show? The reservation is cancelled, the room is released and money already paid is kept.')">
+                                <i class="fa-solid fa-user-slash me-1"></i> Guest Did Not Arrive
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            </div>
+            @endif
+
             {{-- Update Booking Status Form --}}
             <div class="data-table-card mb-3">
                 <div class="data-table-card-header">
@@ -296,6 +322,16 @@
                             Update Payment <i class="fa-solid fa-credit-card ms-1"></i>
                         </button>
                     </form>
+                    @if($booking->payment_method === 'sslcommerz' && in_array($booking->payment_status, ['paid', 'refund_pending'], true))
+                        <form action="{{ route('admin.bookings.gateway-refund', $booking->id) }}" method="POST" class="mt-2 m-0"
+                              onsubmit="return confirm('Send ৳{{ number_format((float) ($booking->total_price ?? $booking->total_amount ?? 0), 2) }} back to the guest through SSLCommerz now? This cannot be undone.')">
+                            @csrf
+                            <button type="submit" class="btn btn-light border btn-sm w-100 fw-bold text-danger" style="padding:7px;">
+                                <i class="fa-solid fa-rotate-left me-1"></i> Refund through SSLCommerz
+                            </button>
+                            <div class="mt-1" style="font-size:11px; color:#8c8c8c;">Sends the full amount back to the guest and records the gateway's refund reference.</div>
+                        </form>
+                    @endif
                 </div>
             </div>
 

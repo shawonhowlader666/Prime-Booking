@@ -65,6 +65,7 @@ class AccountModerationService
             $target->forceFill(['status' => 'active', 'suspended_until' => null, 'moderation_reason' => null])->save();
             BannedIp::where('user_id', $target->id)->delete();
         });
+        \Illuminate\Support\Facades\Cache::forget('pb_banned_ips');
 
         if ($wasBanned && $target->isVendor()) {
             $this->refreshPublicListings();
@@ -186,8 +187,9 @@ class AccountModerationService
 
         BannedIp::firstOrCreate(
             ['ip_address' => $targetIp],
-            ['user_id' => $target->id, 'reason' => 'User Account Banned', 'banned_by' => $actor->name]
+            ['user_id' => $target->id, 'reason' => 'User Account Banned', 'banned_by' => $actor->id]
         );
+        \Illuminate\Support\Facades\Cache::forget('pb_banned_ips');
     }
 
     /** Listing pages and counts are cached; a vendor's ban changes what guests may see. */

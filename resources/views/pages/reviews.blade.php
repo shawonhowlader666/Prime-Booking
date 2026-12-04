@@ -16,6 +16,18 @@
             {{-- Right Column: Pb 1:1 Reviews State --}}
             <div class="col-lg-9 col-md-8">
                 
+                @if(session('error'))
+                <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm mb-4" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i> {{ session('error') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                @endif
+                @if($errors->any())
+                <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm mb-4" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i> {{ $errors->first() }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                @endif
                 @if(session('success'))
                 <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm mb-4" role="alert">
                     <i class="fa-solid fa-circle-check me-2"></i> {{ session('success') }}
@@ -40,17 +52,18 @@
                             @foreach($userReviews as $rev)
                             <div class="p-3 border rounded-3 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3" style="border-color: #e2e8f0 !important; background: #fafbfc;">
                                 <div class="d-flex align-items-center gap-3">
-                                    <img src="{{ $rev->property?->primary_image ?: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=120&q=80' }}"
-                                         alt="{{ $rev->property?->name ?? 'Hotel' }}"
-                                         style="width: 70px; height: 55px; object-fit: cover; border-radius: 8px;" class="flex-shrink-0">
+                                    <x-account.property-thumb :property="$rev->property" :width="70" :height="55" :radius="8" />
                                     <div>
-                                        <div class="fw-bold text-dark" style="font-size: 15px;">{{ $rev->property?->name ?? 'Hotel Stay' }}</div>
-                                        <div class="text-muted" style="font-size: 12px;"><i class="fa-solid fa-location-dot me-1 text-danger"></i>{{ $rev->property?->city ?? 'Bangladesh' }}</div>
+                                        <div class="fw-bold text-dark" style="font-size: 15px;">{{ $rev->property?->name ?? 'Property no longer listed' }}</div>
+                                        <div class="text-muted" style="font-size: 12px;"><i class="fa-solid fa-location-dot me-1 text-danger"></i>{{ $rev->property?->city ?: '—' }}</div>
                                         <div class="d-flex align-items-center gap-2 mt-1">
                                             <span class="badge" style="background-color: #1e2430; color: #ffffff; font-size: 11px; padding: 3px 6px;">
-                                                <i class="fa-solid fa-star text-warning me-1"></i>{{ number_format($rev->rating ?? 5.0, 1) }} / 5.0
+                                                <i class="fa-solid fa-star text-warning me-1"></i>{{ $rev->rating !== null ? number_format((float) $rev->rating, 1) : '—' }} / 5.0
                                             </span>
-                                            <span class="text-muted" style="font-size: 11.5px;">Reviewed on {{ $rev->created_at ? $rev->created_at->format('d M Y') : 'Recent' }}</span>
+                                            <span class="text-muted" style="font-size: 11.5px;">Reviewed on {{ $rev->created_at ? $rev->created_at->format('d M Y') : '—' }}</span>
+                                            @if($rev->status !== 'approved')
+                                            <span class="badge bg-warning-subtle text-warning-emphasis" style="font-size: 11px;">Awaiting moderation</span>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
@@ -75,6 +88,8 @@
                         </div>
                     </div>
 
+                @endif
+
                     {{-- Pending Completed Stays Ready for Review --}}
                     @if(isset($pendingBookings) && count($pendingBookings) > 0)
                     <div class="bg-white border shadow-sm p-4 mb-4" style="border-color: #cbd5e1 !important; border-radius: 20px !important;">
@@ -83,10 +98,9 @@
                             @foreach($pendingBookings as $pb)
                             <div class="p-3 border rounded-3 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 bg-white" style="border-color: #e2e8f0 !important;">
                                 <div class="d-flex align-items-center gap-3">
-                                    <img src="{{ $pb->property?->primary_image ?: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=120&q=80' }}"
-                                         style="width: 65px; height: 50px; object-fit: cover; border-radius: 8px;" class="flex-shrink-0">
+                                    <x-account.property-thumb :property="$pb->property" :width="65" :height="50" :radius="8" />
                                     <div>
-                                        <div class="fw-bold text-dark" style="font-size: 14.5px;">{{ $pb->property?->name ?? 'Hotel Stay' }}</div>
+                                        <div class="fw-bold text-dark" style="font-size: 14.5px;">{{ $pb->property?->name }}</div>
                                         <div class="text-muted" style="font-size: 12px;">Stayed {{ \Carbon\Carbon::parse($pb->check_in)->format('d M') }} - {{ \Carbon\Carbon::parse($pb->check_out)->format('d M Y') }}</div>
                                     </div>
                                 </div>
@@ -110,6 +124,7 @@
                                                     <label class="form-label fw-bold text-muted small text-uppercase">Overall Rating</label>
                                                     <div class="d-flex justify-content-center gap-2 fs-3 text-warning">
                                                         <select name="rating" class="form-select text-center fw-bold mx-auto" style="max-width: 150px;" required>
+                                                            <option value="" selected disabled>Select</option>
                                                             <option value="5">⭐⭐⭐⭐⭐ (5.0 Excellent)</option>
                                                             <option value="4">⭐⭐⭐⭐ (4.0 Very Good)</option>
                                                             <option value="3">⭐⭐⭐ (3.0 Good)</option>
@@ -120,7 +135,7 @@
                                                 </div>
                                                 <div class="mb-3">
                                                     <label class="form-label fw-bold text-dark small">Your Experience Feedback</label>
-                                                    <textarea name="comment" class="form-control rounded-3" rows="4" placeholder="How was the room, cleanliness, staff, and location?" required></textarea>
+                                                    <textarea name="comment" class="form-control rounded-3" rows="4" placeholder="How was the room, cleanliness, staff, and location?" minlength="5" maxlength="2000" required></textarea>
                                                 </div>
                                             </div>
                                             <div class="modal-footer border-0 pt-0">
@@ -136,7 +151,8 @@
                     </div>
                     @endif
 
-                @else
+
+                @if(!(isset($userReviews) && count($userReviews) > 0) && !(isset($pendingBookings) && count($pendingBookings) > 0))
                     {{-- ── 2. PB 1:1 AUTHENTIC EMPTY STATE (Exact Parity with Screenshot) ── --}}
                     <div class="bg-white border shadow-sm text-center" style="border-color: #cbd5e1 !important; border-radius: 20px !important; padding: 75px 24px 85px 24px;">
                         

@@ -7,9 +7,13 @@
 
 @section('content')
 @php
-    $userBookings = auth()->check() 
-        ? \App\Models\Booking::where('user_id', auth()->id())->with('property')->latest()->get()
-        : collect();
+    $userBookings = $userBookings ?? collect();
+    $tripBadge = fn (string $status) => match ($status) {
+        'confirmed' => 'bg-success-subtle text-success',
+        'pending'   => 'bg-warning-subtle text-warning-emphasis',
+        'cancelled' => 'bg-danger-subtle text-danger',
+        default     => 'bg-secondary-subtle text-secondary',
+    };
 @endphp
 
 <style>
@@ -90,7 +94,7 @@
                             <span class="badge bg-primary-subtle text-primary fw-bold" style="font-family: monospace; font-size: 13px;">
                                 {{ $b->booking_reference }}
                             </span>
-                            <span class="badge bg-success-subtle text-success fw-bold">
+                            <span class="badge {{ $tripBadge(strtolower($b->effective_status)) }} fw-bold">
                                 {{ ucfirst($b->effective_status) }}
                             </span>
                         </div>
@@ -99,11 +103,10 @@
 
                     <div class="row g-3 align-items-center">
                         <div class="col-md-7 d-flex gap-3 align-items-center">
-                            <img src="{{ $b->property?->primary_image ?: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=200&q=80' }}"
-                                 alt="{{ $b->property?->name }}" style="width: 84px; height: 64px; object-fit: cover; border-radius: 10px;">
+                            <x-account.property-thumb :property="$b->property" :width="84" :height="64" :radius="10" />
                             <div>
-                                <h6 class="fw-bold text-dark mb-1" style="font-size: 15px;">{{ $b->property?->name ?? 'Hotel Stay' }}</h6>
-                                <p class="text-secondary small mb-1"><i class="fa-solid fa-location-dot text-danger me-1"></i>{{ $b->property?->city ?? 'Bangladesh' }}</p>
+                                <h6 class="fw-bold text-dark mb-1" style="font-size: 15px;">{{ $b->property?->name ?? 'Property no longer listed' }}</h6>
+                                <p class="text-secondary small mb-1"><i class="fa-solid fa-location-dot text-danger me-1"></i>{{ $b->property?->city ?: '—' }}</p>
                                 <div class="small text-primary fw-semibold">
                                     <i class="fa-regular fa-calendar-days me-1"></i> {{ \Carbon\Carbon::parse($b->check_in)->format('d M') }} → {{ \Carbon\Carbon::parse($b->check_out)->format('d M Y') }}
                                 </div>

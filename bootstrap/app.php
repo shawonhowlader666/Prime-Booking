@@ -30,10 +30,13 @@ return Application::configure(basePath: dirname(__DIR__))
             'payment/ssl/cancel',
             'payment/ssl/ipn',
             'payment/bkash/callback',
+            // RFC 8058 one-click unsubscribe: mail clients POST without a session. The URL is signed.
+            'marketing/unsubscribe/*',
         ]);
 
         // ── Web Middleware Stack ──────────────────────────────────────────
         $middleware->web(append: [
+            \App\Http\Middleware\BlockBannedIp::class,
             \App\Http\Middleware\SecurityHeaders::class,
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\EnsureAccountIsActive::class,
@@ -41,12 +44,14 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->api(append: [
+            \App\Http\Middleware\BlockBannedIp::class,
             \App\Http\Middleware\EnsureAccountIsActive::class,
         ]);
 
         // ── Named Middleware Aliases ──────────────────────────────────────
         $middleware->alias([
             'role'     => \App\Http\Middleware\RoleMiddleware::class,
+            'admin.section' => \App\Http\Middleware\AdminSectionAccess::class,
             'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         ]);
 

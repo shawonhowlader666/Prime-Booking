@@ -280,12 +280,20 @@ class BookingPriceCalculator
             return $result;
         }
 
-        $maxByPrice = (int) floor($payable / $pointValue);
+        // Points may pay only the admin's share of the room price (Admin → Rewards → Configure Reward Rules).
+        $capText    = \App\Services\RewardPointService::plainAmount($this->rewards->getMaxRedeemPercent()) . '%';
+        $maxByPrice = min((int) floor($payable / $pointValue), $this->rewards->maxRedeemablePoints($payable));
         $redeem     = min($requested, $balance, $maxByPrice);
 
         if ($redeem < $min) {
-            $result['message'] = "Minimum {$min} points per redemption.";
+            $result['message'] = $maxByPrice < $min
+                ? "Points can pay up to {$capText} of the room price; this stay is too small for the {$min}-point minimum."
+                : "Minimum {$min} points per redemption.";
             return $result;
+        }
+
+        if ($requested > $redeem && $redeem === $maxByPrice && $balance > $redeem) {
+            $result['message'] = "Applied {$redeem} points — points can pay up to {$capText} of the room price.";
         }
 
         $result['redeemed'] = $redeem;

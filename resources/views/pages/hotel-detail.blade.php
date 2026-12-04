@@ -6091,6 +6091,47 @@
         }
     }
 
+    // Stay dates in the search strip (desktop and phone): no past check-in, check-out always after
+    // check-in, and the text of both boxes follows the chosen dates.
+    (function () {
+        function ymd(d) {
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+        function addDays(value, n) {
+            const d = new Date(value + 'T00:00:00');
+            d.setDate(d.getDate() + n);
+            return ymd(d);
+        }
+        function paint(input) {
+            const box = input.previousElementSibling;
+            if (!box || !input.value) return;
+            const d = new Date(input.value + 'T00:00:00');
+            const date = box.querySelector('strong'), day = box.querySelector('small');
+            if (date) date.textContent = `${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()}`;
+            if (day) day.textContent = dayNames[d.getDay()];
+        }
+        function init() {
+            [['checkInDetailInput', 'checkOutDetailInput'], ['mCheckInInput', 'mCheckOutInput']].forEach(function (ids) {
+                const checkIn = document.getElementById(ids[0]), checkOut = document.getElementById(ids[1]);
+                if (!checkIn || !checkOut) return;
+                const today = ymd(new Date());
+                function rule() {
+                    if (!checkIn.value || checkIn.value < today) checkIn.value = today;
+                    checkIn.min = today;
+                    checkOut.min = addDays(checkIn.value, 1);
+                    if (!checkOut.value || checkOut.value <= checkIn.value) checkOut.value = checkOut.min;
+                    paint(checkIn);
+                    paint(checkOut);
+                }
+                checkIn.min = today;
+                checkOut.min = addDays(checkIn.value || today, 1);
+                checkIn.addEventListener('change', rule);
+                checkOut.addEventListener('change', rule);
+            });
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+    })();
+
     function toggleMobileSearchCollapse() {
         var collapseEl = document.getElementById('mobileDetailSearchCollapse');
         var iconEl = document.getElementById('mobileSearchCollapseIcon');

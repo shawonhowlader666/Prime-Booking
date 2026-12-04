@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use App\Repositories\PropertyRepository;
 use App\Models\Promotion;
 use App\Models\FeaturedDestination;
@@ -308,18 +309,47 @@ class PageController extends Controller
 
     public function trips()
     {
-        return view('pages.trips', ['company' => config('company')]);
+        $user = auth()->user();
+
+        // Trips = stays that are still ahead or in progress, soonest first.
+        $userBookings = $user
+            ? Booking::where(fn ($q) => $this->ownedBy($q, $user, 'guest_email'))
+                ->whereIn('status', ['pending', 'confirmed'])
+                ->whereDate('check_out', '>=', now()->toDateString())
+                ->with('property:id,name,city,primary_image,slug')
+                ->orderBy('check_in')
+                ->limit(50)
+                ->get()
+            : collect();
+
+        return view('pages.trips', ['company' => config('company'), 'userBookings' => $userBookings]);
     }
 
-    public function bookings()
+    /**
+     * Rows a signed-in user owns: their own, plus guest rows made with their
+     * e-mail address once that address is verified.
+     */
+    private function ownedBy($query, $user, string $emailColumn): void
     {
-        return view('pages.bookings', ['company' => config('company')]);
+        $query->where('user_id', $user->id);
+
+        if ($user->email_verified_at && $user->email) {
+            $query->orWhere($emailColumn, strtolower(trim((string) $user->email)));
+        }
     }
 
-    public function profile()
+    public function profile(VIPLoyaltyService $vipService)
     {
         $user = auth()->user();
-        return view('pages.profile', ['company' => config('company'), 'user' => $user]);
+
+        return view('pages.profile', [
+            'company'         => config('company'),
+            'user'            => $user,
+            'vipStats'        => $user ? $vipService->getUserTier($user) : null,
+            'linkedProviders' => $user
+                ? $user->socialAccounts()->get(['provider', 'provider_email'])->keyBy('provider')
+                : collect(),
+        ]);
     }
 
     public function updateProfile(Request $request)
@@ -335,31 +365,67 @@ class PageController extends Controller
         }
 
         $validated = $request->validate([
-            'first_name'      => 'nullable|string|max:100',
+            'first_name'      => 'required|string|max:100',
             'last_name'       => 'nullable|string|max:100',
-            'phone'           => 'nullable|string|max:50',
-            'dob'             => 'nullable|date',
-            'gender'          => 'nullable|string|max:20',
-            'country'         => 'nullable|string|max:10',
-            'passport_number' => 'nullable|string|max:100',
-            'passport_expiry' => 'nullable|date',
+            'phone'           => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9][0-9\s\-]{6,18}$/'],
+            'dob'             => 'nullable|date|before:today|after:1900-01-01',
+            'gender'          => 'nullable|string|in:Male,Female,Other',
+            'country'         => 'nullable|string|alpha|size:2',
+            'passport_number' => ['nullable', 'string', 'regex:/^[A-Za-z0-9]{5,20}$/'],
+            'passport_expiry' => 'nullable|date|after:today',
+        ], [
+            'phone.regex'           => 'Enter a valid phone number, for example +8801700000000.',
+            'passport_number.regex' => 'A passport number has 5 to 20 letters and digits, without spaces.',
+            'passport_expiry.after' => 'This passport has already expired.',
         ]);
 
-        $firstName = trim($validated['first_name'] ?? '');
-        $lastName  = trim($validated['last_name'] ?? '');
-        $fullName  = trim("{$firstName} {$lastName}");
+        $clean = function (string $key) use ($validated): ?string {
+            $value = trim(strip_tags((string) ($validated[$key] ?? '')));
 
+            return $value === '' ? null : $value;
+        };
+
+        // Every field is saved as entered: a field left blank is cleared, never kept or guessed.
         $user->update([
-            'name'            => $fullName ?: $user->name,
-            'phone'           => $validated['phone'] ?? $user->phone,
-            'dob'             => $validated['dob'] ?? $user->dob,
-            'gender'          => $validated['gender'] ?? $user->gender,
-            'country'         => $validated['country'] ?? $user->country,
-            'passport_number' => $validated['passport_number'] ?? $user->passport_number,
-            'passport_expiry' => $validated['passport_expiry'] ?? $user->passport_expiry,
+            'name'            => trim($clean('first_name') . ' ' . $clean('last_name')) ?: $user->name,
+            'phone'           => $clean('phone'),
+            'dob'             => $clean('dob'),
+            'gender'          => $clean('gender'),
+            'country'         => ($country = $clean('country')) ? strtoupper($country) : null,
+            'passport_number' => ($passport = $clean('passport_number')) ? strtoupper($passport) : null,
+            'passport_expiry' => $clean('passport_expiry'),
         ]);
 
         return back()->with('success', 'Your personal profile & travel details have been updated successfully!');
+    }
+
+    /** POST /profile/avatar — replace the account photo. */
+    public function updateAvatar(Request $request)
+    {
+        if (session()->has('impersonator_id')) {
+            return back()->with('error', 'Profile, password and payout details cannot be changed during a support session.');
+        }
+
+        $user = $request->user();
+
+        $request->validate([
+            'avatar' => 'required|image|mimes:jpeg,png,jpg,webp|max:4096|dimensions:min_width=80,min_height=80,max_width=6000,max_height=6000',
+        ], [
+            'avatar.max'        => 'The photo may not be larger than 4 MB.',
+            'avatar.dimensions' => 'The photo must be at least 80 × 80 pixels.',
+        ]);
+
+        $old  = $user->avatar;
+        $path = $request->file('avatar')->store('uploads/avatars', 'public');
+
+        $user->update(['avatar' => $path]);
+
+        // Remove the previous upload; a provider photo (absolute URL) is not ours to delete.
+        if ($old && ! str_starts_with($old, 'http')) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($old);
+        }
+
+        return back()->with('success', 'Your profile photo has been updated.');
     }
 
     public function vip(VIPLoyaltyService $vipService)
@@ -388,6 +454,7 @@ class PageController extends Controller
             'company'        => config('company'),
             'user'           => $user,
             'rewardSummary'  => $rewardSummary,
+            'rewardRules'    => $rewardService->rules(),
             'transactions'   => $transactions,
             'pendingPayouts' => $pendingPayouts,
         ]);
@@ -397,9 +464,13 @@ class PageController extends Controller
     {
         $request->validate([
             'points'          => 'required|integer|min:1',
-            'payment_gateway' => 'required|string|in:bkash,nagad,rocket,bank',
-            'account_number'  => 'required|string|max:50',
+            // Only the payout methods the admin has switched on.
+            'payment_gateway' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys($rewardService->getPayoutGateways()))],
+            'account_number'  => ['required', 'string', 'min:6', 'max:34', 'regex:/^[A-Za-z0-9\-\s]+$/'],
             'account_name'    => 'nullable|string|max:100',
+        ], [
+            'payment_gateway.in'   => 'This payout method is not available.',
+            'account_number.regex' => 'An account number may contain letters, digits, spaces and hyphens only.',
         ]);
 
         $user = auth()->user();
@@ -424,19 +495,51 @@ class PageController extends Controller
 
     public function pointsmax()
     {
-        $user = auth()->user();
-        if ($user && !empty($user->pointsmax_programs)) {
-            $linkedPrograms = is_array($user->pointsmax_programs)
-                ? $user->pointsmax_programs
-                : (is_string($user->pointsmax_programs) ? json_decode($user->pointsmax_programs, true) : []);
-        } else {
-            $linkedPrograms = session('pointsmax_programs_' . ($user?->id ?? 'guest'), []);
-        }
-
         return view('pages.pointsmax', [
             'company'        => config('company'),
-            'linkedPrograms' => $linkedPrograms ?: [],
+            'linkedPrograms' => $this->pointsmaxPrograms(auth()->user()),
         ]);
+    }
+
+    /** GET /pointsmax/programs — the linked programmes as JSON (used by the rewards modal). */
+    public function pointsmaxProgramsJson()
+    {
+        return response()->json([
+            'status'   => 'success',
+            'success'  => true,
+            'programs' => $this->pointsmaxPrograms(auth()->user()),
+        ]);
+    }
+
+    /**
+     * Linked loyalty programmes: stored on the account for a signed-in guest,
+     * in the session for a visitor who has not signed in yet.
+     */
+    private function pointsmaxPrograms($user): array
+    {
+        $programs = $user
+            ? $user->pointsmax_programs
+            : session('pointsmax_programs_guest', []);
+
+        if (is_string($programs)) {
+            $programs = json_decode($programs, true);
+        }
+
+        return is_array($programs) ? array_values(array_filter($programs, 'is_array')) : [];
+    }
+
+    private function savePointsmaxPrograms($user, array $programs): void
+    {
+        $programs = array_values($programs);
+
+        if ($user) {
+            $user->pointsmax_programs = $programs;
+            $user->save();
+
+            return;
+        }
+
+        session(['pointsmax_programs_guest' => $programs]);
     }
 
     public function linkPointsmaxProgram(Request $request)
@@ -444,36 +547,40 @@ class PageController extends Controller
         $request->validate([
             // Only Prime Rewards and partners an admin has added and switched on.
             'code'          => ['required', 'string', \Illuminate\Validation\Rule::in(\App\Models\RewardPartner::linkableCodes())],
-            'membership_id' => 'required|string|max:100',
+            'membership_id' => ['required', 'string', 'min:3', 'max:100', 'regex:/^[\pL\pN@._+\-\s]+$/u'],
             'account_name'  => 'nullable|string|max:120',
         ], [
-            'code.in' => 'This rewards program is not available.',
+            'code.in'             => 'This rewards program is not available.',
+            'membership_id.regex' => 'A membership number may contain letters, digits, spaces and @ . _ + - only.',
         ]);
+
+        if (session()->has('impersonator_id')) {
+            $message = 'Loyalty programmes cannot be changed during a support session.';
+
+            return $request->wantsJson() || $request->ajax()
+                ? response()->json(['success' => false, 'message' => $message], 403)
+                : back()->with('error', $message);
+        }
 
         $partner = $request->code === \App\Models\RewardPartner::PRIME_CODE
             ? null
             : \App\Models\RewardPartner::where('code', $request->code)->first();
         $programName = $partner?->name ?? 'Prime Rewards Club';
-        $request->merge(['program' => $programName]);
 
-        $user = auth()->user();
-        $key = 'pointsmax_programs_' . ($user?->id ?? 'guest');
-        
-        if ($user && !empty($user->pointsmax_programs)) {
-            $current = is_array($user->pointsmax_programs)
-                ? $user->pointsmax_programs
-                : (is_string($user->pointsmax_programs) ? json_decode($user->pointsmax_programs, true) : []);
-        } else {
-            $current = session($key, []);
+        $user    = auth()->user();
+        $current = $this->pointsmaxPrograms($user);
+
+        // Linking the same programme again updates it instead of adding a second card.
+        $existingIndex = null;
+        foreach ($current as $idx => $p) {
+            if (($p['code'] ?? null) === $request->code || strcasecmp((string) ($p['program'] ?? ''), $programName) === 0) {
+                $existingIndex = $idx;
+                break;
+            }
         }
 
-        if (!is_array($current)) {
-            $current = [];
-        }
-
-        $isPrimary = $request->boolean('is_primary', true);
-
-        // If marked primary, unset other primaries
+        // The first programme is always the primary one; later ones only when asked.
+        $isPrimary = $current === [] || $request->boolean('is_primary');
         if ($isPrimary) {
             foreach ($current as &$p) {
                 $p['is_primary'] = false;
@@ -481,20 +588,13 @@ class PageController extends Controller
             unset($p);
         }
 
-        // Check if program is already linked, update it instead of duplicate
-        $existingIndex = null;
-        foreach ($current as $idx => $p) {
-            if (strcasecmp($p['program'] ?? '', $request->program) === 0) {
-                $existingIndex = $idx;
-                break;
-            }
-        }
+        $accountName = trim(strip_tags((string) $request->input('account_name')));
 
         $newProgram = [
-            'id'            => $existingIndex !== null ? ($current[$existingIndex]['id'] ?? uniqid()) : uniqid(),
+            'id'            => $existingIndex !== null ? (string) ($current[$existingIndex]['id'] ?? Str::uuid()) : (string) Str::uuid(),
             'program'       => $programName,
             'membership_id' => trim((string) $request->membership_id),
-            'account_name'  => trim((string) $request->input('account_name', $user?->name ?? '')),
+            'account_name'  => $accountName !== '' ? $accountName : null,
             'code'          => $request->code,
             'category'      => $partner?->category ?? 'prime',
             'is_primary'    => $isPrimary,
@@ -507,23 +607,14 @@ class PageController extends Controller
             $current[] = $newProgram;
         }
 
-        session([$key => $current]);
-
-        if ($user) {
-            try {
-                $user->pointsmax_programs = $current;
-                $user->save();
-            } catch (\Exception $e) {
-                \Log::warning('Pointsmax save failed: ' . $e->getMessage());
-            }
-        }
+        $this->savePointsmaxPrograms($user, $current);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
-                'success' => true,
-                'message' => 'PointsMAX program linked successfully!',
-                'program' => $newProgram,
-                'programs' => $current,
+                'success'  => true,
+                'message'  => 'PointsMAX program linked successfully!',
+                'program'  => $newProgram,
+                'programs' => array_values($current),
             ]);
         }
 
@@ -532,71 +623,75 @@ class PageController extends Controller
 
     public function unlinkPointsmaxProgram(Request $request, $id)
     {
-        $user = auth()->user();
-        $key = 'pointsmax_programs_' . ($user?->id ?? 'guest');
+        if (session()->has('impersonator_id')) {
+            $message = 'Loyalty programmes cannot be changed during a support session.';
 
-        if ($user && !empty($user->pointsmax_programs)) {
-            $current = is_array($user->pointsmax_programs)
-                ? $user->pointsmax_programs
-                : (is_string($user->pointsmax_programs) ? json_decode($user->pointsmax_programs, true) : []);
-        } else {
-            $current = session($key, []);
+            return $request->wantsJson() || $request->ajax()
+                ? response()->json(['success' => false, 'message' => $message], 403)
+                : back()->with('error', $message);
         }
 
-        if (!is_array($current)) {
-            $current = [];
+        $user    = auth()->user();
+        $current = $this->pointsmaxPrograms($user);
+
+        $remaining = array_values(array_filter($current, fn ($item) => (string) ($item['id'] ?? '') !== (string) $id));
+
+        if (count($remaining) === count($current)) {
+            $message = 'This program is not linked to your account.';
+
+            return $request->wantsJson() || $request->ajax()
+                ? response()->json(['success' => false, 'message' => $message, 'programs' => $remaining], 404)
+                : redirect()->back()->with('error', $message);
         }
 
-        $filtered = array_values(array_filter($current, function($item) use ($id) {
-            return ($item['id'] ?? '') !== $id;
-        }));
-
-        session([$key => $filtered]);
-
-        if ($user) {
-            try {
-                $user->pointsmax_programs = $filtered;
-                $user->save();
-            } catch (\Exception $e) {
-                \Log::warning('Pointsmax unlink failed: ' . $e->getMessage());
-            }
+        // Removing the primary programme hands that role to the next one.
+        if ($remaining !== [] && ! collect($remaining)->contains(fn ($p) => ! empty($p['is_primary']))) {
+            $remaining[0]['is_primary'] = true;
         }
+
+        $this->savePointsmaxPrograms($user, $remaining);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
-                'success' => true,
-                'message' => 'Program unlinked successfully.',
-                'programs' => $filtered,
+                'success'  => true,
+                'message'  => 'Program unlinked successfully.',
+                'programs' => $remaining,
             ]);
         }
 
         return redirect()->back()->with('success', 'Program unlinked successfully.');
     }
-
-    public function messages()
-    {
-        return view('pages.messages', ['company' => config('company')]);
-    }
-
     public function reviews()
     {
         $user = auth()->user();
+
         $userReviews = $user
-            ? \App\Models\Review::where('user_id', $user->id)->with('property:id,name,city,primary_image')->latest()->paginate(10)
+            ? \App\Models\Review::where('user_id', $user->id)
+                ->with('property:id,name,city,primary_image,slug')
+                ->latest()
+                ->paginate(10)
             : collect();
 
-        // Completed bookings without reviews for instant review CTA
-        $pendingBookings = $user
-            ? \App\Models\Booking::where('user_id', $user->id)
-                ->whereIn('booking_status', ['completed', 'confirmed'])
-                ->whereDoesntHave('property.reviews', function($q) use ($user) {
-                    $q->where('user_id', $user->id);
-                })
-                ->with('property:id,name,city,primary_image')
-                ->latest()
-                ->take(5)
+        // Stays the guest may review now. Same rule as PropertyDetailController::submitReview
+        // (own confirmed/completed booking whose check-in has arrived), one row per property,
+        // and only properties they have not reviewed yet.
+        $pendingBookings = collect();
+        if ($user) {
+            $reviewed = \App\Models\Review::where('user_id', $user->id)->pluck('property_id');
+
+            $pendingBookings = Booking::where('user_id', $user->id)
+                ->whereIn('status', ['confirmed', 'completed'])
+                ->whereDate('check_in', '<=', now()->toDateString())
+                ->whereNotIn('property_id', $reviewed)
+                ->whereHas('property')
+                ->with('property:id,name,city,primary_image,slug')
+                ->orderByDesc('check_out')
+                ->limit(100)
                 ->get()
-            : collect();
+                ->unique('property_id')
+                ->take(5)
+                ->values();
+        }
 
         return view('pages.reviews', [
             'company'         => config('company'),
@@ -624,22 +719,42 @@ class PageController extends Controller
     public function subscriptions()
     {
         $user = auth()->user();
+
         return view('pages.subscriptions', [
             'company' => config('company'),
             'user'    => $user,
+            'prefs'   => $user ? $user->subscriptionPreferences() : \App\Models\User::SUBSCRIPTION_DEFAULTS,
         ]);
     }
 
     public function updateSubscriptionSetting(Request $request)
     {
-        $user = auth()->user();
-        $key = $request->input('key');
+        if (session()->has('impersonator_id')) {
+            return response()->json(['success' => false, 'message' => 'Preferences cannot be changed during a support session.'], 403);
+        }
+
+        $key = (string) $request->input('key');
+        if (! array_key_exists($key, \App\Models\User::SUBSCRIPTION_DEFAULTS)) {
+            return response()->json(['success' => false, 'message' => 'Unknown preference.'], 422);
+        }
+
         $value = $request->input('value');
 
-        if ($user && $key) {
-            // Save to user preferences in session / cache
-            session(["sub_pref_{$user->id}_{$key}" => $value]);
+        if ($key === 'newsletter_frequency') {
+            if (! in_array($value, \App\Models\User::NEWSLETTER_FREQUENCIES, true)) {
+                return response()->json(['success' => false, 'message' => 'This option is not available.'], 422);
+            }
+        } else {
+            $value = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($value === null) {
+                return response()->json(['success' => false, 'message' => 'This preference is either on or off.'], 422);
+            }
         }
+
+        // Stored on the account, so the choice follows the guest to every device.
+        $user = $request->user();
+        $user->preferences = array_merge($user->preferences ?? [], [$key => $value]);
+        $user->save();
 
         return response()->json([
             'success' => true,

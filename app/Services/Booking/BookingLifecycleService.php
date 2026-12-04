@@ -144,7 +144,7 @@ class BookingLifecycleService
             return ['allowed' => false, 'refundable' => false, 'reason' => 'This reservation cannot be cancelled in its current state.'];
         }
 
-        if ($booking->check_in && $booking->check_in->copy()->startOfDay()->lte(now()->startOfDay())) {
+        if ($booking->check_in && $booking->check_in->toDateString() <= site_today()) {
             return ['allowed' => false, 'refundable' => false, 'reason' => 'Reservations cannot be cancelled online on or after the check-in date. Please contact support.'];
         }
 
@@ -193,6 +193,60 @@ class BookingLifecycleService
         }
 
         return $done;
+    }
+
+    /**
+     * Front desk: record that the guest arrived.
+     *
+     * @return array{ok:bool,message:string}
+     */
+    public function markCheckedIn(Booking $booking): array
+    {
+        if ($booking->status !== 'confirmed') {
+            return ['ok' => false, 'message' => 'Only a confirmed reservation can be checked in.'];
+        }
+        if ($booking->checked_in_at) {
+            return ['ok' => false, 'message' => 'This guest is already checked in.'];
+        }
+
+        $today = site_today(); // calendar day where the hotel is (Admin → Settings time zone)
+        if ($booking->check_in && $booking->check_in->toDateString() > $today) {
+            return ['ok' => false, 'message' => 'A guest can be checked in on or after the check-in date.'];
+        }
+        if ($booking->check_out && $booking->check_out->toDateString() < $today) {
+            return ['ok' => false, 'message' => 'This stay has already ended.'];
+        }
+
+        $booking->forceFill(['checked_in_at' => now()])->save();
+
+        return ['ok' => true, 'message' => "Guest checked in for booking #{$booking->booking_reference}."];
+    }
+
+    /**
+     * Front desk: the guest never arrived. The room is released for the remaining nights and,
+     * as a no-show is not a refundable cancellation, money already paid is kept.
+     *
+     * @return array{ok:bool,message:string}
+     */
+    public function markNoShow(Booking $booking): array
+    {
+        if ($booking->status !== 'confirmed') {
+            return ['ok' => false, 'message' => 'Only a confirmed reservation can be marked as a no-show.'];
+        }
+        if ($booking->checked_in_at) {
+            return ['ok' => false, 'message' => 'This guest has checked in and cannot be a no-show.'];
+        }
+        if ($booking->check_in && $booking->check_in->toDateString() > site_today()) {
+            return ['ok' => false, 'message' => 'A no-show can be recorded on or after the check-in date.'];
+        }
+
+        if (! $this->cancel($booking, 'Guest did not arrive (no-show)', false)) {
+            return ['ok' => false, 'message' => 'The reservation could not be updated. Please try again.'];
+        }
+
+        $booking->forceFill(['no_show_at' => now()])->save();
+
+        return ['ok' => true, 'message' => "Booking #{$booking->booking_reference} marked as a no-show and the room released."];
     }
 
     /**

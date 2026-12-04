@@ -21,19 +21,19 @@
             'key'   => 'hotels',
             'label' => 'Hotels',
             'icon'  => 'fa-solid fa-hotel',
-            'route' => route('search.index'),
+            'route' => route('booking.history', ['tab' => 'hotels']),
         ],
         [
             'key'   => 'flights',
             'label' => 'Flights',
             'icon'  => 'fa-solid fa-plane',
-            'route' => route('search.index'),
+            'route' => route('flights.index'),
         ],
         [
             'key'   => 'activities',
             'label' => 'Activities',
             'icon'  => 'fa-solid fa-icons',
-            'route' => route('packages'),
+            'route' => route('booking.history', ['tab' => 'packages']),
         ],
         [
             'key'   => 'messages',

@@ -45,7 +45,12 @@
                         'cancelled' => 'bg-danger',
                         default     => 'bg-secondary',
                     };
-                    $payBg = $b->payment_status === 'paid' ? 'bg-success' : 'bg-warning text-dark';
+                    $payBg = match($b->payment_status) {
+                        'paid'                        => 'bg-success',
+                        'refunded', 'refund_pending'  => 'bg-info',
+                        'failed', 'cancelled'         => 'bg-secondary',
+                        default                       => 'bg-warning text-dark',
+                    };
                 @endphp
 
                 <div class="card border-0 shadow-xs rounded-4 overflow-hidden bg-white" style="border: 1px solid #e2e8f0 !important;">
@@ -56,7 +61,7 @@
                                 {{ $b->booking_status }}
                             </span>
                             <span class="badge {{ $payBg }} fw-bold px-2 py-1" style="font-size: 10.5px; border-radius: 4px; text-transform: uppercase;">
-                                Payment: {{ $b->payment_status }}
+                                Payment: {{ str_replace('_', ' ', (string) $b->payment_status) }}
                             </span>
                         </div>
                         <small class="text-muted" style="font-size: 11.5px;">Booked on {{ $b->created_at->format('M d, Y') }}</small>
@@ -66,13 +71,13 @@
                         <div class="row g-3 align-items-center">
                             {{-- Property Thumbnail --}}
                             <div class="col-md-3">
-                                <img src="{{ $prop->primary_image ?? 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80' }}" class="rounded-3 w-100" style="height: 120px; object-fit: cover;" alt="{{ $prop->name ?? 'Stay' }}">
+                                <img src="{{ media_url($prop?->primary_image) }}" onerror="this.onerror=null;this.src='{{ asset('images/placeholder-hotel.svg') }}';" class="rounded-3 w-100" style="height: 120px; object-fit: cover;" alt="{{ $prop?->name ?? '' }}" loading="lazy">
                             </div>
 
                             {{-- Stay Details --}}
                             <div class="col-md-6">
-                                <h6 class="fw-bold text-dark mb-1">{{ $prop->name ?? 'Hotel Stay' }}</h6>
-                                <p class="text-muted small mb-2" style="font-size: 12px;"><i class="fa-solid fa-location-dot text-primary me-1"></i> {{ $prop->city ?? ($prop->address ?? 'Bangladesh') }}</p>
+                                <h6 class="fw-bold text-dark mb-1">{{ $prop?->name ?? 'Property no longer listed' }}</h6>
+                                <p class="text-muted small mb-2" style="font-size: 12px;"><i class="fa-solid fa-location-dot text-primary me-1"></i> {{ $prop?->city ?: ($prop?->address ?: '—') }}</p>
 
                                 <div class="d-flex flex-wrap gap-3 p-2 bg-light rounded-3 text-secondary small" style="font-size: 12px;">
                                     <div>
@@ -87,16 +92,16 @@
                                     <div class="border-end pe-3"></div>
                                     <div>
                                         <span class="text-muted d-block" style="font-size: 10px;">Guests</span>
-                                        <strong><i class="fa-solid fa-user-group text-info me-1"></i> {{ $b->adults_count ?? 2 }} Adults, {{ $b->children_count ?? 0 }} Kids</strong>
+                                        <strong><i class="fa-solid fa-user-group text-info me-1"></i> {{ $b->guests ?? '—' }} {{ (int) $b->guests === 1 ? 'Guest' : 'Guests' }}</strong>
                                     </div>
                                 </div>
                             </div>
 
                             {{-- Price & Actions --}}
                             <div class="col-md-3 text-md-end border-start-md">
-                                <small class="text-muted d-block" style="font-size: 10.5px;">Total Paid Amount</small>
+                                <small class="text-muted d-block" style="font-size: 10.5px;">{{ $b->payment_status === 'paid' ? 'Total Paid Amount' : 'Total Amount' }}</small>
                                 <div class="fw-bold text-primary mb-2" style="font-size: 18px; color: #2067e1 !important;">
-                                    {{ \App\Services\CurrencyService::format($b->total_price) }}
+                                    {{ \App\Services\CurrencyService::format($b->amount) }}
                                 </div>
 
                                 <div class="d-flex flex-column gap-1.5">
@@ -127,9 +132,9 @@
                             <form action="{{ route('user.bookings.cancel', $b->booking_reference) }}" method="POST">
                                 @csrf
                                 <div class="modal-body p-4">
-                                    <p class="text-dark small mb-3">Are you sure you want to cancel your stay at <strong>{{ $prop->name ?? 'Hotel' }}</strong>?</p>
+                                    <p class="text-dark small mb-3">Are you sure you want to cancel your stay at <strong>{{ $prop?->name ?? 'this property' }}</strong>?</p>
                                     <label class="fw-bold small text-dark mb-1">Reason for cancellation (optional):</label>
-                                    <textarea name="cancellation_reason" class="form-control form-control-sm rounded-3" rows="3" placeholder="Please let us know why you are cancelling..." style="font-size: 12.5px;"></textarea>
+                                    <textarea name="cancellation_reason" maxlength="500" class="form-control form-control-sm rounded-3" rows="3" placeholder="Please let us know why you are cancelling..." style="font-size: 12.5px;"></textarea>
                                 </div>
                                 <div class="modal-footer border-0 pt-0">
                                     <button type="button" class="btn btn-light btn-sm rounded-3 px-3 fw-semibold" data-bs-dismiss="modal">Keep Booking</button>

@@ -129,7 +129,7 @@ class BookingFlowController extends Controller
         $data = $request->validate([
             'property_id'   => 'required|integer',
             'room_id'       => 'required|integer',
-            'check_in'      => 'required|date_format:Y-m-d|after_or_equal:today',
+            'check_in'      => 'required|date_format:Y-m-d|after_or_equal:' . site_today(),
             'check_out'     => 'required|date_format:Y-m-d|after:check_in',
             'rooms'         => 'nullable|integer|min:1|max:' . BookingPriceCalculator::MAX_ROOMS_PER_BOOKING,
             'guests'        => 'nullable|integer|min:1|max:40',
@@ -195,7 +195,7 @@ class BookingFlowController extends Controller
             'guest_name'        => 'required|string|min:2|max:100',
             'guest_email'       => 'required|email|max:150',
             'guest_phone'       => ['required', 'string', 'max:20', 'regex:/^\+?[0-9\s\-()]{7,20}$/'],
-            'check_in'          => 'required|date|after_or_equal:today',
+            'check_in'          => 'required|date|after_or_equal:' . site_today(),
             'check_out'         => 'required|date|after:check_in',
             'guests'            => 'required|integer|min:1|max:40',
             'rooms'             => 'nullable|integer|min:1|max:' . BookingPriceCalculator::MAX_ROOMS_PER_BOOKING,
@@ -396,6 +396,13 @@ class BookingFlowController extends Controller
 
         if ($user) {
             app(\App\Services\VIPLoyaltyService::class)->clearUserCache((int) $user->id);
+
+            // "I agree to receive updates and promotions" ticked by a signed-in guest: record the opt-in.
+            // An unticked box never withdraws an earlier choice (that is done in Subscriptions or by unsubscribing).
+            if ($request->boolean('marketing_opt_in')) {
+                $user->preferences = array_merge((array) ($user->preferences ?? []), ['promo_emails' => true, 'trip_offers' => true]);
+                $user->save();
+            }
         }
 
         // Pay-at-hotel bookings are confirmed immediately; online bookings confirm from the payment callback.
@@ -507,7 +514,13 @@ class BookingFlowController extends Controller
             ->limit(50)
             ->get();
 
-        return view('pages.my-bookings', compact('bookings', 'packageBookings', 'transferBookings'));
+        $flightRequests = \App\Models\FlightRequest::where(fn ($q) => $owned($q, 'passenger_email'))
+            ->with('inquiry:id,status')
+            ->latest()
+            ->limit(50)
+            ->get();
+
+        return view('pages.my-bookings', compact('bookings', 'packageBookings', 'transferBookings', 'flightRequests'));
     }
 
     /** POST /my-bookings/{reference}/cancel — Self-service booking cancellation */
@@ -602,8 +615,8 @@ class BookingFlowController extends Controller
             $checkOut = null;
         }
 
-        if (!$checkIn || $checkIn->lt(now()->startOfDay())) {
-            $checkIn = now()->addDay()->startOfDay();
+        if (!$checkIn || $checkIn->toDateString() < site_today()) {
+            $checkIn = Carbon::parse(site_today(1))->startOfDay();
         }
         if (!$checkOut || $checkOut->lte($checkIn)) {
             $checkOut = $checkIn->copy()->addDays($out ? 1 : 2);

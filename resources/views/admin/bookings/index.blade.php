@@ -8,6 +8,7 @@
     <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
         <h1 class="page-title m-0">Booking &amp; Reservation Management</h1>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <a href="{{ route('admin.bookings.create') }}" class="btn-add-primary" style="height:32px; font-size:12px;"><i class="fa-solid fa-plus me-1"></i> New Reservation</a>
             <button type="button" class="btn-tbl-copy" onclick="copyTableToClipboard('bookingsTable')" title="Copy Table to Clipboard"><i class="fa-regular fa-copy"></i> Copy</button>
             <button type="button" class="btn-tbl-excel" onclick="exportTableExcel('bookingsTable', 'bookings')" title="Export to Excel"><i class="fa-solid fa-file-excel"></i> XL</button>
             <a href="{{ route('admin.bookings.export') }}" class="btn-export-csv" title="Export CSV"><i class="fa-solid fa-file-csv"></i> CSV</a>

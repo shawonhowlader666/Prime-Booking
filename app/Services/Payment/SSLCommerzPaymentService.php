@@ -178,6 +178,57 @@ class SSLCommerzPaymentService
     }
 
     /**
+     * Ask SSLCommerz to return money to the payer (Refund API, "Initiate the Refund").
+     *
+     * Only an explicit `status = success` counts as sent. `processing` means the gateway
+     * already holds a refund for this payment. Anything else is a refusal and no money moved.
+     *
+     * @return array{ok:bool,state:string,reference:?string,message:string}
+     */
+    public function refund(string $bankTranId, float $amount, string $remarks, string $refundTransId): array
+    {
+        if ($bankTranId === '' || $amount <= 0 || ! $this->isConfigured()) {
+            return ['ok' => false, 'state' => 'not_sent', 'reference' => null, 'message' => 'The SSLCommerz gateway is not configured, or this payment has no bank transaction id.'];
+        }
+
+        try {
+            $response = Http::timeout(30)->get("{$this->baseUrl}/validator/api/merchantTransIDvalidationAPI.php", [
+                'bank_tran_id'    => $bankTranId,
+                'refund_trans_id' => mb_substr($refundTransId, 0, 30),
+                'store_id'        => $this->storeId,
+                'store_passwd'    => $this->storePassword,
+                'refund_amount'   => number_format($amount, 2, '.', ''),
+                'refund_remarks'  => mb_substr($remarks, 0, 255),
+                'format'          => 'json',
+            ]);
+
+            $data = $response->json();
+            if (! $response->successful() || ! is_array($data)) {
+                return ['ok' => false, 'state' => 'unknown', 'reference' => null, 'message' => 'SSLCommerz did not give a readable answer (HTTP ' . $response->status() . '). Check the merchant panel before trying again.'];
+            }
+
+            $connect = (string) ($data['APIConnect'] ?? '');
+            $status  = strtolower((string) ($data['status'] ?? ''));
+            $ref     = (string) ($data['refund_ref_id'] ?? '');
+            $reason  = trim((string) ($data['errorReason'] ?? ''));
+
+            if ($connect === 'DONE' && $status === 'success' && $ref !== '') {
+                return ['ok' => true, 'state' => 'success', 'reference' => $ref, 'message' => 'Refund sent through SSLCommerz.'];
+            }
+
+            if ($connect === 'DONE' && $status === 'processing') {
+                return ['ok' => false, 'state' => 'processing', 'reference' => $ref ?: null, 'message' => 'SSLCommerz already has a refund in progress for this payment.' . ($reason !== '' ? " ({$reason})" : '')];
+            }
+
+            return ['ok' => false, 'state' => 'refused', 'reference' => null, 'message' => 'SSLCommerz refused the refund: ' . ($reason !== '' ? $reason : ($connect !== 'DONE' ? "connection {$connect}" : 'no reason given')) . '.'];
+        } catch (\Throwable $e) {
+            Log::error('SSLCommerz refund exception: ' . $e->getMessage());
+
+            return ['ok' => false, 'state' => 'unknown', 'reference' => null, 'message' => 'SSLCommerz could not be reached. Check the merchant panel before trying again: the refund may or may not have been sent.'];
+        }
+    }
+
+    /**
      * Verify the verify_sign hash SSLCommerz attaches to its POST callbacks,
      * proving the request body was produced with our store password.
      */

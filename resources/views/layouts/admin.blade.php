@@ -2180,7 +2180,7 @@
             </div>
 
             {{-- 3. Marketing & Sales --}}
-            @php $isMarketingActive = request()->routeIs('admin.promotions.*', 'admin.packages.*', 'admin.deals.*', 'admin.coupons.*'); @endphp
+            @php $isMarketingActive = request()->routeIs('admin.promotions.*', 'admin.packages.*', 'admin.deals.*', 'admin.coupons.*', 'admin.transfers.*', 'admin.price-alerts.*', 'admin.search-insights.*'); @endphp
             <div class="sb-nav-group">
                 <button class="sb-nav-toggle {{ $isMarketingActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuMarketing" aria-expanded="{{ $isMarketingActive ? 'true' : 'false' }}" data-label="Marketing">
                     <div class="d-flex align-items-center gap-2">
@@ -2202,13 +2202,22 @@
                         <a href="{{ route('admin.coupons.index') }}" class="sb-sub-item {{ request()->routeIs('admin.coupons.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Promo Coupons
                         </a>
+                        <a href="{{ route('admin.transfers.index') }}" class="sb-sub-item {{ request()->routeIs('admin.transfers.*') ? 'active' : '' }}">
+                            <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Airport Transfers
+                        </a>
+                        <a href="{{ route('admin.price-alerts.index') }}" class="sb-sub-item {{ request()->routeIs('admin.price-alerts.*') ? 'active' : '' }}">
+                            <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Guest Price Alerts
+                        </a>
+                        <a href="{{ route('admin.search-insights.index') }}" class="sb-sub-item {{ request()->routeIs('admin.search-insights.*') ? 'active' : '' }}">
+                            <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Search Insights
+                        </a>
                     </div>
                 </div>
             </div>
 
             {{-- 4. Accounts & Finance --}}
             @php 
-                $isFinanceActive = request()->routeIs('admin.accounts.*', 'admin.payouts.*'); 
+                $isFinanceActive = request()->routeIs('admin.accounts.*', 'admin.payouts.*', 'admin.transactions.*'); 
                 $finTotalBadge = $adminBadgeCounts['finance_total'] ?? 0;
             @endphp
             <div class="sb-nav-group">
@@ -2232,6 +2241,9 @@
                         <a href="{{ route('admin.accounts.vendor-statements') }}" class="sb-sub-item {{ request()->routeIs('admin.accounts.vendor-statements') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Vendor Settlements
                         </a>
+                        <a href="{{ route('admin.transactions.index') }}" class="sb-sub-item {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}">
+                            <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Payment Transactions
+                        </a>
                         <a href="{{ route('admin.payouts.index') }}" data-badge-key="payouts" data-parent-badge-id="badgeFinanceTotal" class="sb-sub-item {{ request()->routeIs('admin.payouts.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Payout Approvals
                             @php $payCount = $adminBadgeCounts['pending_payouts'] ?? 0; @endphp
@@ -2242,7 +2254,7 @@
             </div>
 
             {{-- 5. Users & Vendors --}}
-            @php $isAccountsActive = request()->routeIs('admin.users.*', 'admin.tenants.*'); @endphp
+            @php $isAccountsActive = request()->routeIs('admin.users.*', 'admin.tenants.*', 'admin.subscriptions.*'); @endphp
             <div class="sb-nav-group">
                 <button class="sb-nav-toggle {{ $isAccountsActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuAccounts" aria-expanded="{{ $isAccountsActive ? 'true' : 'false' }}" data-label="Users &amp; Vendors">
                     <div class="d-flex align-items-center gap-2">
@@ -2257,6 +2269,11 @@
                         </a>
                         <a href="{{ route('admin.tenants.index') }}" class="sb-sub-item {{ request()->routeIs('admin.tenants.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Vendor Tenants &amp; PMS
+                        </a>
+                        <a href="{{ route('admin.subscriptions.index') }}" class="sb-sub-item {{ request()->routeIs('admin.subscriptions.*') ? 'active' : '' }}">
+                            <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Partner Plan Requests
+                            @php $pbPendingPlans = \App\Models\VendorSubscription::where('status', 'pending')->count(); @endphp
+                            @if($pbPendingPlans > 0)<span class="sb-menu-badge sb-badge-warning ms-auto">{{ $pbPendingPlans }}</span>@endif
                         </a>
                         <a href="http://127.0.0.1:8080/" target="_blank" class="sb-sub-item text-warning fw-bold">
                             <i class="fa-solid fa-desktop me-1" style="font-size:10px;"></i> 🚀 Launch HotelAir PMS
@@ -2357,7 +2374,7 @@
             </div>
 
             <div class="sb-section-header">System</div>
-            <a href="{{ route('admin.settings.index') }}" class="sb-nav-item {{ request()->routeIs('admin.settings.*', 'admin.site-settings.*', 'admin.gateways.*') ? 'active' : '' }}" data-label="Settings">
+            <a href="{{ route('admin.settings.index') }}" class="sb-nav-item {{ request()->routeIs('admin.settings.*', 'admin.site-settings.*') ? 'active' : '' }}" data-label="Settings">
                 <i class="fa-solid fa-gear"></i> <span>Settings</span>
             </a>
             <a href="{{ route('admin.email-templates.index') }}" class="sb-nav-item {{ request()->routeIs('admin.email-templates.*') ? 'active' : '' }}" data-label="Email Templates">
@@ -2366,6 +2383,17 @@
             <a href="{{ route('admin.activity.index') }}" class="sb-nav-item {{ request()->routeIs('admin.activity.*') ? 'active' : '' }}" data-label="Audit Logs">
                 <i class="fa-solid fa-shield-halved"></i> <span>Activity Audit Logs</span>
             </a>
+            @if(auth()->user()?->isSuperAdmin())
+            <a href="{{ route('admin.gateways.index') }}" class="sb-nav-item {{ request()->routeIs('admin.gateways.*') ? 'active' : '' }}" data-label="Payment Gateways">
+                <i class="fa-solid fa-credit-card"></i> <span>Payment Gateways</span>
+            </a>
+            <a href="{{ route('admin.banned-ips.index') }}" class="sb-nav-item {{ request()->routeIs('admin.banned-ips.*') ? 'active' : '' }}" data-label="Blocked IPs">
+                <i class="fa-solid fa-ban"></i> <span>Blocked IP Addresses</span>
+            </a>
+            @endif
+            <a href="{{ route('admin.system.health') }}" target="_blank" rel="noopener" class="sb-nav-item" data-label="System Health">
+                <i class="fa-solid fa-heart-pulse"></i> <span>System Health</span>
+            </a>
 
             <div class="sb-section-header">Live Site</div>
             <a href="{{ route('home') }}" target="_blank" class="sb-nav-item" style="color: rgba(80,210,255,0.8);" data-label="Public Website">
@@ -2373,6 +2401,26 @@
             </a>
 
         </nav>
+        {{-- An admin limited to some sections does not see menu entries of the others (the server refuses them anyway). --}}
+        @php $pbClosedPaths = \App\Services\Auth\AdminAccess::closedPaths(auth()->user()); @endphp
+        @if($pbClosedPaths !== [])
+        <script>
+        (function () {
+            const closed = @json($pbClosedPaths);
+            const nav = document.currentScript.previousElementSibling;
+            if (!nav) return;
+            nav.querySelectorAll('a[href]').forEach(function (link) {
+                let segment = '';
+                try { segment = new URL(link.href, location.origin).pathname.split('/').filter(Boolean)[1] || ''; } catch (e) { return; }
+                if (link.pathname.split('/').filter(Boolean)[0] === 'admin' && closed.includes(segment)) link.style.display = 'none';
+            });
+            nav.querySelectorAll('.sb-nav-group').forEach(function (group) {
+                const links = Array.from(group.querySelectorAll('.sb-sub-menu a'));
+                if (links.length && links.every(function (link) { return link.style.display === 'none' || !link.pathname.startsWith('/admin/'); })) group.style.display = 'none';
+            });
+        })();
+        </script>
+        @endif
 
     </aside>
 
@@ -2452,7 +2500,27 @@
 
         <!-- Page Content -->
         <main style="flex: 1;">
-            @yield('content')
+            {{-- A refused action or a failed form must always be visible: pages that do not print it themselves get it here. --}}
+            @php
+                $pbPageContent = $__env->yieldContent('content');
+                $pbFlashError  = session('error');
+                $pbFormErrors  = isset($errors) ? $errors->all() : [];
+                $pbShowError   = $pbFlashError && ! str_contains($pbPageContent, e($pbFlashError));
+                $pbShowErrors  = $pbFormErrors !== [] && ! str_contains($pbPageContent, e($pbFormErrors[0]));
+            @endphp
+            @if($pbShowError || $pbShowErrors)
+                <div class="alert alert-danger mb-0" role="alert" style="margin:12px 16px 0; border-radius:4px; font-size:13px;">
+                    @if($pbShowError)
+                        <div><i class="fa-solid fa-circle-exclamation me-1"></i> {{ $pbFlashError }}</div>
+                    @endif
+                    @if($pbShowErrors)
+                        @foreach($pbFormErrors as $pbFormError)
+                            <div><i class="fa-solid fa-circle-exclamation me-1"></i> {{ $pbFormError }}</div>
+                        @endforeach
+                    @endif
+                </div>
+            @endif
+            {!! $pbPageContent !!}
         </main>
 
     </div>

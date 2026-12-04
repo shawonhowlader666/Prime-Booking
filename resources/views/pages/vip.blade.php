@@ -291,7 +291,7 @@
                             {{ strtoupper(substr($user->name ?? 'S', 0, 1)) }}
                         </div>
                         <div>
-                    <h3 class="fw-bold mb-1" style="font-size: 21px; color: #1e293b;">Hi {{ $user->name ?? 'Shawon' }}</h3>
+                    <h3 class="fw-bold mb-1" style="font-size: 21px; color: #1e293b;">Hi {{ auth()->user()?->name ?? 'there' }}</h3>
                     <div class="vip-badge-pill">
                         <div class="vip-tag"><span style="font-size: 7.5px;">★</span>VIP</div>
                         <div class="vip-tier-name" style="background-color: {{ $activeBadgeColor }};">{{ $currentTier }}</div>

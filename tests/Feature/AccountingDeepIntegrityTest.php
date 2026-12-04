@@ -578,7 +578,17 @@ class AccountingDeepIntegrityTest extends TestCase
             'status'     => 'verified',
         ]);
 
-        // 3. Assert User Loyalty Points were auto-credited (20,000 / 1000 = 20 points)
+        // 3. Loyalty points were earned (20,000 / 1000 = 20): pending until the stay is over,
+        //    then released into the wallet by rewards:process.
+        $this->assertDatabaseHas('reward_point_lots', [
+            'user_id' => $user->id,
+            'points'  => 20,
+            'status'  => 'pending',
+        ]);
+
+        $this->travelTo(now()->addDays(30));
+        app(\App\Services\RewardPointService::class)->releaseDuePoints();
+
         $this->assertDatabaseHas('user_rewards', [
             'user_id'        => $user->id,
             'points_balance' => 20,

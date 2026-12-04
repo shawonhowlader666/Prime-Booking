@@ -329,7 +329,10 @@ class AccountingApiController extends Controller
 
         $userSummary = $rewardService->getUserRewardSummary($user);
         $availablePoints = $userSummary['points_balance'] ?? 0;
-        $maxRedeemableBdt = $rewardService->convertPointsToBdt($availablePoints);
+        // Bounded by the wallet and by the admin's cap on how much of a booking points may pay.
+        $maxRedeemableBdt = $rewardService->convertPointsToBdt(
+            min((int) $availablePoints, $rewardService->maxRedeemablePoints((float) $amount))
+        );
 
         $commRate = (float) ($property?->commission_rate ?? \App\Services\AccountingService::defaultCommissionRate());
         $commAmount = round($amount * ($commRate / 100.0), 2);

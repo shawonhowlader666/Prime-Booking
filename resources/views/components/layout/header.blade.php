@@ -343,7 +343,7 @@
                     <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
                 </svg>
                 <span style="font-size: 14px; font-weight: 400; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                    {{ request('destination', 'Enter a destination or property') }}
+                    <span data-pbs="dest">{{ request('destination', 'Enter a destination or property') }}</span>
                 </span>
             </button>
 
@@ -360,8 +360,8 @@
                     <line x1="3" y1="10" x2="21" y2="10"/>
                 </svg>
                 <div style="line-height: 1.2;">
-                    <span style="font-size: 13px; font-weight: 700; color: #1e293b; display: block;">1 Sep 2026</span>
-                    <span style="font-size: 10px; color: #64748b;">Tuesday</span>
+                    <span data-pbs="in-date" style="font-size: 13px; font-weight: 700; color: #1e293b; display: block;">—</span>
+                    <span data-pbs="in-day" style="font-size: 10px; color: #64748b;">&nbsp;</span>
                 </div>
             </button>
 
@@ -378,8 +378,8 @@
                     <line x1="3" y1="10" x2="21" y2="10"/>
                 </svg>
                 <div style="line-height: 1.2;">
-                    <span style="font-size: 13px; font-weight: 700; color: #1e293b; display: block;">8 Sep 2026</span>
-                    <span style="font-size: 10px; color: #64748b;">Tuesday</span>
+                    <span data-pbs="out-date" style="font-size: 13px; font-weight: 700; color: #1e293b; display: block;">—</span>
+                    <span data-pbs="out-day" style="font-size: 10px; color: #64748b;">&nbsp;</span>
                 </div>
             </button>
 
@@ -396,8 +396,8 @@
                     <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
                 </svg>
                 <div style="line-height: 1.2;">
-                    <span style="font-size: 13px; font-weight: 700; color: #1e293b; display: block;">2 adults</span>
-                    <span style="font-size: 10px; color: #64748b;">2 rooms</span>
+                    <span data-pbs="adults" style="font-size: 13px; font-weight: 700; color: #1e293b; display: block;">—</span>
+                    <span data-pbs="rooms" style="font-size: 10px; color: #64748b;">&nbsp;</span>
                 </div>
             </button>
 
@@ -420,7 +420,7 @@
                     <i class="fa-solid fa-magnifying-glass text-primary fs-6"></i>
                     <div style="line-height: 1.2;" class="overflow-hidden text-truncate">
                         <span class="fw-bold text-dark d-block text-truncate" style="font-size: 13px;">{{ request('destination', 'Search Hotels & Destinations') }}</span>
-                        <span class="text-muted text-truncate d-block" style="font-size: 10px;">1 Sep - 8 Sep • 2 Adults, 2 Rooms</span>
+                        <span data-pbs="summary" class="text-muted text-truncate d-block" style="font-size: 10px;">&nbsp;</span>
                     </div>
                 </div>
                 <span class="badge bg-primary text-white rounded-pill px-3 py-1.5 fw-bold flex-shrink-0" style="font-size: 11px;">Change</span>
@@ -431,11 +431,36 @@
 </div>
 
 <script>
-window.addEventListener('scroll', function () {
-    const bar = document.getElementById('pbStickyBar');
-    if (!bar) return;
-    bar.style.transform = window.scrollY > 280 ? 'translateY(0%)' : 'translateY(-100%)';
-});
+(function () {
+    // The sticky bar repeats what is in the main search box (place, dates, guests, rooms).
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    function val(id) { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
+    function set(key, text) { document.querySelectorAll('[data-pbs="' + key + '"]').forEach(function (el) { el.textContent = text; }); }
+    function day(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T00:00:00') : null; }
+    function sync() {
+        const dest = val('pbDestinationInput');
+        if (dest) set('dest', dest);
+        const a = day(val('inputCheckIn')), b = day(val('inputCheckOut'));
+        if (a) { set('in-date', a.getDate() + ' ' + MONTHS[a.getMonth()] + ' ' + a.getFullYear()); set('in-day', DAYS[a.getDay()]); }
+        if (b) { set('out-date', b.getDate() + ' ' + MONTHS[b.getMonth()] + ' ' + b.getFullYear()); set('out-day', DAYS[b.getDay()]); }
+        const adults = parseInt(val('inputGuests'), 10) || 0, rooms = parseInt(val('inputRooms'), 10) || 0, kids = parseInt(val('inputChildren'), 10) || 0;
+        if (adults) set('adults', adults + (adults === 1 ? ' adult' : ' adults') + (kids ? ', ' + kids + (kids === 1 ? ' child' : ' children') : ''));
+        if (rooms) set('rooms', rooms + (rooms === 1 ? ' room' : ' rooms'));
+        if (a && b && adults && rooms) {
+            set('summary', a.getDate() + ' ' + MONTHS[a.getMonth()] + ' - ' + b.getDate() + ' ' + MONTHS[b.getMonth()] + ' • ' +
+                adults + (adults === 1 ? ' Adult' : ' Adults') + ', ' + rooms + (rooms === 1 ? ' Room' : ' Rooms'));
+        }
+    }
+    window.addEventListener('scroll', function () {
+        const bar = document.getElementById('pbStickyBar');
+        if (!bar) return;
+        const show = window.scrollY > 280;
+        if (show && bar.style.transform !== 'translateY(0%)') sync();
+        bar.style.transform = show ? 'translateY(0%)' : 'translateY(-100%)';
+    });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync); else sync();
+})();
 </script>
 @endif
 

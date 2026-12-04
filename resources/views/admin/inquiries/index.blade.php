@@ -175,6 +175,9 @@
                         </td>
                         <td style="font-size:12px; color:#475569; max-width:240px; white-space:normal;">
                             {{ Str::limit($inq->message ?? 'No details provided.', 85) }}
+                            @if($inq->reply)
+                                <div class="mt-1" style="font-size:11px; color:#16a34a;"><i class="fa-solid fa-reply me-1"></i>{{ Str::limit($inq->reply, 70) }}</div>
+                            @endif
                         </td>
                         <td style="font-size:11.5px; color:#8c8c8c;">
                             {{ $inq->created_at ? (is_string($inq->created_at) ? $inq->created_at : $inq->created_at->format('M d, Y, h:i A')) : 'N/A' }}
@@ -201,6 +204,16 @@
                                         <a class="dropdown-item py-1.5 px-3" href="https://wa.me/88{{ preg_replace('/[^0-9]/', '', $inq->phone) }}" target="_blank">
                                             <i class="fa-brands fa-whatsapp text-success me-2"></i> WhatsApp Message
                                         </a>
+                                    </li>
+                                    <li>
+                                        <button type="button" class="dropdown-item py-1.5 px-3" data-bs-toggle="modal" data-bs-target="#inquiryReplyModal"
+                                                data-action="{{ route('admin.inquiries.reply', $inq->id) }}"
+                                                data-guest="{{ $inq->name }}"
+                                                data-email="{{ $inq->email }}"
+                                                data-message="{{ $inq->message }}"
+                                                data-reply="{{ $inq->reply }}">
+                                            <i class="fa-solid fa-reply text-primary me-2"></i> {{ $inq->reply ? 'Edit Reply' : 'Reply to Guest' }}
+                                        </button>
                                     </li>
                                     <li><hr class="dropdown-divider my-1"></li>
                                     <li>
@@ -236,5 +249,40 @@
     </div>
 
 </div>
+
+{{-- Reply to guest --}}
+<div class="modal fade" id="inquiryReplyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="POST" action="#" class="modal-content" id="inquiryReplyForm" style="border-radius:6px;">
+            @csrf
+            <div class="modal-header py-2">
+                <h6 class="modal-title fw-bold"><i class="fa-solid fa-reply me-1 text-primary"></i> Reply to <span id="inquiryReplyGuest"></span></h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" style="font-size:13px;">
+                <div class="mb-2 p-2" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:4px; font-size:12px; color:#475569; white-space:pre-wrap;" id="inquiryReplyMessage"></div>
+                <label for="inquiryReplyText" class="form-label fw-bold mb-1" style="font-size:12px;">Your reply</label>
+                <textarea name="reply" id="inquiryReplyText" class="form-control form-control-sm" rows="5" maxlength="2000" required></textarea>
+                <div class="text-muted mt-1" style="font-size:11.5px;" id="inquiryReplyHint"></div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">Close</button>
+                <button type="submit" class="btn-add-primary" style="height:32px; font-size:12px;"><i class="fa-solid fa-paper-plane me-1"></i> Send Reply</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+document.getElementById('inquiryReplyModal')?.addEventListener('show.bs.modal', function (event) {
+    const d = event.relatedTarget ? event.relatedTarget.dataset : {};
+    document.getElementById('inquiryReplyForm').action = d.action || '#';
+    document.getElementById('inquiryReplyGuest').textContent = d.guest || '';
+    document.getElementById('inquiryReplyMessage').textContent = d.message || '';
+    document.getElementById('inquiryReplyText').value = d.reply || '';
+    document.getElementById('inquiryReplyHint').textContent = d.email
+        ? 'The reply is e-mailed to ' + d.email + '.'
+        : 'This guest left no e-mail address. The reply is saved; contact them by phone.';
+});
+</script>
 @endsection
 

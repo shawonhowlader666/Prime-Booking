@@ -167,6 +167,26 @@ class VendorDashboardController extends Controller
 
         return back()->with('success', "Booking #{$booking->booking_reference} status updated to {$new}.");
     }
+    /** Front desk: check the guest in, or record that the guest never arrived. */
+    public function frontDesk(Request $request, $reference)
+    {
+        $propertyIds = Property::where('vendor_id', $this->vendorId())->pluck('id');
+        $booking = Booking::where(function ($q) use ($reference) {
+                $q->where('booking_reference', $reference)->orWhere('id', $reference);
+            })
+            ->whereIn('property_id', $propertyIds)
+            ->firstOrFail();
+
+        $validated = $request->validate(['action' => 'required|string|in:check_in,no_show']);
+
+        $lifecycle = app(\App\Services\Booking\BookingLifecycleService::class);
+        $result = $validated['action'] === 'check_in'
+            ? $lifecycle->markCheckedIn($booking)
+            : $lifecycle->markNoShow($booking);
+
+        return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
     public function updatePaymentStatus(Request $request, $id)
     {
         $vendorId = $this->vendorId();

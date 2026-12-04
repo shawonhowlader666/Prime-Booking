@@ -177,7 +177,7 @@ class AdminVendorValidSubmitTest extends TestCase
         $this->asAdmin('POST', route('admin.accounts.manual-entry'), ['type' => 'credit', 'category' => 'adjustment', 'gross_amount' => 500, 'payment_method' => 'cash', 'description' => 'Manual correction'], 'ledger manual entry');
         $this->assertTrue(DB::table('accounting_ledgers')->where('description', 'Manual correction')->exists());
 
-        $this->asAdmin('POST', route('admin.rewards.settings.update'), ['reward_spend_per_point' => 100, 'reward_point_value_bdt' => 1, 'reward_min_redemption_points' => 100], 'reward settings');
+        $this->asAdmin('POST', route('admin.rewards.settings.update'), ['reward_spend_per_point' => 100, 'reward_point_value_bdt' => 1, 'reward_min_redemption_points' => 100, 'reward_payout_gateways' => ['bkash', 'nagad']], 'reward settings');
 
         $this->asAdmin('POST', route('admin.rooms.availability.bulk-update'), [
             'room_id' => $this->room->id, 'start_date' => now()->addDay()->toDateString(), 'end_date' => now()->addDays(3)->toDateString(), 'action' => 'set_price', 'price' => 5500,

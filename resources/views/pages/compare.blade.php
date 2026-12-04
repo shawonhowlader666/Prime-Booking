@@ -71,7 +71,7 @@
                                     </small>
                                     <div class="d-flex align-items-center justify-content-between mb-2">
                                         <div class="d-flex align-items-center gap-1">
-                                            <span class="badge bg-primary fw-bold" style="font-size: 11px;">{{ number_format((float)($prop->rating_score ?? 8.5), 1) }}</span>
+                                            <span class="badge bg-primary fw-bold" style="font-size: 11px;">{{ (int) ($prop->total_reviews ?? 0) > 0 && (float) $prop->rating_score > 0 ? number_format((float) $prop->rating_score, 1) : '—' }}</span>
                                             <small class="text-muted" style="font-size: 11px;">({{ $prop->total_reviews ?: 12 }} reviews)</small>
                                         </div>
                                         <div class="fw-bold text-danger fs-6">৳{{ number_format((float)$prop->price_per_night) }}<small class="text-muted fw-normal" style="font-size: 10px;">/nt</small></div>

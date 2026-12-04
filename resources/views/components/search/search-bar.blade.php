@@ -276,7 +276,7 @@
         
         @php
             // Dates: reject malformed or past values (old bookmarks) and keep check-out after check-in.
-            $pbToday = date('Y-m-d');
+            $pbToday = site_today();
             $pbIsYmd = fn ($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && strtotime($v) !== false;
             $rawCheckIn = request('check_in');
             if (!$pbIsYmd($rawCheckIn) || $rawCheckIn < $pbToday) {
@@ -284,7 +284,7 @@
             }
             $rawCheckOut = request('check_out');
             if (!$pbIsYmd($rawCheckOut) || $rawCheckOut <= $rawCheckIn) {
-                $rawCheckOut = date('Y-m-d', strtotime($rawCheckIn . ' +1 day'));
+                $rawCheckOut = date('Y-m-d', strtotime($rawCheckIn . ' +1 day')); // date arithmetic only, no clock
             }
             $initNights = max(1, (int)round((strtotime($rawCheckOut) - strtotime($rawCheckIn)) / 86400));
             // "guests" in the URL is the total head count (adults + children), so adults = guests - children.

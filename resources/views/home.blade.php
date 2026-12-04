@@ -233,13 +233,22 @@
     <div class="pb-exact-container">
         
         {{-- Continue planning your trip (Exact Pb Screenshot 1:1 Parity) --}}
+        @php
+            // Default trip shown until the browser has its own last search: the guest's last search (server log),
+            // else the destination with the most live listings; dates are tomorrow and the day after (site time zone).
+            $pbSuggestCity = optional($recentSearches->first())->resolved_city
+                ?: optional(collect($destinations ?? [])->sortByDesc('live_property_count')->first())->city
+                ?: 'Bangladesh';
+            $pbIn = \Illuminate\Support\Carbon::parse(site_today(1)); $pbOut = \Illuminate\Support\Carbon::parse(site_today(2));
+            $pbTripSearchUrl = route('search.index', ['destination' => $pbSuggestCity, 'check_in' => $pbIn->toDateString(), 'check_out' => $pbOut->toDateString(), 'guests' => 2]);
+        @endphp
         <div id="pbContinuePlanningSection" style="margin-bottom: 24px; text-align: left;">
             <h5 class="fw-bold mb-2.5" style="color: #111827; font-size: 24px; letter-spacing: -0.3px; line-height: 1.25;">
                 Continue planning your trip
             </h5>
             <div class="d-flex align-items-center gap-3 flex-wrap">
                 {{-- Card 1: Stays in City (Identical Dimensions, Radius, Padding & Border) --}}
-                <a href="{{ route('search.index') }}?destination=Cox%27s+Bazar" id="cpStaysLink" class="pb-continue-trip-card">
+                <a href="{{ $pbTripSearchUrl }}" id="cpStaysLink" class="pb-continue-trip-card">
                     <div class="pb-continue-trip-icon-block" style="background: #fee9e5;">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
                             <rect x="3.5" y="4.5" width="9" height="15" rx="1" fill="#c53829"/>
@@ -253,10 +262,10 @@
                     </div>
                     <div class="pb-continue-trip-content">
                         <div id="cpStaysTitle" class="pb-continue-trip-title">
-                            Stays in Cox's Bazar
+                            Stays in {{ $pbSuggestCity }}
                         </div>
                         <div class="pb-continue-trip-subtitle">
-                            <span id="cpStaysDates">Oct 22 - Oct 23</span>
+                            <span id="cpStaysDates">{{ $pbIn->format('M j') }} - {{ $pbOut->format('M j') }}</span>
                             <span style="color: #9ca3af; margin: 0 1px;">&bull;</span>
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="#6b7280" style="margin-top: -1px; flex-shrink: 0;">
                                 <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
@@ -267,7 +276,7 @@
                 </a>
 
                 {{-- Card 2: Find things to do in City (Identical Dimensions, Radius, Padding & Border) --}}
-                <a href="{{ route('search.index') }}?destination=Cox%27s+Bazar" id="cpThingsLink" class="pb-continue-trip-card">
+                <a href="{{ route('search.index', ['destination' => $pbSuggestCity]) }}" id="cpThingsLink" class="pb-continue-trip-card">
                     <div class="pb-continue-trip-icon-block" style="background: #f3efd8;">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
                             <circle cx="8" cy="8.5" r="5" stroke="#856404" stroke-width="1.8"/>
@@ -279,10 +288,10 @@
                     </div>
                     <div class="pb-continue-trip-content">
                         <div id="cpThingsTitle" class="pb-continue-trip-title">
-                            Find things to do in Cox's Bazar
+                            Find things to do in {{ $pbSuggestCity }}
                         </div>
                         <div class="pb-continue-trip-subtitle">
-                            <span id="cpThingsDates">Oct 22</span>
+                            <span id="cpThingsDates">{{ $pbIn->format('M j') }}</span>
                         </div>
                     </div>
                 </a>
@@ -295,7 +304,7 @@
                 const stored = JSON.parse(localStorage.getItem('pb_recent_searches_v2') || '[]');
                 if (stored && stored.length > 0) {
                     const last = stored[0];
-                    const rawCity = last.destination || "Cox's Bazar";
+                    const rawCity = last.destination || @json($pbSuggestCity);
                     const city = rawCity.split(',')[0].trim();
                     const titleEl = document.getElementById('cpStaysTitle');
                     const datesEl = document.getElementById('cpStaysDates');
@@ -310,8 +319,8 @@
 
                     if (last.checkIn && last.checkOut) {
                         const shortMonth = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-                        const dIn = new Date(last.checkIn);
-                        const dOut = new Date(last.checkOut);
+                        const dIn = new Date(String(last.checkIn).slice(0, 10) + 'T00:00:00');
+                        const dOut = new Date(String(last.checkOut).slice(0, 10) + 'T00:00:00');
                         if (!isNaN(dIn.getTime()) && !isNaN(dOut.getTime())) {
                             const strIn = shortMonth[dIn.getMonth()] + ' ' + dIn.getDate();
                             const strOut = shortMonth[dOut.getMonth()] + ' ' + dOut.getDate();
@@ -360,11 +369,7 @@
                     // Trip Savings pill: the coupon advertised site-wide (Admin → Settings → Booking), if any.
                     $pbTripCoupon = \App\Models\Coupon::bannerOffer();
                     $pbTripPill = $pbTripCoupon ? 'Up to ' . $pbTripCoupon->display_amount . ' off' : 'Deals';
-                    // Suggested trip: the guest's last search, else the destination with the most live listings.
-                    $pbSuggestCity = optional($recentSearches->first())->resolved_city
-                        ?: optional(collect($destinations ?? [])->sortByDesc('live_property_count')->first())->city
-                        ?: 'Bangladesh';
-                    $pbIn = now()->addDay(); $pbOut = now()->addDays(2);
+                    // Suggested trip ($pbSuggestCity) and its dates ($pbIn, $pbOut) are set above "Continue planning your trip".
                     // Real confirmed bookings made today for the cards below (one query).
                     $pbBookedToday = isset($featuredProperties) && $featuredProperties->isNotEmpty()
                         ? \App\Models\Booking::whereIn('property_id', $featuredProperties->pluck('id'))
@@ -393,7 +398,7 @@
                         <div class="d-flex gap-3 overflow-auto pb-2" style="scrollbar-width: thin; scroll-snap-type: x mandatory;">
                             @foreach($featuredProperties as $prop)
                                 @php
-                                    $rawImg = $prop->primary_image ?: ($prop->image_url ?: null);
+                                    $rawImg = $prop->primary_image ?: null; // image_url is already a fallback URL, not a stored path
                                     if (!$rawImg && !empty($prop->images)) {
                                         $parsedImgs = is_string($prop->images) ? json_decode($prop->images, true) : $prop->images;
                                         $rawImg = $parsedImgs[0] ?? null;
@@ -1033,7 +1038,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <a href="{{ route('hotels.show', $prop->id) }}" class="text-decoration-none text-dark">
                     <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100" style="transition:transform .2s,box-shadow .2s;" onmouseover="this.style.transform='translateY(-4px)';this.style.boxShadow='0 12px 28px rgba(0,0,0,0.14)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
                         @php
-                            $rawImg2 = $prop->primary_image ?: ($prop->image_url ?: null);
+                            $rawImg2 = $prop->primary_image ?: null;
                             if (!$rawImg2 && !empty($prop->images)) {
                                 $parsedImgs2 = is_string($prop->images) ? json_decode($prop->images, true) : $prop->images;
                                 $rawImg2 = $parsedImgs2[0] ?? null;

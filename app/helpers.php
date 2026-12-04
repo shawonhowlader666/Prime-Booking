@@ -12,6 +12,25 @@ if (!function_exists('format_price')) {
     }
 }
 
+if (!function_exists('site_today')) {
+    /**
+     * Today's date where the guests and hotels are (Admin → Settings "timezone", default Asia/Dhaka),
+     * as Y-m-d. Stay dates are calendar dates in that zone; the app clock itself runs in UTC, which
+     * between midnight and 6 AM Bangladesh time is still "yesterday".
+     */
+    function site_today(int $plusDays = 0): string
+    {
+        $zone = (string) \App\Models\SiteSetting::get('timezone', 'Asia/Dhaka');
+        try {
+            $now = now($zone);
+        } catch (\Throwable) {
+            $now = now('Asia/Dhaka');
+        }
+
+        return $now->startOfDay()->addDays($plusDays)->toDateString();
+    }
+}
+
 if (!function_exists('media_url')) {
     /**
      * Resolve media path into CDN / Cloudflare R2 / AWS S3 / Local URL.

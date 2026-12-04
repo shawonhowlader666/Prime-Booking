@@ -18,7 +18,7 @@ class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVer
         'phone', 'avatar', 'country', 'city', 'dob', 'gender',
         'passport_number', 'passport_expiry',
         'trade_license', 'payout_method', 'account_no', 'account_holder',
-        'google_id', 'currency_preference', 'prime_miles', 'pointsmax_programs', 'remember_token',
+        'google_id', 'currency_preference', 'prime_miles', 'pointsmax_programs', 'preferences', 'remember_token',
         'email_verified_at',
         'last_login_at', 'last_login_ip',
         'total_bookings', 'total_spent',
@@ -40,7 +40,67 @@ class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVer
             'password'           => 'hashed',
             'total_spent'        => 'decimal:2',
             'pointsmax_programs' => 'array',
+            'preferences'        => 'array',
         ];
+    }
+
+    // ─── Account Preferences ─────────────────────────────────────────────
+
+    public const NEWSLETTER_FREQUENCIES = ['daily', 'twice_week', 'weekly', 'never'];
+
+    /**
+     * What an account is set to until its owner chooses otherwise: every e-mail
+     * opt-in is off. Consent is given by the guest, never assumed.
+     */
+    public const SUBSCRIPTION_DEFAULTS = [
+        'save_card'            => false,
+        'booking_assist'       => false,
+        'promo_emails'         => false,
+        'trip_offers'          => false,
+        'newsletter_frequency' => 'never',
+    ];
+
+    /** The guest's saved choices on top of the defaults. */
+    public function subscriptionPreferences(): array
+    {
+        $saved = array_intersect_key((array) ($this->preferences ?? []), self::SUBSCRIPTION_DEFAULTS);
+
+        return array_merge(self::SUBSCRIPTION_DEFAULTS, $saved);
+    }
+
+    /** Marketing e-mail topics a guest can opt into, and the preference that holds each. */
+    public const MARKETING_TOPICS = ['promo_emails', 'trip_offers', 'newsletter_frequency'];
+
+    /**
+     * Whether this account may be sent marketing on a topic. Only an explicit opt-in counts;
+     * a blocked account, or one without a usable address, gets none.
+     */
+    public function acceptsMarketing(string $topic): bool
+    {
+        if (! in_array($topic, self::MARKETING_TOPICS, true)
+            || ! filter_var($this->email, FILTER_VALIDATE_EMAIL)
+            || (method_exists($this, 'isBlocked') && $this->isBlocked())) {
+            return false;
+        }
+
+        $value = $this->subscriptionPreferences()[$topic] ?? null;
+
+        return $topic === 'newsletter_frequency'
+            ? in_array($value, self::NEWSLETTER_FREQUENCIES, true) && $value !== 'never'
+            : $value === true;
+    }
+
+    /** Withdraw consent for one topic (unsubscribe link, one-click header). */
+    public function optOutOfMarketing(string $topic): void
+    {
+        if (! in_array($topic, self::MARKETING_TOPICS, true)) {
+            return;
+        }
+
+        $this->preferences = array_merge($this->preferences ?? [], [
+            $topic => $topic === 'newsletter_frequency' ? 'never' : false,
+        ]);
+        $this->save();
     }
 
     // ─── Role Helpers ────────────────────────────────────────────────────

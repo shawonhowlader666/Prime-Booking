@@ -27,6 +27,68 @@ class SearchController extends Controller
     ) {
     }
 
+    /** Largest number of hotels drawn on the map for one search. */
+    private const MAP_LIMIT = 300;
+
+    /**
+     * GET /search?map=1&<same filters>: the hotels of this search for the map view.
+     * Uses the same query as the list, so every filter and the sort order apply.
+     */
+    private function mapResults(array $params): JsonResponse
+    {
+        $results = $this->searchService->searchHotels(array_merge($params, ['page' => 1, 'per_page' => self::MAP_LIMIT]));
+        $carry   = array_filter(request()->only(['check_in', 'check_out', 'guests', 'rooms', 'children']), fn ($v) => $v !== null && $v !== '');
+
+        $hotels = [];
+        $withoutLocation = 0;
+
+        foreach ($results['merged_results'] ?? [] as $item) {
+            $lat = (float) ($item->latitude ?? 0);
+            $lng = (float) ($item->longitude ?? 0);
+            if (!$lat || !$lng) {
+                $withoutLocation++;
+                continue;
+            }
+
+            $price      = (float) ($item->price_per_night ?? 0);
+            $original   = (float) ($item->original_price ?? 0);
+            $reviews    = (int) ($item->total_reviews ?? 0);
+            $score      = $reviews > 0 ? (float) ($item->rating_score ?? 0) : 0.0;
+            $hasReviews = $reviews > 0 && $score > 0;
+            $roomsLeft  = $item->available_rooms_for_dates ?? null;
+
+            $hotels[] = [
+                'id'        => (int) $item->id,
+                'name'      => (string) $item->name,
+                'lat'       => $lat,
+                'lng'       => $lng,
+                'city'      => (string) ($item->city ?? ''),
+                'stars'     => min(5, max(0, (int) ($item->star_rating ?? 0))),
+                'price_raw' => $price,
+                'price'     => $price > 0 ? \App\Services\CurrencyService::format($price) : null,
+                'original'  => $original > $price && $price > 0 ? \App\Services\CurrencyService::format($original) : null,
+                'score'     => $hasReviews ? number_format($score, 1) : null,
+                'score_raw' => $hasReviews ? $score : 0,
+                'label'     => $hasReviews ? \App\Services\Property\HotelPageData::scoreLabel($score) : null,
+                'reviews'   => $reviews,
+                'sold_out'  => $roomsLeft !== null && (int) $roomsLeft === 0,
+                'image'     => media_url($item->primary_image, asset('images/placeholder-hotel.svg')),
+                'url'       => $item->slug
+                    ? route('hotel.show', ['slug' => $item->slug] + $carry)
+                    : route('hotels.show', ['id' => $item->id] + $carry),
+            ];
+        }
+
+        return response()->json([
+            'success'          => true,
+            'total'            => (int) ($results['total_count'] ?? count($hotels)),
+            'shown'            => count($hotels),
+            'without_location' => $withoutLocation,
+            'limit'            => self::MAP_LIMIT,
+            'hotels'           => $hotels,
+        ]);
+    }
+
     /**
      * Show hotel/property search results page.
      * GET /search
@@ -35,6 +97,11 @@ class SearchController extends Controller
     {
         // All params are validated + sanitized via SearchRequest
         $params = $request->toSearchParams();
+
+        // Map view: every hotel matching the same filters (not only this page), as JSON.
+        if ($request->boolean('map')) {
+            return $this->mapResults($params);
+        }
 
         // Delegate ALL work to the service — controller stays thin
         $searchResults = $this->searchService->searchHotels($params);

@@ -75,6 +75,13 @@
             {{-- Right Column: 100% 1:1 Parity with Pb PointsMAX Screenshot --}}
             <div class="col-lg-9 col-md-8">
                 
+                @if(session('error') || $errors->any())
+                <div class="alert alert-danger alert-dismissible fade show rounded-3 border-0 shadow-sm mb-4" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i> {{ session('error') ?: $errors->first() }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                @endif
+
                 @if(session('success'))
                 <div class="alert alert-success alert-dismissible fade show rounded-3 border-0 shadow-sm mb-4" role="alert">
                     <i class="fa-solid fa-circle-check me-2"></i> {{ session('success') }}
@@ -109,7 +116,7 @@
                                     <span class="badge bg-primary-subtle text-primary fw-bold" style="font-size: 11px;">
                                         {{ ($prog['is_primary'] ?? false) ? 'Primary' : 'Linked' }}
                                     </span>
-                                    <form action="{{ route('pointsmax.unlink', $prog['id'] ?? 0) }}" method="POST" onsubmit="return confirm('Unlink this loyalty program?');">
+                                    <form action="{{ route('pointsmax.unlink', $prog['id'] ?? '-') }}" method="POST" onsubmit="return confirm('Unlink this loyalty program?');">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-link text-danger p-0 text-decoration-none" title="Remove" style="font-size: 14px;">
@@ -118,14 +125,14 @@
                                     </form>
                                 </div>
                                 <h6 class="fw-bold text-dark mb-1 text-truncate" style="font-size: 14.5px;" title="{{ $prog['program'] ?? '' }}">
-                                    {{ $prog['program'] ?? 'Loyalty Program' }}
+                                    {{ $prog['program'] ?? '—' }}
                                 </h6>
                                 <p class="text-muted small mb-0 font-monospace">
-                                    ID: {{ $prog['membership_id'] ?? '' }}
+                                    ID: {{ $prog['membership_id'] ?? '—' }}
                                 </p>
                             </div>
                             <div class="text-end">
-                                <small class="text-secondary" style="font-size: 11px;">Linked on {{ $prog['linked_at'] ?? 'Recent' }}</small>
+                                <small class="text-secondary" style="font-size: 11px;">Linked on {{ $prog['linked_at'] ?? '—' }}</small>
                             </div>
                         </div>
                         @endforeach

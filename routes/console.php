@@ -61,3 +61,32 @@ Schedule::command('alerts:check-price-drops')->dailyAt('09:00')->withoutOverlapp
  */
 Schedule::command('bookings:request-reviews')->dailyAt('10:00')->withoutOverlapping();
 
+
+/*
+ * Channel sync: re-import every saved external calendar so nights sold elsewhere close here
+ */
+Schedule::command('ical:sync')->everyThirtyMinutes()->withoutOverlapping();
+
+/*
+ * Nightly money checks: trial balance + ledger integrity, then the anomaly watchdog.
+ * A failure is written to the log as an emergency/critical entry.
+ */
+Schedule::command('finance:reconcile-daily')->dailyAt('00:30')->withoutOverlapping();
+Schedule::command('finance:watchdog')->hourly()->withoutOverlapping();
+
+/*
+ * Keep each property's stored rating and review count equal to its published reviews
+ */
+Schedule::command('reviews:sync-ratings')->dailyAt('03:30')->withoutOverlapping();
+
+/*
+ * Reward points: release points from finished stays, warn before expiry, expire due points,
+ * then check every wallet against its point lots (a mismatch is logged as critical).
+ */
+Schedule::command('rewards:process')->dailyAt('04:00')->withoutOverlapping();
+
+/*
+ * Queued e-mails and notifications on hosts without a permanent worker (shared hosting):
+ * drain the queue once a minute. A supervisor-run worker makes this a harmless no-op.
+ */
+Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping(2);

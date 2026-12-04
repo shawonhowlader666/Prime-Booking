@@ -254,6 +254,111 @@ class BookingController extends Controller
         return view('admin.bookings.pdf-report', compact('bookings'));
     }
 
+    /**
+     * Send the guest's money back through the gateway that took it (SSLCommerz Refund API),
+     * then record it exactly as a manual refund would be: payment "refunded", the gateway's
+     * refund reference, and the refund ledger entry.
+     */
+    public function gatewayRefund(Request $request, $id)
+    {
+        // One refund request per booking at a time: a double click must not ask the gateway twice.
+        $lock = \Illuminate\Support\Facades\Cache::lock('booking_gateway_refund_' . (int) $id, 60);
+        if (! $lock->get()) {
+            return back()->with('error', 'A refund for this booking is already being sent. Please wait a moment.');
+        }
+
+        try {
+            $booking = Booking::with('property')->findOrFail($id);
+
+            if ($booking->payment_method !== 'sslcommerz') {
+                return back()->with('error', 'Automatic refunds are available for SSLCommerz payments. Refund this payment in its own gateway or bank, then record the reference below.');
+            }
+            if (! in_array($booking->payment_status, ['paid', 'refund_pending'], true)) {
+                return back()->with('error', 'Only a paid payment, or one waiting for its refund, can be refunded.');
+            }
+
+            $transaction = \App\Models\PaymentTransaction::where('booking_id', $booking->id)
+                ->where('gateway_code', 'sslcommerz')->where('status', 'verified')->latest('id')->first();
+            $bankTranId = (string) (((array) ($transaction?->gateway_response ?? []))['bank_tran_id'] ?? '');
+
+            if ($bankTranId === '') {
+                return back()->with('error', 'This payment has no bank transaction id on record, so it cannot be refunded automatically. Refund it in the SSLCommerz merchant panel, then record the reference below.');
+            }
+
+            $amount = round((float) ($booking->total_price ?? $booking->total_amount ?? 0), 2);
+            $result = app(\App\Services\Payment\SSLCommerzPaymentService::class)->refund(
+                $bankTranId,
+                $amount,
+                'Booking ' . $booking->booking_reference . ' refunded',
+                'RF' . $booking->id . 'T' . now()->format('ymdHis'),
+            );
+
+            try {
+                ActivityLog::create([
+                    'user_id'     => auth()->id(),
+                    'user_name'   => auth()->user()?->name ?? 'Admin',
+                    'action'      => 'gateway_refund_' . $result['state'],
+                    'model_type'  => 'Booking',
+                    'model_id'    => $booking->id,
+                    'description' => "Booking #{$booking->booking_reference} SSLCommerz refund of {$amount}: {$result['message']}" . ($result['reference'] ? " (ref {$result['reference']})" : ''),
+                    'ip_address'  => $request->ip(),
+                ]);
+            } catch (\Exception $e) {}
+
+            if (! $result['ok']) {
+                return back()->with('error', $result['message']);
+            }
+
+            DB::transaction(function () use ($booking, $result) {
+                $locked = Booking::with('property')->lockForUpdate()->findOrFail($booking->id);
+                $old    = $locked->payment_status;
+
+                $locked->update([
+                    'payment_status'   => 'refunded',
+                    'refund_reference' => $result['reference'],
+                    'refunded_at'      => now(),
+                ]);
+
+                // A refund_pending booking already had its refund entry written when it was cancelled.
+                if ($old === 'paid') {
+                    \App\Services\AccountingService::recordRefundLedger($locked, null, 'Refund sent via SSLCommerz: ' . $result['reference']);
+                }
+            });
+
+            return back()->with('success', "Refund of ৳" . number_format($amount, 2) . " sent through SSLCommerz. Reference: {$result['reference']}.");
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** Front desk on behalf of the property: check the guest in, or record a no-show. */
+    public function frontDesk(Request $request, $id)
+    {
+        $validated = $request->validate(['action' => 'required|string|in:check_in,no_show']);
+        $booking = Booking::with('property')->findOrFail($id);
+
+        $lifecycle = app(\App\Services\Booking\BookingLifecycleService::class);
+        $result = $validated['action'] === 'check_in'
+            ? $lifecycle->markCheckedIn($booking)
+            : $lifecycle->markNoShow($booking);
+
+        if ($result['ok']) {
+            try {
+                ActivityLog::create([
+                    'user_id'     => auth()->id(),
+                    'user_name'   => auth()->user()?->name ?? 'Admin',
+                    'action'      => $validated['action'] === 'check_in' ? 'booking_checked_in' : 'booking_no_show',
+                    'model_type'  => 'Booking',
+                    'model_id'    => $booking->id,
+                    'description' => $result['message'],
+                    'ip_address'  => $request->ip(),
+                ]);
+            } catch (\Exception $e) {}
+        }
+
+        return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
     public function destroy($id)
     {
         $booking = Booking::findOrFail($id);

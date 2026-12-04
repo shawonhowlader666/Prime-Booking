@@ -98,6 +98,7 @@ class Room extends Model
         'images' => 'array',
         'bathroom_features' => 'array',
         'breakfast_included' => 'boolean',
+        'ical_synced_at' => 'datetime',
         'free_cancellation' => 'boolean',
         'extra_bed_allowed' => 'boolean',
         'max_extra_beds' => 'integer',

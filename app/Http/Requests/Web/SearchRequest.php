@@ -87,12 +87,12 @@ class SearchRequest extends FormRequest
 
     public function checkIn(): string
     {
-        return $this->validated()['check_in'] ?? now()->format('Y-m-d');
+        return $this->validated()['check_in'] ?? site_today();
     }
 
     public function checkOut(): string
     {
-        return $this->validated()['check_out'] ?? now()->addDays(2)->format('Y-m-d');
+        return $this->validated()['check_out'] ?? site_today(2);
     }
 
     public function guests(): int

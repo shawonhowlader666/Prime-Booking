@@ -74,24 +74,28 @@
                 </ul>
             </div>
 
-            <!-- Column 5: Get the app -->
+            <!-- Column 5: Get the app (store links: Admin → Settings → Company; blank = not published) -->
+            @php
+                $pbAppIos = trim((string) \App\Models\SiteSetting::get('app_ios_url', ''));
+                $pbAppAndroid = trim((string) \App\Models\SiteSetting::get('app_android_url', ''));
+            @endphp
             <div class="col-6 col-md-4 col-lg-3">
                 <h6 style="font-weight: 700; font-size: 14px; color: #1b2631; margin-bottom: 14px;">{{ __('Get the app') }}</h6>
                 <ul class="list-unstyled" style="display: flex; flex-direction: column; gap: 10px;">
-                    <li><a href="#" style="text-decoration: none; font-size: 13px; color: #2067e1; font-weight: 400;">iOS app</a></li>
-                    <li><a href="#" style="text-decoration: none; font-size: 13px; color: #2067e1; font-weight: 400;">Android app</a></li>
+                    <li><a href="{{ $pbAppIos ?: '#' }}" @if($pbAppIos) target="_blank" rel="noopener" @else data-pb-app-missing @endif style="text-decoration: none; font-size: 13px; color: #2067e1; font-weight: 400;">iOS app</a></li>
+                    <li><a href="{{ $pbAppAndroid ?: '#' }}" @if($pbAppAndroid) target="_blank" rel="noopener" @else data-pb-app-missing @endif style="text-decoration: none; font-size: 13px; color: #2067e1; font-weight: 400;">Android app</a></li>
                 </ul>
 
                 <!-- App Store Buttons (Pb style) -->
                 <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 8px;">
-                    <a href="#" style="display: flex; align-items: center; gap: 8px; background: #1b2631; color: #fff; text-decoration: none; padding: 8px 14px; border-radius: 8px; width: fit-content;">
+                    <a href="{{ $pbAppIos ?: '#' }}" @if($pbAppIos) target="_blank" rel="noopener" @else data-pb-app-missing @endif style="display: flex; align-items: center; gap: 8px; background: #1b2631; color: #fff; text-decoration: none; padding: 8px 14px; border-radius: 8px; width: fit-content;">
                         <i class="fa-brands fa-apple" style="font-size: 20px;"></i>
                         <div style="line-height: 1.2;">
                             <div style="font-size: 9px; opacity: 0.8;">Download on the</div>
                             <div style="font-size: 13px; font-weight: 700;">App Store</div>
                         </div>
                     </a>
-                    <a href="#" style="display: flex; align-items: center; gap: 8px; background: #1b2631; color: #fff; text-decoration: none; padding: 8px 14px; border-radius: 8px; width: fit-content;">
+                    <a href="{{ $pbAppAndroid ?: '#' }}" @if($pbAppAndroid) target="_blank" rel="noopener" @else data-pb-app-missing @endif style="display: flex; align-items: center; gap: 8px; background: #1b2631; color: #fff; text-decoration: none; padding: 8px 14px; border-radius: 8px; width: fit-content;">
                         <i class="fa-brands fa-google-play" style="font-size: 18px; color: #4ade80;"></i>
                         <div style="line-height: 1.2;">
                             <div style="font-size: 9px; opacity: 0.8;">Get it on</div>
@@ -244,3 +248,27 @@
     </div>
 
 </footer>
+@once
+<script>
+// Store links not set in admin: say so on click instead of jumping to the top of the page.
+(function () {
+    var note = null;
+    document.addEventListener('click', function (e) {
+        var link = e.target.closest && e.target.closest('[data-pb-app-missing]');
+        if (note && (!link || note.__for !== link)) { note.remove(); note = null; }
+        if (!link) return;
+        e.preventDefault();
+        if (note) return;
+        note = document.createElement('div');
+        note.__for = link;
+        note.setAttribute('role', 'status');
+        note.textContent = 'The Prime Booking app is not published yet. The website works on every phone browser.';
+        note.style.cssText = 'position:absolute;z-index:1000;max-width:240px;padding:10px 12px;background:#1b2631;color:#fff;border-radius:8px;font-size:12.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.25);';
+        document.body.appendChild(note);
+        var r = link.getBoundingClientRect();
+        note.style.left = Math.max(8, Math.min(r.left + window.scrollX, document.documentElement.clientWidth - note.offsetWidth - 8)) + 'px';
+        note.style.top = (r.top + window.scrollY - note.offsetHeight - 8) + 'px';
+    });
+})();
+</script>
+@endonce

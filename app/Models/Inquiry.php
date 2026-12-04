@@ -27,6 +27,7 @@ class Inquiry extends Model
         'message',
         'reply',
         'replied_at',
+        'replied_by',
         'status',
     ];
 

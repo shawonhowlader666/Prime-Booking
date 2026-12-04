@@ -643,7 +643,7 @@ Route::post('/api/sidebar-badge/mark-seen', function (\Illuminate\Http\Request $
 Route::post('/impersonation/leave', App\Http\Controllers\Auth\LeaveImpersonationController::class)
     ->middleware('auth')->name('impersonation.leave');
 
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_admin'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_admin', 'admin.section'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // ── Super Admin Operations: Cache & Database Backup ───────────────────
@@ -717,11 +717,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
 
     // Booking Management
     Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
+    Route::get('/bookings/create', [\App\Http\Controllers\ManualBookingController::class, 'create'])->name('bookings.create');
+    Route::post('/bookings/manual', [\App\Http\Controllers\ManualBookingController::class, 'store'])->middleware('throttle:30,1,admin-manual-booking')->name('bookings.store-manual');
+    Route::post('/bookings/manual/quote', [\App\Http\Controllers\ManualBookingController::class, 'quote'])->middleware('throttle:120,1,admin-manual-quote')->name('bookings.quote-manual');
     Route::get('/bookings/export/csv', [BookingController::class, 'exportCsv'])->name('bookings.export');
     Route::get('/bookings/export/pdf', [BookingController::class, 'exportPdf'])->name('bookings.export-pdf');
     Route::get('/bookings/{id}', [BookingController::class, 'show'])->name('bookings.show');
     Route::post('/bookings/{id}/status', [BookingController::class, 'updateStatus'])->name('bookings.update-status');
     Route::post('/bookings/{id}/payment', [BookingController::class, 'updatePayment'])->name('bookings.update-payment');
+    Route::post('/bookings/{id}/front-desk', [BookingController::class, 'frontDesk'])->name('bookings.front-desk');
+    Route::post('/bookings/{id}/gateway-refund', [BookingController::class, 'gatewayRefund'])->whereNumber('id')->middleware('throttle:10,1,admin-gateway-refund')->name('bookings.gateway-refund');
     Route::delete('/bookings/{id}', [BookingController::class, 'destroy'])->name('bookings.destroy');
 
     // User Management (full CRUD)
@@ -741,6 +746,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
     Route::post('/users/{id}/restore', [UserManagementController::class, 'restore'])->name('users.restore');
     Route::post('/users/{id}/impersonate', [UserManagementController::class, 'impersonate'])->name('users.impersonate');
     Route::post('/users/bulk-action', [UserManagementController::class, 'bulkAction'])->name('users.bulk-action');
+    Route::post('/users/{id}/sections', [UserManagementController::class, 'updateSections'])->whereNumber('id')->middleware('role:super_admin')->name('users.sections');
 
     // Vendor Tenants & PMS Management
     Route::get('/tenants', [TenantManagementController::class, 'index'])->name('tenants.index');
@@ -864,6 +870,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
 
     // Guest Inquiries & Support Messages
     Route::get('/inquiries', [InquiryManagementController::class, 'index'])->name('inquiries.index');
+    Route::post('/inquiries/{id}/reply', [InquiryManagementController::class, 'reply'])->whereNumber('id')->name('inquiries.reply');
     Route::delete('/inquiries/{id}', [InquiryManagementController::class, 'destroy'])->name('inquiries.destroy');
 
     // Vendor Support Tickets
@@ -898,6 +905,31 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
 
     // Activity Log & Audit Trail (All Admins can view; Super Admin can purge)
     Route::get('/activity-log', [ActivityLogController::class, 'index'])->name('activity.index');
+
+    // ── Platform operations registers ─────────────────────────────────────
+    Route::controller(\App\Http\Controllers\Admin\PlatformOperationsController::class)->group(function () {
+        // Partner plan requests (a paid plan stays pending until its fee is received)
+        Route::get('/subscriptions', 'subscriptions')->name('subscriptions.index');
+        Route::post('/subscriptions/{id}/approve', 'approveSubscription')->whereNumber('id')->name('subscriptions.approve');
+        Route::post('/subscriptions/{id}/reject', 'rejectSubscription')->whereNumber('id')->name('subscriptions.reject');
+
+        // Every gateway payment attempt
+        Route::get('/transactions', 'transactions')->name('transactions.index');
+
+        // Guest price-drop alerts
+        Route::get('/price-alerts', 'priceAlerts')->name('price-alerts.index');
+        Route::delete('/price-alerts/{id}', 'destroyPriceAlert')->whereNumber('id')->name('price-alerts.destroy');
+
+        // What guests search for, and what they could not find
+        Route::get('/search-insights', 'searchInsights')->name('search-insights.index');
+
+        // Blocked network addresses (super admin only: a wrong entry locks real guests out)
+        Route::middleware('role:super_admin')->group(function () {
+            Route::get('/banned-ips', 'bannedIps')->name('banned-ips.index');
+            Route::post('/banned-ips', 'storeBannedIp')->name('banned-ips.store');
+            Route::delete('/banned-ips/{id}', 'destroyBannedIp')->whereNumber('id')->name('banned-ips.destroy');
+        });
+    });
 
     // ── Dedicated Super Admin Sensitive Configuration ─────────────────────
     Route::middleware('role:super_admin')->group(function () {
@@ -969,9 +1001,13 @@ Route::prefix('vendor')->name('vendor.')->middleware(['auth', 'role:vendor,admin
 
     // ── Bookings ───────────────────────────────────────────────
     Route::get('/bookings',            [VendorDashboardController::class, 'bookings'])->name('bookings.index');
+    Route::get('/bookings/create', [\App\Http\Controllers\ManualBookingController::class, 'create'])->name('bookings.create');
+    Route::post('/bookings/manual', [\App\Http\Controllers\ManualBookingController::class, 'store'])->middleware('throttle:30,1,vendor-manual-booking')->name('bookings.store-manual');
+    Route::post('/bookings/manual/quote', [\App\Http\Controllers\ManualBookingController::class, 'quote'])->middleware('throttle:120,1,vendor-manual-quote')->name('bookings.quote-manual');
     Route::get('/bookings/{reference}', [VendorDashboardController::class, 'bookingDetail'])->name('bookings.show');
     Route::post('/bookings/{reference}/status', [VendorDashboardController::class, 'updateBookingStatus'])->name('bookings.update-status');
     Route::post('/bookings/{id}/payment',       [VendorDashboardController::class, 'updatePaymentStatus'])->name('bookings.update-payment');
+    Route::post('/bookings/{reference}/front-desk', [VendorDashboardController::class, 'frontDesk'])->name('bookings.front-desk');
     Route::post('/bookings/{reference}/action-status', [VendorDashboardController::class, 'updateBookingStatus'])->name('bookings.status');
     Route::post('/bookings/{id}/action-payment',       [VendorDashboardController::class, 'updatePaymentStatus'])->name('bookings.payment');
 
@@ -1022,19 +1058,19 @@ Route::prefix('vendor')->name('vendor.')->middleware(['auth', 'role:vendor,admin
         $room = \App\Models\Room::with('property')->findOrFail($roomId);
         abort_unless(auth()->user()->isAdmin() || (int) $room->property?->vendor_id === (int) auth()->id(), 403);
 
-        // Server-side fetch of a user-supplied URL: only public internet hosts are allowed.
-        $host = (string) parse_url($request->ics_url, PHP_URL_HOST);
-        $ips  = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
-        $isPublic = $ips !== [] && collect($ips)->every(
-            fn ($ip) => filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false
-        );
-        if (!$isPublic) {
-            return back()->with('error', 'That calendar address cannot be used. Please provide a public https:// iCal link.');
-        }
-
+        // The service refuses private and reserved hosts (the feed is fetched by the server)
+        // and saves the address so the scheduler repeats the import.
         $result = $iCalService->importExternalIcs($room, $request->ics_url);
         return back()->with($result['success'] ? 'success' : 'error', $result['message']);
     })->whereNumber('roomId')->middleware('throttle:10,1,web-l1009')->name('rooms.ical.import');
+
+    Route::post('/rooms/{roomId}/ical-disconnect', function ($roomId, \App\Services\ICalSyncService $iCalService) {
+        $room = \App\Models\Room::with('property')->findOrFail($roomId);
+        abort_unless(auth()->user()->isAdmin() || (int) $room->property?->vendor_id === (int) auth()->id(), 403);
+
+        $iCalService->disconnect($room);
+        return back()->with('success', 'Calendar sync stopped. The nights it had closed are open again.');
+    })->whereNumber('roomId')->name('rooms.ical.disconnect');
 
     // ── Promotions ─────────────────────────────────────────────
     Route::get('/promotions',                 [VendorPromotionController::class, 'index'])->name('promotions.index');
@@ -1046,6 +1082,8 @@ Route::prefix('vendor')->name('vendor.')->middleware(['auth', 'role:vendor,admin
 
     // ── Tour Packages ──────────────────────────────────────────
     Route::get('/packages',          [App\Http\Controllers\Vendor\VendorTourPackageController::class, 'index'])->name('packages.index');
+    Route::get('/packages/bookings', [App\Http\Controllers\Vendor\VendorTourPackageController::class, 'bookings'])->name('packages.bookings');
+    Route::post('/packages/bookings/{id}/status', [App\Http\Controllers\Vendor\VendorTourPackageController::class, 'updateBookingStatus'])->whereNumber('id')->name('packages.bookings.status');
     Route::get('/packages/create',   [App\Http\Controllers\Vendor\VendorTourPackageController::class, 'create'])->name('packages.create');
     Route::post('/packages',         [App\Http\Controllers\Vendor\VendorTourPackageController::class, 'store'])->name('packages.store');
     Route::get('/packages/{id}/edit',[App\Http\Controllers\Vendor\VendorTourPackageController::class, 'edit'])->name('packages.edit');
@@ -1055,6 +1093,10 @@ Route::prefix('vendor')->name('vendor.')->middleware(['auth', 'role:vendor,admin
     // ── Guest Reviews ──────────────────────────────────────────
     Route::get('/reviews',                     [VendorReviewController::class, 'index'])->name('reviews.index');
     Route::post('/reviews/{reviewId}/reply',   [VendorReviewController::class, 'reply'])->name('reviews.reply');
+
+    // ── Guest Messages ─────────────────────────────────────────
+    Route::get('/messages',              [App\Http\Controllers\Vendor\VendorMessageController::class, 'index'])->name('messages.index');
+    Route::post('/messages/{id}/reply',  [App\Http\Controllers\Vendor\VendorMessageController::class, 'reply'])->middleware('throttle:30,1,vendor-message-reply')->name('messages.reply');
 
     // ── Payouts ────────────────────────────────────────────────
     Route::get('/payouts',    [App\Http\Controllers\Vendor\PayoutRequestController::class, 'index'])->name('payouts.index');
@@ -1093,21 +1135,21 @@ Route::get('/checkout', [BookingFlowController::class, 'index'])->name('checkout
 Route::post('/checkout/process', [BookingFlowController::class, 'process'])->middleware('throttle:20,1,web-l1065')->name('checkout.process');
 Route::get('/checkout/confirmation/{reference}', [BookingFlowController::class, 'confirmation'])->name('checkout.confirmation');
 
-Route::get('/trips', [PageController::class, 'trips'])->name('trips');
+Route::get('/trips', [PageController::class, 'trips'])->middleware('auth')->name('trips');
 Route::get('/my-account', [UserDashboardController::class, 'bookings'])->name('user.dashboard');
 Route::get('/my-account/bookings', [UserDashboardController::class, 'bookings'])->name('bookings');
 Route::get('/my-account/user-bookings', [UserDashboardController::class, 'bookings'])->name('account.bookings');
-Route::post('/my-account/bookings/{reference}/cancel', [UserDashboardController::class, 'cancelBooking'])->name('user.bookings.cancel');
+Route::post('/my-account/bookings/{reference}/cancel', [UserDashboardController::class, 'cancelBooking'])->middleware('throttle:10,1,account-booking-cancel')->name('user.bookings.cancel');
 
 // ─── Profile & Account Pages ──────────────────────────────────────────────
-Route::get('/profile',             [PageController::class, 'profile'])->name('profile');
-Route::post('/profile',            [PageController::class, 'updateProfile'])->name('profile.update');
-Route::get('/my-account/profile',  [PageController::class, 'profile'])->name('account.profile');
+Route::get('/profile',             [PageController::class, 'profile'])->middleware('auth')->name('profile');
+Route::post('/profile',            [PageController::class, 'updateProfile'])->middleware(['auth', 'throttle:20,1,profile-update'])->name('profile.update');
+Route::get('/my-account/profile',  [PageController::class, 'profile'])->middleware('auth')->name('account.profile');
 
 // ─── User Activity Pages ──────────────────────────────────────────────────
-Route::get('/messages',   [App\Http\Controllers\Web\MessageController::class, 'index'])->name('messages');
-Route::post('/messages',  [App\Http\Controllers\Web\MessageController::class, 'store'])->name('messages.store');
-Route::get('/reviews',    [PageController::class, 'reviews'])->name('reviews');
+Route::get('/messages',   [App\Http\Controllers\Web\MessageController::class, 'index'])->middleware('auth')->name('messages');
+Route::post('/messages',  [App\Http\Controllers\Web\MessageController::class, 'store'])->middleware(['auth', 'throttle:10,1,guest-message'])->name('messages.store');
+Route::get('/reviews',    [PageController::class, 'reviews'])->middleware('auth')->name('reviews');
 
 // ─── Travel & Service Pages ───────────────────────────────────────────────
 Route::get('/airport-transfer',    [PageController::class, 'transfer'])->name('transfer');
@@ -1229,8 +1271,16 @@ Route::get('/storage/{path}', function (string $path) {
 })->where('path', '.*')->name('storage.serve');
 
 // ── Payments and Subscriptions Routes (1:1 Pb Subscription Parity) ──
-Route::get('/account/subscription', [PageController::class, 'subscriptions'])->name('subscriptions');
-Route::get('/subscriptions', [PageController::class, 'subscriptions'])->name('subscriptions.alias');
+Route::get('/account/subscription', [PageController::class, 'subscriptions'])->middleware('auth')->name('subscriptions');
+Route::get('/subscriptions', [PageController::class, 'subscriptions'])->middleware('auth')->name('subscriptions.alias');
+
+// Signed unsubscribe link from every promotional e-mail (no sign-in needed).
+Route::middleware(['signed', 'throttle:20,1'])->group(function () {
+    Route::get('/marketing/unsubscribe/{user}/{topic}', [\App\Http\Controllers\Web\MarketingUnsubscribeController::class, 'show'])
+        ->whereNumber('user')->name('marketing.unsubscribe');
+    Route::post('/marketing/unsubscribe/{user}/{topic}', [\App\Http\Controllers\Web\MarketingUnsubscribeController::class, 'store'])
+        ->whereNumber('user')->name('marketing.unsubscribe.confirm');
+});
 
 // ── Rewards & Cashback Routes (1:1 Pb/Genius Rewards Parity) ──
 Route::get('/rewards', [PageController::class, 'cashback'])->name('rewards');
@@ -1238,18 +1288,8 @@ Route::get('/account/rewards', [PageController::class, 'cashback'])->name('accou
 
 // ── PointsMAX Programs Routes (1:1 Pb PointsMAX Parity) ──
 Route::get('/account/pointsmax', [PageController::class, 'pointsmax'])->name('account.pointsmax');
-Route::get('/pointsmax/programs', function () {
-    $user = auth()->user();
-    $programs = $user && !empty($user->pointsmax_programs)
-        ? (is_array($user->pointsmax_programs) ? $user->pointsmax_programs : (is_string($user->pointsmax_programs) ? json_decode($user->pointsmax_programs, true) : []))
-        : session('pointsmax_programs_' . ($user?->id ?? 'guest'), []);
-    return response()->json([
-        'status'   => 'success',
-        'success'  => true,
-        'programs' => $programs ?: [],
-    ]);
-})->name('pointsmax.programs');
-Route::post('/pointsmax/link', [PageController::class, 'linkPointsmaxProgram'])->name('pointsmax.link');
+Route::get('/pointsmax/programs', [PageController::class, 'pointsmaxProgramsJson'])->name('pointsmax.programs');
+Route::post('/pointsmax/link', [PageController::class, 'linkPointsmaxProgram'])->middleware('throttle:20,1,pointsmax-link')->name('pointsmax.link');
 Route::delete('/pointsmax/unlink/{id}', [PageController::class, 'unlinkPointsmaxProgram'])->name('pointsmax.unlink');
 
 // ── E-mail verification ──
@@ -1276,7 +1316,8 @@ Route::middleware("auth")->group(function () {
 });
 // ── Authenticated User Financial & Account State Mutations ──
 Route::middleware(['auth'])->group(function () {
-    Route::post('/api/user/subscription/update', [PageController::class, 'updateSubscriptionSetting'])->name('api.user.subscription.update');
+    Route::post('/api/user/subscription/update', [PageController::class, 'updateSubscriptionSetting'])->middleware('throttle:60,1,subscription-update')->name('api.user.subscription.update');
+    Route::post('/profile/avatar', [PageController::class, 'updateAvatar'])->middleware('throttle:10,1,profile-avatar')->name('profile.avatar');
     Route::post('/rewards/payout', [PageController::class, 'submitRewardPayout'])->name('rewards.payout.submit')->middleware('throttle:5,1,web-l1240');
 });
 

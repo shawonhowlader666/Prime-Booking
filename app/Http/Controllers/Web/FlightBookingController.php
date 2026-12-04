@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\FlightRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Services\CurrencyService;
 
@@ -102,11 +104,16 @@ class FlightBookingController extends Controller
             'amount'         => 'nullable|numeric|min:0',
         ]);
 
-        $reference = 'FLT-' . strtoupper(Str::random(8));
+        do {
+            $reference = 'FLT-' . strtoupper(Str::random(8));
+        } while (FlightRequest::where('reference', $reference)->exists());
+
+        $email = strtolower(trim($validated['passenger_email']));
 
         // We are not an airline GDS: the request goes to the ticketing desk, who confirm
         // the real fare and seat with the airline and then issue the ticket.
-        \App\Models\Inquiry::create(array_intersect_key([
+        $flight = DB::transaction(function () use ($validated, $reference, $email) {
+        $inquiry = \App\Models\Inquiry::create(array_intersect_key([
             'user_id'      => auth()->id(),
             'name'         => trim($validated['passenger_name']),
             'phone'        => trim($validated['passenger_phone']),
@@ -120,22 +127,45 @@ class FlightBookingController extends Controller
             'status'       => 'pending',
         ], array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('inquiries'))));
 
-        session()->put("ticket_{$reference}", array_merge($validated, [
-            'pnr'       => $reference,
-            'seat'      => 'Assigned at ticketing',
-            'status'    => 'REQUEST RECEIVED - NOT A TICKET',
-            'issued_at' => now()->format('Y-m-d H:i:s'),
-            'amount'    => (float) ($validated['amount'] ?? 0),
-        ]));
+            return FlightRequest::create([
+                'reference'       => $reference,
+                'user_id'         => auth()->id(),
+                'inquiry_id'      => $inquiry->id,
+                'airline_name'    => trim($validated['airline_name']),
+                'flight_number'   => trim($validated['flight_number']),
+                'origin'          => trim($validated['origin']),
+                'destination'     => trim($validated['destination']),
+                'flight_date'     => $validated['flight_date'],
+                'departure_time'  => trim($validated['departure_time']),
+                'passengers'      => 1,
+                'passenger_name'  => trim($validated['passenger_name']),
+                'passenger_phone' => trim($validated['passenger_phone']),
+                'passenger_email' => $email,
+                'quoted_amount'   => isset($validated['amount']) ? (float) $validated['amount'] : null,
+            ]);
+        });
 
-        return redirect()->route('flights.voucher', $reference)
+        // A guest without an account may open this voucher again from the same browser.
+        session()->push('flight_request_refs', $flight->reference);
+
+        return redirect()->route('flights.voucher', $flight->reference)
             ->with('success', 'Your flight request has been received. Our ticketing team will call you to confirm the fare and issue your ticket.');
     }
 
+    /** GET /flights/voucher/{pnr} — only for the requester (account, e-mail, or this browser). */
     public function voucher(string $pnr)
     {
-        $ticket = session("ticket_{$pnr}");
-        abort_if(!$ticket, 404);
+        $flight = FlightRequest::with('inquiry')->where('reference', $pnr)->first();
+        abort_if(! $flight, 404);
+
+        $user    = auth()->user();
+        $allowed = in_array($flight->reference, (array) session('flight_request_refs', []), true)
+            || ($user && ((int) $flight->user_id === (int) $user->id
+                || ($user->hasVerifiedEmail() && strcasecmp((string) $flight->passenger_email, (string) $user->email) === 0)
+                || $user->isAdmin()));
+        abort_unless($allowed, 404);
+
+        $ticket = $flight->toVoucher();
 
         return view('pages.flight-voucher', compact('ticket'));
     }

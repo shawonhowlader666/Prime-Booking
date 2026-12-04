@@ -65,11 +65,11 @@
         <div class="p-4 bg-light border-bottom d-flex align-items-center justify-content-between flex-wrap gap-3">
             <div class="d-flex align-items-center gap-3">
                 <div class="text-white fw-bold d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background-color: #2067e1; border-radius: 10px; font-size: 17px;">
-                    {{ number_format((float)($property->rating_score ?? 8.8), 1) }}
+                    {{ (int) $property->total_reviews > 0 && (float) $property->rating_score > 0 ? number_format((float) $property->rating_score, 1) : '—' }}
                 </div>
                 <div>
-                    <strong class="d-block text-dark" style="font-size: 14px;">Excellent Guest Rating</strong>
-                    <small class="text-secondary">{{ number_format($property->total_reviews ?? 120) }} verified guest reviews</small>
+                    <strong class="d-block text-dark" style="font-size: 14px;">{{ (int) $property->total_reviews > 0 && (float) $property->rating_score > 0 ? \App\Services\Property\HotelPageData::scoreLabel((float) $property->rating_score) . ' guest rating' : 'No guest rating yet' }}</strong>
+                    <small class="text-secondary">{{ (int) $property->total_reviews > 0 ? number_format((int) $property->total_reviews) . ' verified guest ' . ((int) $property->total_reviews === 1 ? 'review' : 'reviews') : 'No reviews yet' }}</small>
                 </div>
             </div>
             <div class="text-md-end">

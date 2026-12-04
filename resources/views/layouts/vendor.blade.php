@@ -1375,7 +1375,7 @@
             {{-- MARKETING --}}
             <div class="sb-section-header">Marketing & Reviews</div>
             @php 
-                $isMktActive = request()->routeIs('vendor.packages.*', 'vendor.promotions.*', 'vendor.reviews.*'); 
+                $isMktActive = request()->routeIs('vendor.packages.*', 'vendor.promotions.*', 'vendor.reviews.*', 'vendor.messages.*'); 
                 $vMktTotal = $vendorBadgeCounts['marketing_total'] ?? 0;
             @endphp
             <div class="sb-nav-group">
@@ -1390,6 +1390,12 @@
                     <div class="sb-sub-menu">
                         <a href="{{ route('vendor.packages.index') }}" class="sb-sub-item {{ request()->routeIs('vendor.packages.*') ? 'active' : '' }}"><i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Tour Packages</a>
                         <a href="{{ route('vendor.promotions.index') }}" class="sb-sub-item {{ request()->routeIs('vendor.promotions.*') ? 'active' : '' }}"><i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Promo Codes</a>
+                        <a href="{{ route('vendor.messages.index') }}" class="sb-sub-item {{ request()->routeIs('vendor.messages.*') ? 'active' : '' }}">
+                            <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Guest Messages
+                            {{-- Unanswered guest messages: the badge clears when the vendor replies, not on a visit. --}}
+                            @php $vMsgCount = $vendorBadgeCounts['messages'] ?? 0; @endphp
+                            <span class="sb-menu-badge sb-badge-danger ms-auto {{ $vMsgCount > 0 ? '' : 'd-none' }}" id="badgeVendorMessages" data-count="{{ $vMsgCount }}" style="{{ $vMsgCount > 0 ? '' : 'display: none !important;' }}">{{ $vMsgCount > 0 ? $vMsgCount : '' }}</span>
+                        </a>
                         <a href="{{ route('vendor.reviews.index') }}" data-badge-key="reviews" data-parent-badge-id="badgeVendorMktTotal" class="sb-sub-item {{ request()->routeIs('vendor.reviews.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Guest Reviews
                             @php $vRevCount = $vendorBadgeCounts['reviews'] ?? 0; @endphp
@@ -1498,7 +1504,27 @@
                     </div>
                 </div>
             @endif
-            @yield('content')
+            {{-- A refused action or a failed form must always be visible: pages that do not print it themselves get it here. --}}
+            @php
+                $pbPageContent = $__env->yieldContent('content');
+                $pbFlashError  = session('error');
+                $pbFormErrors  = isset($errors) ? $errors->all() : [];
+                $pbShowError   = $pbFlashError && ! str_contains($pbPageContent, e($pbFlashError));
+                $pbShowErrors  = $pbFormErrors !== [] && ! str_contains($pbPageContent, e($pbFormErrors[0]));
+            @endphp
+            @if($pbShowError || $pbShowErrors)
+                <div class="alert alert-danger mb-0" role="alert" style="margin:12px 16px 0; border-radius:4px; font-size:13px;">
+                    @if($pbShowError)
+                        <div><i class="fa-solid fa-circle-exclamation me-1"></i> {{ $pbFlashError }}</div>
+                    @endif
+                    @if($pbShowErrors)
+                        @foreach($pbFormErrors as $pbFormError)
+                            <div><i class="fa-solid fa-circle-exclamation me-1"></i> {{ $pbFormError }}</div>
+                        @endforeach
+                    @endif
+                </div>
+            @endif
+            {!! $pbPageContent !!}
         </main>
     </div>
 

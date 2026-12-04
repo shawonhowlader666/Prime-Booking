@@ -5,9 +5,15 @@
 @section('content')
 @php
     $u = $user ?? auth()->user();
-    $nameParts = explode(' ', $u?->name ?? 'Guest User');
+    $nameParts = preg_split('/\s+/', trim((string) $u?->name), 2);
     $firstName = $nameParts[0] ?? '';
-    $lastName  = count($nameParts) > 1 ? implode(' ', array_slice($nameParts, 1)) : '';
+    $lastName  = $nameParts[1] ?? '';
+    $tierLabel = $vipStats['tier'] ?? null;
+    $tierColor = $vipStats['badge_color'] ?? '#d98662';
+    $emailVerified = (bool) $u?->email_verified_at;
+    $dateValue = fn ($v) => $v ? \Illuminate\Support\Carbon::parse($v)->format('Y-m-d') : '';
+    $googleLinked   = isset($linkedProviders['google']) || !empty($u?->google_id);
+    $facebookLinked = isset($linkedProviders['facebook']);
 @endphp
 
 <div class="py-4" style="background-color: #f4f6fa; min-height: 85vh;">
@@ -33,24 +39,42 @@
                         <i class="fa-solid fa-circle-check me-2"></i> {{ session('success') }}
                     </div>
                 @endif
+                @if(session('error'))
+                    <div class="alert alert-danger rounded-3 mb-4" style="font-size: 13.5px;">
+                        <i class="fa-solid fa-triangle-exclamation me-2"></i> {{ session('error') }}
+                    </div>
+                @endif
+                @if($errors->any())
+                    <div class="alert alert-danger rounded-3 mb-4" style="font-size: 13.5px;">
+                        <i class="fa-solid fa-triangle-exclamation me-2"></i> {{ $errors->first() }}
+                    </div>
+                @endif
 
                 {{-- Profile Overview Card --}}
                 <div class="card border shadow-xs p-4 mb-4" style="border-color: #cbd5e1 !important; border-radius: 18px !important; background-color: #ffffff;">
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
                         <div class="d-flex align-items-center gap-3">
                             <div class="position-relative">
+                                @if($u?->avatar)
+                                <img src="{{ $u->avatar_url }}" alt="{{ $u->name }}" width="64" height="64" class="rounded-circle" style="width: 64px; height: 64px; object-fit: cover; box-shadow: 0 4px 12px rgba(32, 103, 225, 0.3);">
+                                @else
                                 <div class="rounded-circle text-white fw-bold d-flex align-items-center justify-content-center" style="width: 64px; height: 64px; background-color: #2067e1; font-size: 26px; box-shadow: 0 4px 12px rgba(32, 103, 225, 0.3);">
-                                    {{ strtoupper(substr($u?->name ?? 'G', 0, 1)) }}
+                                    {{ mb_strtoupper(mb_substr(trim((string) $u?->name) ?: '—', 0, 1)) }}
                                 </div>
-                                <button type="button" class="btn btn-dark btn-sm rounded-circle position-absolute bottom-0 end-0 p-0 d-flex align-items-center justify-content-center" style="width: 22px; height: 22px; font-size: 10px;" title="Change Photo">
-                                    <i class="fa-solid fa-camera"></i>
-                                </button>
+                                @endif
+                                <form action="{{ route('profile.avatar') }}" method="POST" enctype="multipart/form-data" id="profileAvatarForm" class="m-0">
+                                    @csrf
+                                    <input type="file" name="avatar" id="profileAvatarInput" accept="image/jpeg,image/png,image/webp" class="d-none" onchange="if (this.files.length) { this.form.submit(); }">
+                                    <button type="button" class="btn btn-dark btn-sm rounded-circle position-absolute bottom-0 end-0 p-0 d-flex align-items-center justify-content-center" style="width: 22px; height: 22px; font-size: 10px;" title="Change Photo" aria-label="Change photo" onclick="document.getElementById('profileAvatarInput').click()">
+                                        <i class="fa-solid fa-camera"></i>
+                                    </button>
+                                </form>
                             </div>
                             <div>
-                                <h5 class="fw-bold mb-1 text-dark" style="font-size: 18px;">{{ $u?->name ?? 'Guest Traveler' }}</h5>
-                                <p class="text-secondary mb-1" style="font-size: 13.5px;">{{ $u?->email ?? 'Not signed in' }}</p>
-                                <span class="badge px-2.5 py-1 fw-bold" style="background-color: #1e293b; color: #d98662; font-size: 11px; border-radius: 6px;">
-                                    ★ VIP Bronze Member
+                                <h5 class="fw-bold mb-1 text-dark" style="font-size: 18px;">{{ $u?->name ?? 'Not signed in' }}</h5>
+                                <p class="text-secondary mb-1" style="font-size: 13.5px;">{{ $u?->email ?? '—' }}</p>
+                                <span class="badge px-2.5 py-1 fw-bold" style="background-color: #1e293b; color: {{ $tierColor }}; font-size: 11px; border-radius: 6px;">
+                                    ★ {{ $tierLabel ? "VIP {$tierLabel} Member" : '—' }}
                                 </span>
                             </div>
                         </div>
@@ -66,36 +90,43 @@
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold text-secondary" style="font-size: 13px;">{{ __('First Name') }}</label>
-                                <input type="text" name="first_name" class="form-control rounded-3 py-2" value="{{ old('first_name', $firstName) }}" style="font-size: 14px; border-color: #cbd5e1;" required>
+                                <input type="text" name="first_name" maxlength="100" class="form-control rounded-3 py-2" value="{{ old('first_name', $firstName) }}" style="font-size: 14px; border-color: #cbd5e1;" required>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold text-secondary" style="font-size: 13px;">{{ __('Last Name') }}</label>
-                                <input type="text" name="last_name" class="form-control rounded-3 py-2" value="{{ old('last_name', $lastName) }}" style="font-size: 14px; border-color: #cbd5e1;">
+                                <input type="text" name="last_name" maxlength="100" class="form-control rounded-3 py-2" value="{{ old('last_name', $lastName) }}" style="font-size: 14px; border-color: #cbd5e1;">
                             </div>
 
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold text-secondary" style="font-size: 13px;">{{ __('Email Address') }}</label>
                                 <div class="input-group">
                                     <input type="email" class="form-control rounded-start-3 py-2" value="{{ $u?->email }}" style="font-size: 14px; border-color: #cbd5e1;" readonly>
+                                    @if($emailVerified)
                                     <span class="input-group-text bg-success-subtle text-success fw-bold px-3" style="font-size: 12px; border-color: #cbd5e1;">
                                         <i class="fa-solid fa-circle-check me-1"></i> Verified
                                     </span>
+                                    @else
+                                    <a href="{{ $u ? route('verification.notice') : route('login') }}" class="input-group-text bg-warning-subtle text-warning-emphasis fw-bold px-3 text-decoration-none" style="font-size: 12px; border-color: #cbd5e1;">
+                                        <i class="fa-solid fa-circle-exclamation me-1"></i> Verify
+                                    </a>
+                                    @endif
                                 </div>
                             </div>
 
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold text-secondary" style="font-size: 13px;">{{ __('Phone Number') }}</label>
-                                <input type="text" name="phone" class="form-control rounded-3 py-2" value="{{ old('phone', $u?->phone) }}" placeholder="+880 1700000000" style="font-size: 14px; border-color: #cbd5e1;">
+                                <input type="text" name="phone" inputmode="tel" maxlength="20" class="form-control rounded-3 py-2" value="{{ old('phone', $u?->phone) }}" placeholder="+880 1700000000" style="font-size: 14px; border-color: #cbd5e1;">
                             </div>
 
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold text-secondary" style="font-size: 13px;">{{ __('Date of Birth') }}</label>
-                                <input type="date" name="dob" class="form-control rounded-3 py-2" value="{{ old('dob', $u?->dob) }}" style="font-size: 14px; border-color: #cbd5e1;">
+                                <input type="date" name="dob" class="form-control rounded-3 py-2" value="{{ old('dob', $dateValue($u?->dob)) }}" max="{{ now()->subDay()->format('Y-m-d') }}" style="font-size: 14px; border-color: #cbd5e1;">
                             </div>
 
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold text-secondary" style="font-size: 13px;">{{ __('Gender') }}</label>
                                 <select name="gender" class="form-select rounded-3 py-2" style="font-size: 14px; border-color: #cbd5e1;">
+                                    <option value="">—</option>
                                     <option value="Male" {{ old('gender', $u?->gender) === 'Male' ? 'selected' : '' }}>Male</option>
                                     <option value="Female" {{ old('gender', $u?->gender) === 'Female' ? 'selected' : '' }}>Female</option>
                                     <option value="Other" {{ old('gender', $u?->gender) === 'Other' ? 'selected' : '' }}>Other</option>
@@ -105,7 +136,8 @@
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold text-secondary" style="font-size: 13px;">{{ __('Country / Region') }}</label>
                                 <select name="country" class="form-select rounded-3 py-2" style="font-size: 14px; border-color: #cbd5e1;">
-                                    <option value="BD" {{ old('country', $u?->country ?? 'BD') === 'BD' ? 'selected' : '' }}>Bangladesh 🇧🇩</option>
+                                    <option value="">—</option>
+                                    <option value="BD" {{ old('country', $u?->country) === 'BD' ? 'selected' : '' }}>Bangladesh 🇧🇩</option>
                                     <option value="IN" {{ old('country', $u?->country) === 'IN' ? 'selected' : '' }}>India 🇮🇳</option>
                                     <option value="AE" {{ old('country', $u?->country) === 'AE' ? 'selected' : '' }}>United Arab Emirates 🇦🇪</option>
                                     <option value="US" {{ old('country', $u?->country) === 'US' ? 'selected' : '' }}>United States 🇺🇸</option>
@@ -119,11 +151,11 @@
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold text-secondary" style="font-size: 13px;">{{ __('Passport Number') }}</label>
-                                <input type="text" name="passport_number" class="form-control rounded-3 py-2" value="{{ old('passport_number', $u?->passport_number) }}" placeholder="e.g. A08745129" style="font-size: 14px; border-color: #cbd5e1;">
+                                <input type="text" name="passport_number" maxlength="20" pattern="[A-Za-z0-9]{5,20}" class="form-control rounded-3 py-2" value="{{ old('passport_number', $u?->passport_number) }}" placeholder="e.g. A08745129" style="font-size: 14px; border-color: #cbd5e1;">
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold text-secondary" style="font-size: 13px;">{{ __('Expiration Date') }}</label>
-                                <input type="date" name="passport_expiry" class="form-control rounded-3 py-2" value="{{ old('passport_expiry', $u?->passport_expiry) }}" style="font-size: 14px; border-color: #cbd5e1;">
+                                <input type="date" name="passport_expiry" class="form-control rounded-3 py-2" value="{{ old('passport_expiry', $dateValue($u?->passport_expiry)) }}" min="{{ now()->addDay()->format('Y-m-d') }}" style="font-size: 14px; border-color: #cbd5e1;">
                             </div>
                         </div>
 
@@ -161,12 +193,18 @@
                                 </div>
                                 <div>
                                     <div class="fw-bold text-dark" style="font-size: 14px;">Google</div>
-                                    <div class="text-secondary" style="font-size: 12px;">{{ $u?->email ?? 'Connected' }}</div>
+                                    <div class="text-secondary" style="font-size: 12px;">{{ $googleLinked ? ($linkedProviders['google']->provider_email ?? $u?->email) : 'Fast 1-click login' }}</div>
                                 </div>
                             </div>
+                            @if($googleLinked)
                             <span class="badge bg-success text-white fw-bold px-3 py-1.5" style="border-radius: 20px; font-size: 11.5px;">
                                 <i class="fa-solid fa-circle-check me-1"></i> Connected
                             </span>
+                            @else
+                            <a href="{{ route('auth.social.redirect', 'google') }}" class="btn btn-outline-primary rounded-pill px-3 py-1 fw-bold" style="font-size: 12px;">
+                                Connect
+                            </a>
+                            @endif
                         </div>
 
                         {{-- Facebook Link Row --}}
@@ -177,12 +215,18 @@
                                 </div>
                                 <div>
                                     <div class="fw-bold text-dark" style="font-size: 14px;">Facebook</div>
-                                    <div class="text-secondary" style="font-size: 12px;">Fast 1-click login</div>
+                                    <div class="text-secondary" style="font-size: 12px;">{{ $facebookLinked ? ($linkedProviders['facebook']->provider_email ?? 'Connected') : 'Fast 1-click login' }}</div>
                                 </div>
                             </div>
+                            @if($facebookLinked)
+                            <span class="badge bg-success text-white fw-bold px-3 py-1.5" style="border-radius: 20px; font-size: 11.5px;">
+                                <i class="fa-solid fa-circle-check me-1"></i> Connected
+                            </span>
+                            @else
                             <a href="{{ route('auth.social.redirect', 'facebook') }}" class="btn btn-outline-primary rounded-pill px-3 py-1 fw-bold" style="font-size: 12px; border-color: #1877f2; color: #1877f2;">
                                 Connect
                             </a>
+                            @endif
                         </div>
                     </div>
                 </div>

@@ -16,6 +16,47 @@ use Illuminate\Support\Facades\Cache;
 class VendorTourPackageController extends Controller
 {
     /**
+     * Reservations guests made on this vendor's own packages.
+     * GET /vendor/packages/bookings
+     */
+    public function bookings(Request $request): View
+    {
+        $packageIds = TourPackage::where('vendor_id', auth()->id())->pluck('id');
+
+        $query = \App\Models\PackageBooking::with('package:id,title,destination')
+            ->whereIn('package_id', $packageIds)
+            ->latest('id');
+
+        if ($request->filled('status') && $request->status !== 'all') {
+            $query->where('status', $request->status);
+        }
+
+        $bookings = $query->paginate(per_page(20))->withQueryString();
+
+        return view('vendor.packages.bookings', compact('bookings'));
+    }
+
+    /**
+     * Confirm, complete or cancel a reservation on one of this vendor's packages.
+     * POST /vendor/packages/bookings/{id}/status
+     */
+    public function updateBookingStatus(Request $request, int $id): RedirectResponse
+    {
+        $validated = $request->validate(['status' => 'required|in:confirmed,completed,cancelled']);
+
+        $booking = \App\Models\PackageBooking::whereIn('package_id', TourPackage::where('vendor_id', auth()->id())->select('id'))
+            ->findOrFail($id);
+
+        if ($booking->status === 'cancelled') {
+            return back()->with('error', 'A cancelled reservation cannot be changed.');
+        }
+
+        $booking->update(['status' => $validated['status']]);
+
+        return back()->with('success', "Package reservation #{$booking->booking_reference} marked as {$validated['status']}.");
+    }
+
+    /**
      * Show vendor's tour packages ledger.
      * GET /vendor/packages
      */

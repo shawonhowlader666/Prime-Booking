@@ -452,6 +452,18 @@
 <!-- Canvas for Confetti -->
 <canvas id="pbConfettiCanvas"></canvas>
 
+@php
+    // Both cards advertise real coupons (Admin → Coupons). A card is shown only while its coupon
+    // can be used; every number on it comes from that coupon.
+    $pbCash = \App\Models\Coupon::advertisable('PRIMECASH8');
+    $pbApp  = \App\Models\Coupon::advertisable('PRIME10');
+    $pbCashActive = $pbCash && session('prime_rewards_active');
+    $pbIosUrl = trim((string) \App\Models\SiteSetting::get('app_ios_url', ''));
+    $pbAndroidUrl = trim((string) \App\Models\SiteSetting::get('app_android_url', ''));
+    $pbHasApp = $pbIosUrl !== '' || $pbAndroidUrl !== '';
+@endphp
+
+@if($pbCash)
 <!-- Side Sticky Orange 'h' Tab -->
 <div id="pbStickySideTab" onclick="pbRestoreTopCard()" title="Open PrimeCash Rewards">
     h
@@ -481,11 +493,11 @@
     </div>
 
     <div class="pb-social-pill">
-        <span>🔥</span> <span>142 travelers activated today</span>
+        <span>🔥</span> <span>{{ $pbCash->used_count > 0 ? number_format($pbCash->used_count) . ' ' . ($pbCash->used_count === 1 ? 'booking' : 'bookings') . ' used this offer' : 'New offer' }}</span>
     </div>
 
     <div class="pb-top-title">
-        Get 1% to 8% back
+        Get {{ $pbCash->display_amount }} off
     </div>
 
     <button type="button" class="pb-top-btn" id="pbActivateRewardsBtn" onclick="pbActivateRewardsAction()">
@@ -493,17 +505,20 @@
     </button>
 
     <p class="pb-top-note">
-        Check offers for details. PrimeCash wallet credited instantly. <a href="{{ route('terms') }}" target="_blank">Terms</a> apply.
+        Applied automatically at checkout. <a href="{{ route('terms') }}" target="_blank">Terms</a> apply.
     </p>
 </div>
 
-{{-- 2. BOTTOM CARD: App QR Code (Fixed at Bottom-Right above the toggle button) --}}
+@endif
+
+@if($pbApp)
+{{-- 2. BOTTOM CARD: phone QR + promo code (Fixed at Bottom-Right above the toggle button) --}}
 <div class="pb-card-bottom-app" id="pbBottomAppCard">
     <div class="pb-app-title-txt">
-        Save 10% on your 1st app booking!
+        Save {{ $pbApp->display_amount }} with code {{ $pbApp->code }}
     </div>
     <div class="pb-app-sub-txt">
-        Just scan the QR code for instant savings
+        {{ $pbHasApp ? 'Scan to get the Prime Booking app' : 'Scan to book on your phone' }}
     </div>
 
     <!-- Phone Frame Mockup -->
@@ -520,14 +535,15 @@
             </div>
         </div>
         <div class="pb-qr-container" title="Scan with phone camera">
-            <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data={{ urlencode(url('/?ref=app_qr&discount=PRIME10')) }}&color=0f172a&bgcolor=ffffff&margin=1" alt="Scan QR Code" loading="lazy">
+            {{-- Drawn in the browser by the self-hosted QR library (no third-party QR service sees the link). --}}
+            <img id="pbAppQr" data-qr="{{ $pbHasApp ? ($pbIosUrl ?: $pbAndroidUrl) : url('/?promo=' . $pbApp->code) }}" alt="QR code: {{ $pbHasApp ? 'Prime Booking app' : 'Prime Booking on your phone' }}" width="180" height="180">
         </div>
     </div>
 
     <!-- 1-Click Copy Code Bar -->
-    <div class="pb-coupon-bar" onclick="pbCopyCoupon('PRIME10')" title="Click to copy promo code">
+    <div class="pb-coupon-bar" onclick="pbCopyCoupon(@js($pbApp->code))" title="Click to copy promo code">
         <span>🎟️</span>
-        <span class="code">PRIME10</span>
+        <span class="code">{{ $pbApp->code }}</span>
         <span class="hint" id="pbCopyHint">(Tap to Copy)</span>
     </div>
 </div>
@@ -536,8 +552,27 @@
 <button type="button" class="pb-bottom-fixed-btn is-circle" id="pbCircleToggleBtn" onclick="pbToggleBottomCard()" title="Close App Savings">
     <i class="fa-solid fa-xmark" id="pbToggleIcon"></i>
 </button>
+<script src="{{ asset('js/vendor/qrcode-generator-1.4.4.min.js') }}"></script>
+<script>
+(function () {
+    var img = document.getElementById('pbAppQr');
+    if (!img || typeof qrcode !== 'function') return;
+    var qr = qrcode(0, 'M');
+    qr.addData(img.getAttribute('data-qr'));
+    qr.make();
+    img.src = qr.createDataURL(6, 2);
+})();
+</script>
+@endif
 
 <script>
+// Card state from the server (the coupon and this visitor's session), never a fixed value.
+window.PB_WIDGET = {
+    cashAmount: @json($pbCash?->display_amount),
+    cashActive: @json((bool) $pbCashActive),
+    appAmount: @json($pbApp?->display_amount),
+    activateUrl: @json(route('rewards.activate'))
+};
 let pbBottomCardVisible = true;
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -552,7 +587,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         if (toggleBtn) {
             toggleBtn.className = 'pb-bottom-fixed-btn is-pill';
-            toggleBtn.innerHTML = '<i class="fa-solid fa-mobile-screen"></i> <span>Save on App!</span>';
+            toggleBtn.innerHTML = '<i class="fa-solid fa-mobile-screen"></i> <span>Save ' + window.PB_WIDGET.appAmount + '!</span>';
             toggleBtn.title = 'Open App Savings';
         }
     }
@@ -568,48 +603,54 @@ document.addEventListener('DOMContentLoaded', function() {
         if (stickyTab) stickyTab.style.display = 'none';
     }
 
-    if (localStorage.getItem('pb_rewards_active') === 'true') {
-        pbSetRewardsStateActive();
+    // "Activated" only when the server session really holds the offer (it is what checkout reads).
+    localStorage.removeItem('pb_rewards_active');
+    if (window.PB_WIDGET.cashActive) {
+        pbSetRewardsStateActive(window.PB_WIDGET.cashAmount);
     }
 });
 
 function pbActivateRewardsAction() {
     const btn = document.getElementById('pbActivateRewardsBtn');
-    const icon = document.getElementById('pbBoltIcon');
     const txt = document.getElementById('pbBtnTxt');
-    
-    if (btn && icon && txt) {
-        localStorage.setItem('pb_rewards_active', 'true');
-        btn.classList.add('is-active');
-        icon.className = 'fa-solid fa-check';
-        txt.innerText = 'Rewards Activated (8% Applied)';
-        
-        // Server session handshake
-        fetch('/api/activate-rewards', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
-            }
-        }).catch(e => {});
+    if (!btn || !txt || btn.disabled) return;
 
-        // Launch Confetti Animation
-        pbLaunchConfetti();
-        
-        if (typeof showSaasToast === 'function') {
-            showSaasToast('🎉 PrimeCash 8% Cashback Activated! Applied automatically at checkout.', 'success');
+    btn.disabled = true;
+    fetch(window.PB_WIDGET.activateUrl, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
         }
-    }
+    }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; });
+    }).then(function (res) {
+        if (res.ok && res.d.active) {
+            pbSetRewardsStateActive(res.d.amount);
+            pbLaunchConfetti();
+            if (typeof showSaasToast === 'function') {
+                showSaasToast('Offer activated: ' + res.d.amount + ' off, applied automatically at checkout.', 'success');
+            }
+        } else {
+            btn.disabled = false;
+            txt.innerText = (res.d && res.d.message) || 'This offer is not available right now.';
+        }
+    }).catch(function () {
+        btn.disabled = false;
+        txt.innerText = 'Could not activate. Please try again.';
+    });
 }
 
-function pbSetRewardsStateActive() {
+function pbSetRewardsStateActive(amount) {
     const btn = document.getElementById('pbActivateRewardsBtn');
     const icon = document.getElementById('pbBoltIcon');
     const txt = document.getElementById('pbBtnTxt');
     if (btn && icon && txt) {
         btn.classList.add('is-active');
+        btn.disabled = true;
         icon.className = 'fa-solid fa-check';
-        txt.innerText = 'Rewards Activated (8% Applied)';
+        txt.innerText = 'Offer activated (' + amount + ' off at checkout)';
     }
 }
 
@@ -650,7 +691,7 @@ function pbToggleBottomCard() {
         }
         if (toggleBtn) {
             toggleBtn.className = 'pb-bottom-fixed-btn is-pill';
-            toggleBtn.innerHTML = '<i class="fa-solid fa-mobile-screen"></i> <span>Save on App!</span>';
+            toggleBtn.innerHTML = '<i class="fa-solid fa-mobile-screen"></i> <span>Save ' + window.PB_WIDGET.appAmount + '!</span>';
             toggleBtn.title = 'Open App Savings';
         }
     } else {

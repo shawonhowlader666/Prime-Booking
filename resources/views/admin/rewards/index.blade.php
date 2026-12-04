@@ -29,6 +29,7 @@
                 <div class="text-muted small fw-bold text-uppercase mb-1">Points in Circulation</div>
                 <div class="h4 mb-0 fw-bold text-dark">{{ number_format($stats['total_points_in_circulation']) }} Pts</div>
                 <small class="text-primary fw-semibold">Worth ৳{{ number_format($stats['total_points_in_circulation'] * $stats['point_value_bdt']) }}</small>
+                <small class="text-muted d-block">{{ number_format($stats['pending_points']) }} pending (stay not finished) · {{ number_format($stats['expired_points']) }} expired</small>
             </div>
         </div>
 
@@ -194,7 +195,7 @@
                             <span class="input-group-text">৳</span>
                             <input type="number" name="reward_spend_per_point" class="form-control fw-bold" value="{{ $stats['spend_per_point'] }}" min="1" required>
                         </div>
-                        <small class="text-muted">Currently: ৳1,000 spend = 1 Point</small>
+                        <small class="text-muted">Currently: ৳{{ \App\Services\RewardPointService::plainAmount($stats['spend_per_point']) }} spend = 1 Point</small>
                     </div>
 
                     <div class="mb-3">
@@ -203,13 +204,54 @@
                             <span class="input-group-text">৳</span>
                             <input type="number" step="0.1" name="reward_point_value_bdt" class="form-control fw-bold" value="{{ $stats['point_value_bdt'] }}" min="0.1" required>
                         </div>
-                        <small class="text-muted">Currently: 1 Point = ৳10 Value</small>
+                        <small class="text-muted">Currently: 1 Point = ৳{{ \App\Services\RewardPointService::plainAmount($stats['point_value_bdt']) }} Value</small>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label fw-bold text-dark">Minimum Points for Payout / Checkout</label>
                         <input type="number" name="reward_min_redemption_points" class="form-control fw-bold" value="{{ $stats['min_redemption_points'] }}" min="1" required>
-                        <small class="text-muted">Currently: Minimum 100 Points required to redeem or withdraw</small>
+                        <small class="text-muted">Currently: Minimum {{ number_format($stats['min_redemption_points']) }} Points required to redeem or withdraw</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">Points Expire After (Months)</label>
+                        <input type="number" name="reward_points_validity_months" class="form-control fw-bold" value="{{ old('reward_points_validity_months', $stats['validity_months']) }}" min="0" max="120" required>
+                        <small class="text-muted">
+                            Currently: {{ $stats['validity_months'] > 0 ? 'points expire ' . $stats['validity_months'] . ' months after they become usable' : 'points never expire' }}.
+                            0 = never. Switching it on gives every unspent point the full period from today, never less.
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">Expiry Warning (Days Before)</label>
+                        <input type="number" name="reward_expiry_notice_days" class="form-control fw-bold" value="{{ old('reward_expiry_notice_days', $stats['expiry_notice_days']) }}" min="0" max="90" required>
+                        <small class="text-muted">Guests are e-mailed this many days before their points expire. 0 = no e-mail.</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">Points Usable After Check-out (Days)</label>
+                        <input type="number" name="reward_release_days" class="form-control fw-bold" value="{{ old('reward_release_days', $stats['release_days']) }}" min="0" max="90" required>
+                        <small class="text-muted">Points from a booking stay pending until this many days after check-out, and until the booking is paid or the guest checked in. A cancelled booking never releases them.</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">Max Share of Room Price Paid with Points (%)</label>
+                        <div class="input-group">
+                            <input type="number" step="0.01" name="reward_max_redeem_percent" class="form-control fw-bold" value="{{ old('reward_max_redeem_percent', $stats['max_redeem_percent']) }}" min="1" max="100" required>
+                            <span class="input-group-text">%</span>
+                        </div>
+                        <small class="text-muted">Currently: points can pay up to {{ \App\Services\RewardPointService::plainAmount($stats['max_redeem_percent']) }}% of the room price at checkout. 100 = no cap.</small>
+                    </div>
+
+                    <div class="mb-1">
+                        <label class="form-label fw-bold text-dark d-block">Payout Methods Offered to Guests</label>
+                        @foreach(\App\Services\RewardPointService::PAYOUT_GATEWAYS as $gwCode => $gwLabel)
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="checkbox" name="reward_payout_gateways[]" value="{{ $gwCode }}" id="rewardGw_{{ $gwCode }}" @checked(in_array($gwCode, $stats['payout_gateways'], true))>
+                            <label class="form-check-label" for="rewardGw_{{ $gwCode }}">{{ $gwLabel }}</label>
+                        </div>
+                        @endforeach
+                        <small class="text-muted d-block">Guests can request a cash payout only through the methods ticked here.</small>
                     </div>
                 </div>
                 <div class="modal-footer border-0">

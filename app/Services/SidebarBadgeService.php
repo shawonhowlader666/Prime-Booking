@@ -277,6 +277,17 @@ class SidebarBadgeService
             $openTickets = 0;
         }
 
+        // 6. Guest messages still waiting for an answer (a reply marks them read)
+        try {
+            $guestMessages = \App\Models\Message::where('receiver_id', $vendorId)
+                ->where('is_read', false)
+                ->whereIn('property_id', $vendorPropIds)
+                ->whereHas('sender', fn ($q) => $q->where('role', 'customer'))
+                ->count();
+        } catch (\Throwable $e) {
+            $guestMessages = 0;
+        }
+
         $propsCount = count($vendorPropIds);
 
         $counts = [
@@ -284,13 +295,14 @@ class SidebarBadgeService
             'bookings'           => $bookings,
             'inquiries'          => $inquiries,
             'reviews'            => $reviews,
+            'messages'           => $guestMessages,
             'reservations_total' => $bookings + $inquiries,
-            'marketing_total'    => $reviews,
+            'marketing_total'    => $reviews + $guestMessages,
             'pending_payouts'    => $pendingPayouts,
             'finance_total'      => $pendingPayouts,
             'open_tickets'       => $openTickets,
             'support_total'      => $openTickets,
-            'total_alerts'       => $bookings + $inquiries + $reviews + $pendingPayouts,
+            'total_alerts'       => $bookings + $inquiries + $reviews + $pendingPayouts + $guestMessages,
         ];
 
         Cache::put($cacheKey, $counts, 15);

@@ -197,6 +197,30 @@
                 </form>
             </div>
 
+            {{-- Front desk: arrival --}}
+            @if(strtolower((string) $booking->status) === 'confirmed' || $booking->checked_in_at || $booking->no_show_at)
+            <div class="card p-3 shadow-sm border-0 mb-3 bg-white" style="border-radius:4px; border:1px solid #e8e8e8 !important;">
+                <h6 class="fw-bold text-dark border-bottom pb-2 mb-3" style="font-size:13.5px;">
+                    <i class="fa-solid fa-door-open text-primary me-2"></i> Front Desk
+                </h6>
+                @if($booking->checked_in_at)
+                    <div class="text-success fw-bold" style="font-size:12.5px;"><i class="fa-solid fa-circle-check me-1"></i> Checked in {{ $booking->checked_in_at->format('d M Y, h:i A') }}</div>
+                @elseif($booking->no_show_at)
+                    <div class="text-danger fw-bold" style="font-size:12.5px;"><i class="fa-solid fa-user-slash me-1"></i> No-show recorded {{ $booking->no_show_at->format('d M Y, h:i A') }}</div>
+                @else
+                    <form action="{{ route('vendor.bookings.front-desk', $booking->booking_reference ?: $booking->id) }}" method="POST" class="d-flex flex-column gap-2 m-0">
+                        @csrf
+                        <button type="submit" name="action" value="check_in" class="btn btn-success btn-sm w-100 fw-bold" style="height:36px; border-radius:4px;">
+                            <i class="fa-solid fa-door-open me-1"></i> Check Guest In
+                        </button>
+                        <button type="submit" name="action" value="no_show" class="btn btn-light border btn-sm w-100 fw-bold text-danger" style="height:36px; border-radius:4px;" onclick="return confirm('Mark this guest as a no-show? The reservation is cancelled, the room is released and money already paid is kept.')">
+                            <i class="fa-solid fa-user-slash me-1"></i> Guest Did Not Arrive
+                        </button>
+                    </form>
+                @endif
+            </div>
+            @endif
+
             {{-- Update Payment Status --}}
             <div class="card p-3 shadow-sm border-0 bg-white" style="border-radius:4px; border:1px solid #e8e8e8 !important;">
                 <h6 class="fw-bold text-dark border-bottom pb-2 mb-3" style="font-size:13.5px;">

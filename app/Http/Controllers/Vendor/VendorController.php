@@ -247,13 +247,11 @@ class VendorController extends Controller
             })
             ->findOrFail($id);
 
-        $inquiry->update([
-            'reply'      => $request->reply,
-            'status'     => 'answered',
-            'replied_at' => now(),
-        ]);
+        $emailed = \App\Notifications\InquiryReplied::answer($inquiry, trim($request->reply), auth()->id());
 
-        return back()->with('success', 'Reply transmitted to guest (' . $inquiry->name . ' - ' . $inquiry->phone . ') successfully.');
+        return back()->with('success', $emailed
+            ? "Reply saved and e-mailed to {$inquiry->name} ({$inquiry->email})."
+            : "Reply saved. {$inquiry->name} left no e-mail address — contact them on {$inquiry->phone}.");
     }
 
     // ── My Profile & Settings ──────────────────────────────────

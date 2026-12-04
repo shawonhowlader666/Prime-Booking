@@ -251,6 +251,46 @@
                 </div>
             </div>
 
+            {{-- Admin panel section access (super admin sets it for an admin account) --}}
+            @if($user->role === 'admin' && auth()->user()?->isSuperAdmin())
+                @php
+                    $pbSectionLimit = \App\Services\Auth\AdminAccess::limitOf($user);
+                    $pbLimited      = $pbSectionLimit !== null;
+                @endphp
+                <div class="data-table-card mb-3">
+                    <div class="data-table-card-header">
+                        <h6>Admin Panel Access</h6>
+                    </div>
+                    <div style="padding:16px;">
+                        <form action="{{ route('admin.users.sections', $user->id) }}" method="POST">
+                            @csrf
+                            <div class="form-check mb-1">
+                                <input class="form-check-input" type="radio" name="limit" value="0" id="pbAccessAll" {{ $pbLimited ? '' : 'checked' }}>
+                                <label class="form-check-label" for="pbAccessAll" style="font-size:13px;">Whole admin panel</label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="limit" value="1" id="pbAccessLimited" {{ $pbLimited ? 'checked' : '' }}>
+                                <label class="form-check-label" for="pbAccessLimited" style="font-size:13px;">Only the sections ticked below</label>
+                            </div>
+                            <div id="pbSectionList" style="border-top:1px solid #f0f0f0; padding-top:10px;">
+                                @foreach(\App\Services\Auth\AdminAccess::sections() as $pbKey => $pbSection)
+                                    <div class="form-check mb-1">
+                                        <input class="form-check-input" type="checkbox" name="sections[]" value="{{ $pbKey }}" id="pbSection_{{ $pbKey }}" {{ $pbLimited && in_array($pbKey, $pbSectionLimit, true) ? 'checked' : '' }}>
+                                        <label class="form-check-label" for="pbSection_{{ $pbKey }}" style="font-size:12.5px;">
+                                            <strong>{{ $pbSection['label'] }}</strong>
+                                            <span class="d-block text-muted" style="font-size:11px;">{{ $pbSection['hint'] }}</span>
+                                        </label>
+                                    </div>
+                                @endforeach
+                            </div>
+                            <button type="submit" class="btn-add-primary w-100 mt-2" style="justify-content:center; padding:8px;">
+                                Save Access <i class="fa-solid fa-key ms-1"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            @endif
+
             {{-- Ban / Unban --}}
             <div class="data-table-card mb-3">
                 <div class="data-table-card-header">

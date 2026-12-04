@@ -504,6 +504,39 @@ class UserManagementController extends Controller
 
     // ─── Audit Helper ─────────────────────────────────────────────────────
 
+    /**
+     * Super admin: limit an admin account to some panel sections, or give it the whole panel.
+     * An empty selection with "limit" on leaves the account with the dashboard only.
+     */
+    public function updateSections(Request $request, $id)
+    {
+        $keys = array_keys(\App\Services\Auth\AdminAccess::sections());
+
+        $validated = $request->validate([
+            'limit'      => 'required|boolean',
+            'sections'   => 'nullable|array',
+            'sections.*' => ['string', \Illuminate\Validation\Rule::in($keys)],
+        ]);
+
+        $user = User::findOrFail($id);
+
+        if ($user->role !== 'admin') {
+            return back()->with('error', 'Section access applies to admin accounts only. A super admin always has the whole panel.');
+        }
+
+        $sections = $validated['limit'] ? array_values(array_unique($validated['sections'] ?? [])) : null;
+
+        $user->forceFill(['admin_sections' => $sections === null ? null : json_encode($sections)])->save();
+
+        $this->log('updated_admin_sections', $user, $sections === null
+            ? "Gave {$user->email} access to the whole admin panel"
+            : "Limited {$user->email} to admin sections: " . (implode(', ', $sections) ?: 'dashboard only'));
+
+        return back()->with('success', $sections === null
+            ? "{$user->name} can open the whole admin panel."
+            : "{$user->name} is limited to " . count($sections) . ' section(s).');
+    }
+
     private function log(string $action, ?User $target, string $description): void
     {
         try {

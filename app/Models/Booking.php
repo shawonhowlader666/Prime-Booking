@@ -22,7 +22,7 @@ class Booking extends Model
         'special_requests',
         'coupon_code', 'discount_amount', 'commission_rate', 'commission_amount', 'vendor_payout_amount', 'vendor_payout',
         'vip_discount_amount', 'points_redeemed', 'points_discount_amount', 'addons_total',
-        'payment_expires_at', 'cancelled_at', 'refund_reference', 'refunded_at',
+        'payment_expires_at', 'cancelled_at', 'refund_reference', 'refunded_at', 'checked_in_at', 'no_show_at',
         'rate_plan_id', 'rate_plan_name', 'is_refundable', 'service_charge_amount',
         'created_at', 'updated_at',
     ];
@@ -39,6 +39,8 @@ class Booking extends Model
         'payment_expires_at' => 'datetime',
         'cancelled_at'   => 'datetime',
         'refunded_at'    => 'datetime',
+        'checked_in_at'  => 'datetime',
+        'no_show_at'     => 'datetime',
         'is_refundable'  => 'boolean',
     ];
 

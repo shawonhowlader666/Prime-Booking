@@ -1,19 +1,16 @@
 @extends('layouts.main', ['activePage' => 'rewards'])
 
 @section('title', 'Prime Rewards Loyalty & Points | Prime Booking')
-@section('meta_description', 'Earn 1 Reward Point for every ৳1,000 spent. Redeem points directly at checkout or cashout to bKash / Nagad / Bank once you reach 100 points.')
+@php
+    // Every figure on this page is the rule the admin has set (Admin → Rewards → Configure Reward Rules).
+    $rewardService = app(\App\Services\RewardPointService::class);
+    $rewardRules   = $rewardRules ?? $rewardService->rules();
+    $rewardSummary = $rewardSummary ?? $rewardService->getUserRewardSummary(auth()->user());
+@endphp
+
+@section('meta_description', "Earn 1 Reward Point for every ৳{$rewardRules['spend_text']} spent. Redeem points directly at checkout or cashout to {$rewardRules['gateways_text']} once you reach {$rewardRules['min_points_text']} points.")
 
 @php
-    $rewardSummary = $rewardSummary ?? [
-        'point_value' => 10,
-        'points_balance' => 0,
-        'bdt_value' => 0,
-        'min_threshold' => 100,
-        'min_threshold_bdt' => 1000,
-        'progress_percent' => 0,
-        'can_withdraw' => false,
-        'total_earned_points' => 0,
-    ];
     $transactions = $transactions ?? collect();
     $pendingPayouts = $pendingPayouts ?? collect();
 @endphp
@@ -87,6 +84,18 @@
                 </div>
                 @endif
 
+                @if($errors->any())
+
+                <div class="alert alert-danger alert-dismissible fade show rounded-3 border-0 shadow-sm mb-4" role="alert">
+
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i> {{ $errors->first() }}
+
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+
+                </div>
+
+                @endif
+
                 @if(session('error'))
                 <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm mb-4" role="alert">
                     <i class="fa-solid fa-triangle-exclamation me-2"></i> {{ session('error') }}
@@ -103,7 +112,7 @@
                                     <i class="fa-solid fa-crown me-1"></i> Prime Rewards Loyalty
                                 </span>
                                 <span class="badge bg-white bg-opacity-25 text-white fw-bold px-2.5 py-1 rounded-pill" style="font-size: 11px;">
-                                    1 Pt = ৳{{ number_format($rewardSummary['point_value']) }} BDT
+                                    1 Pt = ৳{{ $rewardRules['point_value_text'] }} BDT
                                 </span>
                             </div>
 
@@ -114,10 +123,10 @@
                                 ≈ ৳{{ number_format($rewardSummary['bdt_value'], 2) }} Cash Value
                             </div>
 
-                            {{-- Progress towards 100 Points Milestone --}}
+                            {{-- Progress towards the minimum redemption milestone --}}
                             <div class="mb-3" style="max-width: 420px;">
                                 <div class="d-flex justify-content-between text-white small fw-bold mb-1">
-                                    <span>Milestone: {{ $rewardSummary['min_threshold'] }} Points (৳{{ number_format($rewardSummary['min_threshold_bdt']) }})</span>
+                                    <span>Milestone: {{ $rewardRules['min_points_text'] }} Points (৳{{ $rewardRules['min_bdt_text'] }})</span>
                                     <span>{{ $rewardSummary['progress_percent'] }}%</span>
                                 </div>
                                 <div class="progress-bar-custom">
@@ -127,7 +136,13 @@
                                     @if($rewardSummary['can_withdraw'])
                                         🎉 Congratulations! You have unlocked cash withdrawal &amp; checkout redemption!
                                     @else
-                                        Earn {{ max(0, $rewardSummary['min_threshold'] - $rewardSummary['points_balance']) }} more points to unlock bKash / Nagad withdrawal.
+                                        Earn {{ max(0, $rewardSummary['min_threshold'] - $rewardSummary['points_balance']) }} more points to unlock cash withdrawal &amp; redemption.
+                                    @endif
+                                    @if(($rewardSummary['pending_points'] ?? 0) > 0)
+                                        <span class="d-block">{{ number_format($rewardSummary['pending_points']) }} more points are pending and become usable {{ $rewardRules['release_text'] }}.</span>
+                                    @endif
+                                    @if(($rewardSummary['next_expiry_points'] ?? 0) > 0 && $rewardSummary['next_expiry_at'])
+                                        <span class="d-block">{{ number_format($rewardSummary['next_expiry_points']) }} points expire on {{ \Illuminate\Support\Carbon::parse($rewardSummary['next_expiry_at'])->format('d M Y') }} — use them before then.</span>
                                     @endif
                                 </small>
                             </div>
@@ -138,11 +153,11 @@
                             <div class="d-flex flex-column flex-sm-row flex-md-column gap-2 justify-content-md-end">
                                 @if($rewardSummary['can_withdraw'])
                                     <button type="button" class="btn btn-warning text-dark fw-bold px-4 py-2.5 rounded-pill shadow-sm" data-bs-toggle="modal" data-bs-target="#payoutModal">
-                                        <i class="fa-solid fa-money-bill-transfer me-1"></i> Withdraw to bKash / Nagad
+                                        <i class="fa-solid fa-money-bill-transfer me-1"></i> Withdraw to {{ $rewardRules['gateways_text'] }}
                                     </button>
                                 @else
-                                    <button type="button" class="btn btn-light bg-opacity-75 text-secondary fw-semibold px-4 py-2.5 rounded-pill" disabled title="Need minimum 100 points">
-                                        <i class="fa-solid fa-lock me-1"></i> Withdraw (Req: 100 Pts)
+                                    <button type="button" class="btn btn-light bg-opacity-75 text-secondary fw-semibold px-4 py-2.5 rounded-pill" disabled title="Need minimum {{ $rewardRules['min_points_text'] }} points">
+                                        <i class="fa-solid fa-lock me-1"></i> Withdraw (Req: {{ $rewardRules['min_points_text'] }} Pts)
                                     </button>
                                 @endif
                                 <a href="{{ route('search.index') }}" class="btn btn-outline-light fw-bold px-4 py-2.5 rounded-pill">
@@ -168,7 +183,7 @@
                                 <h6 class="fw-bold text-dark mb-0" style="font-size: 15px;">Book &amp; Spend</h6>
                             </div>
                             <p class="text-secondary mb-0" style="font-size: 13px; line-height: 1.5;">
-                                For every <strong>৳1,000</strong> you spend on eligible hotels or flights, you automatically earn <strong>1 Reward Point</strong>.
+                                For every <strong>৳{{ $rewardRules['spend_text'] }}</strong> you spend on eligible hotel stays, you automatically earn <strong>1 Reward Point</strong>.
                             </p>
                         </div>
                     </div>
@@ -179,10 +194,10 @@
                                 <div class="rounded-circle bg-warning-subtle text-warning fw-bold d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; font-size: 18px;">
                                     2
                                 </div>
-                                <h6 class="fw-bold text-dark mb-0" style="font-size: 15px;">1 Pt = ৳10 Value</h6>
+                                <h6 class="fw-bold text-dark mb-0" style="font-size: 15px;">1 Pt = ৳{{ $rewardRules['point_value_text'] }} Value</h6>
                             </div>
                             <p class="text-secondary mb-0" style="font-size: 13px; line-height: 1.5;">
-                                Every point in your wallet carries real currency power (<strong>1 Point = ৳10 BDT</strong> cash redemption value).
+                                Every point in your wallet carries real currency power (<strong>1 Point = ৳{{ $rewardRules['point_value_text'] }} BDT</strong> cash redemption value).
                             </p>
                         </div>
                     </div>
@@ -196,7 +211,7 @@
                                 <h6 class="fw-bold text-dark mb-0" style="font-size: 15px;">Redeem or Withdraw</h6>
                             </div>
                             <p class="text-secondary mb-0" style="font-size: 13px; line-height: 1.5;">
-                                Reach <strong>100 Points (৳1,000)</strong> to withdraw cash via <strong>bKash / Nagad / Bank</strong> or use instantly during hotel checkout!
+                                Reach <strong>{{ $rewardRules['min_points_text'] }} Points (৳{{ $rewardRules['min_bdt_text'] }})</strong> to withdraw cash via <strong>{{ $rewardRules['gateways_text'] }}</strong> or use instantly during hotel checkout!@if($rewardRules['validity_text']) Points expire {{ $rewardRules['validity_text'] }} after they become usable.@endif
                             </p>
                         </div>
                     </div>
@@ -251,7 +266,7 @@
                                         @if($tx->status === 'completed')
                                             <span class="badge bg-success fw-bold">Completed</span>
                                         @elseif($tx->status === 'pending')
-                                            <span class="badge bg-warning text-dark fw-bold">Pending Review</span>
+                                            <span class="badge bg-warning text-dark fw-bold">{{ $tx->type === 'earned' ? 'Pending Stay' : 'Pending Review' }}</span>
                                         @else
                                             <span class="badge bg-danger fw-bold">Cancelled</span>
                                         @endif
@@ -306,7 +321,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold text-dark small">Points to Withdraw (Min: 100)</label>
+                        <label class="form-label fw-bold text-dark small">Points to Withdraw (Min: {{ $rewardRules['min_points_text'] }})</label>
                         <input type="number" name="points" id="withdraw_points_input" class="form-control fw-bold" min="{{ $rewardSummary['min_threshold'] }}" max="{{ $rewardSummary['points_balance'] }}" value="{{ $rewardSummary['points_balance'] }}" required oninput="calculateWithdrawBdt(this.value)">
                         <small class="text-muted" id="payout_bdt_calc">You will receive: <strong>৳{{ number_format($rewardSummary['bdt_value'], 2) }} BDT</strong></small>
                     </div>
@@ -314,10 +329,10 @@
                     <div class="mb-3">
                         <label class="form-label fw-bold text-dark small">Payment Method</label>
                         <select name="payment_gateway" class="form-select" required>
-                            <option value="bkash" selected>bKash (Personal / Agent)</option>
-                            <option value="nagad">Nagad</option>
-                            <option value="rocket">Rocket</option>
-                            <option value="bank">Bank Transfer</option>
+                            <option value="" selected disabled>Select</option>
+                            @foreach($rewardRules['gateways'] as $gwCode => $gwLabel)
+                            <option value="{{ $gwCode }}" @selected(old('payment_gateway') === $gwCode)>{{ $gwCode === 'bank' ? 'Bank Transfer' : $gwLabel }}</option>
+                            @endforeach
                         </select>
                     </div>
 
@@ -342,7 +357,7 @@
 
 <script>
 function calculateWithdrawBdt(pts) {
-    const pointValue = {{ $rewardSummary['point_value'] }};
+    const pointValue = @json((float) $rewardRules['point_value']);
     const bdt = (pts * pointValue).toFixed(2);
     document.getElementById('payout_bdt_calc').innerHTML = `You will receive: <strong>৳${Number(bdt).toLocaleString()} BDT</strong>`;
 }

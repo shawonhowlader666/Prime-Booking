@@ -276,6 +276,14 @@
                                     <input type="text" name="support_hours" class="form-control saas-input" maxlength="40" placeholder="e.g. 24/7 or 9 AM–10 PM" value="{{ old('support_hours', $siteSettings['support_hours']) }}">
                                 </div>
                                 <div class="col-md-6">
+                                    <label class="saas-label">App Store link (footer "iOS app")</label>
+                                    <input type="url" name="app_ios_url" class="form-control saas-input" maxlength="300" placeholder="https://apps.apple.com/… (blank = app not published)" value="{{ old('app_ios_url', $siteSettings['app_ios_url']) }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="saas-label">Google Play link (footer "Android app")</label>
+                                    <input type="url" name="app_android_url" class="form-control saas-input" maxlength="300" placeholder="https://play.google.com/… (blank = app not published)" value="{{ old('app_android_url', $siteSettings['app_android_url']) }}">
+                                </div>
+                                <div class="col-md-6">
                                     <label class="saas-label">Airport Transfer Hours</label>
                                     <input type="text" name="transfer_hours" class="form-control saas-input" maxlength="40" placeholder="e.g. 24/7" value="{{ old('transfer_hours', $siteSettings['transfer_hours']) }}">
                                 </div>

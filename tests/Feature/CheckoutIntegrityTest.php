@@ -281,7 +281,7 @@ class CheckoutIntegrityTest extends TestCase
         $this->post(route('booking.cancel', $ref))->assertRedirect();
         $this->assertSame('cancelled', Booking::where('booking_reference', $ref)->value('status'));
 
-        $today = $this->book(['check_in' => now()->toDateString(), 'check_out' => now()->addDay()->toDateString(), 'guest_email' => 'today@example.com'])
+        $today = $this->book(['check_in' => site_today(), 'check_out' => site_today(1), 'guest_email' => 'today@example.com'])
             ->assertOk()->json('booking_reference');
 
         $this->post(route('booking.cancel', $today));

@@ -9,9 +9,14 @@
         <h1 class="page-title m-0">
             <i class="fa-solid fa-compass me-2 text-primary"></i> Tour Packages &amp; Experiences
         </h1>
-        <a href="{{ route('vendor.packages.create') }}" class="btn btn-primary text-white fw-bold d-inline-flex align-items-center gap-1.5" style="background-color: var(--primary); border-radius: 4px; font-size: 13px; height: 36px; padding: 0 16px; border: none;">
-            <i class="fa-solid fa-plus"></i> Create New Package
-        </a>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <a href="{{ route('vendor.packages.bookings') }}" class="btn btn-light border fw-bold d-inline-flex align-items-center gap-1.5" style="border-radius: 4px; font-size: 13px; height: 36px; padding: 0 16px;">
+                <i class="fa-solid fa-receipt"></i> Package Reservations
+            </a>
+            <a href="{{ route('vendor.packages.create') }}" class="btn btn-primary text-white fw-bold d-inline-flex align-items-center gap-1.5" style="background-color: var(--primary); border-radius: 4px; font-size: 13px; height: 36px; padding: 0 16px; border: none;">
+                <i class="fa-solid fa-plus"></i> Create New Package
+            </a>
+        </div>
     </div>
     <div class="page-breadcrumb mt-2">
         <a href="{{ route('vendor.dashboard') }}"><i class="fa-solid fa-house"></i> Dashboard</a>

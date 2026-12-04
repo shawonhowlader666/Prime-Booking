@@ -76,6 +76,11 @@ class RewardsLoyaltyEngineTest extends TestCase
 
         $this->assertEquals(10, $earned); // floor(10750 / 1000) = 10 pts
 
+        // Pending until the stay is over, then usable.
+        $this->assertSame(10, $service->getUserRewardSummary($user)['pending_points']);
+        $this->travelTo(now()->addDays(6));
+        $service->releaseDuePoints();
+
         $summary = $service->getUserRewardSummary($user);
         $this->assertGreaterThanOrEqual(10, $summary['points_balance']);
         $this->assertGreaterThanOrEqual(100.0, $summary['bdt_value']);

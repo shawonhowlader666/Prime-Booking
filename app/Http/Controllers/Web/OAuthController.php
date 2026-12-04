@@ -199,8 +199,17 @@ class OAuthController extends Controller
      */
     public function showLogin(): \Illuminate\View\View|\Illuminate\Http\RedirectResponse
     {
+        // "Sign in" from a page that wants the guest back afterwards (e.g. checkout): /login?redirect=/book/…
+        // Only a path on this site is accepted, never another host.
+        $back = (string) request()->query('redirect', '');
+        $back = preg_match('#^/(?![/\\\\])[^\s]*$#', $back) && ! preg_match('#^/(admin|vendor)(/|$)#', $back) ? $back : '';
+
         if (Auth::check()) {
-            return redirect()->route('home');
+            return $back !== '' ? redirect($back) : redirect()->route('home');
+        }
+
+        if ($back !== '') {
+            session()->put('url.intended', url($back));
         }
 
         return view('auth.login');

@@ -22,6 +22,7 @@ class RoomAvailability extends Model
         'is_blocked',
         'is_closed',
         'is_available',
+        'source',
     ];
 
     protected $casts = [

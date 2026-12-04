@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Auth;
  *  4. Fuzzy matching for typo tolerance (Levenshtein ≤ 2)
  *  5. Personalization for authenticated users (last 3 searches)
  *  6. Async search logging via LogSearchJob (zero latency)
- *  7. CityInsightService integration for contextual weather tips
+ *  7. No invented context: no weather, no badge or count that the data does not back
  *
  * @see App\Jobs\LogSearchJob
  * @see App\Services\Search\CityInsightService
@@ -59,7 +59,8 @@ class AutoCompleteService
         return Cache::remember($cacheKey, self::TTL_HOT, function () use ($query, $searchTarget, $searchType, $limit): array {
             $locations  = $this->scoreAndRankLocations($searchTarget, $limit);
             $properties = $this->fetchProperties($searchTarget, $searchType, 5);
-            $insight    = $this->getCityInsight($searchTarget, $locations);
+            // "insight" is kept in the payload for API clients; there is no live weather source, so it is null.
+            $insight    = null;
 
             return [
                 'locations'        => $locations,
@@ -88,7 +89,7 @@ class AutoCompleteService
                 ->select('city')
                 ->selectRaw('COUNT(*) as property_count')
                 ->selectRaw('MIN(price_per_night) as min_price')
-                ->selectRaw('MIN(primary_image) as image_url')
+                ->selectRaw('MIN(primary_image) as cover_path') // not "image_url": Property has an accessor of that name
                 ->whereNotNull('city')
                 ->groupBy('city')
                 ->orderByDesc('property_count')
@@ -99,29 +100,27 @@ class AutoCompleteService
                     'country'        => 'Bangladesh',
                     'property_count' => (int) $r->property_count,
                     'min_price'      => (float) $r->min_price,
-                    'image_url'      => $r->image_url
-                        ? (str_starts_with($r->image_url, 'http')
-                            ? $r->image_url
-                            : asset('storage/' . ltrim($r->image_url, '/')))
-                        : null,
+                    'image_url'      => $r->cover_path ? media_url($r->cover_path) : null,
                 ])
                 ->toArray();
         });
 
-        $international = Cache::remember('autocomplete:intl_cities_real_v7', self::TTL_WARM, function (): array {
-            $locs = Location::where('country', '!=', 'Bangladesh')
+        // Destinations abroad that really have hotels on sale (a city with none is not suggested).
+        $international = Cache::remember('autocomplete:intl_cities_real_v8', self::TTL_WARM, function (): array {
+            return Location::where('country', '!=', 'Bangladesh')
                 ->where('country_code', '!=', 'BD')
-                ->limit(3)
-                ->get();
-            if ($locs->isNotEmpty()) {
-                return $locs->map(fn($l) => [
+                ->get()
+                ->map(fn ($l) => [
                     'city'           => $l->city ?: $l->name,
                     'country'        => $l->country,
-                    'property_count' => Property::active()->where('city', $l->city)->count() ?: 1,
-                    'tags'           => 'hotels, flights',
-                ])->toArray();
-            }
-            return [];
+                    'property_count' => Property::active()->where('city', $l->city ?: $l->name)->count(),
+                    'tags'           => 'hotels',
+                ])
+                ->filter(fn ($row) => $row['property_count'] > 0)
+                ->sortByDesc('property_count')
+                ->take(3)
+                ->values()
+                ->toArray();
         });
 
         return [
@@ -393,22 +392,15 @@ class AutoCompleteService
 
 
         return $builder
-            ->select(['id', 'name', 'city', 'address', 'price_per_night', 'primary_image', 'rating_score', 'type'])
+            ->select(['id', 'name', 'city', 'address', 'price_per_night', 'primary_image', 'rating_score', 'total_reviews', 'type'])
             ->limit($limit)
             ->get()
             ->map(function ($p) {
-                $img = null;
-            if ($p->primary_image) {
-                $raw = $p->primary_image;
-                if (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://')) {
-                    $img = $raw;  // Already absolute URL — use as-is
-                } else {
-                    $img = asset('storage/' . ltrim($raw, '/'));  // Relative path → storage URL
-                }
-            }
+                // The listing's own photo (CDN / cloud disk aware), or none.
+                $img = $p->primary_image ? media_url($p->primary_image) : null;
 
-                // Pb-style Smart Urgency / Rating Badge
-                $ratingScore = (float) $p->rating_score;
+                // Rating badge: only for a score earned from guest reviews
+                $ratingScore = (int) $p->total_reviews > 0 ? (float) $p->rating_score : 0.0;
                 $badge = null;
                 if ($ratingScore >= 8.5) {
                     $badge = ['text' => 'Guest Favorite', 'color' => '#16a34a', 'bg' => '#f0fdf4'];
@@ -431,10 +423,4 @@ class AutoCompleteService
             ->toArray();
     }
 
-    /** Get CityInsightService weather/travel tip for the top-ranked city. */
-    private function getCityInsight(string $query, array $locations): ?array
-    {
-        $city = !empty($locations) ? ($locations[0]['city'] ?? $query) : $query;
-        return CityInsightService::getInsights($city);
-    }
 }

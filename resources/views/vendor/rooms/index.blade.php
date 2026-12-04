@@ -161,6 +161,20 @@
                                     <i class="fa-solid fa-calendar-days"></i>
                                 </a>
 
+                                {{-- Calendar sync with other booking sites (iCal) --}}
+                                <button type="button" class="btn btn-sm {{ $r->ical_import_url ? 'btn-outline-success' : 'btn-light border text-secondary' }}" title="Calendar Sync (iCal)"
+                                        style="width:30px; height:30px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:4px; font-size:12px;"
+                                        data-bs-toggle="modal" data-bs-target="#icalSyncModal"
+                                        data-room-name="{{ $r->name }}"
+                                        data-export-url="{{ route('vendor.rooms.ical.export', $r->id) }}"
+                                        data-import-action="{{ route('vendor.rooms.ical.import', $r->id) }}"
+                                        data-disconnect-action="{{ route('vendor.rooms.ical.disconnect', $r->id) }}"
+                                        data-import-url="{{ $r->ical_import_url }}"
+                                        data-synced-at="{{ $r->ical_synced_at?->format('d M Y, h:i A') }}"
+                                        data-sync-message="{{ $r->ical_sync_message }}">
+                                    <i class="fa-solid fa-rotate"></i>
+                                </button>
+
                                 {{-- Edit Modal Button --}}
                                 <a href="{{ route('vendor.rooms.edit', [$property->id, $r->id]) }}" class="btn btn-sm btn-light border text-primary" title="Edit Room Details" style="width:30px; height:30px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:4px; font-size:12px;">
                                     <i class="fa-solid fa-pen"></i>
@@ -195,6 +209,53 @@
     </div>
 
 </div>
+
+{{-- Calendar sync (iCal) --}}
+<div class="modal fade" id="icalSyncModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:6px;">
+            <div class="modal-header py-2">
+                <h6 class="modal-title fw-bold"><i class="fa-solid fa-rotate me-1 text-primary"></i> Calendar Sync — <span id="icalRoomName"></span></h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" style="font-size:13px;">
+                <label class="form-label fw-bold mb-1" style="font-size:12px;">1. Send this room's calendar to another booking site</label>
+                <p class="text-muted mb-2" style="font-size:12px;">Download the calendar file of this room's reservations and closed nights, then import it on the other site.</p>
+                <a id="icalExportLink" href="#" class="btn btn-sm btn-outline-primary fw-bold mb-3"><i class="fa-solid fa-download me-1"></i> Download calendar (.ics)</a>
+
+                <form id="icalImportForm" method="POST" action="#" class="m-0">
+                    @csrf
+                    <label for="icalImportUrl" class="form-label fw-bold mb-1" style="font-size:12px;">2. Bring another site's calendar here</label>
+                    <p class="text-muted mb-2" style="font-size:12px;">Paste the https:// iCal link from the other site. Nights reserved there close here, and the link is checked again every 30 minutes.</p>
+                    <input type="url" name="ics_url" id="icalImportUrl" class="form-control form-control-sm mb-2" placeholder="https://..." maxlength="500" required>
+                    <div id="icalSyncStatus" class="text-muted mb-2" style="font-size:12px;"></div>
+                    <button type="submit" class="btn btn-sm btn-primary fw-bold" style="background:#2067e1;"><i class="fa-solid fa-rotate me-1"></i> Save &amp; sync now</button>
+                </form>
+
+                <form id="icalDisconnectForm" method="POST" action="#" class="mt-2 m-0" style="display:none;" onsubmit="return confirm('Stop syncing this calendar? Nights it closed will be opened again.');">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-light border text-danger fw-bold"><i class="fa-solid fa-link-slash me-1"></i> Stop syncing</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+document.getElementById('icalSyncModal')?.addEventListener('show.bs.modal', function (event) {
+    const d = event.relatedTarget ? event.relatedTarget.dataset : {};
+    document.getElementById('icalRoomName').textContent = d.roomName || '';
+    document.getElementById('icalExportLink').href = d.exportUrl || '#';
+    document.getElementById('icalImportForm').action = d.importAction || '#';
+    document.getElementById('icalImportUrl').value = d.importUrl || '';
+    const disconnect = document.getElementById('icalDisconnectForm');
+    disconnect.action = d.disconnectAction || '#';
+    disconnect.style.display = d.importUrl ? '' : 'none';
+    const status = [];
+    if (d.syncedAt) status.push('Last synced: ' + d.syncedAt);
+    if (d.syncMessage) status.push(d.syncMessage);
+    document.getElementById('icalSyncStatus').textContent = status.join(' — ');
+});
+</script>
 
 
 @endsection

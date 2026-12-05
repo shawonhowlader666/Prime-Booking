@@ -81,7 +81,7 @@
                 <p class="lf-card-help">Search only shows this room to groups that fit.</p>
                 <div class="row">
                     <div class="col-md-4">
-                        <x-listing.option-input name="bed_type" :group="Opt::BED_TYPE" :value="$room->bed_type" label="Bed type" required placeholder="e.g. 1 King Bed" icon="fa-bed" :addable="$isAdmin" />
+                        <x-listing.option-input name="bed_type" :group="Opt::BED_TYPE" :value="$room->bed_type" label="Bed type" :required="! $property->allow_incomplete_rooms" placeholder="e.g. 1 King Bed" icon="fa-bed" :addable="$isAdmin" />
                     </div>
                     <div class="col-md-4">
                         <label class="form-label" for="f_adults">Maximum adults<span class="req">*</span></label>

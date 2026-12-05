@@ -553,6 +553,14 @@
                         </div>
                         <div class="col-md-4">
                             <div class="lf-switch">
+                                <span class="lf-switch-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                                <input type="hidden" name="allow_incomplete_rooms" value="0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="f_incomplete" name="allow_incomplete_rooms" value="1" @checked(old('allow_incomplete_rooms', $property->allow_incomplete_rooms))>
+                                <label for="f_incomplete"><strong>Go live with missing room details</strong><small>This hotel only: rooms sell without max adults or bed type; blanks stay hidden.</small></label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="lf-switch">
                                 <span class="lf-switch-icon"><i class="fa-solid fa-crown"></i></span>
                                 <input type="hidden" name="is_featured" value="0">
                                 <input class="form-check-input" type="checkbox" role="switch" id="f_feat" name="is_featured" value="1" @checked(old('is_featured', $property->is_featured))>

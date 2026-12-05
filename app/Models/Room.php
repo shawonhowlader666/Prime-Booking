@@ -139,6 +139,11 @@ class Room extends Model
             'At least 1 photo'  => $this->images !== [],
         ];
 
+        // Admin let this one hotel sell with who-fits and bed left blank, so the gaps stay visible.
+        if ($this->property?->allow_incomplete_rooms) {
+            unset($checks['Maximum adults'], $checks['Bed type']);
+        }
+
         return array_keys(array_filter($checks, fn ($ok) => !$ok));
     }
 

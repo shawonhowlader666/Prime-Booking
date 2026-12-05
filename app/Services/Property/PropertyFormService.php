@@ -141,6 +141,7 @@ class PropertyFormService
                 'external_rating_label'  => 'nullable|string|max:40',
                 'external_rating_count'  => 'nullable|integer|min:0|max:10000000',
                 'external_rating_url'    => 'nullable|url|max:500',
+                'allow_incomplete_rooms' => 'nullable|boolean',
                 'is_preferred'    => 'nullable|boolean',
             ];
         }
@@ -566,6 +567,10 @@ class PropertyFormService
         }
         if ($request->has('external_rating_count') || $creating) {
             $attrs['external_rating_count'] = $request->filled('external_rating_count') ? (int) $request->input('external_rating_count') : null;
+        }
+
+        if ($request->has('allow_incomplete_rooms') || $creating) {
+            $attrs['allow_incomplete_rooms'] = $request->boolean('allow_incomplete_rooms');
         }
 
         if ($creating) {

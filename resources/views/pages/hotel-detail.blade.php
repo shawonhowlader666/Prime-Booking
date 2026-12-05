@@ -1671,7 +1671,7 @@
                 </div>
 
                 <div class="d-flex flex-column gap-1 my-2" style="font-size: 12px;">
-                    <div class="text-secondary d-flex align-items-center gap-1.5">
+                    <div class="text-secondary d-flex align-items-center gap-1.5"@if($dealAdults < 1) style="visibility: hidden;"@endif>
                         <svg viewBox="0 0 24 24" width="13" height="13" fill="#64748b">
                             <path
                                 d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
@@ -2279,8 +2279,10 @@
                                 <div class="d-flex align-items-center flex-wrap gap-2"
                                     style="font-size: 13px; line-height: 1.4; color: #555555; font-weight: 500; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
                                     <span class="fw-semibold text-secondary">{{ $rSizeStr }}</span>
+                                    @if(trim($rBedStr) !== '')
                                     <span style="color: #cbd5e1;">•</span>
                                     <span>{{ $rBedStr }}</span>
+                                    @endif
                                     @if(!empty($rView) && !str_contains(strtolower($room->name), strtolower($rView)))
                                         <span style="color: #cbd5e1;">•</span>
                                         <span>{{ $rView }}</span>
@@ -2770,7 +2772,7 @@
                                         <div class="col-md-5 d-flex flex-column justify-content-start"
                                             style="border-right: 1px solid #d2d9e3; padding: {{ $hasSecondOffer ? '14px 18px' : '16px 20px' }} !important;">
                                             <div class="d-flex align-items-center mb-2"
-                                                style="font-size: 13.5px; font-weight: 700; color: #222222; gap: 8px;">
+                                                style="font-size: 13.5px; font-weight: 700; color: #222222; gap: 8px;{{ $rAdults > 0 ? '' : ' visibility: hidden;' }}">
                                                 <x-pb-icon name="user" size="14" color="#222222" class="flex-shrink-0" />
                                                 <span>{{ $rAdults }} adults</span>
                                                 <span
@@ -3023,7 +3025,7 @@
                                             <div class="col-md-5 d-flex flex-column justify-content-start"
                                                 style="border-right: 1px solid #d2d9e3; padding: 14px 18px !important;">
                                                 <div class="d-flex align-items-center mb-2"
-                                                    style="font-size: 13.5px; font-weight: 700; color: #222222; gap: 8px;">
+                                                    style="font-size: 13.5px; font-weight: 700; color: #222222; gap: 8px;{{ $rAdults > 0 ? '' : ' visibility: hidden;' }}">
                                                     <x-pb-icon name="user" size="14" color="#222222" class="flex-shrink-0" />
                                                     <span>{{ $rAdults }} adults</span>
                                                     <span

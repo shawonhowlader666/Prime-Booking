@@ -31,9 +31,12 @@ class RoomFormService
 
     public function rules(int $propertyId, ?Room $room = null): array
     {
+        // A hotel the admin let go live with missing room details may leave the bed type blank.
+        $bedOptional = (bool) \App\Models\Property::whereKey($propertyId)->value('allow_incomplete_rooms');
+
         return [
             'name'              => ['required', 'string', 'min:2', 'max:255', $this->uniqueNameRule($propertyId, $room)],
-            'bed_type'          => ($room ? 'sometimes|' : '') . 'required|string|max:255',
+            'bed_type'          => $bedOptional ? 'nullable|string|max:255' : ($room ? 'sometimes|' : '') . 'required|string|max:255',
             'price_per_night'   => ($room ? 'nullable|numeric|min:0' : 'required|numeric|min:1') . '|max:99999999',
             'original_price'    => 'nullable|numeric|min:0|max:99999999',
             'max_adults'        => ($room ? 'nullable|integer|min:0' : 'required|integer|min:1') . '|max:30',

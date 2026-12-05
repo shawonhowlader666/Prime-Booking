@@ -94,6 +94,7 @@ class Property extends Model
         'area', 'couple_policy', 'id_required', 'vat_percent', 'service_charge_percent', 'accessibility',
         'card_hidden', 'card_deal_badge',
         'external_rating_source', 'external_rating_score', 'external_rating_label', 'external_rating_count', 'external_rating_url',
+        'allow_incomplete_rooms',
     ];
 
     /** @var array<string, string> */
@@ -112,6 +113,7 @@ class Property extends Model
         'card_hidden'             => 'array',
         'external_rating_score'   => 'decimal:1',
         'external_rating_count'   => 'integer',
+        'allow_incomplete_rooms'  => 'boolean',
         'id_required'             => 'boolean',
         'vat_percent'             => 'decimal:2',
         'service_charge_percent'  => 'decimal:2',

@@ -232,7 +232,8 @@ class PropertyRepository
             $left = 0;
             foreach ($byProperty->get($property->id, collect()) as $room) {
                 $sleeps = (int) ($room->max_guests ?: ((int) $room->max_adults + (int) $room->max_children));
-                if ($sleeps >= $perRoom && ($free[$room->id] ?? 0) >= $roomsWanted) {
+                // 0 = not stated (only a hotel the admin let go live incomplete has such a room on sale).
+                if (($sleeps === 0 || $sleeps >= $perRoom) && ($free[$room->id] ?? 0) >= $roomsWanted) {
                     $left += $free[$room->id];
                 }
             }
@@ -439,7 +440,7 @@ class PropertyRepository
         $query->whereHas('rooms', function ($rq) use ($roomsWanted, $perRoom) {
             $rq->where('status', 'active')
                ->where('total_rooms', '>=', $roomsWanted)
-               ->whereRaw('COALESCE(NULLIF(max_guests, 0), COALESCE(max_adults, 0) + COALESCE(max_children, 0)) >= ?', [$perRoom]);
+               ->whereRaw('COALESCE(NULLIF(max_guests, 0), NULLIF(COALESCE(max_adults, 0) + COALESCE(max_children, 0), 0), 999) >= ?', [$perRoom]);
         });
 
         // ── Travelling with children: leave out properties that said "adults only" ──

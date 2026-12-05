@@ -29,7 +29,7 @@
     $pbSize = $room->room_size_sqm ? rtrim(rtrim(number_format((float) $room->room_size_sqm, 1), '0'), '.') . ' m²' : '—';
     $pbAdults = (int) ($room->max_adults ?: $room->max_guests);
     $pbKids = (int) $room->max_children;
-    $pbOccupancy = $pbAdults . ' ' . \Illuminate\Support\Str::plural('adult', $pbAdults) . ($pbKids > 0 ? ', ' . $pbKids . ' ' . \Illuminate\Support\Str::plural('child', $pbKids) : '');
+    $pbOccupancy = $pbAdults < 1 ? '—' : $pbAdults . ' ' . \Illuminate\Support\Str::plural('adult', $pbAdults) . ($pbKids > 0 ? ', ' . $pbKids . ' ' . \Illuminate\Support\Str::plural('child', $pbKids) : '');
     $pbBed = trim((string) $room->bed_type) ?: '—';
     $pbAmenityNames = fn ($list) => collect(is_array($list) ? $list : (json_decode((string) $list, true) ?: []))
         ->map(fn ($a) => trim(is_array($a) ? (string) ($a['name'] ?? $a['label'] ?? '') : (string) $a))->filter()->unique()->values();

@@ -385,6 +385,12 @@
     if (! $show('strike_price'))    { $origPrice = null; $discount = null; }
     if (! $show('free_cancel'))     { $hasFreeCancel = false; }
     $showReview = $show('review_score');
+    // Top bar: the first result on page 1 when the guest searched for this hotel by name.
+    $searchedText = mb_strtolower(trim((string) request('destination', '')));
+    $nameLower    = mb_strtolower($name);
+    $showTopBanner = $isFirstCard && $show('top_banner') && mb_strlen($searchedText) >= 4
+        && (str_contains($nameLower, $searchedText) || str_contains($searchedText, $nameLower));
+    $topBannerText = 'Excellent choice! Book now to secure your room' . (price_guarantee() ? ' at the lowest guaranteed price.' : '.');
     // Sold out for the searched dates: the price column shows a notice instead of a price (as the listing has none to sell).
     $isSoldOutCard = $isSoldOutForDates || (bool) $get('is_sold_out', false);
 @endphp
@@ -394,6 +400,9 @@
     <a href="{{ $hotelDetailUrl }}" class="PropertyCard__Link" style="cursor: pointer; text-decoration: none; color: inherit; display: block;" property-id="{{ $id }}" data-element-index="{{ $idx ?? 0 }}" data-element-name="property-card-content" data-is-singleroom="false">
       <span class="visually-hidden" style="position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;">{{ $displayName }} opens in a new tab</span>
       <div data-element-name="PropertyCardBaseJacket" class="abb64-box Cardstyled__CardStyled-sc-xcq8n9-0 WpdCM {{ ($isBestWestern || $isSeaPearl) ? 'abb64-bg-product-primary-subtle' : 'abb64-bg-generic-base-surface' }} abb64-border-generic-base-default abb64-fill-generic-base-default abb64-text-generic-base-default abb64-border-solid abb64-cursor-pointer abb64-rounded-8 abb64-border-1" style="min-height: 220px; box-sizing: border-box; {{ ($isBestWestern || $isSeaPearl) ? 'background-color: #f5f8ff !important; border-color: #cde0fc !important;' : '' }}">
+        @if($showTopBanner)
+          <div data-element-name="property-card-top-banner" style="background: linear-gradient(90deg, #2753a8 0%, #4f8ff0 100%); color: #fff; font-size: 13px; padding: 8px 14px; border-radius: 7px 7px 0 0; line-height: 1.35;">{{ $topBannerText }}</div>
+        @endif
         <div class="Gridstyled__GridStyled-sc-dfh2k0-0 ewVkEu PropertyCard__Container" direction="row" style="min-height: 220px; display: flex; flex-direction: row; flex-wrap: nowrap; box-sizing: border-box;">
           
           {{-- 1. MOSAIC GALLERY CONTAINER (Exact Pb Layout) --}}
@@ -655,7 +664,7 @@
                 </aside>
 
                 <div class="PropertyCard__PricingTopMessages" style="margin-bottom: 2px; text-align: right;">
-                  <span class="Spanstyled__SpanStyled-sc-16tp9kb-0 hbNSOv kite-js-Span" data-selenium="per-night-begins-with" style="color: #687176; font-size: 11px; white-space: nowrap;">Per night before taxes and fees</span>
+                  <span class="Spanstyled__SpanStyled-sc-16tp9kb-0 hbNSOv kite-js-Span" data-selenium="per-night-begins-with" style="color: #2a2a2e; font-size: 10px; white-space: nowrap;">Per night before taxes and fees</span>
                 </div>
                 <aside class="List PropertyCard__Prices">
                   <ul class="List__List List__List--Vertical" style="margin: 0; padding: 0; list-style: none;">
@@ -663,12 +672,12 @@
                       <li style="margin-bottom: 2px;">
                         <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-w-full abb64-items-center abb64-flex abb64-gap-4" style="justify-content: flex-end; align-items: baseline; gap: 6px; display: flex; width: 100%;">
                           <div data-element-name="fpc-cor-price" class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-contents">
-                            <div class="Box-sc-kv6pi1-0 gbOjPM PropertyCardPrice PropertyCardPrice--CrossOut" style="text-decoration: line-through; text-decoration-color: #687176; color: #687176; font-size: 13px;">
+                            <div class="Box-sc-kv6pi1-0 gbOjPM PropertyCardPrice PropertyCardPrice--CrossOut" style="text-decoration: line-through; text-decoration-color: #e12d2d; text-decoration-thickness: 2px; color: #737373; font-size: 16px;">
                               <span>{{ $origPrice }}</span>
                             </div>
                           </div>
                           <div class="abb64-box abb64-fill-inherit abb64-text-inherit">
-                            <p class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN hryDkd" style="color: #e12d2d; font-size: 13px; font-weight: 700; margin: 0;">-{{ $discount }}%</p>
+                            <p class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN hryDkd" style="color: #e12d2d; font-size: 15px; font-weight: 400; margin: 0;">-{{ $discount }}%</p>
                           </div>
                         </div>
                       </li>
@@ -676,8 +685,12 @@
                     <li>
                       <div data-element-name="fpc-room-price" class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-contents">
                         <div data-element-name="final-price" class="Box-sc-kv6pi1-0 gbOjPM PropertyCardPrice PropertyCardPrice--Display" style="direction: ltr; display: flex; align-items: baseline; justify-content: flex-end;">
-                          <span data-selenium="hotel-currency" class="PropertyCardPrice__Currency" style="color: #e12d2d !important; font-size: 14px; font-weight: 700; margin-right: 3px;">{{ $currencyCode }}</span>
-                          <span data-selenium="display-price" class="PropertyCardPrice__Value" style="color: #e12d2d !important; font-size: 22px; font-weight: 800; line-height: 1;">{{ $price }}</span>
+                          @if($origPrice && $discount)
+                          <span data-selenium="hotel-currency" class="PropertyCardPrice__Currency" style="color: #e12d2d !important; font-size: 13px; font-weight: 700; margin-right: 4px;">{{ $currencyCode }}</span>
+                          @else
+                          <span data-selenium="hotel-currency" class="PropertyCardPrice__Currency" style="color: #737373 !important; font-size: 20px; font-weight: 400; margin-right: 4px;">{{ $currencyCode }}</span>
+                          @endif
+                          <span data-selenium="display-price" class="PropertyCardPrice__Value" style="color: #e12d2d !important; font-size: 24px; font-weight: 700; line-height: 1;">{{ $price }}</span>
                         </div>
                       </div>
                     </li>

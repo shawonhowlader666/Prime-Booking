@@ -165,6 +165,7 @@ class Property extends Model
      * All are shown unless the key is in card_hidden. Each part still shows only when its data is real.
      */
     public const CARD_PARTS = [
+        'top_banner'      => 'Top bar on the first result when the guest searched this hotel by name',
         'star_type'       => 'Star rating and type ("5-star Resort")',
         'feature_line'    => 'Card highlight line',
         'still_available' => '"X still available" (rooms left for the dates)',

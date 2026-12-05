@@ -594,7 +594,7 @@
                 @if($isNewListing && ! $hasReviews)
                   <span style="display: inline-block; background: #e6f4ea; color: #1e7b34; font-size: 11.5px; padding: 2px 8px; border-radius: 3px; margin-bottom: 4px;">New to Prime Booking</span>
                 @endif
-                @if($showReview)
+                @if($showReview && ($hasReviews || ! $isNewListing))
                 <div class="ReviewWithDemographic" data-element-name="ReviewWithDemographic" role="button" tabindex="0">
                   {{-- No reviews: "—" on the score line and "No reviews yet" on the small line, so the block stays narrow and
                        never pushes the price under it on 320px phones (same two lines, same height). --}}

@@ -32,12 +32,13 @@ class RoomRatePlan extends Model
     public const MAX_PER_ROOM = 6;
 
     protected $fillable = [
-        'room_id', 'name', 'meal_plan', 'refundable', 'cancellation_policy',
+        'room_id', 'name', 'meal_plan', 'inclusions', 'refundable', 'cancellation_policy',
         'adjustment_type', 'adjustment', 'status', 'sort_order',
     ];
 
     protected $casts = [
         'refundable' => 'boolean',
+        'inclusions' => 'array',
         'adjustment' => 'decimal:2',
         'sort_order' => 'integer',
     ];

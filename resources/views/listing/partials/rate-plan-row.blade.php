@@ -31,4 +31,5 @@
     </select>
     <button type="button" class="btn btn-outline-danger" data-repeater-remove aria-label="Remove offer"><i class="fa-solid fa-xmark"></i></button>
     <input type="text" class="form-control lf-rep-wide" data-field="cancellation_policy" name="rate_plans[{{ $i }}][cancellation_policy]" value="{{ $row['cancellation_policy'] ?? '' }}" maxlength="2000" placeholder="Cancellation terms of this offer, e.g. Free cancellation until 3 days before check-in" aria-label="Cancellation terms">
+    <input type="text" class="form-control lf-rep-wide" data-field="inclusions" name="rate_plans[{{ $i }}][inclusions]" value="{{ $row['inclusions'] ?? '' }}" maxlength="1000" list="pbRateInclusionOptions" placeholder="Included with this offer, comma separated, e.g. Parking, Welcome drink, Express check-in" aria-label="Included with this offer">
 </div>

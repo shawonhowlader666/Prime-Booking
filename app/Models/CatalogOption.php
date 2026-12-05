@@ -44,6 +44,7 @@ class CatalogOption extends Model
     public const PAYMENT_METHOD   = 'payment_method';
     public const BREAKFAST_TYPE   = 'breakfast_type';
     public const ACCESSIBILITY    = 'accessibility';
+    public const RATE_INCLUSION   = 'rate_inclusion';
 
     /** Lists whose listings store the option's key (slug), not its label: renaming changes only the label. */
     public const KEYED = [self::GALLERY_CATEGORY, self::PROPERTY_TYPE];
@@ -70,6 +71,7 @@ class CatalogOption extends Model
         self::PAYMENT_METHOD   => ['label' => 'Payment methods',     'help' => 'Ways a guest can pay at the property, e.g. "bKash" or "Visa".', 'vendor' => true],
         self::BREAKFAST_TYPE   => ['label' => 'Breakfast types',     'help' => 'Kinds of breakfast a property serves, e.g. "Buffet".', 'vendor' => true],
         self::ACCESSIBILITY    => ['label' => 'Accessibility',       'help' => 'Features for guests with limited mobility, sight or hearing, e.g. "Wheelchair-accessible lift".', 'vendor' => true],
+        self::RATE_INCLUSION   => ['label' => 'Rate inclusions',     'help' => 'What a room offer includes besides the stay, e.g. "Parking" or "Welcome drink". Shown under each offer.', 'vendor' => true],
         self::RIBBON_BADGE     => ['label' => 'Photo ribbon badges', 'help' => 'Admin-only badge printed over a hotel photo in search results.', 'vendor' => false],
     ];
 
@@ -113,6 +115,7 @@ class CatalogOption extends Model
         self::PAYMENT_METHOD   => [Property::class, 'payment_methods', 'many'],
         self::BREAKFAST_TYPE   => [Property::class, 'breakfast_types', 'many'],
         self::ACCESSIBILITY    => [Property::class, 'accessibility', 'many'],
+        self::RATE_INCLUSION   => [[Room::class, 'rate_inclusions', 'many'], [RoomRatePlan::class, 'inclusions', 'many']],
         self::RIBBON_BADGE     => [Property::class, 'ribbon_badge', 'one'],
         self::GALLERY_CATEGORY => [Property::class, 'images', 'gallery'],
         self::PROPERTY_TYPE    => [Property::class, 'type', 'key'],

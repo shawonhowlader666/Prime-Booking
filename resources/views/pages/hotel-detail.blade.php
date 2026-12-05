@@ -149,6 +149,8 @@
     $offerPerks[] = 'Instant confirmation';
     if ((string) \App\Models\SiteSetting::get('allow_pay_at_hotel', '1') === '1') { $offerPerks[] = 'Pay at the hotel'; }
     $offerPerks = array_pad(array_slice($offerPerks, 0, 5), 5, null);
+    // An offer's own "Included with this rate" list (room form) replaces the generic perks; at least 5 rows keep the card height.
+    $perksFor = fn ($inclusions) => $inclusions ? array_pad(array_values((array) $inclusions), 5, null) : $offerPerks;
     $isWishlisted = auth()->check() && \App\Models\Wishlist::where('user_id', auth()->id())->where('property_id', $property->id)->exists();
 @endphp
 
@@ -2207,6 +2209,7 @@
                             'price'        => $plan->nightlyPrice($finalPrice1),
                             'orig'         => $plan->nightlyPrice($origPrice1),
                             'discount'     => $discountPercent1,
+                            'inclusions'   => (array) $plan->inclusions,
                         ];
                     }
                     if ($extraOffers === [] && $payAtHotelAllowed) {
@@ -2214,6 +2217,7 @@
                             'plan_id' => null, 'name' => 'Pay at the hotel', 'meal' => 'Breakfast included',
                             'breakfast' => $hasBreakfast, 'free_cancel' => $hasFreeCancel, 'pay_at_hotel' => true,
                             'price' => $finalPrice1, 'orig' => $origPrice1, 'discount' => $discountPercent1,
+                            'inclusions' => (array) $room->rate_inclusions,
                         ];
                     }
                     $hasSecondOffer = $extraOffers !== [];
@@ -2838,9 +2842,10 @@
                                             @endif
 
                                             {{-- Perks from the listing's amenities (parking, express check-in, Wi-Fi). --}}
-                                            @foreach($offerPerks as $perkIdx => $perk)
+                                            @php $cardPerks = $perksFor($room->rate_inclusions); @endphp
+                                            @foreach($cardPerks as $perkIdx => $perk)
                                             <div class="d-flex align-items-center mb-2"
-                                                style="color: #222222; {{ $perkIdx === 4 ? 'font-size: 12.5px; font-weight: 700;' : 'font-size: 13px;' }} gap: 8px;{{ $perk ? '' : ' visibility: hidden;' }}">
+                                                style="color: #222222; {{ $perkIdx === 4 && $cardPerks === $offerPerks ? 'font-size: 12.5px; font-weight: 700;' : 'font-size: 13px;' }} gap: 8px;{{ $perk ? '' : ' visibility: hidden;' }}">
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#222222"
                                                     stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
                                                     class="flex-shrink-0">
@@ -3052,9 +3057,10 @@
                                                         {{ \Carbon\Carbon::parse($checkIn)->format('M d, Y') }}@else{{ $xo['name'] }}@endif</span>
                                                 </div>
                                                 {{-- Perks from the listing's amenities (parking, express check-in, Wi-Fi). --}}
-                                                @foreach($offerPerks as $perkIdx => $perk)
+                                                @php $cardPerks = $perksFor($xo['inclusions'] ?? []); @endphp
+                                                @foreach($cardPerks as $perkIdx => $perk)
                                                 <div class="d-flex align-items-center mb-2"
-                                                    style="color: #222222; {{ $perkIdx === 4 ? 'font-size: 12.5px; font-weight: 700;' : 'font-size: 13px;' }} gap: 8px;{{ $perk ? '' : ' visibility: hidden;' }}">
+                                                    style="color: #222222; {{ $perkIdx === 4 && $cardPerks === $offerPerks ? 'font-size: 12.5px; font-weight: 700;' : 'font-size: 13px;' }} gap: 8px;{{ $perk ? '' : ' visibility: hidden;' }}">
                                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#222222"
                                                         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
                                                         class="flex-shrink-0">
@@ -3787,7 +3793,7 @@
                             @foreach($group['items'] as $item)
                                 <div class="d-flex align-items-center gap-2">
                                     <i class="fa-solid {{ $item['icon'] }}" style="color: #4b5563; font-size: 15px; width: 20px;"></i>
-                                    <span style="font-size: 14px; margin-left: 4px;">{{ \Illuminate\Support\Str::ucfirst($item['label']) }}</span>
+                                    <span style="font-size: 14px; margin-left: 4px;{{ !empty($item['strike']) ? ' text-decoration: line-through; color: #8a8f99;' : '' }}">{{ \Illuminate\Support\Str::ucfirst($item['label']) }}</span>
                                 </div>
                             @endforeach
                         </div>

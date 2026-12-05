@@ -45,6 +45,8 @@ class RoomFormService
             'view_type'         => 'nullable|string|max:100',
             'bathroom_count'    => 'nullable|integer|min:0|max:20',
             'bathroom_features' => 'nullable|array|max:50',
+            'rate_inclusions'   => 'nullable|array|max:30',
+            'rate_inclusions.*' => 'nullable|string|max:120',
             'bathroom_features.*' => 'nullable|string|max:120',
             'smoking_policy'    => 'nullable|string|max:50',
             'balcony_type'      => 'nullable|string|max:100',
@@ -63,6 +65,7 @@ class RoomFormService
                 }
             }],
             'rate_plans.*.cancellation_policy' => 'nullable|string|max:2000',
+            'rate_plans.*.inclusions'          => 'nullable|string|max:1000',
             'rate_plans.*.status'              => ['nullable', Rule::in(['active', 'inactive'])],
             'amenities'         => 'nullable|array|max:200',
             'amenities.*'       => 'nullable|string|max:120',
@@ -157,6 +160,9 @@ class RoomFormService
         if ($creating || $request->boolean('_full_form') || $request->has('bathroom_features')) {
             $attrs['bathroom_features'] = $this->catalog->resolveMany(CatalogOption::BATHROOM_FEATURE, (array) $request->input('bathroom_features', []), 50);
         }
+        if ($creating || $request->boolean('_full_form') || $request->has('rate_inclusions')) {
+            $attrs['rate_inclusions'] = $this->catalog->resolveMany(CatalogOption::RATE_INCLUSION, (array) $request->input('rate_inclusions', []), 30);
+        }
 
         foreach (['max_extra_beds', 'max_baby_cots'] as $field) {
             if ($creating || $request->has($field)) {
@@ -247,6 +253,8 @@ class RoomFormService
             $data = [
                 'name'                => $name,
                 'meal_plan'           => array_key_exists($row['meal_plan'] ?? '', RoomRatePlan::MEAL_PLANS) ? $row['meal_plan'] : 'room_only',
+                // Typed as a comma list in the offer row; each label joins the "Rate inclusions" list.
+                'inclusions'          => $this->catalog->resolveMany(CatalogOption::RATE_INCLUSION, explode(',', (string) ($row['inclusions'] ?? '')), 30),
                 'refundable'          => filter_var($row['refundable'] ?? false, FILTER_VALIDATE_BOOLEAN),
                 'cancellation_policy' => trim((string) ($row['cancellation_policy'] ?? '')) ?: null,
                 'adjustment_type'     => $type,

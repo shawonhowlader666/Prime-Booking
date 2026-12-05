@@ -203,6 +203,13 @@ return [
         'Wheelchair available on request' => 'fa-wheelchair',
     ],
 
+    'rate_inclusion' => [
+        'Free WiFi' => 'fa-wifi', 'Parking' => 'fa-square-parking', 'Express check-in' => 'fa-bolt',
+        'Coffee & tea' => 'fa-mug-hot', 'Welcome drink' => 'fa-martini-glass-citrus', 'Drinking water' => 'fa-bottle-water',
+        'Airport transfer' => 'fa-van-shuttle', 'Late check-out' => 'fa-clock', 'Early check-in' => 'fa-clock',
+        'Room upgrade' => 'fa-arrow-up', 'Spa credit' => 'fa-spa', 'Dinner' => 'fa-utensils',
+    ],
+
     'room_name' => [
         'Standard Room' => null, 'Standard Double Room' => null, 'Standard Twin Room' => null,
         'Superior Room' => null, 'Superior Double Room' => null, 'Deluxe Room' => null,

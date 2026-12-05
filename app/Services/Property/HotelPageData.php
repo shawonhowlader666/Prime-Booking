@@ -224,10 +224,17 @@ class HotelPageData
      */
     public function facilityColumns(Property $property): array
     {
+        // Names whose group the keyword match below would get wrong.
+        $fixed = [
+            'contactless' => 'Services and conveniences', 'smoke-free' => 'Services and conveniences', 'smoking area' => 'Services and conveniences',
+            'elevator' => 'Services and conveniences', 'disabled' => 'Services and conveniences', 'food delivery' => 'Services and conveniences',
+            'kids meal' => 'For the kids', 'poolside bar' => 'Dining, drinking, and snacking', 'ticket' => 'Things to do, ways to relax',
+            'wheelchair' => 'Accessibility',
+        ];
         $groups = [
             'Internet access'                => ['wi-fi', 'wifi', 'internet', 'lan'],
-            'Things to do, ways to relax'    => ['pool', 'spa', 'massage', 'sauna', 'steam', 'hot tub', 'fitness', 'gym', 'garden', 'beach', 'tennis', 'badminton', 'billiard', 'games', 'water', 'canoe', 'fishing', 'hiking', 'tour', 'body', 'entertainment', 'golf', 'bicycle rental', 'library', 'boat', 'golf'],
-            'Dining, drinking, and snacking' => ['restaurant', 'bar', 'coffee', 'breakfast', 'room service', 'bbq', 'snack', 'vending', 'happy hour', 'food', 'grocery', 'dining', 'cafe'],
+            'Things to do, ways to relax'    => ['game', 'pool', 'spa', 'massage', 'sauna', 'steam', 'hot tub', 'fitness', 'gym', 'garden', 'beach', 'tennis', 'badminton', 'billiard', 'games', 'water', 'canoe', 'fishing', 'hiking', 'tour', 'body', 'entertainment', 'golf', 'bicycle rental', 'library', 'boat', 'golf'],
+            'Dining, drinking, and snacking' => ['restaurant', 'bar', 'coffee', 'breakfast', 'room service', 'bbq', 'snack', 'vending', 'happy hour', 'food', 'grocery', 'dining', 'cafe', 'meal'],
             'For the kids'                   => ['kids', 'child', 'family', 'babysit', 'playground'],
             'Access'                         => ['front desk', 'check-in', 'check-out', 'security', 'cctv', 'fire', 'smoke', 'smoking', 'wheelchair', 'disabled', 'pets', 'soundproof', 'first aid', 'elevator'],
             'Getting around'                 => ['airport', 'shuttle', 'car ', 'car hire', 'parking', 'taxi', 'bicycle parking', 'ev charging', 'valet'],
@@ -237,24 +244,41 @@ class HotelPageData
 
         $sorted = array_fill_keys(array_keys($groups), []);
         $sorted['Services and conveniences'] = [];
+        $sorted['Accessibility'] = [];
         foreach (self::amenityNames($property) as $name) {
             $lower = mb_strtolower($name) . ' ';
-            $home = 'Services and conveniences';
-            foreach ($groups as $title => $words) {
+            $home = null;
+            foreach ($fixed as $w => $title) {
+                if (str_contains($lower, $w)) {
+                    $home = $title;
+                    break;
+                }
+            }
+            foreach ($home ? [] : $groups as $title => $words) {
                 if (array_filter($words, fn ($w) => str_contains($lower, $w))) {
                     $home = $title;
                     break;
                 }
             }
+            $home ??= 'Services and conveniences';
             $sorted[$home][] = ['label' => $name, 'icon' => $icon(\App\Models\CatalogOption::PROPERTY_AMENITY, $name)];
         }
+
+        // A pet ban is shown as a struck-through "Pets allowed", the way guests scan for it.
+        if ($property->pets_policy && preg_match('/not allowed|no pets/i', (string) $property->pets_policy)) {
+            $sorted['Access'][] = ['label' => 'Pets allowed', 'icon' => 'fa-paw', 'strike' => true];
+        }
+        foreach ($sorted as &$items) {
+            usort($items, fn ($a, $b) => strcasecmp($a['label'], $b['label']));
+        }
+        unset($items);
 
         $out = [];
         $languages = array_values(array_filter((array) $property->languages_spoken, 'is_string'));
         if ($languages) {
             $out[] = ['title' => 'Languages spoken', 'items' => array_map(fn ($l) => ['label' => $l, 'icon' => 'fa-language'], $languages)];
         }
-        foreach (['Internet access', 'Things to do, ways to relax', 'Dining, drinking, and snacking', 'Services and conveniences', 'For the kids', 'Access', 'Getting around'] as $title) {
+        foreach (['Accessibility', 'Internet access', 'Things to do, ways to relax', 'Dining, drinking, and snacking', 'Services and conveniences', 'For the kids', 'Access', 'Getting around'] as $title) {
             if ($sorted[$title]) {
                 $out[] = ['title' => $title, 'items' => $sorted[$title]];
             }

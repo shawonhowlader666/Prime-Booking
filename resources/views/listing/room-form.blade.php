@@ -15,6 +15,7 @@
         'id' => $p->id, 'name' => $p->name, 'meal_plan' => $p->meal_plan, 'refundable' => $p->refundable,
         'adjustment' => $p->adjustment, 'adjustment_type' => $p->adjustment_type,
         'status' => $p->status, 'cancellation_policy' => $p->cancellation_policy,
+        'inclusions' => implode(', ', (array) $p->inclusions),
     ])->all() : []);
     $roomBlockers = $editing ? $room->sellingBlockers() : [];
 @endphp
@@ -194,6 +195,10 @@
                         <label class="form-label" for="f_rcxl">Cancellation terms for this room<span class="opt">optional · blank uses the property policy</span></label>
                         <textarea id="f_rcxl" name="cancellation_policy" rows="2" maxlength="5000" class="form-control" placeholder="e.g. Free cancellation up to 24 hours before check-in.">{{ $v('cancellation_policy') }}</textarea>
                     </div>
+                    <div class="col-12">
+                        <x-listing.chips name="rate_inclusions[]" :group="Opt::RATE_INCLUSION" :selected="old('rate_inclusions', $room->rate_inclusions ?? [])" label="Included with this rate" icon="fa-gift" placeholder="e.g. Parking, Welcome drink…" />
+                        <div class="form-text">Listed under the room's price, e.g. Parking, Express check-in, Free WiFi.</div>
+                    </div>
 
                     <div class="col-12 mt-2" data-repeater="rate_plans" data-max="{{ \App\Models\RoomRatePlan::MAX_PER_ROOM }}">
                         <div class="form-label d-flex justify-content-between align-items-center">
@@ -207,6 +212,7 @@
                             @endforeach
                         </div>
                         <template data-repeater-row>@include('listing.partials.rate-plan-row', ['row' => []])</template>
+                        <datalist id="pbRateInclusionOptions">@foreach(app(\App\Services\Catalog\CatalogService::class)->labels(Opt::RATE_INCLUSION) as $lbl)<option value="{{ $lbl }}">@endforeach</datalist>
                         <div class="form-text" data-repeater-empty>Only the price above is sold. Add an offer to sell this room a second way, e.g. "Breakfast included" at +৳800 a night, or "Non-refundable" at -10%.</div>
                         <div class="form-text">The price change applies to the room's price on each date, including calendar prices. Guests see every offer as its own line with its own price.</div>
                         @error('rate_plans.*')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror

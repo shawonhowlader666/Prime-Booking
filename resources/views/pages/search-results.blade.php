@@ -677,6 +677,67 @@
         padding-bottom: 0 !important;
         align-self: center !important;
     }
+
+    /* Search bar icons: own inline SVGs (the icon font is not loaded) */
+    #SearchBoxContainer .IconBox__wrapper > span {
+        display: inline-flex;
+        align-items: center;
+        flex: 0 0 auto;
+    }
+    #SearchBoxContainer .IconBox__icon.ficon,
+    #SearchBoxContainer .SearchBoxTextDescription__child .ficon-thin-arrow-down {
+        display: inline-block !important;
+        width: 22px;
+        height: 22px;
+        padding: 0 !important;
+        margin: 0 12px 0 14px !important;
+        background-color: #2a2a2e;
+        -webkit-mask: var(--pb-ico) center / contain no-repeat;
+        mask: var(--pb-ico) center / contain no-repeat;
+        font-size: 0 !important;
+    }
+    #SearchBoxContainer .IconBox__icon.ficon::before,
+    #SearchBoxContainer .ficon-thin-arrow-down::before { content: none !important; }
+    #SearchBoxContainer .IconBox--autocomplete .IconBox__icon { width: 20px; height: 20px; }
+    #SearchBoxContainer .ficon-search-box {
+        --pb-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='7'/%3E%3Cpath d='M15.6 15.6 21 21'/%3E%3C/svg%3E");
+    }
+    #SearchBoxContainer .ficon-check-in {
+        --pb-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2'/%3E%3Cpath d='M3.5 9.5h17M8 3v4M16 3v4M8 15h6M12 12.5l2.5 2.5-2.5 2.5'/%3E%3C/svg%3E");
+    }
+    #SearchBoxContainer .ficon-check-out {
+        --pb-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2'/%3E%3Cpath d='M3.5 9.5h17M8 3v4M16 3v4M16 15h-6M12 12.5 9.5 15l2.5 2.5'/%3E%3C/svg%3E");
+    }
+    #SearchBoxContainer .ficon-travelers {
+        --pb-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6z'/%3E%3Ccircle cx='16.5' cy='9' r='2.7'/%3E%3Cpath d='M15.5 14.2c3.3-.4 6 1.7 6 4.8h-4'/%3E%3C/svg%3E");
+    }
+    #SearchBoxContainer .ficon-thin-arrow-down {
+        --pb-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        width: 14px !important;
+        height: 14px !important;
+        margin: 0 14px 0 8px !important;
+        background-color: #8a8f99 !important;
+    }
+    #SearchBoxContainer .IconBox__wrapper {
+        display: flex !important;
+        align-items: center !important;
+        height: 100%;
+        width: 100%;
+    }
+    #SearchBoxContainer .IconBox__child { flex: 1 1 auto; min-width: 0; }
+    #SearchBoxContainer .SearchBoxTextDescription--occupancy {
+        display: grid !important;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        width: 100%;
+    }
+    #SearchBoxContainer .SearchBoxTextDescription--occupancy .SearchBoxTextDescription__title { grid-column: 1; grid-row: 1; }
+    #SearchBoxContainer .SearchBoxTextDescription--occupancy #roomsDisplayVal { grid-column: 1; grid-row: 2; position: static !important; }
+    #SearchBoxContainer .SearchBoxTextDescription--occupancy .SearchBoxTextDescription__child {
+        grid-column: 2; grid-row: 1 / span 2;
+        position: static !important;
+        display: flex; align-items: center;
+    }
 </style>
 <div class="SearchBoxContainer SearchBoxContainer--AllRooms SearchBoxContainer--compact SearchBoxContainer--noanimation SearchBoxContainer--ImproveTextSearch" id="SearchBoxContainer" data-selenium="normal-property-searchbox"><div class="Searchbox Searchbox--horizontal" data-selenium="searchBox"><div class="Searchbox__wrapper"><div class="abb64-flex-1 abb64-content-center abb64-flex abb64-flex-row"><div tabindex="-1" class="Box-sc-kv6pi1-0 sc-fUnMCh bxexcZ jDzUYD IconBox IconBox--autocomplete" data-selenium="autocomplete-box" data-element-name="autocomplete-box" data-element-value="prefilled" id="autocomplete-box"><div class="Box-sc-kv6pi1-0 krcUda IconBox__wrapper"><span tabindex="-1"><i class="ficon IconBox__icon ficon-20 ficon-search-box" data-selenium="ficon-icon-box"></i></span><div class="IconBox__child" data-selenium="icon-box-child"><input aria-label="Enter a destination or property" role="combobox" aria-expanded="false" aria-controls="search-box-autocomplete-id" aria-describedby="instruction-text" data-selenium="textInput" tabindex="0" type="text" class="SearchBoxTextEditor SearchBoxTextEditor--autocomplete" placeholder="Enter a destination or property" id="textInput" aria-autocomplete="list" aria-haspopup="listbox" value="{{ $destLabel }}" name="destination" id="mainDestInput"><span id="instruction-text" class="ScreenReaderOnly__ScreenReaderOnlyStyled-sc-szxtre-0 fuICnK">Begin typing property name or keyword to search, use arrow keys or tab key to navigate, press Enter to select</span></div></div></div><div tabindex="0" class="Box-sc-kv6pi1-0 sc-fUnMCh bxexcZ jDzUYD IconBox IconBox--checkIn IconBox--focussable" data-element-name="check-in-box" role="button" aria-expanded="false" aria-label="Check-in 11 Nov 2026 Wednesday" id="check-in-box" onclick="document.getElementById('checkInNativePicker').showPicker();" style="cursor: pointer;"><div class="Box-sc-kv6pi1-0 krcUda IconBox__wrapper"><span tabindex="-1"><i class="ficon IconBox__icon ficon-20 ficon-check-in" data-selenium="ficon-icon-box"></i></span><div class="IconBox__child" data-selenium="icon-box-child"><div data-selenium="checkInBox" data-date="2026-11-11" class="SearchBoxTextDescription SearchBoxTextDescription--checkIn SearchBoxTextDescription--focussable"><div class="SearchBoxTextDescription__title" data-selenium="checkInText" id="checkInDisplayDate">{{ $checkinCarbon->format('j M Y') }}</div><span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN bDkwZu" id="checkInDisplayDay">{{ $checkinCarbon->format('l') }}</span></div></div></div></div><div tabindex="0" class="Box-sc-kv6pi1-0 sc-fUnMCh bxexcZ jDzUYD IconBox IconBox--checkOut IconBox--focussable" data-element-name="check-out-box" role="button" aria-expanded="false" aria-label="Check-out 13 Nov 2026 Friday" id="check-out-box" onclick="document.getElementById('checkOutNativePicker').showPicker();" style="cursor: pointer;"><div class="Box-sc-kv6pi1-0 krcUda IconBox__wrapper"><span tabindex="-1"><i class="ficon IconBox__icon ficon-20 ficon-check-out" data-selenium="ficon-icon-box"></i></span><div class="IconBox__child" data-selenium="icon-box-child"><div data-selenium="checkOutBox" data-date="2026-11-13" class="SearchBoxTextDescription SearchBoxTextDescription--checkOut SearchBoxTextDescription--focussable"><div class="SearchBoxTextDescription__title" data-selenium="checkOutText" id="checkOutDisplayDate">{{ $checkoutCarbon->format('j M Y') }}</div><span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN bDkwZu" id="checkOutDisplayDay">{{ $checkoutCarbon->format('l') }}</span></div></div></div></div><div tabindex="0" class="Box-sc-kv6pi1-0 sc-fUnMCh bxexcZ jDzUYD IconBox IconBox--occupancy IconBox--focussable" data-element-name="occupancy-box" role="button" aria-expanded="false" aria-label="Guests and rooms 2&nbsp;adults 1&nbsp;room" id="occupancy-box" onclick="toggleOccupancyDropdown(event)" style="cursor: pointer; position: relative;"><div class="Box-sc-kv6pi1-0 krcUda IconBox__wrapper"><span tabindex="-1"><i class="ficon IconBox__icon ficon-20 ficon-travelers" data-selenium="ficon-icon-box"></i></span><div class="IconBox__child" data-selenium="icon-box-child"><div data-selenium="occupancyBox" data-value="1" class="SearchBoxTextDescription SearchBoxTextDescription--occupancy"><div class="SearchBoxTextDescription__title"><span data-selenium="adultValue" class="abb64-box abb64-fill-inherit abb64-text-inherit" id="adultsDisplayVal">{{ $guestCount }}&nbsp;adult{{ $guestCount > 1 ? 's' : '' }}</span></div><span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN bDkwZu" data-selenium="roomValue" class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN bDkwZu" id="roomsDisplayVal">{{ $roomsCount }}&nbsp;room{{ $roomsCount > 1 ? 's' : '' }}</span><div class="SearchBoxTextDescription__child"><i class="ficon ficon ficon-12 ficon-thin-arrow-down"></i></div></div></div></div></div><div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-inline-flex      " style="width: 162px;"><button data-selenium="searchButton" data-element-name="search-button" data-active-pressed="true" type="submit" class="abb64-box abb64-bg-product-primary abb64-fill-generic-base-inverted abb64-text-generic-base-inverted abb64-w-full abb64-items-center abb64-cursor-pointer abb64-flex abb64-flex-col abb64-justify-center abb64-mt-2 abb64-px-24 abb64-py-12  abb64-rounded-base abb64-border-0   abb64-interactive-style abb64-interactive-primary abb64-focus-ring-interactive-border abb64-interactive-bg  " style="min-height: 44px;"><div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-items-center abb64-flex abb64-flex-row      "><span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN jXHxke">SEARCH</span></div></button></div></div></div></div><noscript></noscript> </div></form></div><div class="TopBarContainer__Buffer TopBarContainer__Buffer--moveFilterToLeftSidebar" data-testid="bufferBetweenTopBarAndFullFunnelBannerTarget"></div><div id="fullFunnelBannerTarget" data-testid="fullFunnelBannerTarget"><div id="full-funnel-banner-container"><div class="full-funnel-background full-funnel-static full-funnel-orange-pink accessible-contrast" data-selenium="full-funnel-banner"><div class="full-funnel-banner-with-close"><div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-float-right abb64-mt-8      "><button aria-label="Close" data-element-name="full-funnel-banner-close-drone" type="button" class="abb64-box abb64-bg-generic-base-transparent abb64-fill-product-primary abb64-text-product-primary abb64-items-center abb64-cursor-pointer abb64-flex abb64-flex-col abb64-justify-center abb64-px-12 abb64-py-12  abb64-rounded-max abb64-border-0  abb64-interactive  " style="width: 44px; height: 44px; --interactive-color: 32, 103, 218; --interactive-color-primary: var(--ads-colors-primary-base-intent); --color-neutral-4: var(--ads-colors-generic-base-inverted);"><svg role="img" aria-hidden="true" opacity="1" class="sc-dcJsrY Iconstyled__IconStyled-sc-1fugtov-0  hMRXsE"><use href="#9523eea2"></use></svg></button></div><div class="full-funnel-banner" data-selenium="full-funnel-banner-inner" data-element-name="full-funnel-banner"><img alt="null image" class="full-funnel-image" src="/assets/ds/images/emailmarketing/Web_SSR_banner/webbanner_coupon.png"><div class="full-funnel-header no-theme"><h2 class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN dgzjZX" data-testid="full-funnel-banner-header-title">Looking for instant coupons?</h2><div class="full-funnel-header-sub"><span class="full-funnel-header-sub-text">	
 Check out our Coupons &amp; Deals page for today's discounts</span></div></div><div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-absolute      " style="transform: translateY(-50%); top: 50%; right: 0px;"><a target="_blank" href="{{ route('deals') }}" class="abb64-box abb64-bg-generic-base-surface abb64-border-generic-base-default abb64-fill-product-primary abb64-text-product-primary abb64-items-center abb64-border-solid abb64-cursor-pointer abb64-flex abb64-flex-col abb64-justify-center abb64-no-underline abb64-px-24 abb64-py-12  abb64-rounded-base abb64-border-1  abb64-interactive  " style="height: 44px; --interactive-color: 32, 103, 218; --interactive-color-primary: var(--ads-colors-primary-base-intent); --color-neutral-4: var(--ads-colors-generic-base-inverted);"><div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-items-center abb64-flex abb64-flex-row      "><span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN bkxKct">	

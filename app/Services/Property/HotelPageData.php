@@ -288,7 +288,8 @@ class HotelPageData
             $byName[mb_strtolower($n)] = $n;
         }
         $activityWords = ['pool', 'spa', 'massage', 'fitness', 'tennis', 'badminton', 'tour', 'water', 'hiking', 'fishing', 'canoe', 'games', 'billiard', 'sauna', 'beach'];
-        $activities = array_values(array_filter($byName, fn ($n) => (bool) array_filter($activityWords, fn ($w) => str_contains(mb_strtolower($n), $w))));
+        $activities = array_values(array_filter($byName, fn ($n) => !preg_match('/\b(bar|parking|desk)\b/i', $n)
+            && (bool) array_filter($activityWords, fn ($w) => str_contains(mb_strtolower($n), $w))));
         if (count($activities) >= 3) {
             $out[] = ['title' => 'Great for activities', 'text' => 'Things to do: ' . implode(', ', array_slice($activities, 0, 3)) . ' and more.', 'quote' => null, 'fa' => 'fa-person-swimming'];
         }

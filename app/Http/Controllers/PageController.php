@@ -295,6 +295,19 @@ class PageController extends Controller
         return view('pages.contact', ['company' => config('company'), 'contactCms' => $contactCms, 'siteSettings' => $siteSettings]);
     }
 
+    /** Authors and licences of the free-licence photos used on the site (required by CC BY / CC BY-SA). */
+    public function photoCredits()
+    {
+        $credits = \App\Models\FeaturedDestination::query()
+            ->whereNotNull('image_credit')
+            ->orderBy('sort_order')->orderBy('city')
+            ->get()
+            ->filter(fn ($d) => is_array($d->image_credit) && !empty($d->image_credit['source']))
+            ->values();
+
+        return view('pages.photo-credits', ['credits' => $credits]);
+    }
+
     public function privacy()
     {
         $privacyCms = CmsContent::getContent('privacy_policy', 'Privacy Policy', 'Our privacy policy details how we protect your data.');

@@ -83,6 +83,8 @@ class FeaturedDestinationController extends Controller
             'city'                    => $validated['city'],
             'country'                 => $validated['country'] ?? 'Bangladesh',
             'image_url'               => $imageUrl,
+            // A new picture is the owner's own: the old photo's credit no longer applies.
+            'image_credit'            => $imageUrl === $dest->image_url ? $dest->image_credit : null,
             'description'             => $validated['description'] ?? $dest->description,
             'property_count_override' => $request->filled('property_count_override') ? $validated['property_count_override'] : null,
             'min_price_override'      => $request->filled('min_price_override') ? $validated['min_price_override'] : null,

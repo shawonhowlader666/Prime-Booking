@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 class FeaturedDestination extends Model
 {
     protected $fillable = [
-        'city', 'country', 'image_url', 'description',
+        'city', 'country', 'image_url', 'image_credit', 'description',
         'property_count_override', 'min_price_override',
         'is_active', 'is_featured', 'sort_order',
     ];
@@ -16,6 +16,7 @@ class FeaturedDestination extends Model
     protected $casts = [
         'is_active'   => 'boolean',
         'is_featured' => 'boolean',
+        'image_credit' => 'array',
     ];
 
     // ─── Scopes ───────────────────────────────────────────────────────────

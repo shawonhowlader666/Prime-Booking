@@ -24,6 +24,7 @@
                     <li><a href="{{ route('privacy') }}" style="text-decoration: none; font-size: 13px; color: #2067e1; font-weight: 400;">Cookie policy</a></li>
                     <li><a href="{{ route('terms') }}" style="text-decoration: none; font-size: 13px; color: #2067e1; font-weight: 400;">{{ __('Terms of use') }}</a></li>
                     <li><a href="{{ route('terms') }}" style="text-decoration: none; font-size: 13px; color: #2067e1; font-weight: 400;">Customer Rights &amp; Policy</a></li>
+                    <li><a href="{{ route('photo-credits') }}" style="text-decoration: none; font-size: 13px; color: #2067e1; font-weight: 400;">Photo credits</a></li>
                     <li><a href="{{ route('contact') }}" style="text-decoration: none; font-size: 13px; color: #2067e1; font-weight: 400;">Content guidelines &amp; reporting</a></li>
                     <li><a href="{{ route('about') }}" style="text-decoration: none; font-size: 13px; color: #2067e1; font-weight: 400;">Compliance &amp; Safety</a></li>
                 </ul>

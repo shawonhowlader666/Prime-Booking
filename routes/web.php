@@ -227,6 +227,7 @@ Route::get('/contact-us', [PageController::class, 'contact'])->name('contact.us'
 Route::get('/privacy', [PageController::class, 'privacy'])->name('privacy');
 Route::get('/privacy-policy', [PageController::class, 'privacy'])->name('privacy.policy');
 Route::get('/terms', [PageController::class, 'terms'])->name('terms');
+Route::get('/photo-credits', [PageController::class, 'photoCredits'])->name('photo-credits');
 Route::get('/terms-and-conditions', [PageController::class, 'terms'])->name('terms.conditions');
 Route::get('/deals', [PageController::class, 'deals'])->name('deals');
 Route::get('/cashback', [PageController::class, 'cashback'])->name('cashback');

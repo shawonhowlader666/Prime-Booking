@@ -64,6 +64,7 @@ class SearchController extends Controller
 
             // Gallery for the card: the hotel's own photos only (no stock pictures), at most 10.
             $photos = collect(array_merge([$item->primary_image], is_array($item->images) ? $item->images : []))
+                ->map(fn ($p) => is_array($p) ? ($p['url'] ?? $p['path'] ?? null) : $p) // gallery rows may be {url, category, title}
                 ->filter(fn ($p) => is_string($p) && trim($p) !== '' && !\App\Services\Property\HotelPageData::isStockPhoto($p))
                 ->unique()->take(10)
                 ->map(fn ($p) => media_url($p, ''))->filter()->values()->all();

@@ -467,12 +467,12 @@
                         <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-flex">
                           <span class="ScreenReaderOnly" style="display: none !important;">{{ $stars }} stars out of 5</span>
                           @for($s = 0; $s < $stars; $s++)
-                            <span role="img" aria-hidden="true" class="abb64-inline-flex abb64-align-baseline" style="display: inline-flex; align-items: center; margin-right: 2px;">
-                              <svg viewBox="0 0 1 1" role="presentation" class="abb64-fill-product-rating-hotels" style="width: 14px; height: 14px; fill: #ff9800; mask: url(&quot;/assets/ds/icons/d473e92d.svg&quot;) left top / contain no-repeat; -webkit-mask: url(&quot;/assets/ds/icons/d473e92d.svg&quot;) left top / contain no-repeat;"><rect width="100%" height="100%" fill="#ff9800"></rect></svg>
+                            <span role="img" aria-hidden="true" class="abb64-inline-flex abb64-align-baseline" style="display: inline-flex; align-items: center; margin-right: 1px;">
+                              <svg viewBox="0 0 1 1" role="presentation" class="abb64-fill-product-rating-hotels" style="width: 12px; height: 12px; fill: #d9670f; mask: url(&quot;/assets/ds/icons/d473e92d.svg&quot;) left top / contain no-repeat; -webkit-mask: url(&quot;/assets/ds/icons/d473e92d.svg&quot;) left top / contain no-repeat;"><rect width="100%" height="100%" fill="#d9670f"></rect></svg>
                             </span>
                           @endfor
                           @if($starTypeLabel !== '')
-                            <span style="color: #2a2a2e; font-size: 13px; margin-left: 4px;">{{ $starTypeLabel }}</span>
+                            <span style="color: #2a2a2e; font-size: 12px; margin-left: 5px;">{{ $starTypeLabel }}</span>
                           @endif
                         </div>
                       </div>
@@ -490,13 +490,13 @@
                       <span role="img" aria-hidden="true" class="abb64-inline-flex abb64-align-baseline" style="display: inline-flex; align-items: center; margin-right: 6px;">
                         <svg viewBox="0 0 1 1" role="presentation" style="width: 14px; height: 14px; fill: #2067e1; mask: url(&quot;/assets/ds/icons/75768cdf.svg&quot;) left top / contain no-repeat; -webkit-mask: url(&quot;/assets/ds/icons/75768cdf.svg&quot;) left top / contain no-repeat;"><rect width="100%" height="100%" fill="#2067e1"></rect></svg>
                       </span>
-                      <span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN gJjGjY TextLink__TextStyled-sc-upxc4y-0 jgXvXU" label="{{ $locationLabel }} - View on map"><span style="color: #2067e1;">{{ $locationLabel }} - </span><span class="LinkText LinkText--underlined" style="color: #2067e1; text-decoration: underline; margin-left: 2px;">View on map</span></span>
+                      <span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN gJjGjY TextLink__TextStyled-sc-upxc4y-0 jgXvXU" label="{{ $locationLabel }} - View on map"><span style="color: #2067e1; font-size: 12px; font-weight: 600;">{{ $locationLabel }} - View on map</span></span>
                     </button>
                   </div>
                 </div>
                 @if($featureSnippet !== '')
-                  <div style="margin-top: 4px; display: flex; align-items: center; gap: 6px; color: #5b3bd6; font-size: 13px;">
-                    <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 12px; color: #7a4fe0;" aria-hidden="true"></i>
+                  <div style="margin-top: 3px; display: flex; align-items: flex-start; gap: 6px; color: #2a2a2e; font-size: 12px; line-height: 16px;">
+                    <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 12px; color: #6b4ce6; margin-top: 2px;" aria-hidden="true"></i>
                     <span>{{ $featureSnippet }}</span>
                   </div>
                 @endif
@@ -511,35 +511,35 @@
                   @endif
 
                   @if($hasStillAvailable)
-                    <div class="abb64-box abb64-bg-feedback-negative abb64-fill-inherit abb64-text-generic-base-inverted abb64-items-center abb64-self-start abb64-inline-flex abb64-flex-row abb64-justify-center abb64-text-start abb64-p-0 abb64-px-8 abb64-py-4 abb64-rounded-2" style="height: 22px; background-color: #e12d2d; padding: 2px 8px; border-radius: 2px; display: inline-flex; align-items: center;">
-                      <span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN hCiawa" style="color: #fff; font-size: 11px; font-weight: 700;">{{ $stillAvailableText }}</span>
+                    <div class="abb64-box abb64-bg-feedback-negative abb64-fill-inherit abb64-text-generic-base-inverted abb64-items-center abb64-self-start abb64-inline-flex abb64-flex-row abb64-justify-center abb64-text-start abb64-p-0 abb64-px-8 abb64-py-4 abb64-rounded-2" style="height: 20px; background-color: #c8312b; padding: 0 6px; border-radius: 2px; display: inline-flex; align-items: center;">
+                      <span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN hCiawa" style="color: #fff; font-size: 12px; font-weight: 500;">{{ $stillAvailableText }}</span>
                     </div>
                   @endif
 
                   @if($bookingUrgencyText)
-                    <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-items-center abb64-self-start abb64-inline-flex abb64-flex-row abb64-justify-center abb64-text-start abb64-p-0 abb64-px-8 abb64-py-4 abb64-rounded-2" style="height: 22px; display: inline-flex; align-items: center;">
-                      <span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN hryDkd" style="color: #e12d2d; font-size: 11.5px; font-weight: 500;">{{ $bookingUrgencyText }}</span>
+                    <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-items-center abb64-self-start abb64-inline-flex abb64-flex-row abb64-justify-center abb64-text-start abb64-p-0 abb64-px-8 abb64-py-4 abb64-rounded-2" style="height: 20px; padding: 0 2px; display: inline-flex; align-items: center;">
+                      <span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN hryDkd" style="color: #c8312b; font-size: 12px; font-weight: 400;">{{ $bookingUrgencyText }}</span>
                     </div>
                   @endif
 
                   @if($ribbonBadge !== '')
-                    <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-items-center abb64-self-start abb64-inline-flex abb64-flex-row abb64-justify-center abb64-text-start abb64-p-0 abb64-px-8 abb64-py-4 abb64-rounded-2" style="height: 22px; border: 1px solid #c7c7c7; padding: 0 6px; border-radius: 2px; display: inline-flex; align-items: center;">
-                      <span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN bvUylf" style="color: #5a5a5a; font-size: 11px; font-weight: 500;">{{ $ribbonBadge }}</span>
+                    <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-items-center abb64-self-start abb64-inline-flex abb64-flex-row abb64-justify-center abb64-text-start abb64-p-0 abb64-px-8 abb64-py-4 abb64-rounded-2" style="height: 20px; background: #fff; border: 1px solid #a7adb5; padding: 0 6px; border-radius: 2px; display: inline-flex; align-items: center;">
+                      <span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN bvUylf" style="color: #4a4f57; font-size: 12px; font-weight: 400;">{{ $ribbonBadge }}</span>
                     </div>
                   @endif
 
                   @if($hasBoosted)
-                    <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-items-center abb64-self-start abb64-inline-flex abb64-flex-row abb64-justify-center abb64-text-start abb64-p-0 abb64-px-8 abb64-py-4 abb64-rounded-2" style="height: 22px; border: 1px solid #c7c7c7; padding: 0 6px; border-radius: 2px; display: inline-flex; align-items: center;">
-                      <span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN bvUylf" style="color: #5a5a5a; font-size: 11px; font-weight: 500;">Boosted</span>
+                    <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-items-center abb64-self-start abb64-inline-flex abb64-flex-row abb64-justify-center abb64-text-start abb64-p-0 abb64-px-8 abb64-py-4 abb64-rounded-2" style="height: 20px; background: #fff; border: 1px solid #a7adb5; padding: 0 6px; border-radius: 2px; display: inline-flex; align-items: center;">
+                      <span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN bvUylf" style="color: #4a4f57; font-size: 12px; font-weight: 400;">Boosted</span>
                     </div>
                   @endif
 
                   @if($hasSeaView)
-                    <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-items-center abb64-self-start abb64-inline-flex abb64-flex-row abb64-justify-center abb64-text-start abb64-p-0 abb64-px-8 abb64-py-4 abb64-rounded-2" style="height: 22px; background-color: #f0f7ff; border: 1px solid #bae0fd; padding: 0 6px; border-radius: 2px; display: inline-flex; align-items: center; gap: 6px;">
+                    <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-items-center abb64-self-start abb64-inline-flex abb64-flex-row abb64-justify-center abb64-text-start abb64-p-0 abb64-px-8 abb64-py-4 abb64-rounded-2" style="height: 20px; background-color: #e3edfc; border: 0; padding: 0 6px; border-radius: 2px; display: inline-flex; align-items: center; gap: 5px;">
                       <span role="img" aria-hidden="true" class="abb64-inline-flex abb64-align-baseline">
-                        <svg viewBox="0 0 1 1" role="presentation" style="width: 13px; height: 13px; fill: #0283df; mask: url(&quot;/assets/ds/icons/05eb4e81.svg&quot;) left top / contain no-repeat; -webkit-mask: url(&quot;/assets/ds/icons/05eb4e81.svg&quot;) left top / contain no-repeat;"><rect width="100%" height="100%" fill="#0283df"></rect></svg>
+                        <svg viewBox="0 0 1 1" role="presentation" style="width: 13px; height: 13px; fill: #1f5fbf; mask: url(&quot;/assets/ds/icons/05eb4e81.svg&quot;) left top / contain no-repeat; -webkit-mask: url(&quot;/assets/ds/icons/05eb4e81.svg&quot;) left top / contain no-repeat;"><rect width="100%" height="100%" fill="#1f5fbf"></rect></svg>
                       </span>
-                      <span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN" style="color: #0283df; font-size: 11px; font-weight: 600;">Sea View</span>
+                      <span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN" style="color: #1f5fbf; font-size: 12px; font-weight: 400;">Sea View</span>
                     </div>
                   @endif
 
@@ -553,8 +553,8 @@
               </div>
 
               @if($isBestPrice)
-                <div style="margin-bottom: 6px; display: flex; align-items: center; gap: 6px; color: #1e7b34; font-size: 12px;">
-                  <i class="fa-solid fa-trophy" style="font-size: 12px;" aria-hidden="true"></i>
+                <div style="margin-bottom: 6px; display: flex; align-items: center; gap: 7px; color: #1e7b34; font-size: 12px;">
+                  <i class="fa-solid fa-trophy" style="font-size: 11px; color: #1e7b34;" aria-hidden="true"></i>
                   <span>Best price for {{ $stars }}-star properties</span>
                 </div>
               @endif

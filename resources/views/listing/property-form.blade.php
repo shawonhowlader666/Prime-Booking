@@ -172,6 +172,31 @@
                 </div>
             </section>
 
+            {{-- ── Search result card ─────────────────────────────────────── --}}
+            <section class="lf-card" id="sec-card">
+                <h2><i class="fa-solid fa-id-card"></i> Search result card</h2>
+                <p class="lf-card-help">Choose what the hotel's card shows in search results. A ticked part still shows only when its data is real (e.g. "still available" needs rooms left for the guest's dates).</p>
+                @php
+                    $cardHidden = (array) old('card_show') ? array_diff(array_keys(\App\Models\Property::CARD_PARTS), (array) old('card_show')) : (array) ($property->card_hidden ?? []);
+                @endphp
+                <input type="hidden" name="_card_show_form" value="1">
+                <div class="row g-2 mb-3">
+                    @foreach(\App\Models\Property::CARD_PARTS as $partKey => $partLabel)
+                        <div class="col-md-6">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="card_show[]" value="{{ $partKey }}" id="f_card_{{ $partKey }}" @checked(! in_array($partKey, $cardHidden, true))>
+                                <label class="form-check-label" for="f_card_{{ $partKey }}">{{ $partLabel }}</label>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <x-listing.option-input name="card_deal_badge" :group="Opt::DEAL_BADGE" :value="$property->card_deal_badge" label="Deal badge" placeholder="Blank = no deal badge" help="Shown at the foot of the card, e.g. &quot;VIP Deals&quot;. Use only for a real offer." icon="fa-tag" :addable="$isAdmin" />
+                    </div>
+                </div>
+            </section>
+
             {{-- ── Policies ───────────────────────────────────────────────── --}}
             <section class="lf-card" id="sec-policies">
                 <h2><i class="fa-solid fa-clipboard-check"></i> Policies &amp; check-in</h2>

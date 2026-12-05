@@ -45,6 +45,7 @@ class CatalogOption extends Model
     public const BREAKFAST_TYPE   = 'breakfast_type';
     public const ACCESSIBILITY    = 'accessibility';
     public const RATE_INCLUSION   = 'rate_inclusion';
+    public const DEAL_BADGE       = 'deal_badge';
 
     /** Lists whose listings store the option's key (slug), not its label: renaming changes only the label. */
     public const KEYED = [self::GALLERY_CATEGORY, self::PROPERTY_TYPE];
@@ -73,6 +74,7 @@ class CatalogOption extends Model
         self::ACCESSIBILITY    => ['label' => 'Accessibility',       'help' => 'Features for guests with limited mobility, sight or hearing, e.g. "Wheelchair-accessible lift".', 'vendor' => true],
         self::RATE_INCLUSION   => ['label' => 'Rate inclusions',     'help' => 'What a room offer includes besides the stay, e.g. "Parking" or "Welcome drink". Shown under each offer.', 'vendor' => true],
         self::RIBBON_BADGE     => ['label' => 'Photo ribbon badges', 'help' => 'Admin-only badge printed over a hotel photo in search results.', 'vendor' => false],
+        self::DEAL_BADGE       => ['label' => 'Deal badges',         'help' => 'Deal label at the foot of a search result card, e.g. "VIP Deals". Use only for a real offer.', 'vendor' => false],
     ];
 
     /** Gallery tabs the hotel page has always had. Their slug is stored on photos, so it is fixed. */
@@ -117,6 +119,7 @@ class CatalogOption extends Model
         self::ACCESSIBILITY    => [Property::class, 'accessibility', 'many'],
         self::RATE_INCLUSION   => [[Room::class, 'rate_inclusions', 'many'], [RoomRatePlan::class, 'inclusions', 'many']],
         self::RIBBON_BADGE     => [Property::class, 'ribbon_badge', 'one'],
+        self::DEAL_BADGE       => [Property::class, 'card_deal_badge', 'one'],
         self::GALLERY_CATEGORY => [Property::class, 'images', 'gallery'],
         self::PROPERTY_TYPE    => [Property::class, 'type', 'key'],
     ];

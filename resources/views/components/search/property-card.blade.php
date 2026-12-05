@@ -40,7 +40,6 @@
     /* Rounded card corners; the photo follows the card's left corners */
     .PropertyCardItem [data-element-name="PropertyCardBaseJacket"] {
         border-radius: 8px !important;
-        overflow: hidden !important;
     }
     .PropertyCardItem [data-element-name="property-card-gallery"] {
         border-radius: 8px 0 0 8px !important;
@@ -362,6 +361,32 @@
             ->where('city', $cityStr)->where('star_rating', $stars)->where('price_per_night', '>', 0)->min('price_per_night');
     }
     $isBestPrice = $stars > 0 && $priceVal > 0 && ($bestPrice[$bestKey] ?? 0) > 0 && $priceVal <= $bestPrice[$bestKey];
+
+    // Deal badge (admin list, picked in the property form) and "New to Prime Booking" (listed in the last 90 days).
+    $dealBadge  = trim((string) $get('card_deal_badge', ''));
+    $listedAt   = $get('approved_at') ?: $get('created_at');
+    $isNewListing = $listedAt && \Illuminate\Support\Carbon::parse($listedAt)->gt(now()->subDays(90));
+
+    // Parts the owner switched off in the property form ("Search result card").
+    $cardHidden = $get('card_hidden', []);
+    if (is_string($cardHidden)) { $cardHidden = json_decode($cardHidden, true) ?: []; }
+    $show = fn (string $part) => ! in_array($part, (array) $cardHidden, true);
+    if (! $show('star_type'))       { $starTypeLabel = ''; }
+    if (! $show('feature_line'))    { $featureSnippet = ''; }
+    if (! $show('still_available')) { $hasStillAvailable = false; }
+    if (! $show('booked_today'))    { $bookingUrgencyText = null; }
+    if (! $show('ribbon_badge'))    { $ribbonBadge = ''; }
+    if (! $show('sea_view'))        { $hasSeaView = false; }
+    if (! $show('best_price'))      { $isBestPrice = false; }
+    if (! $show('deal_badge'))      { $dealBadge = ''; }
+    if (! $show('highlights'))      { $highlightUsp = ''; }
+    if (! $show('location_score'))  { $hasLocScore = false; }
+    if (! $show('new_listing'))     { $isNewListing = false; }
+    if (! $show('strike_price'))    { $origPrice = null; $discount = null; }
+    if (! $show('free_cancel'))     { $hasFreeCancel = false; }
+    $showReview = $show('review_score');
+    // Sold out for the searched dates: the price column shows a notice instead of a price (as the listing has none to sell).
+    $isSoldOutCard = $isSoldOutForDates || (bool) $get('is_sold_out', false);
 @endphp
 
 <li data-hotelid="{{ $id }}" data-selenium="hotel-item" class="PropertyCard PropertyCardItem" onclick="if(!event.target.closest('.pb-carousel-arrow-wrap, .pb-carousel-nav-btn, .pb-heart-wrap, .pb-heart-btn, .pb-address-btn, button, input, select') && !event.target.closest('a')){ window.open('{{ $hotelDetailUrl }}', '_blank'); }" style="margin-bottom: 16px; list-style: none; cursor: pointer;">
@@ -479,7 +504,7 @@
 
               <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-overflow-hidden abb64-mb-4" style="max-height: 60px;">
                 <aside data-element-name="ssr-property-card-badge" class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-items-center abb64-flex abb64-flex-row abb64-flex-wrap abb64-mr-4" style="gap: 4px; display: flex; align-items: center; flex-wrap: wrap;">
-                  @if($isSoldOutForDates)
+                  @if(false)
                     <div class="abb64-box abb64-bg-feedback-negative abb64-fill-inherit abb64-text-generic-base-inverted abb64-items-center abb64-self-start abb64-inline-flex abb64-flex-row abb64-justify-center abb64-text-start abb64-p-0 abb64-px-8 abb64-py-4 abb64-rounded-2" style="height: 22px; background-color: #e12d2d; padding: 2px 8px; border-radius: 2px; display: inline-flex; align-items: center;">
                       <span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN hCiawa" style="color: #fff; font-size: 11px; font-weight: 700;">Sold out on your dates</span>
                     </div>
@@ -534,6 +559,18 @@
                 </div>
               @endif
 
+              @if($dealBadge !== '')
+                @php $dealVip = preg_match('/^vip\s+(.+)$/i', $dealBadge, $dm) ? $dm[1] : null; @endphp
+                <div style="margin-bottom: 6px; display: inline-flex; align-items: stretch; height: 20px; font-size: 11px; font-weight: 600; border-radius: 3px; overflow: hidden; align-self: flex-start;">
+                  @if($dealVip)
+                    <span style="background: #2a2a2e; color: #fff; padding: 0 6px; display: inline-flex; align-items: center; gap: 3px;"><i class="fa-solid fa-star" style="font-size: 9px;" aria-hidden="true"></i>VIP</span>
+                    <span style="background: #e8a27c; color: #2a2a2e; padding: 0 7px; display: inline-flex; align-items: center;">{{ $dealVip }}</span>
+                  @else
+                    <span style="background: #e8a27c; color: #2a2a2e; padding: 0 7px; display: inline-flex; align-items: center;">{{ $dealBadge }}</span>
+                  @endif
+                </div>
+              @endif
+
               {{-- Pb USP Feature Highlight Bullet --}}
               <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-mt-auto abb64-mb-2" style="border-top: 1px solid #dddfe2; padding-top: 8px;{{ $highlightUsp === '' ? ' visibility: hidden;' : '' }}">
                 <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-flex abb64-items-center abb64-gap-1" style="display: flex; align-items: center; gap: 14px;">
@@ -554,6 +591,10 @@
               
               {{-- Review Score Box with Pb Typo --}}
               <div class="Box-sc-kv6pi1-0 krcUda PropertyCard__PricingHeadliner" style="text-align: right; width: 100%;">
+                @if($isNewListing && ! $hasReviews)
+                  <span style="display: inline-block; background: #e6f4ea; color: #1e7b34; font-size: 11.5px; padding: 2px 8px; border-radius: 3px; margin-bottom: 4px;">New to Prime Booking</span>
+                @endif
+                @if($showReview)
                 <div class="ReviewWithDemographic" data-element-name="ReviewWithDemographic" role="button" tabindex="0">
                   {{-- No reviews: "—" on the score line and "No reviews yet" on the small line, so the block stays narrow and
                        never pushes the price under it on 320px phones (same two lines, same height). --}}
@@ -574,9 +615,15 @@
                     @endif
                   </div>
                 </div>
+                @elseif($hasLocScore)
+                  <span style="color: #2a2a2e; font-size: 13px; font-weight: 700;">{{ $locScore }} Location score</span>
+                @endif
               </div>
 
               {{-- Pricing Section --}}
+              @if($isSoldOutCard)
+              <div data-element-name="property-card-sold-out" style="width: 100%; background: #e5ebf7; color: #4a4f57; font-size: 14px; font-weight: 700; text-align: right; padding: 10px 12px; border-radius: 4px; line-height: 1.35;">Sold out on your dates!</div>
+              @else
               <div data-element-name="property-card-price" class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-max-w-full" style="text-align: right; width: 100%;">
                 <aside class="List PropertyCard__PricingBadges" data-element-name="PropertyCard__PricingBadges">
                   <ul class="List__List List__List--Vertical" style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px; margin-bottom: 4px; list-style: none; padding: 0; margin-top: 0;">
@@ -641,6 +688,7 @@
                 @endif
 
                 </div>
+              @endif
             </div>
           </div>
 

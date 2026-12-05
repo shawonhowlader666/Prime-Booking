@@ -99,6 +99,9 @@ class PropertyFormService
             'house_rules'       => 'nullable|string|max:10000',
             'cancellation_policy' => 'nullable|string|max:10000',
             'feature_snippet'   => 'nullable|string|max:255',
+            'card_show'         => 'nullable|array|max:30',
+            'card_show.*'       => ['nullable', Rule::in(array_keys(Property::CARD_PARTS))],
+            'card_deal_badge'   => 'nullable|string|max:60',
             'total_floors'      => 'nullable|integer|min:0|max:300',
             'total_rooms_count' => 'nullable|integer|min:0|max:100000',
             'year_built'        => 'nullable|integer|min:1800|max:' . ((int) date('Y') + 2),
@@ -421,6 +424,21 @@ class PropertyFormService
                 $attrs[$flag] = $request->boolean($flag);
             } elseif ($creating) {
                 $attrs[$flag] = $default;
+            }
+        }
+
+        // Search card parts: the form posts the ticked (shown) parts; everything else is stored as hidden.
+        if ($request->boolean('_card_show_form')) {
+            $hidden = array_values(array_diff(array_keys(Property::CARD_PARTS), (array) $request->input('card_show', [])));
+            $attrs['card_hidden'] = $hidden ?: null;
+        }
+        // Deal badge: vendors pick from the admin's list; only the admin adds new labels.
+        if ($creating || $request->has('card_deal_badge')) {
+            $deal = trim((string) $request->input('card_deal_badge', ''));
+            $attrs['card_deal_badge'] = $deal === '' ? null
+                : ($isAdmin ? $this->catalog->resolve(CatalogOption::DEAL_BADGE, $deal) : $this->catalog->resolve(CatalogOption::DEAL_BADGE, $deal, false));
+            if (! $isAdmin && $attrs['card_deal_badge'] !== null && ! in_array($attrs['card_deal_badge'], $this->catalog->options(CatalogOption::DEAL_BADGE)->pluck('label')->all(), true)) {
+                $attrs['card_deal_badge'] = $property?->card_deal_badge;
             }
         }
 

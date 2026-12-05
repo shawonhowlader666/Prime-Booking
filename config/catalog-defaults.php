@@ -203,6 +203,10 @@ return [
         'Wheelchair available on request' => 'fa-wheelchair',
     ],
 
+    'deal_badge' => [
+        'VIP Deals' => 'fa-star', 'Deals' => 'fa-tag', 'Member deal' => 'fa-user-tag', 'Limited-time deal' => 'fa-clock',
+        'Mobile deal' => 'fa-mobile-screen', 'Early bird deal' => 'fa-dove', 'Last-minute deal' => 'fa-hourglass-end',
+    ],
     'rate_inclusion' => [
         'Free WiFi' => 'fa-wifi', 'Parking' => 'fa-square-parking', 'Express check-in' => 'fa-bolt',
         'Coffee & tea' => 'fa-mug-hot', 'Welcome drink' => 'fa-martini-glass-citrus', 'Drinking water' => 'fa-bottle-water',

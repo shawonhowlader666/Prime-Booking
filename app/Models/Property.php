@@ -92,6 +92,7 @@ class Property extends Model
         'breakfast_from', 'breakfast_until', 'restaurants_count', 'bars_count', 'parking', 'parking_location',
         'parking_fee', 'internet', 'year_renovated', 'room_voltage', 'is_preferred',
         'area', 'couple_policy', 'id_required', 'vat_percent', 'service_charge_percent', 'accessibility',
+        'card_hidden', 'card_deal_badge',
     ];
 
     /** @var array<string, string> */
@@ -107,6 +108,7 @@ class Property extends Model
         'infants_allowed'         => 'boolean',
         'payment_methods'         => 'array',
         'accessibility'           => 'array',
+        'card_hidden'             => 'array',
         'id_required'             => 'boolean',
         'vat_percent'             => 'decimal:2',
         'service_charge_percent'  => 'decimal:2',
@@ -155,6 +157,28 @@ class Property extends Model
         'rooms_left', 'location_score', 'free_cancellation', 'no_credit_card_required',
         'amenities', 'is_featured', 'status',
         'feature_snippet', 'ribbon_badge', 'is_sold_out', 'is_preferred',
+        'card_hidden', 'card_deal_badge', 'approved_at', 'created_at',
+    ];
+
+    /**
+     * Parts of the search result card the owner can switch off (key => form label).
+     * All are shown unless the key is in card_hidden. Each part still shows only when its data is real.
+     */
+    public const CARD_PARTS = [
+        'star_type'       => 'Star rating and type ("5-star Resort")',
+        'feature_line'    => 'Card highlight line',
+        'still_available' => '"X still available" (rooms left for the dates)',
+        'booked_today'    => '"Booked X times today" (real bookings)',
+        'ribbon_badge'    => 'Ribbon badge',
+        'sea_view'        => '"Sea View" badge (a room with a sea view)',
+        'best_price'      => '"Best price for N-star properties"',
+        'deal_badge'      => 'Deal badge',
+        'highlights'      => 'Highlights row (top facilities)',
+        'review_score'    => 'Review score',
+        'location_score'  => 'Location score',
+        'new_listing'     => '"New to Prime Booking" (listed in the last 90 days)',
+        'strike_price'    => 'Price before discount, crossed out',
+        'free_cancel'     => '"+ FREE CANCELLATION"',
     ];
 
     // ─── MODEL EVENTS ────────────────────────────────────────────────────

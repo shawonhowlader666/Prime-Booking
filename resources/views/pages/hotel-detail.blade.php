@@ -233,7 +233,7 @@
     .detail-page-wrapper h5,
     .detail-page-wrapper h6 {
         color: #2a2a2e !important;
-        font-weight: 700 !important;
+        font-weight: 600 !important;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
     }
 
@@ -286,8 +286,8 @@
 
     /* Pb Room Listing Unified Card */
     .pb-room-listing-card {
-        border: 1px solid #d5dbe5 !important;
-        border-radius: 12px !important;
+        border: 1px solid #dddfe2 !important;
+        border-radius: 4px !important;
         overflow: hidden !important;
         margin-bottom: 24px !important;
         display: block !important;
@@ -299,9 +299,9 @@
     /* Pb 1:1 Exact Sold Out / Unavailable Room Card */
     .pb-soldout-room-card {
         background: #ffffff !important;
-        border: 1px solid #d5dbe5 !important;
-        border-radius: 12px !important;
-        padding: 14px 18px !important;
+        border: 1px solid #dddfe2 !important;
+        border-radius: 4px !important;
+        padding: 16px !important;
         margin-bottom: 16px !important;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important;
         display: flex !important;
@@ -1347,7 +1347,7 @@
             {{-- Left Header Card: Top Value, Best seller Badges, Wishlist, Title, Stars, Address (100% Exact Parity
             with Screenshot) --}}
             <div class="card mb-3"
-                style="border: 1px solid #dddfe2 !important; border-radius: 6px !important; padding: 16px 20px !important; background: #ffffff !important; box-shadow: none !important;">
+                style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 16px !important; background: #ffffff !important; box-shadow: none !important;">
                 {{-- Badges (Top Value & Best seller) + Wishlist Heart --}}
                 <div class="d-flex align-items-center justify-content-between" style="margin-bottom: 10px;">
                     <div class="d-flex align-items-center" style="gap: 6px;">
@@ -1500,7 +1500,7 @@
                 }
             @endphp
             <div class="card pb-card-border mb-3 pb-slot-highlights"
-                style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 20px 24px !important; background: #ffffff; min-height: 380.59375px;">
+                style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 16px !important; background: #ffffff; min-height: 380.59375px;">
                 <h5 class="fw-bold mb-3.5"
                     style="font-size: 20px; font-weight: 600; color: #2a2a2e;">
                     Highlights</h5>
@@ -1614,7 +1614,7 @@
                 $dealBreakfast = (bool) ($firstRoom->breakfast_included ?? false);
             @endphp
             <div class="card pb-card-border mb-3 position-relative"
-                style="border: 1px solid #dddfe2 !important; border-radius: 6px !important; padding: 16px !important; background: #ffffff; box-shadow: 0 1px 4px rgba(0,0,0,0.05);">
+                style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 16px !important; background: #ffffff; box-shadow: none;">
                 <div class="d-flex align-items-start justify-content-between gap-3 mb-2">
                     <div>
                         <div class="d-flex align-items-baseline gap-1.5">

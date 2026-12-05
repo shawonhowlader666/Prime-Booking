@@ -246,6 +246,9 @@
     if ($item instanceof \Illuminate\Database\Eloquent\Model && $item->relationLoaded('location')) {
         $areaRaw = trim((string) ($item->location?->name ?? ''));
     }
+    if ($areaRaw === '') {
+        $areaRaw = trim((string) $get('area', ''));
+    }
     $locationLabel = $areaRaw !== '' && strcasecmp($areaRaw, $cityStr) !== 0 ? ($areaRaw . ', ' . $cityStr) : $cityStr;
 
     $stars = min(5, max(0, (int) $get('star_rating', 0)));
@@ -286,6 +289,7 @@
     $hasSeaView        = false;
     $hasCreditCardNote = (bool) $get('no_credit_card_required', false);
     $hasValuePick      = false;
+    $hasFreeCancel     = (bool) $get('free_cancellation', false);   // the listing's own cancellation setting
 
     // Photos: the listing's own images only (never stock or third-party photos).
     $rawGallery = $get('images', []);
@@ -488,8 +492,9 @@
               </div>
 
               {{-- Pb USP Feature Highlight Bullet --}}
-              <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-mt-auto abb64-mb-2" @if($highlightUsp === '') style="visibility: hidden;" @endif>
-                <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-flex abb64-items-center abb64-gap-1">
+              <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-mt-auto abb64-mb-2" style="border-top: 1px solid #dddfe2; padding-top: 8px;{{ $highlightUsp === '' ? ' visibility: hidden;' : '' }}">
+                <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-flex abb64-items-center abb64-gap-1" style="display: flex; align-items: center; gap: 14px;">
+                  <span style="color: #2a2a2e; font-size: 12px; flex-shrink: 0;">Highlights</span>
                   <span style="color: #737373; font-size: 11.5px; line-height: 1.4; display: inline-flex; align-items: center; gap: 6px;">
                     <span role="img" aria-hidden="true" class="abb64-inline-flex abb64-align-baseline" style="display: inline-flex; align-items: center; margin-right: 6px;"><svg viewBox="0 0 1 1" role="presentation" style="width: 12px; height: 12px; fill: #535b6a; mask: url(&quot;/assets/ds/icons/68235b99.svg&quot;) left top / contain no-repeat; -webkit-mask: url(&quot;/assets/ds/icons/68235b99.svg&quot;) left top / contain no-repeat;"><rect width="100%" height="100%" fill="#535b6a"></rect></svg></span>
                     <span>{{ $highlightUsp }}</span>
@@ -511,7 +516,11 @@
                        never pushes the price under it on 320px phones (same two lines, same height). --}}
                   <div class="abb64-items-end abb64-flex abb64-flex-col" role="group" aria-label="{{ $hasReviews ? 'Average rating ' . $ratingLabel . ' ' . $score . ' out of 10 with ' . $reviewsCount . ' reviews' : 'No reviews yet' }}" data-element-name="property-card-review" style="text-align: right; display: flex; flex-direction: column; align-items: flex-end;">
                     <div style="display: flex; align-items: baseline; justify-content: flex-end; gap: 5px;">
-                      <span style="color: #2067e1; font-weight: 700; font-size: 15px; line-height: 1.2;">{{ $hasReviews ? $score : '—' }}</span>
+                      @if($hasReviews)
+                      <span style="background: #2067e1; color: #fff; font-weight: 700; font-size: 13px; line-height: 1; padding: 3px 5px; border-radius: 4px;">{{ $score }}</span>
+                      @else
+                      <span style="color: #2067e1; font-weight: 700; font-size: 15px; line-height: 1.2;">—</span>
+                      @endif
                       @if($hasReviews)
                       <span style="color: #2067e1; font-weight: 700; font-size: 15px; line-height: 1.2;">{{ $ratingLabel }}</span>
                       @endif
@@ -555,6 +564,9 @@
                   </ul>
                 </aside>
 
+                <div class="PropertyCard__PricingTopMessages" style="margin-bottom: 2px; text-align: right;">
+                  <span class="Spanstyled__SpanStyled-sc-16tp9kb-0 hbNSOv kite-js-Span" data-selenium="per-night-begins-with" style="color: #687176; font-size: 11px; white-space: nowrap;">Per night before taxes and fees</span>
+                </div>
                 <aside class="List PropertyCard__Prices">
                   <ul class="List__List List__List--Vertical" style="margin: 0; padding: 0; list-style: none;">
                     @if($origPrice && $discount)
@@ -581,10 +593,9 @@
                     </li>
                   </ul>
                 </aside>
-
-                <div class="PropertyCard__PricingTopMessages" style="margin-top: 3px; text-align: right;">
-                  <span class="Spanstyled__SpanStyled-sc-16tp9kb-0 hbNSOv kite-js-Span" data-selenium="per-night-begins-with" style="color: #687176; font-size: 11px; white-space: nowrap;">Per night before taxes and fees</span>
-                </div>
+                @if($hasFreeCancel)
+                  <div style="margin-top: 3px; text-align: right; color: #32a923; font-size: 12px; font-weight: 600; white-space: nowrap;">+ FREE CANCELLATION</div>
+                @endif
 
                 </div>
             </div>

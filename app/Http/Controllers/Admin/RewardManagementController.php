@@ -92,17 +92,23 @@ class RewardManagementController extends Controller
 
     public function approvePayout(Request $request, $id, RewardPointService $rewardService)
     {
+        $request->validate(['admin_note' => 'nullable|string|max:500']);
         $payout = RewardPayoutRequest::findOrFail($id);
-        $rewardService->approvePayout($payout, $request->input('admin_note', 'Approved and paid by Admin'));
+        if (! $rewardService->approvePayout($payout, $request->input('admin_note') ?: 'Approved and paid by Admin')) {
+            return back()->with('error', "Payout #{$id} was already processed.");
+        }
 
         return back()->with('success', "✅ Payout #{$id} of ৳{$payout->amount} approved successfully!");
     }
 
     public function rejectPayout(Request $request, $id, RewardPointService $rewardService)
     {
+        $request->validate(['admin_note' => 'nullable|string|max:500']);
         $payout = RewardPayoutRequest::findOrFail($id);
-        $reason = $request->input('admin_note', 'Account details invalid or unverified');
-        $rewardService->rejectPayout($payout, $reason);
+        $reason = $request->input('admin_note') ?: 'Account details invalid or unverified';
+        if (! $rewardService->rejectPayout($payout, $reason)) {
+            return back()->with('error', "Payout #{$id} was already processed.");
+        }
 
         return back()->with('success', "❌ Payout #{$id} rejected and {$payout->points} Points refunded to user.");
     }

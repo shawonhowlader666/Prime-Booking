@@ -37,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // ── Web Middleware Stack ──────────────────────────────────────────
         $middleware->web(append: [
             \App\Http\Middleware\BlockBannedIp::class,
+            \App\Http\Middleware\ScalarQueryFilters::class,
             \App\Http\Middleware\SecurityHeaders::class,
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\EnsureAccountIsActive::class,

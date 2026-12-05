@@ -746,8 +746,12 @@ class PropertyFormService
     private function uniqueListingRule(?Property $property): \Closure
     {
         return function (string $attribute, mixed $value, \Closure $fail) use ($property): void {
+            $cityInput = request()->input('city', $property?->city);
+            if (! is_scalar($value) || ! (is_scalar($cityInput) || $cityInput === null)) {
+                return; // the string rules report the bad type
+            }
             $name = mb_strtolower(CatalogOption::cleanLabel((string) $value));
-            $city = mb_strtolower($this->city(request()->input('city', $property?->city)));
+            $city = mb_strtolower($this->city((string) $cityInput));
             if ($name === '' || $city === '') {
                 return;
             }

@@ -93,7 +93,22 @@ class BookingController extends Controller
 
         $booking = Booking::with('property')->findOrFail($id);
         $oldStatus = $booking->status;
-        
+
+        if ($request->status === $oldStatus) {
+            return back()->with('success', 'Reservation is already ' . ucfirst($oldStatus) . '.');
+        }
+        // A cancellation already released the rooms, coupon, points and refund; reopening it
+        // would sell the same nights twice. The guest books again instead.
+        if (in_array($oldStatus, ['cancelled', 'refunded', 'failed'], true)) {
+            return back()->with('error', 'A cancelled reservation cannot be changed. Ask the guest to make a new booking.');
+        }
+        if ($request->status === 'confirmed' && $booking->isAwaitingPayment()) {
+            return back()->with('error', 'This booking is waiting for the guest\'s online payment. Record the payment first.');
+        }
+        if ($request->status === 'completed' && $booking->check_in && $booking->check_in->isFuture()) {
+            return back()->with('error', 'A stay can only be marked completed on or after its check-in date.');
+        }
+
         $cancelling = in_array($request->status, ['cancelled', 'refunded'], true) && !in_array($oldStatus, ['cancelled', 'refunded'], true);
 
         if ($cancelling) {

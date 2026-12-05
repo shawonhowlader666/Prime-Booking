@@ -30,7 +30,11 @@ class AdminRoomAvailabilityController extends Controller
         $propertyId = $request->query('property_id');
         $roomId     = $request->query('room_id');
         $daysCount  = max(7, min(90, (int)($request->query('days', 30))));
-        $startDate  = Carbon::parse($request->query('start_date', Carbon::today()->format('Y-m-d')))->startOfDay();
+        try {
+            $startDate = Carbon::parse((string) $request->query('start_date', Carbon::today()->format('Y-m-d')))->startOfDay();
+        } catch (\Throwable) {
+            $startDate = Carbon::today()->startOfDay();
+        }
         $endDate    = $startDate->copy()->addDays($daysCount - 1)->endOfDay();
 
         // 1. Fetch properties list

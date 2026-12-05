@@ -26,6 +26,7 @@ class VendorAccountingController extends Controller
         $finance  = $this->accountingService->getSingleVendorAccounting($vendorId);
         
         $ledgers  = AccountingLedger::where('vendor_id', $vendorId)
+            ->with(['property:id,name', 'booking'])
             ->latest('id')
             ->paginate(15);
 

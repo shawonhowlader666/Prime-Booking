@@ -271,6 +271,9 @@ class RoomFormService
     private function uniqueNameRule(int $propertyId, ?Room $room): \Closure
     {
         return function (string $attribute, mixed $value, \Closure $fail) use ($propertyId, $room): void {
+            if (! is_scalar($value)) {
+                return; // the string rule reports the bad type
+            }
             $typed = CatalogOption::cleanLabel((string) $value);
             $label = mb_strtolower($this->catalog->find(CatalogOption::ROOM_NAME, $typed)?->label ?? $typed);
             if ($label === '') {

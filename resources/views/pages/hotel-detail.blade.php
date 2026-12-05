@@ -1555,6 +1555,7 @@
                     if (preg_match('/car park|parking/', $l)) { return str_contains($l, 'free') ? 'Free parking' : 'Parking'; }
                     if (str_contains($l, 'pool')) { return 'Swimming pool'; }
                     if (str_contains($l, 'beach')) { return 'Beach'; }
+                    if (preg_match('/^spa\b/', $l)) { return 'Spa'; }
                     if (str_contains($l, 'restaurant')) { return 'Restaurants'; }
                     if (str_contains($l, 'fitness') || str_contains($l, 'gym')) { return 'Fitness center'; }
                     return \Illuminate\Support\Str::ucfirst($n);

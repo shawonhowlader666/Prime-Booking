@@ -232,8 +232,8 @@
     .detail-page-wrapper h4,
     .detail-page-wrapper h5,
     .detail-page-wrapper h6 {
-        color: #0f172a !important;
-        font-weight: 800 !important;
+        color: #2a2a2e !important;
+        font-weight: 600 !important;
     }
 
     /* Prevent icon from sticking to text globally */
@@ -3727,7 +3727,7 @@
             </a>
             @endif
             <style>
-                .pb-more-about-body h2, .pb-more-about-body h3 { font-size: 21px; font-weight: 700; color: #2a2a2e; margin: 12px 0 6px; }
+                .pb-more-about-body h2, .pb-more-about-body h3 { font-size: 21px !important; font-weight: 700 !important; color: #2a2a2e; margin: 12px 0 6px; }
                 .pb-more-about-body h2:first-child, .pb-more-about-body h3:first-child { margin-top: 0; }
                 .pb-more-about-body p { margin-bottom: 8px; }
             </style>

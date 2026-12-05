@@ -240,21 +240,8 @@
                     <div class="col-md-3">
                         <x-listing.option-input name="smoking_policy" :group="Opt::SMOKING_POLICY" :value="$property->smoking_policy" label="Smoking policy" placeholder="e.g. Smoke-free property" icon="fa-ban-smoking" :addable="$isAdmin" />
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-6">
                         <x-listing.chips name="payment_methods[]" :group="Opt::PAYMENT_METHOD" :selected="old('payment_methods', $property->payment_methods ?? [])" label="Payment accepted" icon="fa-wallet" placeholder="e.g. bKash…" />
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" for="f_deposit">Deposit at check-in<span class="opt">optional</span></label>
-                        <div class="input-group">
-                            <span class="input-group-text lf-ig-icon"><i class="fa-solid fa-money-bill-wave"></i></span>
-                            <input type="text" id="f_deposit" name="deposit_policy" class="form-control" value="{{ $v('deposit_policy') }}" maxlength="500" placeholder="e.g. ৳2,000 cash deposit">
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <x-listing.choice name="couple_policy" label="Couple policy" :choices="$choices['couple_policy']" :value="$property->couple_policy" icon="fa-user-group" help="Shown before booking so couples are never turned away at the desk." />
-                    </div>
-                    <div class="col-md-6">
-                        <x-listing.choice name="id_required" label="Photo ID at check-in" :choices="['1' => 'Every adult shows NID / passport', '0' => 'Not required']" :value="$yn('id_required')" icon="fa-id-card" />
                     </div>
                     <div class="col-md-6">
                         <div class="lf-switch">
@@ -297,17 +284,14 @@
                     <div class="col-md-4">
                         <x-listing.number name="min_guest_age" label="Minimum guest age" :value="$property->min_guest_age" icon="fa-id-card" :max="99" placeholder="e.g. 18" suffix="years" hint="blank = all ages" />
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <x-listing.number name="infant_age_until" label="Infants are aged 0 to" :value="$property->infant_age_until" icon="fa-baby-carriage" :max="5" placeholder="e.g. 2" suffix="years" />
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <x-listing.number name="child_age_until" label="Children are aged up to" :value="$property->child_age_until" icon="fa-child" :min="1" :max="20" placeholder="e.g. 11" suffix="years" help="Older guests count as adults." />
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <x-listing.number name="extra_bed_price" label="Extra bed price per night" :value="$property->extra_bed_price" icon="fa-bed" placeholder="e.g. 1500" suffix="৳" hint="blank = no extra beds" />
-                    </div>
-                    <div class="col-md-3">
-                        <x-listing.number name="baby_cot_price" label="Baby cot price per night" :value="$property->baby_cot_price" icon="fa-baby" placeholder="0 = free" suffix="৳" hint="blank = no cots" />
                     </div>
 
                     <div class="col-12" data-repeater="child_price_rules" data-max="10">
@@ -371,20 +355,6 @@
                     </div>
                     <div class="col-md-4" data-show-when="#f_breakfast=free,paid">
                         <x-listing.chips name="breakfast_types[]" :group="Opt::BREAKFAST_TYPE" :selected="old('breakfast_types', $property->breakfast_types ?? [])" label="Breakfast type" icon="fa-utensils" placeholder="Search or add, e.g. Buffet…" />
-                    </div>
-                    <div class="col-md-4 col-6" data-show-when="#f_breakfast=free,paid">
-                        <label class="form-label" for="f_bff">Breakfast from<span class="opt">optional</span></label>
-                        <div class="input-group">
-                            <span class="input-group-text lf-ig-icon"><i class="fa-solid fa-sun"></i></span>
-                            <input type="time" id="f_bff" name="breakfast_from" class="form-control @error('breakfast_from') is-invalid @enderror" value="{{ $v('breakfast_from') }}">
-                        </div>
-                    </div>
-                    <div class="col-md-4 col-6" data-show-when="#f_breakfast=free,paid">
-                        <label class="form-label" for="f_bfu">Breakfast until<span class="opt">optional</span></label>
-                        <div class="input-group">
-                            <span class="input-group-text lf-ig-icon"><i class="fa-solid fa-clock"></i></span>
-                            <input type="time" id="f_bfu" name="breakfast_until" class="form-control @error('breakfast_until') is-invalid @enderror" value="{{ $v('breakfast_until') }}">
-                        </div>
                     </div>
                     <div class="col-md-4 col-6">
                         <x-listing.number name="restaurants_count" label="Restaurants" :value="$property->restaurants_count" icon="fa-utensils" :max="500" placeholder="e.g. 2" />

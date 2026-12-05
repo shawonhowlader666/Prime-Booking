@@ -37,12 +37,12 @@
     .PropertyCardBaseJacket {
         transition: box-shadow 0.2s ease, border-color 0.2s ease !important;
     }
-    /* Rounded card corners; the photo follows the card's left corners */
+    /* Rounded card corners; the photo keeps square corners (as on the reference card) */
     .PropertyCardItem [data-element-name="PropertyCardBaseJacket"] {
         border-radius: 8px !important;
     }
     .PropertyCardItem [data-element-name="property-card-gallery"] {
-        border-radius: 8px 0 0 8px !important;
+        border-radius: 0 !important;
     }
     .PropertyCardBaseJacket:hover {
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12) !important;

@@ -590,7 +590,7 @@
 
     /* 📐 Standard Symmetric Page Container (100% Identical to Pb: 1200px max-width, 20px symmetric padding) */
     .pb-page-container {
-        max-width: 1200px;
+        max-width: 1140px;
         margin-left: auto;
         margin-right: auto;
         padding-left: 20px;
@@ -607,11 +607,7 @@
     }
 
     /* 📱 100% Comprehensive Responsive Mobile, Tablet & Desktop Adjustments */
-    @media (min-width: 1400px) {
-        .pb-page-container {
-            max-width: 1240px;
-        }
-    }
+
 
     @media (min-width: 768px) and (max-width: 991.98px) {
         .pb-hero-mosaic-wrap {
@@ -1371,7 +1367,7 @@
                 {{-- Title & Stars Inline --}}
                 <div class="d-flex align-items-center flex-wrap" style="margin-bottom: 6px;">
                     <h1 class="mb-0 d-inline"
-                        style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 22px; line-height: 1.3; font-weight: 700; color: #222222; letter-spacing: 0; -webkit-font-smoothing: antialiased;">
+                        style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 24px; line-height: 1.3; font-weight: 600; color: #2a2a2e; letter-spacing: 0; -webkit-font-smoothing: antialiased;">
                         {{ $property->name }}
                     </h1>
                     <div class="d-inline-flex align-items-center ms-2"
@@ -1500,7 +1496,7 @@
             <div class="card pb-card-border mb-3 pb-slot-highlights"
                 style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 20px 24px !important; background: #ffffff; min-height: 380.59375px;">
                 <h5 class="fw-bold mb-3.5"
-                    style="font-size: 18px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-weight: 800; color: #222222;">
+                    style="font-size: 20px; font-weight: 600; color: #2a2a2e;">
                     Highlights</h5>
 
                 <div class="d-flex flex-column" style="gap: 18px;">
@@ -1532,89 +1528,17 @@
                     @endforeach
                 </div>
             </div>
-            {{-- Staycation offers available Card (Exact 1:1 Pb Parity) --}}
-            {{-- One sub-card per amenity group the listing actually has (HotelPageData::amenityGroups). Hidden when none. --}}
-            @php
-                $foundGroups = collect($hotelData->amenityGroups($property))->keyBy('key');
-                $staycationGroups = collect(\App\Services\Property\HotelPageData::AMENITY_GROUPS)
-                    ->map(fn ($g, $k) => $foundGroups[$k] ?? ['key' => $k, 'label' => $g['label'], 'icon' => $g['icon'], 'items' => ['Ask the property for details']])
-                    ->values()->all();
-            @endphp
-            <div class="card pb-card-border mb-3"
-                style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 24px !important; background: #ffffff; min-height: 337.71875px;">
-                <div style="margin-bottom: 16px;">
-                    <h5
-                        style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 700; color: #2a2a2e; margin: 0 0 4px 0; line-height: 1.3;">
-                        Staycation offers available
-                    </h5>
-                    <div
-                        style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px; font-weight: 400; color: #2a2a2e; line-height: 1.4;">
-                        Get special benefits for your stay
-                    </div>
-                </div>
-                {{-- Horizontal Scrollable Sub-cards (Food & Drinks, Wellness, Activities, Sports & Entertainment) --}}
-                <div class="position-relative">
-                    <div id="staycationScrollTrack" class="d-flex align-items-stretch overflow-x-auto pb-slot-staycation"
-                        style="gap: 12px; scroll-behavior: smooth; padding-bottom: 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none;">
-                        @foreach($staycationGroups as $grp)
-                        <div class="d-flex flex-column justify-content-between"
-                            style="width: 215px; min-width: 215px; background: #f7f9fa; border-radius: 8px; padding: 16px; flex-shrink: 0;">
-                            <div>
-                                <div class="d-flex align-items-center gap-2" style="margin-bottom: 14px;">
-                                    <img loading="lazy" decoding="async"
-                                        src="{{ asset($grp['icon']) }}"
-                                        style="width: 34px; height: 34px; object-fit: contain; flex-shrink: 0;"
-                                        alt="{{ $grp['label'] }}">
-                                    <strong
-                                        style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; font-weight: 700; color: #2a2a2e; line-height: 1.2;">{{ $grp['label'] }}</strong>
-                                </div>
-                                <div class="d-flex flex-column" style="gap: 8px; margin-bottom: 14px;">
-                                    @foreach($grp['items'] as $item)
-                                    <div
-                                        style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #4a4a4a; line-height: 1.35; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00805a"
-                                            stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
-                                            style="flex-shrink: 0; margin-top: 2px;">
-                                            <polyline points="20 6 9 17 4 12" />
-                                        </svg>
-                                        <span>{{ $item }}</span>
-                                    </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                            <div style="text-align: right; margin-top: auto;">
-                                <a href="#facilities"
-                                    style="color: #2067e1; font-size: 12.5px; font-weight: 500; text-decoration: none; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;"
-                                    onclick="event.preventDefault(); document.getElementById('facilities')?.scrollIntoView({behavior:'smooth'});">See
-                                    all amenities</a>
-                            </div>
-                        </div>
-                        @endforeach
-                    </div>
-                    {{-- Floating Next Carousel Chevron Button --}}
-                    <button type="button"
-                        class="btn btn-light rounded-circle shadow-sm position-absolute top-50 end-0 translate-middle-y d-flex align-items-center justify-content-center p-0"
-                        style="width: 32px; height: 32px; border: 1px solid #dddfe2; background: #ffffff; z-index: 5; margin-right: -10px;"
-                        title="Next"
-                        onclick="document.getElementById('staycationScrollTrack').scrollBy({left: 220, behavior: 'smooth'});">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2a2a2e" stroke-width="2.5"
-                            stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="9 18 15 12 9 6" />
-                        </svg>
-                    </button>
-                </div>
-            </div>
             {{-- Facilities Card (Exact 1:1 Pb Parity) --}}
             @php
                 $rawPropAmenities = is_array($property->amenities) ? $property->amenities : (json_decode($property->amenities ?? '[]', true) ?: []);
                 // The listing's own amenities only; the card is hidden when the listing has none.
                 $topFacilities = array_slice(\App\Services\Property\HotelPageData::amenityNames($property), 0, 8) ?: ['Facilities not listed yet'];
             @endphp
-            <div id="facilities-summary" class="card pb-card-border mb-4"
-                style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 24px !important; background: #ffffff;">
+            <div id="facilities-summary" class="card pb-card-border mb-3"
+                style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 16px !important; background: #ffffff;">
                 <div class="d-flex align-items-center justify-content-between" style="margin-bottom: 18px;">
                     <h5
-                        style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 700; color: #2a2a2e; margin: 0; line-height: 1.3;">
+                        style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 20px; font-weight: 600; color: #2a2a2e; margin: 0; line-height: 1.3;">
                         Facilities</h5>
                     <a href="javascript:void(0)" class="fw-bold text-decoration-none"
                         style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #2067e1; font-size: 14px; font-weight: 700;"
@@ -1639,6 +1563,28 @@
                     @endforeach
                 </div>
             </div>
+    {{-- 6. About us Section Card (Pb 1:1 Exact Parity) --}}
+    <div class="card bg-white mb-3"
+        style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 16px !important;">
+        <h5 class="text-dark mb-2"
+            style="font-size: 20px; font-weight: 600;">About us</h5>
+        <p class="text-secondary mb-1" style="font-size: 13px; line-height: 1.55; color: #334155;">
+            @php
+                // Lead line: the first paragraph of the listing's own description.
+                $aboutLead = preg_match('~<p[^>]*>(.*?)</p>~is', (string) $property->description, $m) ? $m[1] : (string) $property->description;
+                $aboutLead = Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($aboutLead))), 220);
+            @endphp
+            {{ $aboutLead !== '' ? $aboutLead : '—' }}
+        </p>
+        <div>
+            <a href="javascript:void(0)" class="fw-bold text-decoration-none" style="color: #2067e1; font-size: 13px;"
+                onclick="const d = document.getElementById('fullAboutUsDesc'); if(d) d.classList.toggle('d-none');">Read
+                more</a>
+            <div id="fullAboutUsDesc" class="d-none mt-2 text-secondary" style="font-size: 13px; line-height: 1.55;">
+                {!! safe_html($property->description) ?: '—' !!}
+            </div>
+        </div>
+    </div>
 
         </div>
 
@@ -1882,8 +1828,8 @@
     {{-- 6. Select Your Room Section & Filter Pills (Exact Pb 1:1 Parity from Screenshot) --}}
     <div id="rooms" class="mb-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2 class="fw-bold mb-0"
-                style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 24px; font-weight: 700; color: #111827;">
+            <h2 class="mb-0"
+                style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 24px; font-weight: 500; color: #2a2a2e;">
                 Select your room
             </h2>
             <a href="javascript:void(0)" class="text-decoration-none d-inline-flex align-items-center gap-2"
@@ -2422,7 +2368,7 @@
                                         Room photos and details
                                     </a>
 
-                                    <h4 style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 19px; font-weight: 700; color: #222222; margin-top: 2px; margin-bottom: 6px; line-height: 1.25; cursor: pointer;"
+                                    <h4 style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 24px; font-weight: 600; color: #2a2a2e; line-height: 1.2; margin-top: 2px; margin-bottom: 6px; line-height: 1.25; cursor: pointer;"
                                         onclick="openRoomDetailModal('{{ $room->id ?? $rIdx }}', 'photos');">
                                         {{ $room->name }}
                                     </h4>
@@ -3528,28 +3474,6 @@
 {{-- Main Lower Page Container (About us, Plan your journey, Facilities, Location, Policies, FAQs) --}}
 <div class="pb-page-container">
 
-    {{-- 6. About us Section Card (Pb 1:1 Exact Parity) --}}
-    <div class="card bg-white mb-4"
-        style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 18px 20px !important;">
-        <h5 class="fw-bold text-dark mb-2"
-            style="font-size: 16.5px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif;">About us</h5>
-        <p class="text-secondary mb-1" style="font-size: 13px; line-height: 1.55; color: #334155;">
-            @php
-                // Lead line: the first paragraph of the listing's own description.
-                $aboutLead = preg_match('~<p[^>]*>(.*?)</p>~is', (string) $property->description, $m) ? $m[1] : (string) $property->description;
-                $aboutLead = Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($aboutLead))), 220);
-            @endphp
-            {{ $aboutLead !== '' ? $aboutLead : '—' }}
-        </p>
-        <div>
-            <a href="javascript:void(0)" class="fw-bold text-decoration-none" style="color: #2067e1; font-size: 13px;"
-                onclick="const d = document.getElementById('fullAboutUsDesc'); if(d) d.classList.toggle('d-none');">Read
-                more</a>
-            <div id="fullAboutUsDesc" class="d-none mt-2 text-secondary" style="font-size: 13px; line-height: 1.55;">
-                {!! safe_html($property->description) ?: '—' !!}
-            </div>
-        </div>
-    </div>
 
     {{-- 7. Plan your journey to your hotel (Pb 1:1 Exact Parity) --}}
     <div class="mb-4">
@@ -3667,6 +3591,69 @@
                 </div>
             </div>
         </div>
+
+        {{-- Frequently asked questions: built from the listing's facts; a question is shown only when its answer is known. --}}
+        @php
+            $amenityLower = array_map('mb_strtolower', \App\Services\Property\HotelPageData::amenityNames($property));
+            $hasAmenity = fn (string ...$words) => (bool) array_filter($amenityLower, fn ($a) => (bool) array_filter($words, fn ($w) => str_contains($a, $w)));
+            $roomFacilities = $property->rooms->where('status', 'active')->flatMap(fn ($r) => array_map('mb_strtolower', (array) $r->facilities));
+            $onlineMethods = \App\Services\Payment\CheckoutPaymentMethods::labels();
+            $faqItems = [];
+            $faqItems[] = ['q' => "What are the check-in and check-out times at {$property->name}?",
+                'a' => 'Check-in: ' . ($facts['check_in'] ?? '—') . '. Check-out: ' . ($facts['check_out'] ?? '—') . '.' . (!empty($facts['deposit']) ? ' Deposit: ' . $facts['deposit'] . '.' : '')];
+            if ($property->smoking_policy || $hasAmenity('smoke-free', 'non-smoking')) {
+                $faqItems[] = ['q' => "Is {$property->name} a non-smoking property?",
+                    'a' => $hasAmenity('smoke-free') ? 'Yes, it is a smoke-free property' . ($hasAmenity('smoking area') ? ', with a designated smoking area.' : '.') : 'Smoking policy: ' . $property->smoking_policy . '.'];
+            }
+            if ($hasAmenity('air conditioning') || $roomFacilities->contains('air conditioning')) {
+                $faqItems[] = ['q' => "Does {$property->name} have air-conditioned rooms?", 'a' => 'Yes, rooms have air conditioning. Check each room\'s facilities above.'];
+            }
+            if ($hasAmenity('meeting', 'banquet', 'conference')) {
+                $faqItems[] = ['q' => "Does {$property->name} have meeting or banquet facilities?",
+                    'a' => 'Yes: ' . implode(', ', array_values(array_filter(\App\Services\Property\HotelPageData::amenityNames($property), fn ($a) => preg_match('/meeting|banquet|conference|business/i', $a)))) . '.'];
+            }
+            if ($property->internet || $hasAmenity('wi-fi')) {
+                $faqItems[] = ['q' => "Is there free Wi-Fi available for guests at {$property->name}?",
+                    'a' => ($facts['internet'] ?? null) ?: ($hasAmenity('free wi-fi') ? 'Yes, free Wi-Fi is available.' : '—')];
+            }
+            if ($hasAmenity('housekeeping')) {
+                $faqItems[] = ['q' => "Does {$property->name} offer daily housekeeping services?", 'a' => 'Yes, daily housekeeping is provided.'];
+            }
+            $faqItems[] = ['q' => "Does {$property->name} offer free cancellation?",
+                'a' => $property->cancellation_policy ?: ($property->free_cancellation ? 'Yes. Rates marked Free Cancellation show their own terms before you confirm.' : 'Each room rate shows its own cancellation terms before you confirm.')];
+            $faqItems[] = ['q' => 'What payment methods are supported?',
+                'a' => ($onlineMethods ? 'When you book: ' . implode(', ', $onlineMethods) . '. ' : '') . 'At the property: ' . ($facts['payment_methods'] ?? '—') . '.'];
+            $faqItems[] = ['q' => 'Can I arrange airport pickup or parking?',
+                'a' => 'Airport transfer: ' . ($facts['airport_transfer'] ?? '—') . '. Parking: ' . ($facts['parking'] ?? '—') . '.'];
+        @endphp
+        <div id="faqs" class="mb-3">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                <h2 class="mb-0" style="font-size: 24px; font-weight: 500; color: #2a2a2e;">Frequently asked questions</h2>
+                <button type="button" class="btn btn-link p-0 fw-bold text-decoration-none" style="color: #2067e1; font-size: 13px;"
+                    data-bs-toggle="modal" data-bs-target="#askHostModal">Ask a question</button>
+            </div>
+            <div id="hotelDetailFaqAccordion">
+                @foreach($faqItems as $i => $faq)
+                    <div class="pb-faq-item {{ $i >= 5 ? 'd-none pb-faq-extra' : '' }}" style="margin-bottom: 12px; border-radius: 8px;">
+                        <button type="button" class="w-100 d-flex align-items-center justify-content-between bg-transparent border-0 text-start"
+                            style="padding: 6px 0 6px 14px; border-left: 4px solid #2067e1 !important; font-size: 13px; font-weight: 700; color: #2a2a2e;"
+                            data-bs-toggle="collapse" data-bs-target="#faqItem{{ $i }}" aria-expanded="false">
+                            <span>{{ $faq['q'] }}</span>
+                            <i class="fa-solid fa-chevron-down" style="font-size: 11px; color: #6b7280;"></i>
+                        </button>
+                        <div id="faqItem{{ $i }}" class="collapse" data-bs-parent="#hotelDetailFaqAccordion">
+                            <div style="padding: 6px 0 4px 18px; font-size: 13px; line-height: 1.6; color: #4b5563;">{{ $faq['a'] }}</div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+            @if(count($faqItems) > 5)
+            <a href="javascript:void(0)" class="fw-bold text-decoration-none d-inline-flex align-items-center gap-1" style="color: #2067e1; font-size: 13px;"
+                onclick="document.querySelectorAll('.pb-faq-extra').forEach(e=>e.classList.toggle('d-none')); const s=this.querySelector('span'); s.textContent = s.textContent==='Show more' ? 'Show less' : 'Show more';">
+                <i class="fa-solid fa-chevron-down" style="font-size: 10px;"></i> <span>Show more</span>
+            </a>
+            @endif
+        </div>
         {{-- 8. Insider Deals Sign-in Banner (Pb 1:1 Screenshot Parity) --}}
         <div class="p-3 mb-4" style="background: #f4f4f5; border-radius: 4px !important;">
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
@@ -3715,74 +3702,43 @@
             </div>
         </div>
 
-        {{-- 9. More about the property Feature Section (Pb 1:1 Exact Screenshot Parity) --}}
-        <div class="card bg-white mb-4 shadow-none border-0" style="background: transparent !important;">
-            <div class="row g-4 align-items-start">
-                {{-- Left Column: Property Featured Image with 8px Rounded Corners --}}
-                <div class="col-lg-4 col-md-5">
-                    <div class="rounded-3 overflow-hidden shadow-xs position-relative"
-                        style="height: 240px; border-radius: 8px !important; border: 1px solid #e2e8f0;">
-                        <img src="{{ $gallery[0] ?? $property->primary_image }}" class="w-100 h-100"
-                            style="object-fit: cover;" alt="{{ $property->name }}">
-                    </div>
-                </div>
-
-                {{-- Right Column: Detailed Property Narrative & Dynamic Highlights --}}
-                <div class="col-lg-8 col-md-7 ps-lg-3">
-                    <small class="text-secondary d-block mb-1" style="font-size: 13px; color: #64748b;">More about the
-                        property</small>
-                    <h4 class="fw-bold text-dark mb-3"
-                        style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; font-weight: 800; line-height: 1.3; color: #0f172a;">
-                        {{ $property->name }}
-                    </h4>
-
-                    {{-- Section 1: Spacious / Comfortable Living --}}
-                    <div class="mb-3">
-                        <h5 class="fw-bold text-dark mb-1.5" style="font-size: 16px; font-weight: 800; color: #1e293b;">
-                            {{ $property->type == 'apartment' || $property->type == 'villa' ? 'Spacious Living' : 'Comfortable Living' }}
-                        </h5>
-                        <p class="text-secondary mb-0" style="font-size: 13px; line-height: 1.6; color: #475569;">
-                            The <strong>{{ $property->name }}</strong> offers a comfortable and well-appointed stay in
-                            {{ $property->city ?: 'Bangladesh' }} with {{ $property->rooms->count() ?: 1 }} room
-                            {{ $property->rooms->count() > 1 ? 'types' : 'type' }}.
-                            {{ Str::limit(strip_tags($property->description), 180, '...') }}
-                        </p>
-                    </div>
-
-                    {{-- Section 2: Property Highlights & Facilities --}}
-                    <div class="mb-3">
-                        <h5 class="fw-bold text-dark mb-1.5" style="font-size: 16px; font-weight: 800; color: #1e293b;">
-                            Property Highlights &amp; Facilities
-                        </h5>
-                        <p class="text-secondary mb-2" style="font-size: 13px; line-height: 1.6; color: #475569;">
-                            Guests enjoy dedicated hospitality and scenic surroundings. The property includes
-                            {{ is_array($property->amenities) ? implode(', ', array_slice($property->amenities, 0, 5)) : 'complimentary breakfast, room service, and scenic views' }}.
-                        </p>
-                    </div>
-
-                    {{-- Read more about this property link --}}
-                    <div>
-                        <a href="javascript:void(0)" class="fw-bold text-decoration-none"
-                            style="color: #2067e1; font-size: 13px;"
-                            onclick="const d = document.getElementById('fullMoreAboutPropertyDesc'); if(d) d.classList.toggle('d-none');">
-                            Read more about this property
-                        </a>
-                        <div id="fullMoreAboutPropertyDesc"
-                            class="d-none mt-2 p-3 bg-light rounded-3 text-secondary border"
-                            style="font-size: 12.5px; line-height: 1.6;">
-                            {!! safe_html($property->description) ?: '—' !!}
-                        </div>
-                    </div>
+        {{-- 9. More about the property: wide cover photo with the name over it, then the listing's own description. --}}
+        <div id="more-about" class="card bg-white mb-3 shadow-none"
+            style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 16px !important;">
+            <div class="position-relative overflow-hidden" style="height: 340px; border-radius: 4px;">
+                <img src="{{ $gallery[0] ?? $property->primary_image }}" class="w-100 h-100" loading="lazy"
+                    style="object-fit: cover;" alt="{{ $property->name }}"
+                    onerror="this.onerror=null; this.src='{{ asset('images/placeholder-hotel.svg') }}';">
+                <div class="position-absolute bottom-0 start-0 px-3 py-2"
+                    style="background: rgba(0,0,0,0.55); color: #fff; border-top-right-radius: 4px; max-width: 60%;">
+                    <div style="font-size: 16px; line-height: 1.2;">More about</div>
+                    <div style="font-size: 23px; line-height: 1.25; font-weight: 400;">{{ $property->name }}</div>
                 </div>
             </div>
+            <div id="pbMoreAboutBody" class="pb-more-about-body mt-3"
+                style="font-size: 13px; line-height: 1.6; color: #2a2a2e; max-height: 150px; overflow: hidden; position: relative;">
+                {!! safe_html($property->description) ?: '—' !!}
+            </div>
+            @if(trim(strip_tags((string) $property->description)) !== '')
+            <a href="javascript:void(0)" class="fw-bold text-decoration-none mt-2 d-inline-flex align-items-center gap-1"
+                style="color: #2067e1; font-size: 13px;"
+                onclick="const b=document.getElementById('pbMoreAboutBody'); const open=b.style.maxHeight==='none'; b.style.maxHeight=open?'150px':'none'; this.querySelector('span').textContent=open?'Show more':'Show less'; this.querySelector('i').classList.toggle('fa-caret-up', !open); this.querySelector('i').classList.toggle('fa-caret-down', open);">
+                <span>Show more</span> <i class="fa-solid fa-caret-down"></i>
+            </a>
+            @endif
+            <style>
+                .pb-more-about-body h2, .pb-more-about-body h3 { font-size: 21px; font-weight: 700; color: #2a2a2e; margin: 12px 0 6px; }
+                .pb-more-about-body h2:first-child, .pb-more-about-body h3:first-child { margin-top: 0; }
+                .pb-more-about-body p { margin-bottom: 8px; }
+            </style>
         </div>
 
         {{-- 10. Categorized Amenities & Facilities Section (Pb 1:1 Carbon Copy Screenshot Parity) --}}
-        <div id="facilities" class="card bg-white mb-4 shadow-none pb-slot-amenities"
-            style="min-height: 305.5px; border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 22px 24px !important;">
+        <div id="facilities" class="card bg-white mb-3 shadow-none pb-slot-amenities"
+            style="min-height: 305.5px; border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 16px !important;">
             <div class="d-flex justify-content-between align-items-baseline mb-4">
                 <h4 class="fw-bold text-dark mb-0"
-                    style="font-size: 18px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif; color: #0f172a;">
+                    style="font-size: 20px; font-weight: 600; color: #2a2a2e;">
                     Amenities and facilities</h4>
                 <div class="text-end">
                     <strong class="d-block" style="color: #2067e1; font-size: 13.5px; font-weight: 800;">@php $facCat = collect($reviewCategories)->firstWhere('key', 'facilities_score'); @endphp
@@ -3823,12 +3779,12 @@
         </div>
 
         {{-- 14. Real-Time Location & Interactive Map Section (Screenshot Parity) --}}
-        <div id="location" class="card pb-card-border p-4 mb-4">
+        <div id="location" class="card pb-card-border mb-3" style="padding: 16px !important;">
             <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                 <div>
-                    <h5 class="fw-bold text-dark mb-0"
-                        style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px;">
-                        <i class="fa-solid fa-location-dot text-danger me-2"></i> Location &amp; Nearby Highlights
+                    <h5 class="text-dark mb-0"
+                        style="font-size: 20px; font-weight: 600;">
+                        Location
                     </h5>
                     <small class="text-muted" style="font-size: 12px;">Exact physical address and interactive GPS
                         location</small>
@@ -3978,9 +3934,9 @@
         </div>
 
         {{-- 15. Property Policies & House Rules Section (Screenshot Parity) --}}
-        <div id="policies" class="card pb-card-border p-4 mb-4">
-            <h5 class="fw-bold text-dark mb-3" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px;">
-                <i class="fa-solid fa-shield-halved text-primary me-2"></i> Property Policies &amp; House Rules
+        <div id="policies" class="card pb-card-border mb-3" style="padding: 16px !important;">
+            <h5 class="text-dark mb-3" style="font-size: 20px; font-weight: 600;">
+                Property policies
             </h5>
 
             <div class="row g-3">
@@ -4298,116 +4254,15 @@
                     @endif
                 </div>
             @endif
-
-            {{-- Frequently Asked Questions (FAQ) & Host Direct Inquiry Section --}}
-            <div id="faqs" class="mt-4 pt-4 border-top">
-                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-                    <div>
-                        <h5 class="fw-bold text-dark mb-1"
-                            style="font-size: 18px; font-family: 'Plus Jakarta Sans', sans-serif;">
-                            <i class="fa-solid fa-circle-question text-primary me-2"></i> Frequently Asked Questions
-                        </h5>
-                        <p class="text-secondary small mb-0">Answers to top guest questions about {{ $property->name }}
-                        </p>
-                    </div>
-                    <button type="button"
-                        class="btn btn-outline-primary btn-sm rounded-pill fw-bold px-3 py-1.5 shadow-xs"
-                        data-bs-toggle="modal" data-bs-target="#askHostModal">
-                        <i class="fa-solid fa-paper-plane me-1"></i> Ask a Question
-                    </button>
-                </div>
-
-                <div class="accordion accordion-flush bg-white rounded-3 border overflow-hidden"
-                    id="hotelDetailFaqAccordion">
-                    {{-- FAQ 1 --}}
-                    <div class="accordion-item border-bottom">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed fw-bold text-dark py-3 px-3.5" type="button"
-                                data-bs-toggle="collapse" data-bs-target="#faqItem1" style="font-size: 13.5px;">
-                                What are the check-in and check-out times at {{ $property->name }}?
-                            </button>
-                        </h2>
-                        <div id="faqItem1" class="accordion-collapse collapse"
-                            data-bs-parent="#hotelDetailFaqAccordion">
-                            <div class="accordion-body text-secondary small px-3.5 pt-0 pb-3" style="line-height: 1.6;">
-                                Check-in: <strong>{{ $facts['check_in'] ?? '—' }}</strong>. Check-out:
-                                <strong>{{ $facts['check_out'] ?? '—' }}</strong>.
-                                @if($facts['deposit']) Deposit: {{ $facts['deposit'] }}. @endif
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- FAQ 2 --}}
-                    <div class="accordion-item border-bottom">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed fw-bold text-dark py-3 px-3.5" type="button"
-                                data-bs-toggle="collapse" data-bs-target="#faqItem2" style="font-size: 13.5px;">
-                                Does {{ $property->name }} offer free cancellation?
-                            </button>
-                        </h2>
-                        <div id="faqItem2" class="accordion-collapse collapse"
-                            data-bs-parent="#hotelDetailFaqAccordion">
-                            <div class="accordion-body text-secondary small px-3.5 pt-0 pb-3" style="line-height: 1.6;">
-                                @if($property->cancellation_policy)
-                                    {{ $property->cancellation_policy }}
-                                @elseif($property->free_cancellation)
-                                    Yes. Rates at {{ $property->name }} are marked <strong>Free Cancellation</strong>;
-                                    each room rate shows its own terms before you confirm.
-                                @else
-                                    Cancellation policies depend on the specific room type chosen. Please review the rate
-                                    conditions before confirming your reservation.
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- FAQ 3 --}}
-                    <div class="accordion-item border-bottom">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed fw-bold text-dark py-3 px-3.5" type="button"
-                                data-bs-toggle="collapse" data-bs-target="#faqItem3" style="font-size: 13.5px;">
-                                What payment methods are supported?
-                            </button>
-                        </h2>
-                        <div id="faqItem3" class="accordion-collapse collapse"
-                            data-bs-parent="#hotelDetailFaqAccordion">
-                            <div class="accordion-body text-secondary small px-3.5 pt-0 pb-3" style="line-height: 1.6;">
-                                @php $onlineMethods = \App\Services\Payment\CheckoutPaymentMethods::labels(); @endphp
-                                @if($onlineMethods)
-                                    When you book: <strong>{{ implode(', ', $onlineMethods) }}</strong>.
-                                @endif
-                                At the property: <strong>{{ $facts['payment_methods'] ?? '—' }}</strong>.
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- FAQ 4 --}}
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed fw-bold text-dark py-3 px-3.5" type="button"
-                                data-bs-toggle="collapse" data-bs-target="#faqItem4" style="font-size: 13.5px;">
-                                Can I arrange airport pickup or parking?
-                            </button>
-                        </h2>
-                        <div id="faqItem4" class="accordion-collapse collapse"
-                            data-bs-parent="#hotelDetailFaqAccordion">
-                            <div class="accordion-body text-secondary small px-3.5 pt-0 pb-3" style="line-height: 1.6;">
-                                Airport transfer: <strong>{{ $facts['airport_transfer'] ?? '—' }}</strong>{{ $property->airport_transfer === 'paid' && $property->airport_transfer_fee ? ' (can be added at checkout)' : '' }}.
-                                Parking: <strong>{{ $facts['parking'] ?? '—' }}</strong>.
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
 
         {{-- 13. Reviews Section Card (Pb 1:1 Exact Carbon Copy Parity) --}}
         <div id="reviews" class="card bg-white mb-4 shadow-none"
-            style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 24px 28px !important;">
+            style="border: 0 !important; border-radius: 0 !important; padding: 8px 0 !important; background: transparent !important;">
             {{-- Top Header Row: Title & Verified Badge --}}
             <div class="d-flex justify-content-between align-items-baseline mb-4 flex-wrap gap-2">
                 <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-1.5"
-                    style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; font-weight: 800; color: #0f172a;">
+                    style="font-size: 24px; font-weight: 600; color: #2a2a2e;">
                     <span>Reviews of {{ $property->name }} from real guests</span>
                     <span class="d-inline-flex align-items-center justify-content-center rounded-circle text-muted"
                         style="width: 18px; height: 18px; font-size: 13px; cursor: pointer;"
@@ -4723,39 +4578,6 @@
                         </div>
                     </a>
                 @endforeach
-            </div>
-        </div>
-
-        {{-- 16. Discover new places Section (Screenshot Parity) --}}
-        <div class="mb-4 position-relative">
-            <h5 class="fw-bold text-dark mb-3" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px;">
-                Discover new places</h5>
-            <div class="position-relative">
-                <div class="d-flex gap-3 overflow-x-auto pb-2" style="scrollbar-width: none;">
-                    @php
-                        // Admin-managed Featured Destinations (HotelPageData::destinations)
-                        $places = $hotelData->destinations(12);
-                    @endphp
-                    @foreach($places as $pl)
-                        <a href="{{ route('search.index') }}?destination={{ urlencode($pl['name']) }}"
-                            class="card border-0 shadow-xs rounded-3 overflow-hidden text-decoration-none text-white flex-shrink-0"
-                            style="width: 175px; height: 130px; position: relative;">
-                            <img src="{{ $pl['img'] }}" class="w-100 h-100" style="object-fit: cover;"
-                                alt="{{ $pl['name'] }}" loading="lazy">
-                            <div class="position-absolute bottom-0 start-0 w-100 p-2"
-                                style="background: linear-gradient(to top, rgba(0,0,0,0.85), transparent);">
-                                <strong class="d-block text-white mb-0"
-                                    style="font-size: 13.5px; font-weight: 700;">{{ $pl['name'] }}</strong>
-                            </div>
-                        </a>
-                    @endforeach
-                </div>
-                <button
-                    class="btn btn-light rounded-circle shadow-md position-absolute top-50 end-0 translate-middle-y me-1 d-flex align-items-center justify-content-center"
-                    style="width: 38px; height: 38px; z-index: 10; border: 1px solid #cbd5e1; background: #fff;"
-                    onclick="this.previousElementSibling.scrollBy({left: 200, behavior: 'smooth'});">
-                    <i class="fa-solid fa-chevron-right text-dark fs-6"></i>
-                </button>
             </div>
         </div>
 

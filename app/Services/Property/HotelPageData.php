@@ -110,7 +110,11 @@ class HotelPageData
         if (!empty($property->primary_image)) {
             $paths->push($property->primary_image);
         }
-        $own = is_array($property->images) ? $property->images : [];
+        // Gallery entries are either a plain path or {url, category, title} from the photo manager.
+        $own = array_map(
+            fn ($img) => is_array($img) ? ($img['url'] ?? null) : $img,
+            is_array($property->images) ? $property->images : []
+        );
         $paths = $paths->merge($own)
             ->filter(fn ($p) => is_string($p) && trim($p) !== '' && !self::isStockPhoto($p))
             ->unique()

@@ -233,7 +233,7 @@
     .detail-page-wrapper h5,
     .detail-page-wrapper h6 {
         color: #2a2a2e !important;
-        font-weight: 600 !important;
+        font-weight: 700 !important;
     }
 
     /* Prevent icon from sticking to text globally */
@@ -1532,7 +1532,11 @@
             @php
                 $rawPropAmenities = is_array($property->amenities) ? $property->amenities : (json_decode($property->amenities ?? '[]', true) ?: []);
                 // The listing's own amenities only; the card is hidden when the listing has none.
-                $topFacilities = array_slice(\App\Services\Property\HotelPageData::amenityNames($property), 0, 8) ?: ['Facilities not listed yet'];
+                // Stand-out facilities first (pool, Wi-Fi, spa, dining ...), then the rest in the listing's order.
+                $allFacilities = \App\Services\Property\HotelPageData::amenityNames($property);
+                $facilityRank = function (string $n): int { foreach (['beach', 'wi-fi in all', 'pool', 'free of charge', 'spa', 'front desk', 'fitness', 'restaurant', 'airport', 'room service', 'bar'] as $i => $w) { if (str_contains(mb_strtolower($n), $w)) { return $i; } } return 99; };
+                usort($allFacilities, fn ($a, $b) => $facilityRank($a) <=> $facilityRank($b));
+                $topFacilities = array_slice($allFacilities, 0, 8) ?: ['Facilities not listed yet'];
             @endphp
             <div id="facilities-summary" class="card pb-card-border mb-3"
                 style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 16px !important; background: #ffffff;">
@@ -1572,7 +1576,7 @@
             @php
                 // Lead line: the first paragraph of the listing's own description.
                 $aboutLead = preg_match('~<p[^>]*>(.*?)</p>~is', (string) $property->description, $m) ? $m[1] : (string) $property->description;
-                $aboutLead = Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($aboutLead))), 220);
+                $aboutLead = Str::limit(trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($aboutLead), ENT_QUOTES | ENT_HTML5, 'UTF-8'))), 220);
             @endphp
             {{ $aboutLead !== '' ? $aboutLead : '—' }}
         </p>

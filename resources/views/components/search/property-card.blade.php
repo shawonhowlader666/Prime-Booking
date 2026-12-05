@@ -537,7 +537,7 @@
                   @if($hasSeaView)
                     <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-items-center abb64-self-start abb64-inline-flex abb64-flex-row abb64-justify-center abb64-text-start abb64-p-0 abb64-px-8 abb64-py-4 abb64-rounded-2" style="height: 20px; background-color: #e3edfc; border: 0; padding: 0 6px; border-radius: 2px; display: inline-flex; align-items: center; gap: 5px;">
                       <span role="img" aria-hidden="true" class="abb64-inline-flex abb64-align-baseline">
-                        <svg viewBox="0 0 1 1" role="presentation" style="width: 13px; height: 13px; fill: #1f5fbf; mask: url(&quot;/assets/ds/icons/05eb4e81.svg&quot;) left top / contain no-repeat; -webkit-mask: url(&quot;/assets/ds/icons/05eb4e81.svg&quot;) left top / contain no-repeat;"><rect width="100%" height="100%" fill="#1f5fbf"></rect></svg>
+                        <i class="fa-solid fa-umbrella-beach" style="font-size: 11px; color: #1f5fbf;"></i>
                       </span>
                       <span class="sc-aXZVg Typographystyled__TypographyStyled-sc-1uoovui-0 ifcRDN" style="color: #1f5fbf; font-size: 12px; font-weight: 400;">Sea View</span>
                     </div>

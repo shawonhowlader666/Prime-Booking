@@ -252,6 +252,9 @@
     $locationLabel = $areaRaw !== '' && strcasecmp($areaRaw, $cityStr) !== 0 ? ($areaRaw . ', ' . $cityStr) : $cityStr;
 
     $stars = min(5, max(0, (int) $get('star_rating', 0)));
+    // "5-star Resort": the star rating and the property type, both from the listing.
+    $typeLabel = $get('type') ? app(\App\Services\Catalog\CatalogService::class)->propertyTypeLabel((string) $get('type')) : '';
+    $starTypeLabel = $stars > 0 ? trim($stars . '-star ' . $typeLabel) : $typeLabel;
 
     $currencyCode = \App\Services\CurrencyService::currentCode();
     $isRedPrice = true;
@@ -286,7 +289,9 @@
         ? app(\App\Services\SocialProofService::class)->getRecentBookingInfo($item)
         : null;
     $hasBoosted        = false;
-    $hasSeaView        = false;
+    // Sea View badge: a room on sale looks at the sea (the rooms' own view field).
+    $hasSeaView        = $item instanceof \App\Models\Property
+        && $item->rooms()->where('status', 'active')->where(fn ($q) => $q->where('view_type', 'like', '%sea%')->orWhere('view_type', 'like', '%ocean%'))->exists();
     $hasCreditCardNote = (bool) $get('no_credit_card_required', false);
     $hasValuePick      = false;
     $hasFreeCancel     = (bool) $get('free_cancellation', false);   // the listing's own cancellation setting
@@ -323,18 +328,32 @@
     // Wishlist check
     $isSaved = in_array($id, (array)$userWishlists);
 
-    // Highlight line: the admin feature snippet, else the listing's first amenities.
-    $highlightUsp = trim((string) $get('feature_snippet', ''));
-    if ($highlightUsp === '') {
-        $features = $get('amenities', []);
-        if (is_string($features)) $features = json_decode($features, true) ?: [];
-        $features = array_values(array_filter(array_map(fn ($f) => is_array($f) ? (string) ($f['name'] ?? '') : (string) $f, (array) $features)));
-        $highlightUsp = implode(' • ', array_slice($features, 0, 3));
-    }
+    // Sparkle line under the address: the admin feature snippet. Highlights row: the listing's first amenities.
+    $featureSnippet = trim((string) $get('feature_snippet', ''));
+    $cardAmenities = $item instanceof \App\Models\Property ? \App\Services\Property\HotelPageData::amenityNames($item) : [];
+    $rankAmenity = function (string $n): int {
+        foreach (['beach', 'pool', 'wi-fi in all', 'spa', 'free of charge', 'airport', 'fitness', 'restaurant'] as $i => $w) { if (str_contains(mb_strtolower($n), $w)) { return $i; } }
+        return 99;
+    };
+    usort($cardAmenities, fn ($x, $y) => $rankAmenity($x) <=> $rankAmenity($y));
+    // One item per kind (a single pool entry, not indoor + outdoor + pool).
+    $seenKinds = [];
+    $cardAmenities = array_values(array_filter($cardAmenities, function ($n) use ($rankAmenity, &$seenKinds) { $k = $rankAmenity($n); if ($k === 99) { return true; } if (isset($seenKinds[$k])) { return false; } return $seenKinds[$k] = true; }));
+    $highlightUsp = implode(' • ', array_slice($cardAmenities, 0, 4));
 
     // Kept for the card's highlighted style (previously keyed on hotel names): now the admin "featured" flag.
     $isBestWestern = false;
     $isSeaPearl = (bool) $get('is_featured', false);
+
+    // "Best price for 5-star properties": the lowest nightly price among live properties of the same
+    // star rating in the same city (one query per city and rating per page).
+    static $bestPrice = [];
+    $bestKey = mb_strtolower($cityStr) . '|' . $stars;
+    if ($stars > 0 && $cityStr !== '' && !array_key_exists($bestKey, $bestPrice)) {
+        $bestPrice[$bestKey] = (float) \App\Models\Property::whereIn('status', \App\Models\Property::LIVE_STATUSES)
+            ->where('city', $cityStr)->where('star_rating', $stars)->where('price_per_night', '>', 0)->min('price_per_night');
+    }
+    $isBestPrice = $stars > 0 && $priceVal > 0 && ($bestPrice[$bestKey] ?? 0) > 0 && $priceVal <= $bestPrice[$bestKey];
 @endphp
 
 <li data-hotelid="{{ $id }}" data-selenium="hotel-item" class="PropertyCard PropertyCardItem" onclick="if(!event.target.closest('.pb-carousel-arrow-wrap, .pb-carousel-nav-btn, .pb-heart-wrap, .pb-heart-btn, .pb-address-btn, button, input, select') && !event.target.closest('a')){ window.open('{{ $hotelDetailUrl }}', '_blank'); }" style="margin-bottom: 16px; list-style: none; cursor: pointer;">
@@ -419,6 +438,9 @@
                               <svg viewBox="0 0 1 1" role="presentation" class="abb64-fill-product-rating-hotels" style="width: 14px; height: 14px; fill: #ff9800; mask: url(&quot;/assets/ds/icons/d473e92d.svg&quot;) left top / contain no-repeat; -webkit-mask: url(&quot;/assets/ds/icons/d473e92d.svg&quot;) left top / contain no-repeat;"><rect width="100%" height="100%" fill="#ff9800"></rect></svg>
                             </span>
                           @endfor
+                          @if($starTypeLabel !== '')
+                            <span style="color: #2a2a2e; font-size: 13px; margin-left: 4px;">{{ $starTypeLabel }}</span>
+                          @endif
                         </div>
                       </div>
                       @if($isPreferred)
@@ -439,6 +461,12 @@
                     </button>
                   </div>
                 </div>
+                @if($featureSnippet !== '')
+                  <div style="margin-top: 4px; display: flex; align-items: center; gap: 6px; color: #5b3bd6; font-size: 13px;">
+                    <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 12px; color: #7a4fe0;" aria-hidden="true"></i>
+                    <span>{{ $featureSnippet }}</span>
+                  </div>
+                @endif
               </header>
 
               <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-overflow-hidden abb64-mb-4" style="max-height: 60px;">
@@ -490,6 +518,13 @@
                   @endif
                 </aside>
               </div>
+
+              @if($isBestPrice)
+                <div style="margin-bottom: 6px; display: flex; align-items: center; gap: 6px; color: #1e7b34; font-size: 12px;">
+                  <i class="fa-solid fa-trophy" style="font-size: 12px;" aria-hidden="true"></i>
+                  <span>Best price for {{ $stars }}-star properties</span>
+                </div>
+              @endif
 
               {{-- Pb USP Feature Highlight Bullet --}}
               <div class="abb64-box abb64-fill-inherit abb64-text-inherit abb64-mt-auto abb64-mb-2" style="border-top: 1px solid #dddfe2; padding-top: 8px;{{ $highlightUsp === '' ? ' visibility: hidden;' : '' }}">

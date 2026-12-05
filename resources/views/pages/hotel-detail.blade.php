@@ -234,6 +234,12 @@
     .detail-page-wrapper h6 {
         color: #2a2a2e !important;
         font-weight: 700 !important;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+    }
+
+    /* Big list titles (Select your room, FAQ) stay at regular-bold weight. */
+    .detail-page-wrapper .pb-title-500 {
+        font-weight: 500 !important;
     }
 
     /* Prevent icon from sticking to text globally */
@@ -1832,7 +1838,7 @@
     {{-- 6. Select Your Room Section & Filter Pills (Exact Pb 1:1 Parity from Screenshot) --}}
     <div id="rooms" class="mb-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2 class="mb-0"
+            <h2 class="pb-title-500 mb-0"
                 style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 24px; font-weight: 500; color: #2a2a2e;">
                 Select your room
             </h2>
@@ -3482,7 +3488,7 @@
     {{-- 7. Plan your journey to your hotel (Pb 1:1 Exact Parity) --}}
     <div class="mb-4">
         <h5 class="fw-bold text-dark mb-1"
-            style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 17.5px; font-weight: 800;">
+            style="font-size: 20px;">
             Plan your journey to your hotel
         </h5>
         <p class="text-secondary mb-3" style="font-size: 13px; color: #64748b;">Book your ride in advance for a
@@ -3632,7 +3638,7 @@
         @endphp
         <div id="faqs" class="mb-3">
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-                <h2 class="mb-0" style="font-size: 24px; font-weight: 500; color: #2a2a2e;">Frequently asked questions</h2>
+                <h2 class="pb-title-500 mb-0" style="font-size: 24px; font-weight: 500; color: #2a2a2e;">Frequently asked questions</h2>
                 <button type="button" class="btn btn-link p-0 fw-bold text-decoration-none" style="color: #2067e1; font-size: 13px;"
                     data-bs-toggle="modal" data-bs-target="#askHostModal">Ask a question</button>
             </div>

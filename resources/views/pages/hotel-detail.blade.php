@@ -237,6 +237,12 @@
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
     }
 
+    /* One system font for the whole hotel page (icons keep their own font). */
+    .detail-page-wrapper,
+    .detail-page-wrapper :where(div, span, p, a, li, strong, b, small, button, label, td, th, input, select, textarea) {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+    }
+
     /* Big list titles (Select your room, FAQ) stay at regular-bold weight. */
     .detail-page-wrapper .pb-title-500 {
         font-weight: 500 !important;
@@ -1507,10 +1513,10 @@
 
                 <div class="d-flex flex-column" style="gap: 18px;">
                     @foreach($hotelHighlights as $hl)
-                    <div class="d-flex {{ ($hl['text'] || $hl['quote']) ? 'align-items-start' : 'align-items-center' }} gap-3">
+                    <div class="d-flex align-items-center gap-3">
                         @if(!empty($hl['fa']))
                         <span class="flex-shrink-0 d-inline-flex align-items-center justify-content-center" aria-hidden="true"
-                            style="width: 48px; height: 48px; border-radius: 10px; background: #EAF1FC; color: #1F4E9C; font-size: 22px;"><i class="fa-solid {{ $hl['fa'] }}"></i></span>
+                            style="width: 48px; height: 48px; border-radius: 8px; background: #EEF2FB; color: #33446B; font-size: 21px;"><i class="fa-solid {{ $hl['fa'] }}"></i></span>
                         @else
                         <img loading="lazy" decoding="async"
                             src="{{ asset($hl['icon']) }}" class="flex-shrink-0"
@@ -1542,7 +1548,18 @@
                 $allFacilities = \App\Services\Property\HotelPageData::amenityNames($property);
                 $facilityRank = function (string $n): int { foreach (['beach', 'wi-fi in all', 'pool', 'free of charge', 'spa', 'front desk', 'fitness', 'restaurant', 'airport', 'room service', 'bar'] as $i => $w) { if (str_contains(mb_strtolower($n), $w)) { return $i; } } return 99; };
                 usort($allFacilities, fn ($a, $b) => $facilityRank($a) <=> $facilityRank($b));
-                $topFacilities = array_slice($allFacilities, 0, 8) ?: ['Facilities not listed yet'];
+                // Short display names, as a summary list reads them (the full names stay in See all).
+                $shortFacility = function (string $n): string {
+                    $l = mb_strtolower($n);
+                    if (str_contains($l, 'wi-fi')) { return str_contains($l, 'free') ? 'Free Wi-Fi' : 'Wi-Fi'; }
+                    if (preg_match('/car park|parking/', $l)) { return str_contains($l, 'free') ? 'Free parking' : 'Parking'; }
+                    if (str_contains($l, 'pool')) { return 'Swimming pool'; }
+                    if (str_contains($l, 'beach')) { return 'Beach'; }
+                    if (str_contains($l, 'restaurant')) { return 'Restaurants'; }
+                    if (str_contains($l, 'fitness') || str_contains($l, 'gym')) { return 'Fitness center'; }
+                    return \Illuminate\Support\Str::ucfirst($n);
+                };
+                $topFacilities = array_slice(array_values(array_unique(array_map($shortFacility, $allFacilities))), 0, 8) ?: ['Facilities not listed yet'];
             @endphp
             <div id="facilities-summary" class="card pb-card-border mb-3"
                 style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 16px !important; background: #ffffff;">
@@ -1556,9 +1573,9 @@
                 </div>
 
                 <div
-                    style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 13.5px; color: #2a2a2e;">
-                    @foreach(array_chunk($topFacilities, 2) as $colFacilities)
-                        <div class="d-flex flex-column" style="gap: 10px;">
+                    style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 13px; color: #2a2a2e;">
+                    @foreach([$topFacilities] as $colFacilities)
+                        <div class="d-contents" style="display: contents;">
                             @foreach($colFacilities as $facilityItem)
                                 <div style="display: flex; align-items: center; gap: 8px;">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2a2a2e"
@@ -3498,7 +3515,7 @@
             {{-- Card 1: Airport Transfer --}}
             <div class="col-md-6">
                 <div class="card bg-white h-100 d-flex flex-column justify-content-between"
-                    style="border: 1px solid #dddfe2 !important; border-radius: 10px !important; padding: 20px 22px !important;">
+                    style="border: 1px solid #dddfe2 !important; border-radius: 12px !important; padding: 12px !important;">
                     <div>
                         {{-- Chauffeur & Car Graphic (Pb Exact 1:1) --}}
                         <div class="mb-3" style="height: 52px;">
@@ -3528,8 +3545,8 @@
                         </div>
 
                         <h6 class="fw-bold text-dark mb-1"
-                            style="font-size: 14.5px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif;">
-                            Book your airport transfer</h6>
+                            style="font-size: 14px; font-weight: 700;">
+                            Book your airport transfer in advance</h6>
                         <p class="text-secondary mb-3" style="font-size: 12px; color: #64748b;">Get to your hotel easily
                             and securely</p>
                     </div>
@@ -3554,7 +3571,7 @@
             {{-- Card 2: Rent a Car --}}
             <div class="col-md-6">
                 <div class="card bg-white h-100 d-flex flex-column justify-content-between"
-                    style="border: 1px solid #dddfe2 !important; border-radius: 10px !important; padding: 20px 22px !important;">
+                    style="border: 1px solid #dddfe2 !important; border-radius: 12px !important; padding: 12px !important;">
                     <div>
                         {{-- Silver Sedan Graphic (Pb Exact 1:1) --}}
                         <div class="mb-3" style="height: 52px;">
@@ -3579,7 +3596,7 @@
                         </div>
 
                         <h6 class="fw-bold text-dark mb-1"
-                            style="font-size: 14.5px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif;">
+                            style="font-size: 14px; font-weight: 700;">
                             Rent a car</h6>
                         <p class="text-secondary mb-3" style="font-size: 12px; color: #64748b;">Find an ideal ride for
                             your trip</p>
@@ -3644,15 +3661,15 @@
             </div>
             <div id="hotelDetailFaqAccordion">
                 @foreach($faqItems as $i => $faq)
-                    <div class="pb-faq-item {{ $i >= 5 ? 'd-none pb-faq-extra' : '' }}" style="margin-bottom: 12px; border-radius: 8px;">
+                    <div class="pb-faq-item {{ $i >= 5 ? 'd-none pb-faq-extra' : '' }}" style="margin: 0 0 40px 16px;">
                         <button type="button" class="w-100 d-flex align-items-center justify-content-between bg-transparent border-0 text-start"
-                            style="padding: 6px 0 6px 14px; border-left: 4px solid #2067e1 !important; font-size: 13px; font-weight: 700; color: #2a2a2e;"
+                            style="padding: 0 16px 0 12px; border-left: 4px solid #2067e1 !important; font-size: 16px; font-weight: 700; line-height: 24px; color: #2a2a2e;"
                             data-bs-toggle="collapse" data-bs-target="#faqItem{{ $i }}" aria-expanded="false">
                             <span>{{ $faq['q'] }}</span>
-                            <i class="fa-solid fa-chevron-down" style="font-size: 11px; color: #6b7280;"></i>
+                            <i class="fa-solid fa-chevron-down" style="font-size: 13px; color: #6b7280;"></i>
                         </button>
                         <div id="faqItem{{ $i }}" class="collapse" data-bs-parent="#hotelDetailFaqAccordion">
-                            <div style="padding: 6px 0 4px 18px; font-size: 13px; line-height: 1.6; color: #4b5563;">{{ $faq['a'] }}</div>
+                            <div style="padding: 10px 16px 0 16px; font-size: 14px; line-height: 1.6; color: #2a2a2e;">{{ $faq['a'] }}</div>
                         </div>
                     </div>
                 @endforeach
@@ -3763,13 +3780,13 @@
             <div class="pb-facility-columns" style="font-size: 13px; column-gap: 24px;">
                 @foreach($facilityColumns as $group)
                     <div class="mb-4" style="break-inside: avoid;">
-                        <strong class="d-block text-dark mb-2.5"
-                            style="font-size: 13.5px; font-weight: 700; color: #0f172a;">{{ $group['title'] }}</strong>
-                        <div class="d-flex flex-column gap-2 text-secondary" style="color: #334155;">
+                        <strong class="d-block text-dark"
+                            style="font-size: 14px; font-weight: 700; color: #2a2a2e; margin-bottom: 10px;">{{ $group['title'] }}</strong>
+                        <div class="d-flex flex-column" style="color: #2a2a2e; gap: 14px;">
                             @foreach($group['items'] as $item)
                                 <div class="d-flex align-items-center gap-2">
-                                    <i class="fa-solid {{ $item['icon'] }}" style="color: #64748b; font-size: 14px; width: 18px;"></i>
-                                    <span>{{ $item['label'] }}</span>
+                                    <i class="fa-solid {{ $item['icon'] }}" style="color: #4b5563; font-size: 15px; width: 20px;"></i>
+                                    <span style="font-size: 14px; margin-left: 4px;">{{ \Illuminate\Support\Str::ucfirst($item['label']) }}</span>
                                 </div>
                             @endforeach
                         </div>

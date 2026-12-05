@@ -317,9 +317,6 @@ class HotelPageData
         $names = array_map('mb_strtolower', self::amenityNames($property));
         $has = fn (array $words) => (bool) array_filter($names, fn ($n) => (bool) array_filter($words, fn ($w) => str_contains($n, $w)));
 
-        if ($has(['family', 'kids', 'children', 'playground', 'baby'])) {
-            $out[] = ['title' => 'Great for children', 'text' => null, 'quote' => null, 'icon' => 'images/pb-highlights/highlight-1.png'];
-        }
 
         $byCategory = [
             'facilities_score'  => ['Top property facilities', 'images/pb-highlights/highlight-4.png', ['facilit', 'pool', 'gym', 'spa']],
@@ -351,13 +348,13 @@ class HotelPageData
         $activities = array_values(array_filter($byName, fn ($n) => !preg_match('/\b(bar|parking|desk)\b/i', $n)
             && (bool) array_filter($activityWords, fn ($w) => str_contains(mb_strtolower($n), $w))));
         if (count($activities) >= 3) {
-            $out[] = ['title' => 'Great for activities', 'text' => 'Things to do: ' . implode(', ', array_slice($activities, 0, 3)) . ' and more.', 'quote' => null, 'fa' => 'fa-person-swimming'];
+            $out[] = ['title' => 'Great for activities', 'text' => 'Things to do: ' . implode(', ', array_slice($activities, 0, 3)) . ' and more.', 'quote' => null, 'fa' => 'fa-thumbs-up'];
         }
         $transfer = ['free' => 'Free airport transfer for guests.', 'paid' => 'Available on request; extra charges apply.'][$property->airport_transfer ?? ''] ?? null;
         $facts = [
             'private beach'            => ['Private beach', null, 'fa-umbrella-beach'],
             'airport transfer'         => ['Airport transfer', $transfer, 'fa-van-shuttle'],
-            'front desk (24-hour)'     => ['Front desk (24-hour)', null, 'fa-bell-concierge'],
+            'front desk (24-hour)'     => ['Front desk (24-hour)', null, 'fa-door-open'],
             'free wi-fi in all rooms'  => ['Free Wi-Fi in all rooms', null, 'fa-wifi'],
             'daily housekeeping'       => ['Daily housekeeping', null, 'fa-broom'],
         ];
@@ -368,6 +365,10 @@ class HotelPageData
         }
         if ($property->parking === 'free') {
             $out[] = ['title' => 'Free parking', 'text' => null, 'quote' => null, 'fa' => 'fa-square-parking'];
+        }
+        // Family facilities come last: a hotel with fewer stand-out facilities still shows them.
+        if ($has(['family', 'kids', 'children', 'playground', 'baby'])) {
+            $out[] = ['title' => 'Great for children', 'text' => null, 'quote' => null, 'fa' => 'fa-children'];
         }
 
         return array_slice($out, 0, $max);

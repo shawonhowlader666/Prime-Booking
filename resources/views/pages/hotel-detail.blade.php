@@ -1404,7 +1404,7 @@
                     return count($parts) > 1 ? $parts[0] . ' ' . mb_strtoupper(mb_substr(end($parts), 0, 1)) . '.' : $parts[0];
                 };
             @endphp
-            <div id="reviews" class="card pb-card-border mb-3"
+            <div id="reviews-summary" class="card pb-card-border mb-3"
                 style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 16px !important; background: #ffffff;">
                 {{-- Header: Score Badge + Summary + See All --}}
                 <div class="d-flex align-items-center gap-3 mb-3">
@@ -1610,7 +1610,7 @@
                 // The listing's own amenities only; the card is hidden when the listing has none.
                 $topFacilities = array_slice(\App\Services\Property\HotelPageData::amenityNames($property), 0, 8) ?: ['Facilities not listed yet'];
             @endphp
-            <div id="facilities" class="card pb-card-border mb-4"
+            <div id="facilities-summary" class="card pb-card-border mb-4"
                 style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 24px !important; background: #ffffff;">
                 <div class="d-flex align-items-center justify-content-between" style="margin-bottom: 18px;">
                     <h5
@@ -3534,8 +3534,12 @@
         <h5 class="fw-bold text-dark mb-2"
             style="font-size: 16.5px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif;">About us</h5>
         <p class="text-secondary mb-1" style="font-size: 13px; line-height: 1.55; color: #334155;">
-            Conveniently situated in the {{ $property->city ?: 'prime' }} part of Bangladesh, this property puts you
-            close to attractions and interesting dining options.
+            @php
+                // Lead line: the first paragraph of the listing's own description.
+                $aboutLead = preg_match('~<p[^>]*>(.*?)</p>~is', (string) $property->description, $m) ? $m[1] : (string) $property->description;
+                $aboutLead = Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($aboutLead))), 220);
+            @endphp
+            {{ $aboutLead !== '' ? $aboutLead : '—' }}
         </p>
         <div>
             <a href="javascript:void(0)" class="fw-bold text-decoration-none" style="color: #2067e1; font-size: 13px;"
@@ -3787,581 +3791,35 @@
                 </div>
             </div>
 
-            <div class="row g-4" style="font-size: 13px;">
-                {{-- Column 1: Languages spoken, Entertainment, Comforts --}}
-                <div class="col-lg-3 col-md-6">
-                    {{-- Languages spoken --}}
-                    <div class="mb-4">
+            {{-- Every group comes from the listing (HotelPageData::facilityColumns); empty groups are left out. --}}
+            @php $facilityColumns = $hotelData->facilityColumns($property); @endphp
+            @if($facilityColumns)
+            <div class="pb-facility-columns" style="font-size: 13px; column-gap: 24px;">
+                @foreach($facilityColumns as $group)
+                    <div class="mb-4" style="break-inside: avoid;">
                         <strong class="d-block text-dark mb-2.5"
-                            style="font-size: 13.5px; font-weight: 700; color: #0f172a;">Languages spoken</strong>
+                            style="font-size: 13.5px; font-weight: 700; color: #0f172a;">{{ $group['title'] }}</strong>
                         <div class="d-flex flex-column gap-2 text-secondary" style="color: #334155;">
-                            @php
-                                $langs = is_array($property->languages_spoken) && count($property->languages_spoken) > 0 ? $property->languages_spoken : ['English', 'Bengali'];
-                            @endphp
-                            @foreach($langs as $lang)
+                            @foreach($group['items'] as $item)
                                 <div class="d-flex align-items-center gap-2">
-                                    @if(stripos($lang, 'bengali') !== false || stripos($lang, 'bangla') !== false)
-                                        <span style="font-size: 14px;">🇧🇩</span> <span>Bengali</span>
-                                    @else
-                                        <span style="font-size: 14px;">🇬🇧</span> <span>{{ $lang }}</span>
-                                    @endif
+                                    <i class="fa-solid {{ $item['icon'] }}" style="color: #64748b; font-size: 14px; width: 18px;"></i>
+                                    <span>{{ $item['label'] }}</span>
                                 </div>
                             @endforeach
                         </div>
                     </div>
-
-                    {{-- Entertainment --}}
-                    <div class="mb-4">
-                        <strong class="d-block text-dark mb-2.5"
-                            style="font-size: 13.5px; font-weight: 700; color: #0f172a;">Entertainment</strong>
-                        <div class="d-flex flex-column gap-2 text-secondary" style="color: #334155;">
-                            <div class="d-flex align-items-center gap-2">
-                                <i class="fa-regular fa-tv" style="color: #64748b; font-size: 14px; width: 18px;"></i>
-                                <span>TV / Cable channels</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- Comforts --}}
-                    <div>
-                        <strong class="d-block text-dark mb-2.5"
-                            style="font-size: 13.5px; font-weight: 700; color: #0f172a;">Comforts</strong>
-                        <div class="d-flex flex-column gap-2 text-secondary" style="color: #334155;">
-                            <div class="d-flex align-items-center gap-2">
-                                <i class="fa-regular fa-snowflake"
-                                    style="color: #64748b; font-size: 14px; width: 18px;"></i> <span>Air
-                                    conditioning</span>
-                            </div>
-                            <div class="d-flex align-items-center gap-2">
-                                <i class="fa-solid fa-fan" style="color: #64748b; font-size: 14px; width: 18px;"></i>
-                                <span>Fan</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Column 2: Dining, drinking, and snacking, Bathroom and toiletries, Layout and furnishings --}}
-                <div class="col-lg-3 col-md-6">
-                    {{-- Dining, drinking, and snacking --}}
-                    <div class="mb-4">
-                        <strong class="d-block text-dark mb-2.5"
-                            style="font-size: 13.5px; font-weight: 700; color: #0f172a;">Dining, drinking, and
-                            snacking</strong>
-                        <div class="d-flex flex-column gap-2 text-secondary" style="color: #334155;">
-                            <div class="d-flex align-items-center gap-2">
-                                <i class="fa-solid fa-kitchen-set"
-                                    style="color: #64748b; font-size: 14px; width: 18px;"></i> <span>Kitchen</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- Bathroom and toiletries --}}
-                    <div class="mb-4">
-                        <strong class="d-block text-dark mb-2.5"
-                            style="font-size: 13.5px; font-weight: 700; color: #0f172a;">Bathroom and
-                            toiletries</strong>
-                        <div class="d-flex flex-column gap-2 text-secondary" style="color: #334155;">
-                            <div class="d-flex align-items-center gap-2">
-                                <i class="fa-solid fa-pump-soap"
-                                    style="color: #64748b; font-size: 14px; width: 18px;"></i> <span>Toiletries</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- Layout and furnishings --}}
-                    <div>
-                        <strong class="d-block text-dark mb-2.5"
-                            style="font-size: 13.5px; font-weight: 700; color: #0f172a;">Layout and furnishings</strong>
-                        <div class="d-flex flex-column gap-2 text-secondary" style="color: #334155;">
-                            <div class="d-flex align-items-center gap-2">
-                                <i class="fa-solid fa-table" style="color: #64748b; font-size: 14px; width: 18px;"></i>
-                                <span>Desk/workspace</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Column 3: Services and conveniences, Clothing and laundry, Safety and security features --}}
-                <div class="col-lg-3 col-md-6">
-                    {{-- Services and conveniences --}}
-                    <div class="mb-4">
-                        <strong class="d-block text-dark mb-2.5"
-                            style="font-size: 13.5px; font-weight: 700; color: #0f172a;">Services and
-                            conveniences</strong>
-                        <div class="d-flex flex-column gap-2 text-secondary" style="color: #334155;">
-                            <div class="d-flex align-items-center gap-2">
-                                <i class="fa-solid fa-elevator"
-                                    style="color: #64748b; font-size: 14px; width: 18px;"></i> <span>Elevator</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- Clothing and laundry --}}
-                    <div class="mb-4">
-                        <strong class="d-block text-dark mb-2.5"
-                            style="font-size: 13.5px; font-weight: 700; color: #0f172a;">Clothing and laundry</strong>
-                        <div class="d-flex flex-column gap-2 text-secondary" style="color: #334155;">
-                            <div class="d-flex align-items-center gap-2">
-                                <i class="fa-solid fa-shirt" style="color: #64748b; font-size: 14px; width: 18px;"></i>
-                                <span>Iron</span>
-                            </div>
-                            <div class="d-flex align-items-center gap-2">
-                                <i class="fa-regular fa-square"
-                                    style="color: #64748b; font-size: 14px; width: 18px;"></i> <span>Washer</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- Safety and security features --}}
-                    <div>
-                        <strong class="d-block text-dark mb-2.5"
-                            style="font-size: 13.5px; font-weight: 700; color: #0f172a;">Safety and security
-                            features</strong>
-                        <div class="d-flex flex-column gap-2 text-secondary" style="color: #334155;">
-                            <div class="d-flex align-items-center gap-2">
-                                <i class="fa-solid fa-smog" style="color: #64748b; font-size: 14px; width: 18px;"></i>
-                                <span>Carbon monoxide detector</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Column 4: Access --}}
-                <div class="col-lg-3 col-md-6">
-                    <div>
-                        <strong class="d-block text-dark mb-2.5"
-                            style="font-size: 13.5px; font-weight: 700; color: #0f172a;">Access</strong>
-                        <div class="d-flex flex-column gap-2 text-secondary" style="color: #334155;">
-                            <div class="d-flex align-items-center gap-2">
-                                <i class="fa-solid fa-video" style="color: #64748b; font-size: 14px; width: 18px;"></i>
-                                <span>Security [24-hour]</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-
-
-        {{-- 13. Reviews Section Card (Pb 1:1 Exact Carbon Copy Parity) --}}
-        <div id="reviews" class="card bg-white mb-4 shadow-none"
-            style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 24px 28px !important;">
-            {{-- Top Header Row: Title & Verified Badge --}}
-            <div class="d-flex justify-content-between align-items-baseline mb-4 flex-wrap gap-2">
-                <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-1.5"
-                    style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; font-weight: 800; color: #0f172a;">
-                    <span>Reviews of {{ $property->name }} from real guests</span>
-                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle text-muted"
-                        style="width: 18px; height: 18px; font-size: 13px; cursor: pointer;"
-                        title="Verified Guest Reviews">
-                        <i class="fa-regular fa-circle-question"></i>
-                    </span>
-                </h4>
-                <div class="text-secondary" style="font-size: 13px;">
-                    <span>Verified reviews provided by </span>
-                    <strong style="color: #003580; font-size: 14.5px; font-weight: 800;">PRIME BOOKING</strong>
-                </div>
-            </div>
-
-            {{-- Pb 1:1 Score & Sub-scores Section --}}
-            {{-- Everything here comes from approved guest reviews (HotelPageData::reviewSummary). --}}
-            <div class="row g-4 align-items-center mb-4">
-                {{-- Left: Pb Blue Speech Bubble Score Badge --}}
-                <div class="col-lg-2 col-md-3 text-start">
-                    <div class="position-relative d-inline-block">
-                        <div class="d-flex align-items-center justify-content-center text-white fw-bold shadow-xs"
-                            style="width: 82px; height: 62px; background-color: #2067e1; border-radius: 18px 18px 18px 0 !important; font-size: 32px; font-weight: 800; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                            {{ $hasReviews ? $score : '—' }}
-                        </div>
-                    </div>
-                    <div class="mt-2">
-                        <strong class="d-block text-dark" style="font-size: 15px; font-weight: 800;">
-                            {{ $scoreLabel }}
-                        </strong>
-                        <span class="d-flex align-items-center gap-1 mt-0.5"
-                            style="font-size: 12.5px; color: #2067e1; font-weight: 600;">
-                            <i class="fa-solid fa-circle-check" style="font-size: 13px;"></i>
-                            <span>From {{ $revCount }} {{ \Illuminate\Support\Str::plural('review', $totalReviewsInt) }}</span>
-                        </span>
-                    </div>
-                </div>
-
-                {{-- Right: Pb Green Sub-score Bars (2 Columns) --}}
-                <div class="col-lg-10 col-md-9">
-                    @php
-                        $allCats = collect(\App\Services\Property\HotelPageData::REVIEW_CATEGORIES)
-                            ->map(fn ($label, $key) => collect($reviewCategories)->firstWhere('key', $key) ?? ['key' => $key, 'name' => $label, 'score' => null])
-                            ->values()->all();
-                    @endphp
-                    <div class="row g-x-5 g-y-3" style="font-size: 13px;">
-                        @foreach(array_chunk($allCats, 3) as $colIdx => $catCol)
-                        <div class="col-md-6 d-flex flex-column gap-3 {{ $colIdx === 0 ? 'pe-md-4' : 'ps-md-4' }}">
-                            @foreach($catCol as $cat)
-                            <div>
-                                <div class="d-flex justify-content-between mb-1">
-                                    <span style="color: #334155; font-weight: 500;">{{ $cat['name'] }}</span>
-                                    <strong
-                                        style="color: #137333; font-weight: 700;">{{ $cat['score'] !== null ? number_format((float) $cat['score'], 1) : '—' }}</strong>
-                                </div>
-                                <div class="progress" style="height: 4px; background: #e2e8f0; border-radius: 2px;">
-                                    <div class="progress-bar"
-                                        style="width: {{ $cat['score'] !== null ? min(100, round((float) $cat['score'] * 10)) : 0 }}%; background-color: #137333 !important;">
-                                    </div>
-                                </div>
-                            </div>
-                            @endforeach
-                        </div>
-                        @endforeach
-                    </div>
-
-                </div>
-            </div>
-
-            {{-- Pb Guest Type Dropdown Filter (Exact Screenshot Parity) --}}
-            <div class="mb-3 position-relative" style="max-width: 100%;">
-                <div class="position-relative">
-                    <span class="position-absolute bg-white px-1 fw-semibold"
-                        style="top: -9px; left: 14px; font-size: 11px; color: #2067e1; z-index: 5;">
-                        Guest Type
-                    </span>
-                    <select class="form-select shadow-none fw-bold" id="guestTypeFilterSelect"
-                        onchange="filterReviewsByGuestType(this.value);"
-                        style="border: 1.5px solid #2067e1; border-radius: 8px !important; min-height: 48px; font-size: 13.5px; color: #1e293b; padding-left: 14px; cursor: pointer;">
-                        <option value="all" selected>All guests ({{ $revCount }})</option>
-                    </select>
-                </div>
-            </div>
-
-            {{-- Sort By Row (Pb 1:1 Screenshot Parity) --}}
-            <div class="d-flex align-items-center justify-content-end gap-2 mb-4">
-                <span class="text-dark fw-bold" style="font-size: 13px;">Sort by</span>
-                <select class="form-select form-select-sm shadow-none" id="reviewSortSelect"
-                    onchange="sortReviewsList(this.value);"
-                    style="width: 170px; font-size: 13px; border-color: #cbd5e1; border-radius: 4px; font-weight: 500; padding: 6px 12px;">
-                    <option value="recent" selected>Most recent</option>
-                    <option value="highest">Rating, high to low</option>
-                    <option value="lowest">Rating, low to high</option>
-                    <option value="helpful">Most helpful</option>
-                </select>
-            </div>
-
-            {{-- Verified Guest Reviews List (Pb 1:1 Carbon Copy Format) --}}
-            <div class="d-flex flex-column gap-4 border-top pt-4" id="verifiedReviewsContainer">
-                @php
-                    $guestList = collect($reviews ?? []);
-                @endphp
-
-                @forelse($guestList as $rev)
-                    @php
-                        // Ratings are 1-5 stars; the site shows the 10-point equivalent.
-                        $rScoreNum = round(min(10, (float) $rev->rating * 2), 1);
-                        $rScore = number_format($rScoreNum, 1);
-                        $rComment = trim(strip_tags((string) $rev->comment));
-                        $rTitle = \Illuminate\Support\Str::limit(preg_split('/(?<=[.!?])\s+/', $rComment)[0] ?? $rComment, 110);
-                        $rAuthor = trim((string) ($rev->guest_name ?: ($rev->user->name ?? ''))) ?: 'Verified guest';
-                    @endphp
-                    <div class="row g-4 align-items-start verified-review-card pb-3"
-                        data-guest-type="all" data-score="{{ $rScoreNum }}" data-helpful="{{ (int) $rev->helpful_count }}"
-                        data-date="{{ $rev->created_at?->timestamp }}">
-                        {{-- Left Column: Score, Author --}}
-                        <div class="col-lg-3 col-md-4">
-                            <h5 class="fw-bold text-primary mb-2"
-                                style="font-size: 17.5px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif; color: #2067e1 !important;">
-                                {{ $rScore }} {{ \App\Services\Property\HotelPageData::scoreLabel($rScoreNum) }}
-                            </h5>
-                            <div class="d-flex align-items-center gap-1.5 text-dark fw-bold mb-1" style="font-size: 13px;">
-                                <i class="fa-solid fa-globe text-secondary" style="font-size: 12px;"></i>
-                                <span>{{ $rAuthor }}</span>
-                            </div>
-                        </div>
-
-                        {{-- Right Column: Pb Light Grey Quote Card with Green Plus & Helpful Links --}}
-                        <div class="col-lg-9 col-md-8">
-                            <div class="p-3.5 rounded-3 bg-light"
-                                style="background: #f8fafc !important; border: 1px solid #f1f5f9; border-radius: 10px !important;">
-                                @if($rTitle !== '')
-                                {{-- Quote Header --}}
-                                <strong class="d-block text-dark mb-2.5"
-                                    style="font-size: 13.5px; font-weight: 700; line-height: 1.4; color: #0f172a;">
-                                    “{{ $rTitle }}”
-                                </strong>
-                                @endif
-
-                                @if($rComment !== '')
-                                {{-- Comment with Green Plus Icon (Pb Signature) --}}
-                                <div class="d-flex align-items-start gap-2.5 text-secondary mb-3"
-                                    style="font-size: 12.5px; line-height: 1.6; color: #334155;">
-                                    <span
-                                        class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0 text-white mt-0.5"
-                                        style="width: 17px; height: 17px; background-color: #16a34a; font-size: 10px; font-weight: 900;">
-                                        <i class="fa-solid fa-plus"></i>
-                                    </span>
-                                    <div>
-                                        {{ $rComment }}
-                                    </div>
-                                </div>
-                                @endif
-
-                                @if(!empty($rev->vendor_reply))
-                                <div class="text-secondary mb-2" style="font-size: 12px; border-left: 3px solid #cbd5e1; padding-left: 10px;">
-                                    <strong class="text-dark">Response from the property:</strong> {{ $rev->vendor_reply }}
-                                </div>
-                                @endif
-
-                                {{-- Review Date --}}
-                                <div class="text-secondary" style="font-size: 11.5px; color: #64748b;">
-                                    Reviewed {{ $rev->created_at?->format('F d, Y') }}
-                                </div>
-                            </div>
-
-                            {{-- Helpful Feedback Links: saved through reviews.vote --}}
-                            <div class="d-flex justify-content-end align-items-center gap-2 mt-2"
-                                style="font-size: 12px; color: #334155;">
-                                <span>Did you find this review helpful?</span>
-                                <a href="javascript:void(0)" class="fw-bold text-decoration-none" style="color: #2067e1;"
-                                    onclick="voteReview(this, {{ $rev->id }}, 'helpful');">Yes</a>
-                                <span class="text-muted">|</span>
-                                <a href="javascript:void(0)" class="fw-bold text-decoration-none" style="color: #2067e1;"
-                                    onclick="voteReview(this, {{ $rev->id }}, 'unhelpful');">No</a>
-                            </div>
-                        </div>
-                    </div>
-                @empty
-                    <div class="text-secondary" style="font-size: 13.5px; min-height: 335px;">
-                        No reviews yet. Guests who stay here can review the property after check-out.
-                        Category scores appear once guests rate their stay.
-                    </div>
-                @endforelse
-            </div>
-            <script>
-                // Saves a helpful / not helpful vote for a review (one vote per review per session).
-                function voteReview(el, id, type) {
-                    const token = document.querySelector('meta[name="csrf-token"]')?.content;
-                    fetch('{{ url('/reviews') }}/' + id + '/vote', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token },
-                        body: JSON.stringify({ type: type })
-                    }).then(r => r.json()).then(d => {
-                        el.textContent = d.success ? (type === 'helpful' ? 'Thank you!' : 'Noted') : (d.message || 'Already voted');
-                    }).catch(() => { el.textContent = 'Try again'; });
-                }
-
-                // Re-orders the review cards already on the page by date, score or helpful votes.
-                function sortReviewsList(mode) {
-                    const box = document.getElementById('verifiedReviewsContainer');
-                    if (!box) return;
-                    const cards = Array.from(box.querySelectorAll('.verified-review-card'));
-                    const num = (el, key) => parseFloat(el.dataset[key] || '0');
-                    const by = {
-                        recent:  (a, b) => num(b, 'date') - num(a, 'date'),
-                        highest: (a, b) => num(b, 'score') - num(a, 'score'),
-                        lowest:  (a, b) => num(a, 'score') - num(b, 'score'),
-                        helpful: (a, b) => num(b, 'helpful') - num(a, 'helpful'),
-                    }[mode] || null;
-                    if (by) cards.sort(by).forEach(c => box.appendChild(c));
-                }
-
-                // Shows the review cards for a guest type ("all" shows every card).
-                function filterReviewsByGuestType(type) {
-                    document.querySelectorAll('#verifiedReviewsContainer .verified-review-card').forEach(c => {
-                        c.style.display = (type === 'all' || c.dataset.guestType === type) ? '' : 'none';
-                    });
-                }
-            </script>
-        </div>
-
-        {{-- Check in. Step out. Experiences Banner (Pb 1:1 Exact Carbon Copy Parity) --}}
-        <div class="card bg-white mb-4 shadow-none overflow-hidden"
-            style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; min-height: 240px;">
-            <div class="row g-0 align-items-stretch" style="min-height: 240px;">
-                {{-- Left White Info Box --}}
-                <div class="col-lg-5 col-md-6 p-4 d-flex flex-column justify-content-between bg-white z-1"
-                    style="border-right: 1px solid #eee;">
-                    <div>
-                        <h4 class="fw-bold text-dark mb-2"
-                            style="font-size: 24px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif; color: #1e293b;">
-                            Check in. Step out.</h4>
-                        <p class="text-secondary mb-3" style="font-size: 13px; line-height: 1.5; color: #475569;">
-                            Experiences on Prime Booking. Because your room is just the beginning.
-                        </p>
-                        <div class="d-flex align-items-center gap-2 mb-4 text-dark"
-                            style="font-size: 13.5px; font-weight: 600;">
-                            <i class="fa-solid fa-person-walking-luggage" style="color: #0f172a; font-size: 16px;"></i>
-                            <span>Exceptional location</span>
-                        </div>
-                    </div>
-                    <div>
-                        <a href="{{ route('services') }}?destination={{ urlencode($property->city ?: 'Chittagong') }}"
-                            class="btn text-white fw-bold px-4 py-2.5 rounded-pill shadow-xs"
-                            style="background-color: #2067e1; font-size: 13px; letter-spacing: 0.3px; border: none;">
-                            SHOW EXPERIENCES
-                        </a>
-                    </div>
-                </div>
-
-                {{-- Right Interactive Map with Pb Floating Property Pin Card --}}
-                <div class="col-lg-7 col-md-6 position-relative p-0 overflow-hidden"
-                    style="min-height: 240px; background: #e5e3df;">
-                    {{-- OpenStreetMap Universal Interactive Map Embed (100% Reliable, Never Blocked) --}}
-                    @php
-                        $mapLat = (float) ($property->latitude ?: 21.4272);
-                        $mapLng = (float) ($property->longitude ?: 92.0058);
-                        $osmBbox = ($mapLng - 0.018) . '%2C' . ($mapLat - 0.012) . '%2C' . ($mapLng + 0.018) . '%2C' . ($mapLat + 0.012);
-                        $osmEmbedUrl = "https://www.openstreetmap.org/export/embed.html?bbox={$osmBbox}&layer=mapnik&marker={$mapLat}%2C{$mapLng}";
-                    @endphp
-                    <iframe width="100%" height="100%"
-                        style="border:0; min-height: 260px; filter: saturate(1.1) contrast(1.05);" loading="lazy"
-                        allowfullscreen src="{{ $osmEmbedUrl }}">
-                    </iframe>
-
-                    {{-- Pb Floating White Property Card Pin on Map --}}
-                    <div class="position-absolute top-50 start-50 translate-middle shadow-lg rounded-2 bg-white d-flex align-items-center gap-2 p-1.5 pe-3"
-                        style="z-index: 10; border: 1px solid #cbd5e1; max-width: 90%; pointer-events: auto;">
-                        <img src="{{ $gallery[0] }}"
-                            alt="{{ $property->name }}"
-                            style="width: 54px; height: 42px; object-fit: cover; border-radius: 4px; flex-shrink: 0;"
-                            onerror="this.onerror=null; this.src='{{ asset('images/placeholder-hotel.svg') }}';">
-                        <div style="line-height: 1.25;">
-                            <strong class="d-block text-dark text-truncate"
-                                style="font-size: 12.5px; font-weight: 700; max-width: 260px;">
-                                {{ $property->name }}
-                            </strong>
-                            <div class="d-flex align-items-center gap-1.5 mt-0.5" style="font-size: 11px;">
-                                <span class="text-warning">
-                                    @for($i = 0; $i < min(5, (int) $property->star_rating); $i++)★@endfor
-                                </span>
-                                <span class="text-muted">|</span>
-                                <span
-                                    class="text-secondary fw-semibold">{{ $hasReviews ? $scoreLabel . ' ' . $score : $scoreLabel }}</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- 13. Property Facilities & Amenities (Full Dynamic Grid) --}}
-        <div id="facilities" class="card pb-card-border p-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="fw-bold text-dark mb-0"
-                    style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 18px;">
-                    <i class="fa-solid fa-list-check text-primary me-2"></i> Facilities &amp; Amenities
-                </h5>
-                <span class="badge bg-light text-secondary border" style="font-size: 12px;">Verified Hotel
-                    Features</span>
-            </div>
-
-            @php
-                // The listing's own amenity names, each with the icon an admin set on that option (Listing options).
-                $amenityCatalog = app(\App\Services\Catalog\CatalogService::class);
-                $amenitiesList = collect(\App\Services\Property\HotelPageData::amenityNames($property))->map(fn ($name) => [
-                    'label' => $name,
-                    'icon'  => $amenityCatalog->find(\App\Models\CatalogOption::PROPERTY_AMENITY, $name)?->icon ?: 'fa-circle-check',
-                ])->all();
-            @endphp
-
-            <div class="row g-3">
-                @forelse($amenitiesList as $item)
-                    <div class="col-md-3 col-6">
-                        <div class="p-2.5 bg-light rounded-3 border d-flex align-items-center gap-2.5 h-100">
-                            <i class="fa-solid {{ $item['icon'] }} text-primary" style="width: 18px; font-size: 14px;"></i>
-                            <span class="fw-semibold text-dark" style="font-size: 12.5px;">{{ $item['label'] }}</span>
-                        </div>
-                    </div>
-                @empty
-                    <div class="col-md-3 col-6">
-                        <div class="p-2.5 bg-light rounded-3 border d-flex align-items-center gap-2 h-100">
-                            <i class="fa-solid fa-circle-info text-secondary"></i>
-                            <span class="fw-semibold text-secondary" style="font-size:12.5px;">No facilities listed yet</span>
-                        </div>
-                    </div>
-                @endforelse
-            </div>
-        </div>
-
-        {{-- 14. Check in. Step out. Map Experience Banner (Screenshot Parity) --}}
-        <div class="card border-0 shadow-xs rounded-3 overflow-hidden bg-white mb-4">
-            <div class="row g-0">
-                <div class="col-lg-5 p-4 d-flex flex-column justify-content-center bg-white">
-                    <h4 class="fw-bold text-dark mb-2"
-                        style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 22px;">
-                        Check in. Step out.
-                    </h4>
-                    <p class="text-secondary small mb-3" style="font-size: 13px;">
-                        Experiences on Prime Booking. Because your room is just the beginning.
-                    </p>
-                    <div class="text-success fw-bold small mb-4" style="font-size: 12.5px;">
-                        <i class="fa-solid fa-location-dot me-1"></i> Excellent location
-                    </div>
-                    <div>
-                        <a href="{{ route('services') }}"
-                            class="btn text-white fw-bold px-4 py-2.5 rounded-pill shadow-xs"
-                            style="background-color: #2067e1; font-size: 13px;">
-                            SHOW EXPERIENCES
-                        </a>
-                    </div>
-                </div>
-                <div class="col-lg-7 position-relative" style="min-height: 200px; background: #e2e8f0;">
-                    <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-                        <rect width="100%" height="100%" fill="#cbd5e1" />
-                        <path d="M 0 50 L 300 50 L 300 150 L 0 150 Z" fill="#93c47d" opacity="0.6" />
-                        <line x1="50" y1="0" x2="50" y2="200" stroke="#ffffff" stroke-width="6" />
-                        <line x1="180" y1="0" x2="180" y2="200" stroke="#ffffff" stroke-width="6" />
-                        <line x1="0" y1="100" x2="400" y2="100" stroke="#ffffff" stroke-width="6" />
-                    </svg>
-
-                    {{-- Property Pin Tooltip --}}
-                    <div class="position-absolute top-50 start-50 translate-middle" style="z-index: 10;">
-                        <div class="bg-white rounded-3 shadow-md p-2 d-flex align-items-center gap-2"
-                            style="border: 1px solid #cbd5e1; width: 260px;">
-                            <img src="{{ $gallery[0] }}"
-                                class="rounded-2" style="width: 45px; height: 45px; object-fit: cover; flex-shrink: 0;"
-                                alt="{{ $property->name }}"
-                                onerror="this.onerror=null; this.src='{{ asset('images/placeholder-hotel.svg') }}';">
-                            <div class="text-truncate">
-                                <strong class="d-block text-dark text-truncate"
-                                    style="font-size: 12px; max-width: 180px;">{{ $property->name }}</strong>
-                                <small class="text-primary fw-bold" style="font-size: 11px;">|
-                                    {{ $hasReviews ? $scoreLabel . ' ' . $score : $scoreLabel }}</small>
-                            </div>
-                        </div>
-                        <div class="text-center mt-1">
-                            <span class="badge rounded-circle p-2 bg-primary text-white shadow-sm"
-                                style="font-size: 14px; background-color: #2067e1 !important;">
-                                <i class="fa-solid fa-bed"></i>
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- 15. Top Destinations Section (100% Authentic Bangladesh Destinations) --}}
-        <div class="mb-4">
-            <h5 class="fw-bold text-dark mb-3" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px;">
-                Top destinations in Bangladesh</h5>
-            <div class="d-flex gap-3 overflow-x-auto pb-2" style="scrollbar-width: thin;">
-                @php
-                    // Admin-managed Featured Destinations (HotelPageData::destinations)
-                        $destinations = $hotelData->destinations(10);
-                @endphp
-                @foreach($destinations as $dest)
-                    <a href="{{ route('search.index') }}?destination={{ urlencode($dest['name']) }}"
-                        class="card border-0 shadow-xs rounded-3 overflow-hidden text-decoration-none text-white flex-shrink-0"
-                        style="width: 170px; height: 120px; position: relative;">
-                        <img src="{{ $dest['img'] }}" class="w-100 h-100" style="object-fit: cover;"
-                            alt="{{ $dest['name'] }}">
-                        <div class="position-absolute bottom-0 start-0 w-100 p-2"
-                            style="background: linear-gradient(to top, rgba(0,0,0,0.85), transparent);">
-                            <strong class="d-block text-white mb-0"
-                                style="font-size: 13.5px; line-height: 1.2;">{{ $dest['name'] }}</strong>
-                            <small class="d-block text-white-50"
-                                style="font-size: 10px; margin-top: 1px;">{{ $dest['tag'] }}</small>
-                        </div>
-                    </a>
                 @endforeach
             </div>
+            <style>
+                .pb-facility-columns { column-count: 4; }
+                @media (max-width: 991.98px) { .pb-facility-columns { column-count: 2; } }
+                @media (max-width: 575.98px) { .pb-facility-columns { column-count: 1; } }
+            </style>
+            @else
+            <div class="d-flex align-items-center gap-2 text-secondary" style="font-size: 13px;">
+                <i class="fa-solid fa-circle-info"></i> <span>No facilities listed yet</span>
+            </div>
+            @endif
         </div>
 
         {{-- 14. Real-Time Location & Interactive Map Section (Screenshot Parity) --}}
@@ -4943,6 +4401,331 @@
             </div>
         </div>
 
+        {{-- 13. Reviews Section Card (Pb 1:1 Exact Carbon Copy Parity) --}}
+        <div id="reviews" class="card bg-white mb-4 shadow-none"
+            style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 24px 28px !important;">
+            {{-- Top Header Row: Title & Verified Badge --}}
+            <div class="d-flex justify-content-between align-items-baseline mb-4 flex-wrap gap-2">
+                <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-1.5"
+                    style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px; font-weight: 800; color: #0f172a;">
+                    <span>Reviews of {{ $property->name }} from real guests</span>
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle text-muted"
+                        style="width: 18px; height: 18px; font-size: 13px; cursor: pointer;"
+                        title="Verified Guest Reviews">
+                        <i class="fa-regular fa-circle-question"></i>
+                    </span>
+                </h4>
+                <div class="text-secondary" style="font-size: 13px;">
+                    <span>Verified reviews provided by </span>
+                    <strong style="color: #003580; font-size: 14.5px; font-weight: 800;">PRIME BOOKING</strong>
+                </div>
+            </div>
+
+            {{-- Pb 1:1 Score & Sub-scores Section --}}
+            {{-- Everything here comes from approved guest reviews (HotelPageData::reviewSummary). --}}
+            <div class="row g-4 align-items-center mb-4">
+                {{-- Left: Pb Blue Speech Bubble Score Badge --}}
+                <div class="col-lg-2 col-md-3 text-start">
+                    <div class="position-relative d-inline-block">
+                        <div class="d-flex align-items-center justify-content-center text-white fw-bold shadow-xs"
+                            style="width: 82px; height: 62px; background-color: #2067e1; border-radius: 18px 18px 18px 0 !important; font-size: 32px; font-weight: 800; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+                            {{ $hasReviews ? $score : '—' }}
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <strong class="d-block text-dark" style="font-size: 15px; font-weight: 800;">
+                            {{ $scoreLabel }}
+                        </strong>
+                        <span class="d-flex align-items-center gap-1 mt-0.5"
+                            style="font-size: 12.5px; color: #2067e1; font-weight: 600;">
+                            <i class="fa-solid fa-circle-check" style="font-size: 13px;"></i>
+                            <span>From {{ $revCount }} {{ \Illuminate\Support\Str::plural('review', $totalReviewsInt) }}</span>
+                        </span>
+                    </div>
+                </div>
+
+                {{-- Right: Pb Green Sub-score Bars (2 Columns) --}}
+                <div class="col-lg-10 col-md-9">
+                    @php
+                        $allCats = collect(\App\Services\Property\HotelPageData::REVIEW_CATEGORIES)
+                            ->map(fn ($label, $key) => collect($reviewCategories)->firstWhere('key', $key) ?? ['key' => $key, 'name' => $label, 'score' => null])
+                            ->values()->all();
+                    @endphp
+                    <div class="row g-x-5 g-y-3" style="font-size: 13px;">
+                        @foreach(array_chunk($allCats, 3) as $colIdx => $catCol)
+                        <div class="col-md-6 d-flex flex-column gap-3 {{ $colIdx === 0 ? 'pe-md-4' : 'ps-md-4' }}">
+                            @foreach($catCol as $cat)
+                            <div>
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span style="color: #334155; font-weight: 500;">{{ $cat['name'] }}</span>
+                                    <strong
+                                        style="color: #137333; font-weight: 700;">{{ $cat['score'] !== null ? number_format((float) $cat['score'], 1) : '—' }}</strong>
+                                </div>
+                                <div class="progress" style="height: 4px; background: #e2e8f0; border-radius: 2px;">
+                                    <div class="progress-bar"
+                                        style="width: {{ $cat['score'] !== null ? min(100, round((float) $cat['score'] * 10)) : 0 }}%; background-color: #137333 !important;">
+                                    </div>
+                                </div>
+                            </div>
+                            @endforeach
+                        </div>
+                        @endforeach
+                    </div>
+
+                </div>
+            </div>
+
+            {{-- Pb Guest Type Dropdown Filter (Exact Screenshot Parity) --}}
+            <div class="mb-3 position-relative" style="max-width: 100%;">
+                <div class="position-relative">
+                    <span class="position-absolute bg-white px-1 fw-semibold"
+                        style="top: -9px; left: 14px; font-size: 11px; color: #2067e1; z-index: 5;">
+                        Guest Type
+                    </span>
+                    <select class="form-select shadow-none fw-bold" id="guestTypeFilterSelect"
+                        onchange="filterReviewsByGuestType(this.value);"
+                        style="border: 1.5px solid #2067e1; border-radius: 8px !important; min-height: 48px; font-size: 13.5px; color: #1e293b; padding-left: 14px; cursor: pointer;">
+                        <option value="all" selected>All guests ({{ $revCount }})</option>
+                    </select>
+                </div>
+            </div>
+
+            {{-- Sort By Row (Pb 1:1 Screenshot Parity) --}}
+            <div class="d-flex align-items-center justify-content-end gap-2 mb-4">
+                <span class="text-dark fw-bold" style="font-size: 13px;">Sort by</span>
+                <select class="form-select form-select-sm shadow-none" id="reviewSortSelect"
+                    onchange="sortReviewsList(this.value);"
+                    style="width: 170px; font-size: 13px; border-color: #cbd5e1; border-radius: 4px; font-weight: 500; padding: 6px 12px;">
+                    <option value="recent" selected>Most recent</option>
+                    <option value="highest">Rating, high to low</option>
+                    <option value="lowest">Rating, low to high</option>
+                    <option value="helpful">Most helpful</option>
+                </select>
+            </div>
+
+            {{-- Verified Guest Reviews List (Pb 1:1 Carbon Copy Format) --}}
+            <div class="d-flex flex-column gap-4 border-top pt-4" id="verifiedReviewsContainer">
+                @php
+                    $guestList = collect($reviews ?? []);
+                @endphp
+
+                @forelse($guestList as $rev)
+                    @php
+                        // Ratings are 1-5 stars; the site shows the 10-point equivalent.
+                        $rScoreNum = round(min(10, (float) $rev->rating * 2), 1);
+                        $rScore = number_format($rScoreNum, 1);
+                        $rComment = trim(strip_tags((string) $rev->comment));
+                        $rTitle = \Illuminate\Support\Str::limit(preg_split('/(?<=[.!?])\s+/', $rComment)[0] ?? $rComment, 110);
+                        $rAuthor = trim((string) ($rev->guest_name ?: ($rev->user->name ?? ''))) ?: 'Verified guest';
+                    @endphp
+                    <div class="row g-4 align-items-start verified-review-card pb-3"
+                        data-guest-type="all" data-score="{{ $rScoreNum }}" data-helpful="{{ (int) $rev->helpful_count }}"
+                        data-date="{{ $rev->created_at?->timestamp }}">
+                        {{-- Left Column: Score, Author --}}
+                        <div class="col-lg-3 col-md-4">
+                            <h5 class="fw-bold text-primary mb-2"
+                                style="font-size: 17.5px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif; color: #2067e1 !important;">
+                                {{ $rScore }} {{ \App\Services\Property\HotelPageData::scoreLabel($rScoreNum) }}
+                            </h5>
+                            <div class="d-flex align-items-center gap-1.5 text-dark fw-bold mb-1" style="font-size: 13px;">
+                                <i class="fa-solid fa-globe text-secondary" style="font-size: 12px;"></i>
+                                <span>{{ $rAuthor }}</span>
+                            </div>
+                        </div>
+
+                        {{-- Right Column: Pb Light Grey Quote Card with Green Plus & Helpful Links --}}
+                        <div class="col-lg-9 col-md-8">
+                            <div class="p-3.5 rounded-3 bg-light"
+                                style="background: #f8fafc !important; border: 1px solid #f1f5f9; border-radius: 10px !important;">
+                                @if($rTitle !== '')
+                                {{-- Quote Header --}}
+                                <strong class="d-block text-dark mb-2.5"
+                                    style="font-size: 13.5px; font-weight: 700; line-height: 1.4; color: #0f172a;">
+                                    “{{ $rTitle }}”
+                                </strong>
+                                @endif
+
+                                @if($rComment !== '')
+                                {{-- Comment with Green Plus Icon (Pb Signature) --}}
+                                <div class="d-flex align-items-start gap-2.5 text-secondary mb-3"
+                                    style="font-size: 12.5px; line-height: 1.6; color: #334155;">
+                                    <span
+                                        class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0 text-white mt-0.5"
+                                        style="width: 17px; height: 17px; background-color: #16a34a; font-size: 10px; font-weight: 900;">
+                                        <i class="fa-solid fa-plus"></i>
+                                    </span>
+                                    <div>
+                                        {{ $rComment }}
+                                    </div>
+                                </div>
+                                @endif
+
+                                @if(!empty($rev->vendor_reply))
+                                <div class="text-secondary mb-2" style="font-size: 12px; border-left: 3px solid #cbd5e1; padding-left: 10px;">
+                                    <strong class="text-dark">Response from the property:</strong> {{ $rev->vendor_reply }}
+                                </div>
+                                @endif
+
+                                {{-- Review Date --}}
+                                <div class="text-secondary" style="font-size: 11.5px; color: #64748b;">
+                                    Reviewed {{ $rev->created_at?->format('F d, Y') }}
+                                </div>
+                            </div>
+
+                            {{-- Helpful Feedback Links: saved through reviews.vote --}}
+                            <div class="d-flex justify-content-end align-items-center gap-2 mt-2"
+                                style="font-size: 12px; color: #334155;">
+                                <span>Did you find this review helpful?</span>
+                                <a href="javascript:void(0)" class="fw-bold text-decoration-none" style="color: #2067e1;"
+                                    onclick="voteReview(this, {{ $rev->id }}, 'helpful');">Yes</a>
+                                <span class="text-muted">|</span>
+                                <a href="javascript:void(0)" class="fw-bold text-decoration-none" style="color: #2067e1;"
+                                    onclick="voteReview(this, {{ $rev->id }}, 'unhelpful');">No</a>
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="text-secondary" style="font-size: 13.5px; min-height: 335px;">
+                        No reviews yet. Guests who stay here can review the property after check-out.
+                        Category scores appear once guests rate their stay.
+                    </div>
+                @endforelse
+            </div>
+            <script>
+                // Saves a helpful / not helpful vote for a review (one vote per review per session).
+                function voteReview(el, id, type) {
+                    const token = document.querySelector('meta[name="csrf-token"]')?.content;
+                    fetch('{{ url('/reviews') }}/' + id + '/vote', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token },
+                        body: JSON.stringify({ type: type })
+                    }).then(r => r.json()).then(d => {
+                        el.textContent = d.success ? (type === 'helpful' ? 'Thank you!' : 'Noted') : (d.message || 'Already voted');
+                    }).catch(() => { el.textContent = 'Try again'; });
+                }
+
+                // Re-orders the review cards already on the page by date, score or helpful votes.
+                function sortReviewsList(mode) {
+                    const box = document.getElementById('verifiedReviewsContainer');
+                    if (!box) return;
+                    const cards = Array.from(box.querySelectorAll('.verified-review-card'));
+                    const num = (el, key) => parseFloat(el.dataset[key] || '0');
+                    const by = {
+                        recent:  (a, b) => num(b, 'date') - num(a, 'date'),
+                        highest: (a, b) => num(b, 'score') - num(a, 'score'),
+                        lowest:  (a, b) => num(a, 'score') - num(b, 'score'),
+                        helpful: (a, b) => num(b, 'helpful') - num(a, 'helpful'),
+                    }[mode] || null;
+                    if (by) cards.sort(by).forEach(c => box.appendChild(c));
+                }
+
+                // Shows the review cards for a guest type ("all" shows every card).
+                function filterReviewsByGuestType(type) {
+                    document.querySelectorAll('#verifiedReviewsContainer .verified-review-card').forEach(c => {
+                        c.style.display = (type === 'all' || c.dataset.guestType === type) ? '' : 'none';
+                    });
+                }
+            </script>
+        </div>
+
+        {{-- Check in. Step out. Experiences Banner (Pb 1:1 Exact Carbon Copy Parity) --}}
+        <div class="card bg-white mb-4 shadow-none overflow-hidden"
+            style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; min-height: 240px;">
+            <div class="row g-0 align-items-stretch" style="min-height: 240px;">
+                {{-- Left White Info Box --}}
+                <div class="col-lg-5 col-md-6 p-4 d-flex flex-column justify-content-between bg-white z-1"
+                    style="border-right: 1px solid #eee;">
+                    <div>
+                        <h4 class="fw-bold text-dark mb-2"
+                            style="font-size: 24px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif; color: #1e293b;">
+                            Check in. Step out.</h4>
+                        <p class="text-secondary mb-3" style="font-size: 13px; line-height: 1.5; color: #475569;">
+                            Experiences on Prime Booking. Because your room is just the beginning.
+                        </p>
+                        <div class="d-flex align-items-center gap-2 mb-4 text-dark"
+                            style="font-size: 13.5px; font-weight: 600;">
+                            <i class="fa-solid fa-person-walking-luggage" style="color: #0f172a; font-size: 16px;"></i>
+                            @php $closest = $property->nearby_list[0] ?? null; @endphp
+                            <span>{{ $closest ? ($closest['distance'] ? $closest['distance'] . ' to ' : '') . $closest['name'] : ($property->area ?: $property->city ?: '—') }}</span>
+                        </div>
+                    </div>
+                    <div>
+                        <a href="{{ route('services') }}?destination={{ urlencode($property->city ?: 'Chittagong') }}"
+                            class="btn text-white fw-bold px-4 py-2.5 rounded-pill shadow-xs"
+                            style="background-color: #2067e1; font-size: 13px; letter-spacing: 0.3px; border: none;">
+                            SHOW EXPERIENCES
+                        </a>
+                    </div>
+                </div>
+
+                {{-- Right Interactive Map with Pb Floating Property Pin Card --}}
+                <div class="col-lg-7 col-md-6 position-relative p-0 overflow-hidden"
+                    style="min-height: 240px; background: #e5e3df;">
+                    {{-- OpenStreetMap Universal Interactive Map Embed (100% Reliable, Never Blocked) --}}
+                    @php
+                        $mapLat = (float) ($property->latitude ?: 21.4272);
+                        $mapLng = (float) ($property->longitude ?: 92.0058);
+                        $osmBbox = ($mapLng - 0.018) . '%2C' . ($mapLat - 0.012) . '%2C' . ($mapLng + 0.018) . '%2C' . ($mapLat + 0.012);
+                        $osmEmbedUrl = "https://www.openstreetmap.org/export/embed.html?bbox={$osmBbox}&layer=mapnik&marker={$mapLat}%2C{$mapLng}";
+                    @endphp
+                    <iframe width="100%" height="100%"
+                        style="border:0; min-height: 260px; filter: saturate(1.1) contrast(1.05);" loading="lazy"
+                        allowfullscreen src="{{ $osmEmbedUrl }}">
+                    </iframe>
+
+                    {{-- Pb Floating White Property Card Pin on Map --}}
+                    <div class="position-absolute top-50 start-50 translate-middle shadow-lg rounded-2 bg-white d-flex align-items-center gap-2 p-1.5 pe-3"
+                        style="z-index: 10; border: 1px solid #cbd5e1; max-width: 90%; pointer-events: auto;">
+                        <img src="{{ $gallery[0] }}"
+                            alt="{{ $property->name }}"
+                            style="width: 54px; height: 42px; object-fit: cover; border-radius: 4px; flex-shrink: 0;"
+                            onerror="this.onerror=null; this.src='{{ asset('images/placeholder-hotel.svg') }}';">
+                        <div style="line-height: 1.25;">
+                            <strong class="d-block text-dark text-truncate"
+                                style="font-size: 12.5px; font-weight: 700; max-width: 260px;">
+                                {{ $property->name }}
+                            </strong>
+                            <div class="d-flex align-items-center gap-1.5 mt-0.5" style="font-size: 11px;">
+                                <span class="text-warning">
+                                    @for($i = 0; $i < min(5, (int) $property->star_rating); $i++)★@endfor
+                                </span>
+                                <span class="text-muted">|</span>
+                                <span
+                                    class="text-secondary fw-semibold">{{ $hasReviews ? $scoreLabel . ' ' . $score : $scoreLabel }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- 15. Top Destinations Section (100% Authentic Bangladesh Destinations) --}}
+        <div class="mb-4">
+            <h5 class="fw-bold text-dark mb-3" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px;">
+                Top destinations in Bangladesh</h5>
+            <div class="d-flex gap-3 overflow-x-auto pb-2" style="scrollbar-width: thin;">
+                @php
+                    // Admin-managed Featured Destinations (HotelPageData::destinations)
+                        $destinations = $hotelData->destinations(10);
+                @endphp
+                @foreach($destinations as $dest)
+                    <a href="{{ route('search.index') }}?destination={{ urlencode($dest['name']) }}"
+                        class="card border-0 shadow-xs rounded-3 overflow-hidden text-decoration-none text-white flex-shrink-0"
+                        style="width: 170px; height: 120px; position: relative;">
+                        <img src="{{ $dest['img'] }}" class="w-100 h-100" style="object-fit: cover;"
+                            alt="{{ $dest['name'] }}">
+                        <div class="position-absolute bottom-0 start-0 w-100 p-2"
+                            style="background: linear-gradient(to top, rgba(0,0,0,0.85), transparent);">
+                            <strong class="d-block text-white mb-0"
+                                style="font-size: 13.5px; line-height: 1.2;">{{ $dest['name'] }}</strong>
+                            <small class="d-block text-white-50"
+                                style="font-size: 10px; margin-top: 1px;">{{ $dest['tag'] }}</small>
+                        </div>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+
         {{-- 16. Discover new places Section (Screenshot Parity) --}}
         <div class="mb-4 position-relative">
             <h5 class="fw-bold text-dark mb-3" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20px;">
@@ -5012,107 +4795,6 @@
             </div>
         </div>
 
-        {{-- 15. Frequently Asked Questions (Pb FAQ Accordion Parity) --}}
-        <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white" id="faqs">
-            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                <div>
-                    <h5 class="fw-bold text-dark mb-1" style="font-family: 'Plus Jakarta Sans', sans-serif;">
-                        <i class="fa-solid fa-circle-question text-primary me-2"></i>Frequently Asked Questions
-                    </h5>
-                    <small class="text-muted">Important stay details, check-in policies, and guest amenities for
-                        {{ $property->name }}.</small>
-                </div>
-                <a href="{{ route('contact') }}" class="btn btn-outline-primary btn-sm fw-semibold rounded-pill px-3">
-                    <i class="fa-solid fa-headset me-1"></i> Ask a Question
-                </a>
-            </div>
-
-            <div class="accordion accordion-flush" id="hotelFaqAccordion">
-
-                {{-- FAQ 1: Check-in / Check-out --}}
-                <div class="accordion-item border rounded-3 mb-2 overflow-hidden">
-                    <h2 class="accordion-header" id="faqHeading1">
-                        <button class="accordion-button fw-bold text-dark collapsed" type="button"
-                            data-bs-toggle="collapse" data-bs-target="#faqCollapse1" aria-expanded="false"
-                            aria-controls="faqCollapse1" style="font-size: 14.5px;">
-                            What are the check-in and check-out times at {{ $property->name }}?
-                        </button>
-                    </h2>
-                    <div id="faqCollapse1" class="accordion-collapse collapse" aria-labelledby="faqHeading1"
-                        data-bs-parent="#hotelFaqAccordion">
-                        <div class="accordion-body text-secondary" style="font-size: 13.5px; line-height: 1.6;">
-                            Check-in: <strong>{{ $facts['check_in'] ?? '—' }}</strong>. Check-out:
-                            <strong>{{ $facts['check_out'] ?? '—' }}</strong>.
-                        </div>
-                    </div>
-                </div>
-
-                {{-- FAQ 2: Breakfast --}}
-                <div class="accordion-item border rounded-3 mb-2 overflow-hidden">
-                    <h2 class="accordion-header" id="faqHeading2">
-                        <button class="accordion-button fw-bold text-dark collapsed" type="button"
-                            data-bs-toggle="collapse" data-bs-target="#faqCollapse2" aria-expanded="false"
-                            aria-controls="faqCollapse2" style="font-size: 14.5px;">
-                            Does this property serve breakfast?
-                        </button>
-                    </h2>
-                    <div id="faqCollapse2" class="accordion-collapse collapse" aria-labelledby="faqHeading2"
-                        data-bs-parent="#hotelFaqAccordion">
-                        <div class="accordion-body text-secondary" style="font-size: 13.5px; line-height: 1.6;">
-                            @php $roomsWithBreakfast = $property->rooms->where('status', 'active')->where('breakfast_included', true)->count(); @endphp
-                            {{ $facts['breakfast'] ?? 'The property has not said whether it serves breakfast.' }}
-                            @if($roomsWithBreakfast > 0)
-                                {{ $roomsWithBreakfast }} {{ \Illuminate\Support\Str::plural('room type', $roomsWithBreakfast) }} include breakfast in the price.
-                            @endif
-                        </div>
-                    </div>
-                </div>
-
-                {{-- FAQ 3: Airport Transfer --}}
-                <div class="accordion-item border rounded-3 mb-2 overflow-hidden">
-                    <h2 class="accordion-header" id="faqHeading3">
-                        <button class="accordion-button fw-bold text-dark collapsed" type="button"
-                            data-bs-toggle="collapse" data-bs-target="#faqCollapse3" aria-expanded="false"
-                            aria-controls="faqCollapse3" style="font-size: 14.5px;">
-                            Can {{ $property->name }} arrange airport transfer?
-                        </button>
-                    </h2>
-                    <div id="faqCollapse3" class="accordion-collapse collapse" aria-labelledby="faqHeading3"
-                        data-bs-parent="#hotelFaqAccordion">
-                        <div class="accordion-body text-secondary" style="font-size: 13.5px; line-height: 1.6;">
-                            {{ $facts['airport_transfer'] ?? 'The property has not said whether it offers an airport transfer.' }}{{ $property->airport_transfer === 'paid' && $property->airport_transfer_fee ? ' You can add it at checkout.' : '' }}
-                            @if($facts['airport']) Nearest airport: {{ $facts['airport'] }}. @endif
-                        </div>
-                    </div>
-                </div>
-
-                {{-- FAQ 4: Cancellation Policy --}}
-                <div class="accordion-item border rounded-3 mb-2 overflow-hidden">
-                    <h2 class="accordion-header" id="faqHeading4">
-                        <button class="accordion-button fw-bold text-dark collapsed" type="button"
-                            data-bs-toggle="collapse" data-bs-target="#faqCollapse4" aria-expanded="false"
-                            aria-controls="faqCollapse4" style="font-size: 14.5px;">
-                            What is the cancellation policy for this hotel?
-                        </button>
-                    </h2>
-                    <div id="faqCollapse4" class="accordion-collapse collapse" aria-labelledby="faqHeading4"
-                        data-bs-parent="#hotelFaqAccordion">
-                        <div class="accordion-body text-secondary" style="font-size: 13.5px; line-height: 1.6;">
-                            @if($property->cancellation_policy)
-                                {{ $property->cancellation_policy }}
-                            @elseif($property->free_cancellation)
-                                This stay is marked <strong>Free Cancellation</strong>. Each room rate shows its own terms,
-                                and you can cancel from your Prime Booking account.
-                            @else
-                                Standard hotel cancellation terms apply. Cancellation terms are highlighted explicitly under
-                                each individual room rate selection.
-                            @endif
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
 
     </div>
 

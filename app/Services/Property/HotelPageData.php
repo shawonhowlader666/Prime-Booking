@@ -217,6 +217,66 @@ class HotelPageData
     }
 
     /**
+     * The "Amenities and facilities" card: the listing's own amenities sorted into guest-facing groups,
+     * plus the languages spoken and the room facilities every room on sale has. Empty groups are left out.
+     *
+     * @return list<array{title:string, items:list<array{label:string, icon:string}>}>
+     */
+    public function facilityColumns(Property $property): array
+    {
+        $groups = [
+            'Internet access'                => ['wi-fi', 'wifi', 'internet', 'lan'],
+            'Things to do, ways to relax'    => ['pool', 'spa', 'massage', 'sauna', 'steam', 'hot tub', 'fitness', 'gym', 'garden', 'beach', 'tennis', 'badminton', 'billiard', 'games', 'water', 'canoe', 'fishing', 'hiking', 'tour', 'body', 'entertainment', 'golf', 'bicycle rental', 'library', 'boat', 'golf'],
+            'Dining, drinking, and snacking' => ['restaurant', 'bar', 'coffee', 'breakfast', 'room service', 'bbq', 'snack', 'vending', 'happy hour', 'food', 'grocery', 'dining', 'cafe'],
+            'For the kids'                   => ['kids', 'child', 'family', 'babysit', 'playground'],
+            'Access'                         => ['front desk', 'check-in', 'check-out', 'security', 'cctv', 'fire', 'smoke', 'smoking', 'wheelchair', 'disabled', 'pets', 'soundproof', 'first aid', 'elevator'],
+            'Getting around'                 => ['airport', 'shuttle', 'car ', 'car hire', 'parking', 'taxi', 'bicycle parking', 'ev charging', 'valet'],
+        ];
+        $catalog = app(\App\Services\Catalog\CatalogService::class);
+        $icon = fn (string $group, string $name) => $catalog->find($group, $name)?->icon ?: 'fa-check';
+
+        $sorted = array_fill_keys(array_keys($groups), []);
+        $sorted['Services and conveniences'] = [];
+        foreach (self::amenityNames($property) as $name) {
+            $lower = mb_strtolower($name) . ' ';
+            $home = 'Services and conveniences';
+            foreach ($groups as $title => $words) {
+                if (array_filter($words, fn ($w) => str_contains($lower, $w))) {
+                    $home = $title;
+                    break;
+                }
+            }
+            $sorted[$home][] = ['label' => $name, 'icon' => $icon(\App\Models\CatalogOption::PROPERTY_AMENITY, $name)];
+        }
+
+        $out = [];
+        $languages = array_values(array_filter((array) $property->languages_spoken, 'is_string'));
+        if ($languages) {
+            $out[] = ['title' => 'Languages spoken', 'items' => array_map(fn ($l) => ['label' => $l, 'icon' => 'fa-language'], $languages)];
+        }
+        foreach (['Internet access', 'Things to do, ways to relax', 'Dining, drinking, and snacking', 'Services and conveniences', 'For the kids', 'Access', 'Getting around'] as $title) {
+            if ($sorted[$title]) {
+                $out[] = ['title' => $title, 'items' => $sorted[$title]];
+            }
+        }
+
+        // Room facilities that every room on sale has.
+        $rooms = $property->rooms->where('status', 'active');
+        if ($rooms->isNotEmpty()) {
+            $common = null;
+            foreach ($rooms as $room) {
+                $list = array_merge((array) $room->facilities, (array) $room->bathroom_features);
+                $common = $common === null ? $list : array_values(array_intersect($common, $list));
+            }
+            if ($common) {
+                $out[] = ['title' => 'Available in all rooms', 'items' => array_map(fn ($f) => ['label' => $f, 'icon' => $icon(\App\Models\CatalogOption::ROOM_FACILITY, $f)], array_values(array_unique($common)))];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * The listing's amenities grouped for the "Staycation offers" card. Empty groups are left out.
      *
      * @return list<array{key:string,label:string,icon:string,items:list<string>}>

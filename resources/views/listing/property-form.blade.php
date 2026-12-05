@@ -527,6 +527,27 @@
                             @error('location_score')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             <div class="form-text">Blank = no location rating shown.</div>
                         </div>
+                        <div class="col-12"><div class="form-label mb-0 mt-1">Rating on another booking site<span class="opt">optional · shown with the site's name and link until this hotel has its own reviews</span></div></div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="f_ext_src">Site name</label>
+                            <input type="text" id="f_ext_src" name="external_rating_source" class="form-control" maxlength="60" value="{{ old('external_rating_source', $property->external_rating_source) }}" placeholder="e.g. Agoda">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label" for="f_ext_score">Score (0–10)</label>
+                            <input type="number" id="f_ext_score" name="external_rating_score" min="0" max="10" step="0.1" class="form-control" value="{{ old('external_rating_score', $property->external_rating_score) }}" placeholder="7.8">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label" for="f_ext_label">Label</label>
+                            <input type="text" id="f_ext_label" name="external_rating_label" maxlength="40" class="form-control" value="{{ old('external_rating_label', $property->external_rating_label) }}" placeholder="Very good">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label" for="f_ext_count">Reviews</label>
+                            <input type="number" id="f_ext_count" name="external_rating_count" min="0" class="form-control" value="{{ old('external_rating_count', $property->external_rating_count) }}" placeholder="434">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="f_ext_url">Link to the rating</label>
+                            <input type="url" id="f_ext_url" name="external_rating_url" maxlength="500" class="form-control" value="{{ old('external_rating_url', $property->external_rating_url) }}" placeholder="https://…">
+                        </div>
                         <div class="col-md-4">
                             <x-listing.option-input name="ribbon_badge" :group="Opt::RIBBON_BADGE" :value="$property->ribbon_badge" label="Photo ribbon badge" placeholder="Blank = no badge" help="Printed over the hotel photo in search results. Use only a claim that is true." icon="fa-award" :addable="$isAdmin" />
                         </div>

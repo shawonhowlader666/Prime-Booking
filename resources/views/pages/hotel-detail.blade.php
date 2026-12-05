@@ -1414,6 +1414,10 @@
                     return count($parts) > 1 ? $parts[0] . ' ' . mb_strtoupper(mb_substr(end($parts), 0, 1)) . '.' : $parts[0];
                 };
             @endphp
+            @php
+                // No own reviews yet: the admin-entered rating from another booking site, with its name and link.
+                $extRating = ! $hasReviews && $property->external_rating_source && (float) $property->external_rating_score > 0 && (int) $property->external_rating_count > 0;
+            @endphp
             <div id="reviews-summary" class="card pb-card-border mb-3"
                 style="border: 1px solid #dddfe2 !important; border-radius: 4px !important; padding: 16px !important; background: #ffffff;">
                 {{-- Header: Score Badge + Summary + See All --}}
@@ -1421,21 +1425,26 @@
                     {{-- Blue Rating Badge (Pb Speech Bubble: 3 rounded corners, bottom-left sharp 0px) --}}
                     <div class="d-flex align-items-center justify-content-center text-white fw-bold flex-shrink-0"
                         style="width: 48px; height: 44px; background-color: #2067e1; border-radius: 14px 14px 14px 0 !important; font-size: 22px; font-weight: 800; letter-spacing: -0.5px; line-height: 1;">
-                        {{ $hasReviews ? $score : '—' }}
+                        {{ $hasReviews ? $score : ($extRating ? number_format((float) $property->external_rating_score, 1) : '—') }}
                     </div>
                     {{-- Rating Summary & Review Count --}}
                     <div class="flex-grow-1" style="line-height: 1.25; min-width: 0;">
                         <div class="d-flex align-items-baseline justify-content-between">
                             <strong class="pb-slot-inline-note"
                                 style="font-size: 17px; font-weight: 700; color: #2067e1; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-                                {{ $scoreLabel }}
+                                {{ $extRating ? ($property->external_rating_label ?: \App\Services\Property\HotelPageData::scoreLabel((float) $property->external_rating_score)) : $scoreLabel }}
                             </strong>
                             <a href="#reviews" class="text-decoration-none"
                                 style="color: #2067e1; font-size: 13px; font-weight: 600;">See all</a>
                         </div>
                         <div class="mt-0.5"
                             style="font-size: 13px; color: #536279; font-weight: 400; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+                            @if($extRating)
+                                {{ number_format((int) $property->external_rating_count) }} reviews on
+                                @if($property->external_rating_url)<a href="{{ $property->external_rating_url }}" target="_blank" rel="noopener nofollow" style="color: #2067e1;">{{ $property->external_rating_source }}</a>@else{{ $property->external_rating_source }}@endif
+                            @else
                             {{ $revCount }} {{ \Illuminate\Support\Str::plural('review', $totalReviewsInt) }}
+                            @endif
                         </div>
                     </div>
                 </div>

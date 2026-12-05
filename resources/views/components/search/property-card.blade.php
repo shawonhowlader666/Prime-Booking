@@ -385,6 +385,12 @@
     if (! $show('strike_price'))    { $origPrice = null; $discount = null; }
     if (! $show('free_cancel'))     { $hasFreeCancel = false; }
     $showReview = $show('review_score');
+    // Rating from another booking site (admin-entered numbers, shown with the site's name) until own reviews exist.
+    $extSource = trim((string) $get('external_rating_source', ''));
+    $extScore  = (float) $get('external_rating_score', 0);
+    $extCount  = (int) $get('external_rating_count', 0);
+    $hasExternal = ! $hasReviews && $extSource !== '' && $extScore > 0 && $extCount > 0;
+    $extLabel  = trim((string) $get('external_rating_label', '')) ?: \App\Services\Property\HotelPageData::scoreLabel($extScore);
     // Top bar: the first result on page 1 when the guest searched for this hotel by name.
     $searchedText = mb_strtolower(trim((string) request('destination', '')));
     $nameLower    = mb_strtolower($name);
@@ -600,10 +606,18 @@
               
               {{-- Review Score Box with Pb Typo --}}
               <div class="Box-sc-kv6pi1-0 krcUda PropertyCard__PricingHeadliner" style="text-align: right; width: 100%;">
-                @if($isNewListing && ! $hasReviews)
+                @if($isNewListing && ! $hasReviews && ! ($hasExternal && $showReview))
                   <span style="display: inline-block; background: #e6f4ea; color: #1e7b34; font-size: 11.5px; padding: 2px 8px; border-radius: 3px; margin-bottom: 4px;">New to Prime Booking</span>
                 @endif
-                @if($showReview && ($hasReviews || ! $isNewListing))
+                @if($showReview && $hasExternal)
+                  <div class="abb64-items-end abb64-flex abb64-flex-col" data-element-name="property-card-external-review" style="display: flex; flex-direction: column; align-items: flex-end;" aria-label="Rated {{ number_format($extScore, 1) }} on {{ $extSource }} from {{ number_format($extCount) }} reviews">
+                    <div style="display: flex; align-items: baseline; justify-content: flex-end; gap: 5px;">
+                      <span style="background: #2067e1; color: #fff; font-weight: 700; font-size: 13px; line-height: 1; padding: 3px 5px; border-radius: 4px;">{{ number_format($extScore, 1) }}</span>
+                      <span style="color: #2067e1; font-weight: 700; font-size: 15px; line-height: 1.2;">{{ $extLabel }}</span>
+                    </div>
+                    <span style="color: #687176; font-size: 11px; margin-top: 2px;">{{ number_format($extCount) }} reviews on {{ $extSource }}</span>
+                  </div>
+                @elseif($showReview && ($hasReviews || ! $isNewListing))
                 <div class="ReviewWithDemographic" data-element-name="ReviewWithDemographic" role="button" tabindex="0">
                   {{-- No reviews: "—" on the score line and "No reviews yet" on the small line, so the block stays narrow and
                        never pushes the price under it on 320px phones (same two lines, same height). --}}

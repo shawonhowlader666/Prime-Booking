@@ -93,6 +93,7 @@ class Property extends Model
         'parking_fee', 'internet', 'year_renovated', 'room_voltage', 'is_preferred',
         'area', 'couple_policy', 'id_required', 'vat_percent', 'service_charge_percent', 'accessibility',
         'card_hidden', 'card_deal_badge',
+        'external_rating_source', 'external_rating_score', 'external_rating_label', 'external_rating_count', 'external_rating_url',
     ];
 
     /** @var array<string, string> */
@@ -109,6 +110,8 @@ class Property extends Model
         'payment_methods'         => 'array',
         'accessibility'           => 'array',
         'card_hidden'             => 'array',
+        'external_rating_score'   => 'decimal:1',
+        'external_rating_count'   => 'integer',
         'id_required'             => 'boolean',
         'vat_percent'             => 'decimal:2',
         'service_charge_percent'  => 'decimal:2',
@@ -158,6 +161,7 @@ class Property extends Model
         'amenities', 'is_featured', 'status',
         'feature_snippet', 'ribbon_badge', 'is_sold_out', 'is_preferred',
         'card_hidden', 'card_deal_badge', 'approved_at', 'created_at',
+        'external_rating_source', 'external_rating_score', 'external_rating_label', 'external_rating_count', 'external_rating_url',
     ];
 
     /**

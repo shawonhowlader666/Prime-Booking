@@ -136,6 +136,11 @@ class PropertyFormService
                 'vendor_id'       => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'vendor')],
                 'location_score'  => 'nullable|numeric|min:0|max:10',
                 'ribbon_badge'    => 'nullable|string|max:100',
+                'external_rating_source' => 'nullable|string|max:60',
+                'external_rating_score'  => 'nullable|numeric|min:0|max:10',
+                'external_rating_label'  => 'nullable|string|max:40',
+                'external_rating_count'  => 'nullable|integer|min:0|max:10000000',
+                'external_rating_url'    => 'nullable|url|max:500',
                 'is_preferred'    => 'nullable|boolean',
             ];
         }
@@ -547,6 +552,20 @@ class PropertyFormService
         // Location rating as researched by the platform; blank means "not rated" (the page shows no score).
         if ($request->has('location_score') || $creating) {
             $attrs['location_score'] = $request->filled('location_score') ? round((float) $request->input('location_score'), 1) : null;
+        }
+
+        // Rating on another booking site, shown with its name and link: numbers only, never review texts.
+        foreach (['external_rating_source', 'external_rating_label', 'external_rating_url'] as $f) {
+            if ($request->has($f) || $creating) {
+                $val = trim((string) $request->input($f, ''));
+                $attrs[$f] = $val !== '' ? $val : null;
+            }
+        }
+        if ($request->has('external_rating_score') || $creating) {
+            $attrs['external_rating_score'] = $request->filled('external_rating_score') ? round((float) $request->input('external_rating_score'), 1) : null;
+        }
+        if ($request->has('external_rating_count') || $creating) {
+            $attrs['external_rating_count'] = $request->filled('external_rating_count') ? (int) $request->input('external_rating_count') : null;
         }
 
         if ($creating) {

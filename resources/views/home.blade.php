@@ -614,7 +614,7 @@
                     @foreach($bdPopularDests as $idst)
                     <a href="{{ route('search.index') }}?destination={{ urlencode($idst['name']) }}" class="text-decoration-none flex-shrink-0" style="display: block; width: 170px;">
                         <div style="background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; transition: transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 8px 20px rgba(0,0,0,0.08)';" onmouseout="this.style.transform='none'; this.style.boxShadow='none';">
-                            <img src="{{ $idst['img'] }}" alt="{{ $idst['name'] }}" style="width: 100%; height: 110px; object-fit: cover;">
+                            <img src="{{ $idst['img'] }}" alt="{{ $idst['name'] }}" style="width: 100%; height: 110px; object-fit: cover;" loading="lazy" onerror="this.onerror=null;this.src='{{ asset('images/placeholder-hotel.svg') }}'">
                             <div style="padding: 10px 12px; text-align: left;">
                                 <div style="font-weight: 700; font-size: 14px; color: #1e293b; line-height: 1.2; margin-bottom: 2px;">
                                     {{ $idst['name'] }}
@@ -678,7 +678,7 @@
                     @if(!empty($dest->video_url))
                         <video src="{{ $dest->video_url }}" class="w-100 h-100" style="object-fit: cover; transition: transform 0.6s ease;" autoplay loop muted playsinline></video>
                     @else
-                        <img src="{{ $dest->image_url }}" class="w-100 h-100" style="object-fit: cover; transition: transform 0.6s ease;" alt="{{ $dest->name }}">
+                        <img src="{{ $dest->image_url }}" class="w-100 h-100" style="object-fit: cover; transition: transform 0.6s ease;" alt="{{ $dest->name }}" loading="lazy" onerror="this.onerror=null;this.src='{{ asset('images/placeholder-hotel.svg') }}'">
                     @endif
                     
                     {{-- Dark Gradient Overlay --}}
@@ -959,7 +959,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 @foreach($destinations as $dest)
                 <a href="{{ route('search.index') }}?destination={{ urlencode($dest->city) }}" class="text-decoration-none text-dark flex-shrink-0" style="width:190px;">
                     <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="width:190px;transition:transform .2s,box-shadow .2s;" onmouseover="this.style.transform='translateY(-4px)';this.style.boxShadow='0 12px 28px rgba(0,0,0,0.14)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
-                        <img src="{{ $dest->image_url }}" style="height:140px;width:100%;object-fit:cover;" alt="{{ $dest->city }} Hotels" loading="lazy">
+                        <img src="{{ $dest->image_url }}" style="height:140px;width:100%;object-fit:cover;" alt="{{ $dest->city }} Hotels" loading="lazy" onerror="this.onerror=null;this.src='{{ asset('images/placeholder-hotel.svg') }}'">
                         <div class="card-body p-3">
                             <h6 class="fw-bold mb-0" style="font-size:14px;">{{ $dest->city ?: $dest->name }}</h6>
                             <small class="text-muted" style="font-size:12px;">

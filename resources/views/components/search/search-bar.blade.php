@@ -315,7 +315,7 @@
                             <i class="fa-solid fa-circle-xmark text-secondary" id="pbClearDestinationBtn" style="cursor: pointer; font-size: 1.1rem; display: {{ request('destination') ? 'inline-block' : 'none' }};" title="Clear destination"></i>
                             {{-- Nearby: one tap searches hotels around the user's GPS position --}}
                             <button type="button" id="pbNearbyBtn" onclick="useHomeCurrentLocation(event)" title="{{ __('Hotels near me') }}" aria-label="{{ __('Hotels near me') }}"
-                                    style="flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; border: 1px solid {{ request('lat') ? '#2067e1' : '#cbd5e1' }}; background: {{ request('lat') ? '#e9f2ff' : '#ffffff' }}; color: #2067e1; border-radius: 20px; padding: 5px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                                    style="flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; border: 1px solid {{ request('lat') ? '#2067e1' : '#cbd5e1' }}; background: transparent; color: #2067e1; border-radius: 20px; padding: 5px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;">
                                 <i id="pbNearbyIcon" class="fa-solid fa-location-crosshairs"></i><span class="pb-nearby-label">{{ __('Nearby') }}</span>
                             </button>
                         </div>

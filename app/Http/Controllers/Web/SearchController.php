@@ -41,6 +41,10 @@ class SearchController extends Controller
 
         $hotels = [];
         $withoutLocation = 0;
+        $catalog  = app(\App\Services\Catalog\CatalogService::class);
+        $savedIds = auth()->check()
+            ? \App\Models\Wishlist::where('user_id', auth()->id())->pluck('property_id')->flip()->all()
+            : [];
 
         foreach ($results['merged_results'] ?? [] as $item) {
             $lat = (float) ($item->latitude ?? 0);
@@ -56,6 +60,13 @@ class SearchController extends Controller
             $score      = $reviews > 0 ? (float) ($item->rating_score ?? 0) : 0.0;
             $hasReviews = $reviews > 0 && $score > 0;
             $roomsLeft  = $item->available_rooms_for_dates ?? null;
+            $locScore   = (float) ($item->location_score ?? 0);
+
+            // Gallery for the card: the hotel's own photos only (no stock pictures), at most 10.
+            $photos = collect(array_merge([$item->primary_image], is_array($item->images) ? $item->images : []))
+                ->filter(fn ($p) => is_string($p) && trim($p) !== '' && !\App\Services\Property\HotelPageData::isStockPhoto($p))
+                ->unique()->take(10)
+                ->map(fn ($p) => media_url($p, ''))->filter()->values()->all();
 
             $hotels[] = [
                 'id'        => (int) $item->id,
@@ -73,6 +84,17 @@ class SearchController extends Controller
                 'reviews'   => $reviews,
                 'sold_out'  => $roomsLeft !== null && (int) $roomsLeft === 0,
                 'image'     => media_url($item->primary_image, asset('images/placeholder-hotel.svg')),
+                'images'    => $photos,
+                'area'      => trim((string) ($item->area ?? '')),
+                'type'      => $item->type ? $catalog->propertyTypeLabel($item->type) : '',
+                'loc_score' => $locScore > 0 ? number_format($locScore, 1) : null,
+                'free_cancel' => (bool) ($item->free_cancellation ?? false),
+                'no_card'   => (bool) ($item->no_credit_card_required ?? false),
+                'rooms_left' => $roomsLeft !== null && (int) $roomsLeft > 0 && (int) $roomsLeft <= 5 ? (int) $roomsLeft : null,
+                'discount'  => $original > $price && $price > 0 ? (int) round((1 - $price / $original) * 100) : 0,
+                'landmark'  => trim((string) ($item->nearest_landmark ?? '')),
+                'snippet'   => trim((string) ($item->feature_snippet ?? '')),
+                'saved'     => isset($savedIds[(int) $item->id]),
                 'url'       => $item->slug
                     ? route('hotel.show', ['slug' => $item->slug] + $carry)
                     : route('hotels.show', ['id' => $item->id] + $carry),

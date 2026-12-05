@@ -282,6 +282,33 @@ class HotelPageData
             ];
         }
 
+        // Then the listing's own stand-out facilities, so a new hotel without reviews still has highlights.
+        $byName = [];
+        foreach (self::amenityNames($property) as $n) {
+            $byName[mb_strtolower($n)] = $n;
+        }
+        $activityWords = ['pool', 'spa', 'massage', 'fitness', 'tennis', 'badminton', 'tour', 'water', 'hiking', 'fishing', 'canoe', 'games', 'billiard', 'sauna', 'beach'];
+        $activities = array_values(array_filter($byName, fn ($n) => (bool) array_filter($activityWords, fn ($w) => str_contains(mb_strtolower($n), $w))));
+        if (count($activities) >= 3) {
+            $out[] = ['title' => 'Great for activities', 'text' => 'Things to do: ' . implode(', ', array_slice($activities, 0, 3)) . ' and more.', 'quote' => null, 'fa' => 'fa-person-swimming'];
+        }
+        $transfer = ['free' => 'Free airport transfer for guests.', 'paid' => 'Available on request; extra charges apply.'][$property->airport_transfer ?? ''] ?? null;
+        $facts = [
+            'private beach'            => ['Private beach', null, 'fa-umbrella-beach'],
+            'airport transfer'         => ['Airport transfer', $transfer, 'fa-van-shuttle'],
+            'front desk (24-hour)'     => ['Front desk (24-hour)', null, 'fa-bell-concierge'],
+            'free wi-fi in all rooms'  => ['Free Wi-Fi in all rooms', null, 'fa-wifi'],
+            'daily housekeeping'       => ['Daily housekeeping', null, 'fa-broom'],
+        ];
+        foreach ($facts as $key => [$title, $text, $fa]) {
+            if (isset($byName[$key])) {
+                $out[] = ['title' => $title, 'text' => $text, 'quote' => null, 'fa' => $fa];
+            }
+        }
+        if ($property->parking === 'free') {
+            $out[] = ['title' => 'Free parking', 'text' => null, 'quote' => null, 'fa' => 'fa-square-parking'];
+        }
+
         return array_slice($out, 0, $max);
     }
 

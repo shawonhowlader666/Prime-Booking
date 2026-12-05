@@ -1506,9 +1506,14 @@
                 <div class="d-flex flex-column" style="gap: 18px;">
                     @foreach($hotelHighlights as $hl)
                     <div class="d-flex {{ ($hl['text'] || $hl['quote']) ? 'align-items-start' : 'align-items-center' }} gap-3">
+                        @if(!empty($hl['fa']))
+                        <span class="flex-shrink-0 d-inline-flex align-items-center justify-content-center" aria-hidden="true"
+                            style="width: 48px; height: 48px; border-radius: 10px; background: #EAF1FC; color: #1F4E9C; font-size: 22px;"><i class="fa-solid {{ $hl['fa'] }}"></i></span>
+                        @else
                         <img loading="lazy" decoding="async"
                             src="{{ asset($hl['icon']) }}" class="flex-shrink-0"
                             style="width: 48px; height: 48px; object-fit: contain;" alt="{{ $hl['title'] }}">
+                        @endif
                         @if($hl['text'] || $hl['quote'])
                         <div style="font-size: 14px; line-height: 1.35;">
                             <div><strong style="color: #222222; font-weight: 700;">{{ $hl['title'] }}</strong>

@@ -37,6 +37,14 @@
     .PropertyCardBaseJacket {
         transition: box-shadow 0.2s ease, border-color 0.2s ease !important;
     }
+    /* Rounded card corners; the photo follows the card's left corners */
+    .PropertyCardItem [data-element-name="PropertyCardBaseJacket"] {
+        border-radius: 8px !important;
+        overflow: hidden !important;
+    }
+    .PropertyCardItem [data-element-name="property-card-gallery"] {
+        border-radius: 8px 0 0 8px !important;
+    }
     .PropertyCardBaseJacket:hover {
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12) !important;
         border-color: #b0c9f0 !important;
@@ -155,7 +163,7 @@
         .PropertyCardItem [data-element-name="PropertyCardBaseJacket"] {
             height: auto !important;
             min-height: unset !important;
-            border-radius: 12px !important;
+            border-radius: 8px !important;
             overflow: hidden !important;
         }
         .PropertyCardItem .PropertyCard__Container {
@@ -173,10 +181,10 @@
             max-height: 195px !important;
         }
         .PropertyCardItem .PropertyCard__MosaicContainer .abb64-rounded-tl-8 {
-            border-radius: 12px 12px 0 0 !important;
+            border-radius: 8px 8px 0 0 !important;
         }
         .PropertyCardItem .PropertyCard__MosaicContainer img {
-            border-radius: 12px 12px 0 0 !important;
+            border-radius: 8px 8px 0 0 !important;
             width: 100% !important;
             max-width: 100% !important;
             height: 195px !important;

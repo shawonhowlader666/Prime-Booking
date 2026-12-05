@@ -3669,7 +3669,7 @@
             $faqItems[] = ['q' => 'Can I arrange airport pickup or parking?',
                 'a' => 'Airport transfer: ' . ($facts['airport_transfer'] ?? '—') . '. Parking: ' . ($facts['parking'] ?? '—') . '.'];
         @endphp
-        <div id="faqs" class="mb-3">
+        <div id="faqs" class="mb-3" style="margin-top: 32px; padding-top: 24px; border-top: 1px solid #dddfe2;">
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
                 <h2 class="pb-title-500 mb-0" style="font-size: 24px; font-weight: 500; color: #2a2a2e;">Frequently asked questions</h2>
                 <button type="button" class="btn btn-link p-0 fw-bold text-decoration-none" style="color: #2067e1; font-size: 13px;"

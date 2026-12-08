@@ -27,15 +27,16 @@ class DashboardController extends Controller
             ->whereIn('bookings.status', ['confirmed', 'completed'])
             ->when($since, fn ($q) => $q->where('bookings.created_at', '>=', $since));
 
+        // Commission and hotel payout are each booking's own stored split (Booking\VendorSettlement).
         $money = $paid()
-            ->leftJoin('properties', 'properties.id', '=', 'bookings.property_id')
             ->selectRaw('COALESCE(SUM(bookings.total_price), 0) AS revenue')
-            ->selectRaw('COALESCE(SUM(bookings.total_price * COALESCE(properties.commission_rate, ?) / 100), 0) AS commission', [\App\Services\AccountingService::defaultCommissionRate()])
+            ->selectRaw('COALESCE(SUM(bookings.commission_amount), 0) AS commission')
+            ->selectRaw('COALESCE(SUM(bookings.vendor_payout_amount), 0) AS vendor_payout')
             ->first();
 
         $totalRevenue     = (float) $money->revenue;
         $customCommission = (float) $money->commission;
-        $vendorPayout     = $totalRevenue - $customCommission;
+        $vendorPayout     = (float) $money->vendor_payout;
         $totalBookings    = Booking::when($since, fn ($q) => $q->where('created_at', '>=', $since))->count();
         $pendingBookings  = Booking::where('status', 'pending')->count();
 

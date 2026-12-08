@@ -131,6 +131,15 @@ Reply to me in Bangla. Work through the backlog below in order and keep going wi
 - Local test hotels `localtest-hotel-*` and LOCALTEST search logs deleted (local DB only).
 - Tests: `SiteDayAndHonestWidgetsTest` (5); `CheckoutIntegrityTest` same-day cancel case uses `site_today()`.
 
+**Session 12 (uncommitted on `master`). Owner: "admin, vendor and customer side fully dynamic and bug free; VIP, coupons, points, hotel and room add; no design change".** Suite green on SQLite and on MariaDB 10.4 (`DB_CONNECTION=mysql DB_DATABASE=prime_booking_e2e php vendor/bin/phpunit`); the full migration chain runs on MariaDB.
+- **PrimeVIP tier (money bug)**: the tier counted every booking that was not cancelled, so unpaid, expired and future bookings raised it, and the spend rule compared "$200 / $400" with BDT totals, so one paid stay gave Platinum. Now `VIPLoyaltyService` is the only rule: a stay counts after check-out, when it was paid or the guest was checked in, not a no-show, not refunded, in the last 2 years (`VIPLoyaltyService::qualifying()`). Spend is BDT and off (0) until the admin sets it. Defaults are one set (2/5/10/15 stays, 5/8/12/18%). Home, `/vip`, the header, checkout, `/api/v1/vip/*` and Admin → VIP members all read it; a rule change shows at once. `/vip` no longer prints fixed numbers or perks that do not exist (free breakfast, priority support, "valid 6 months", flights count). Admin → VIP settings validates input; Admin → VIP members shows the real tier, the tier filter works. Tests: `VipTierRulesTest`.
+- **Coupons**: editing a percentage coupon accepted any value (500% made rooms free); add and edit now share one rule set. New fields "Uses per customer" and "Max discount (BDT)" (migration `2026_12_08_000001`, **run on live after deploy**). `/api/v1/coupons/validate` had its own copy of the rules (no hotel scope); it now calls `CouponService`. Tests: `CouponLimitsTest`.
+- **Points**: Admin → Rewards lists every member's usable, pending, earned and spent points with search; the admin user page shows the member's points, VIP tier and point history.
+- **Duplicates**: a room save locks its property row and a new-hotel save takes a lock on name + city (`RoomFormService::create/update`, `PropertyFormService::exclusive`), so a double submit meets the duplicate rule instead of adding the listing twice.
+- Removed: unrouted API listing write actions that created a made-up "Standard Deluxe Room"; `SiteSetting::vipTierForBookings`.
+- Checked and found complete: every search-card part (Preferred badge, VIP deal badge, ribbon, highlight line, card switches, free cancellation, was-price, location score) has its field in the hotel form.
+- **Decided (2026-12-08, owner: "do it the way a top OTA does")**: who pays for what. One rule in `App\Services\Booking\VendorSettlement`, stored on each booking (`commission_rate`, `commission_amount`, `vendor_payout_amount`, `vendor_discount_amount`) and read by every statement, KPI, dashboard and ledger row: commission on the room price only; VAT, service charge and add-ons go to the hotel in full; platform coupons, the VIP discount and reward points are paid by the platform; a coupon the hotel created (`coupons.vendor_id` set) is paid by the hotel; gateway fees are the platform's cost; the rate is the one in force when the booking was made. Migration `2026_12_08_000002` re-settles existing bookings (run locally; **on live it changes every vendor balance — back up and ask first**). Tests: `VendorSettlementTest`.
+- Local DB had 7 pending migrations (home page 500 locally); they were run locally.
 ## Open questions for the owner (session 6)
 
 1. Footer developer credit (name + phone): keep or remove?
@@ -166,4 +175,5 @@ Items 1–7 of the session-5 backlog are done (session 6). Remaining:
 - `reviews:sync-ratings` → done locally; ask before live.
 - Reward partners → admin-managed (done, session 5).
 - Card fields → same-size note pointing to SSLCommerz (done).
+- Discounts, taxes and gateway fees: settled like a top OTA (see `VendorSettlement`, session of 2026-12-08).
 - "Do whatever is best": commit locally on the branch is allowed; pushing, deploying and anything on live still needs asking.

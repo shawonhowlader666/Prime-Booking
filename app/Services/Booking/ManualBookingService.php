@@ -118,6 +118,7 @@ class ManualBookingService
                 'commission_rate'       => $quote['commission_rate'],
                 'commission_amount'     => $quote['commission_amount'],
                 'vendor_payout_amount'  => $quote['vendor_payout'],
+                'vendor_discount_amount' => $quote['vendor_discount'],
             ]);
         });
 

@@ -20,7 +20,7 @@ class Booking extends Model
         'currency', 'payment_status', 'payment_method', 'transaction_id',
         'status', 'booking_status', // both supported
         'special_requests',
-        'coupon_code', 'discount_amount', 'commission_rate', 'commission_amount', 'vendor_payout_amount', 'vendor_payout',
+        'coupon_code', 'discount_amount', 'commission_rate', 'commission_amount', 'vendor_payout_amount', 'vendor_payout', 'vendor_discount_amount',
         'vip_discount_amount', 'points_redeemed', 'points_discount_amount', 'addons_total',
         'payment_expires_at', 'cancelled_at', 'refund_reference', 'refunded_at', 'checked_in_at', 'no_show_at',
         'rate_plan_id', 'rate_plan_name', 'is_refundable', 'service_charge_amount',
@@ -162,6 +162,9 @@ class Booking extends Model
             } elseif ($booking->booking_status !== null && empty($booking->status)) {
                 $booking->status = $booking->booking_status;
             }
+
+            // Every booking carries its own hotel / platform split, whichever code path wrote it.
+            \App\Services\Booking\VendorSettlement::fillMissing($booking);
 
             if ($booking->nights !== null && empty($booking->nights_count)) {
                 $booking->nights_count = $booking->nights;

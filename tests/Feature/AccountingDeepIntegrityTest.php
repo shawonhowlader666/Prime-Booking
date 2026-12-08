@@ -142,11 +142,12 @@ class AccountingDeepIntegrityTest extends TestCase
         // 2. Gross Booking Value = 21,500 + 10,750 = 32,250
         $this->assertEquals(32250.0, $kpis['gross_booking_value']);
 
-        // 3. Platform Commission (15%) = 32,250 * 0.15 = 4,837.50
-        $this->assertEquals(4837.50, $kpis['platform_commission']);
+        // 3. Platform Commission (15%) is charged on the room price only: (20,000 + 10,000) * 0.15 = 4,500
+        $this->assertEquals(4500.00, $kpis['platform_commission']);
 
-        // 4. Vendor Payable (85%) = 32,250 * 0.85 = 27,412.50
-        $this->assertEquals(27412.50, $kpis['vendor_payable']);
+        // 4. Vendor Payable = room price less commission, plus the taxes in full: 25,500 + 2,250 = 27,750
+        $this->assertEquals(27750.00, $kpis['vendor_payable']);
+        $this->assertEquals(0.0, $kpis['platform_promo_cost']);
 
         // 5. Mathematical balance match: Commission + Vendor Payable === Gross Booking Value
         $this->assertEquals($kpis['gross_booking_value'], round($kpis['platform_commission'] + $kpis['vendor_payable'], 2));

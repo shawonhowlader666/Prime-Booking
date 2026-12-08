@@ -352,6 +352,7 @@ class BookingFlowController extends Controller
                     'commission_rate'        => $quote['commission_rate'],
                     'commission_amount'      => $quote['commission_amount'],
                     'vendor_payout_amount'   => $quote['vendor_payout'],
+                    'vendor_discount_amount' => $quote['vendor_discount'],
                 ]);
 
                 foreach ($quote['addons'] as $addon) {
@@ -733,6 +734,6 @@ class BookingFlowController extends Controller
 
     private function publicQuote(array $quote): array
     {
-        return collect($quote)->except(['commission_rate', 'commission_amount', 'vendor_payout'])->all();
+        return collect($quote)->except(['commission_rate', 'commission_amount', 'vendor_payout', 'vendor_discount'])->all();
     }
 }

@@ -18,7 +18,8 @@ use Carbon\Carbon;
  * AccountingService — Enterprise-Grade Double-Entry Financial Engine
  *
  * Key guarantees:
- * - Dynamic per-property commission rates via SQL JOIN (zero hardcoding)
+ * - Each booking's own stored split (commission, hotel payout) — see Booking\VendorSettlement.
+ *   Nothing here re-derives it from the listing, so a later change of rate cannot rewrite history.
  * - Single-pass SQL for all KPIs and P&L charts
  * - 2-query vendor statements (no N+1 regardless of vendor count)
  * - Cursor-based CSV streaming (handles billions of rows in ~1MB RAM)
@@ -65,6 +66,21 @@ class AccountingService
         return rtrim(rtrim(number_format($commission / $gross * 100, 1), '0'), '.') . '%';
     }
 
+    /**
+     * What the payment gateway keeps of a payment. The platform pays it; it is never
+     * deducted from the hotel. Money taken at the hotel or by bank transfer has no fee.
+     */
+    public static function gatewayFee(float $amount, ?string $paymentMethod): float
+    {
+        $method = strtolower((string) $paymentMethod);
+
+        return match (true) {
+            in_array($method, ['bkash', 'nagad', 'rocket'], true) => round($amount * self::FEE_MOBILE_BANKING, 2),
+            in_array($method, ['card', 'sslcommerz'], true)       => round($amount * self::FEE_CARD, 2),
+            default                                               => 0.0,
+        };
+    }
+
     // ── MASTER KPI OVERVIEW ──────────────────────────────────────────────────
 
     public function getOverviewKPIs(?string $startDate = null, ?string $endDate = null): array
@@ -74,8 +90,6 @@ class AccountingService
         return Cache::remember($cacheKey, 60, function () use ($startDate, $endDate) {
             $dateWhere = '';
             $params    = [
-                'default_rate'  => self::defaultCommissionRate(),
-                'default_rate2' => self::defaultCommissionRate(),
                 'mobile_fee'    => self::FEE_MOBILE_BANKING,
                 'card_fee'      => self::FEE_CARD,
             ];
@@ -84,6 +98,9 @@ class AccountingService
                 $params['start'] = $startDate . ' 00:00:00';
                 $params['end']   = $endDate   . ' 23:59:59';
             }
+
+            $commission = self::SQL_COMMISSION;
+            $vendorNet  = self::SQL_VENDOR_NET;
 
             $stats = DB::selectOne("
                 SELECT
@@ -94,11 +111,9 @@ class AccountingService
                     ROUND(SUM(CASE WHEN b.status NOT IN ('cancelled','refunded') THEN b.total_price ELSE 0 END), 2)
                                                                                                     AS gross_booking_value,
                     ROUND(SUM(CASE WHEN b.status NOT IN ('cancelled','refunded')
-                              THEN b.total_price * COALESCE(p.commission_rate, :default_rate) / 100.0
-                              ELSE 0 END), 2)                                                       AS platform_commission,
+                              THEN {$commission} ELSE 0 END), 2)                                    AS platform_commission,
                     ROUND(SUM(CASE WHEN b.status NOT IN ('cancelled','refunded')
-                              THEN b.total_price - (b.total_price * COALESCE(p.commission_rate, :default_rate2) / 100.0)
-                              ELSE 0 END), 2)                                                       AS vendor_payable,
+                              THEN {$vendorNet} ELSE 0 END), 2)                                     AS vendor_payable,
                     ROUND(SUM(CASE
                               WHEN b.status NOT IN ('cancelled','refunded')
                                AND b.payment_method IN ('bkash','nagad','rocket')
@@ -110,7 +125,6 @@ class AccountingService
                     ROUND(SUM(CASE WHEN b.status = 'refunded'  THEN b.total_price ELSE 0 END), 2)  AS total_refunded,
                     ROUND(SUM(CASE WHEN b.status = 'cancelled' THEN b.total_price ELSE 0 END), 2)  AS total_cancelled
                 FROM bookings b
-                LEFT JOIN properties p ON p.id = b.property_id
                 WHERE 1=1 {$dateWhere}
             ", $params);
 
@@ -129,12 +143,14 @@ class AccountingService
 
             $gbv       = (float) ($stats->gross_booking_value ?? 0);
             $comm      = (float) ($stats->platform_commission  ?? 0);
-            $payable   = round(max(0, $gbv - $comm), 2);
+            $payable   = (float) ($stats->vendor_payable       ?? 0);
+            // Platform coupons, VIP discounts and points: the guest paid less, the hotel is paid in full.
+            $promo     = round(max(0, $payable + $comm - $gbv), 2);
             $gateway   = (float) ($stats->gateway_fees         ?? 0);
             $refunds   = (float) ($stats->total_refunded       ?? 0);
             $settled   = (float) ($pAgg->settled               ?? 0);
             $pending   = (float) ($pAgg->pending               ?? 0);
-            $netProfit = round(max(0, $comm - $gateway - $loyaltyDisbursed), 2);
+            $netProfit = round(max(0, $comm - $promo - $gateway - $loyaltyDisbursed), 2);
             $escrow    = round(max(0, $gbv - $settled - $refunds), 2);
 
             return [
@@ -146,6 +162,7 @@ class AccountingService
                 'platform_commission'       => $comm,
                 'vendor_payable'            => $payable,
                 'gateway_fees'              => $gateway,
+                'platform_promo_cost'       => $promo,
                 'total_refunded'            => $refunds,
                 'total_cancelled'           => (float) ($stats->total_cancelled ?? 0),
                 'loyalty_rewards_disbursed' => $loyaltyDisbursed,
@@ -173,13 +190,11 @@ class AccountingService
                 SELECT {$monthExpr} AS month_num,
                     ROUND(SUM(CASE WHEN b.status NOT IN ('cancelled','refunded') THEN b.total_price ELSE 0 END), 2) AS gross,
                     ROUND(SUM(CASE WHEN b.status NOT IN ('cancelled','refunded')
-                              THEN b.total_price * COALESCE(p.commission_rate, :rate) / 100
-                              ELSE 0 END), 2) AS commission
+                              THEN " . self::SQL_COMMISSION . " ELSE 0 END), 2) AS commission
                 FROM bookings b
-                LEFT JOIN properties p ON p.id = b.property_id
                 WHERE {$yearExpr} = :year
                 GROUP BY {$monthExpr}
-            ", ['rate' => self::defaultCommissionRate(), 'year' => $year]);
+            ", ['year' => $year]);
 
             $pRows = DB::select("
                 SELECT {$payoutMonth} AS month_num, ROUND(SUM(amount), 2) AS total
@@ -212,28 +227,25 @@ class AccountingService
 
         $idList = implode(',', array_map('intval', $vendorIds->toArray()));
 
-        $collected = self::SQL_COLLECTED;
-        $atHotel   = self::SQL_AT_HOTEL;
+        $collected  = self::SQL_COLLECTED;
+        $atHotel    = self::SQL_AT_HOTEL;
+        $gross      = self::SQL_VENDOR_GROSS;
+        $commission = self::SQL_COMMISSION;
+        $vendorNet  = self::SQL_VENDOR_NET;
+        $hotelOwes  = self::SQL_HOTEL_OWES;
 
         $bStats = DB::select("
             SELECT p.vendor_id,
                 COUNT(b.id) AS total_bookings,
-                ROUND(SUM(CASE WHEN {$collected} THEN b.total_price ELSE 0 END), 2) AS gross_sales,
-                ROUND(SUM(CASE WHEN {$collected}
-                          THEN b.total_price * COALESCE(p.commission_rate, :rate) / 100.0
-                          ELSE 0 END), 2) AS commission_deducted,
-                ROUND(SUM(CASE WHEN {$collected} AND b.check_out <= :today
-                          THEN b.total_price * (1.0 - COALESCE(p.commission_rate, :rate2) / 100.0)
-                          ELSE 0 END), 2) AS matured_net,
-                ROUND(SUM(CASE WHEN {$atHotel} AND b.check_out <= :today2
-                          THEN b.total_price * COALESCE(p.commission_rate, :rate3) / 100.0
-                          ELSE 0 END), 2) AS due_at_hotel
+                ROUND(SUM(CASE WHEN {$collected} THEN {$gross} ELSE 0 END), 2) AS gross_sales,
+                ROUND(SUM(CASE WHEN {$collected} THEN {$commission} ELSE 0 END), 2) AS commission_deducted,
+                ROUND(SUM(CASE WHEN {$collected} AND b.check_out <= :today THEN {$vendorNet} ELSE 0 END), 2) AS matured_net,
+                ROUND(SUM(CASE WHEN {$atHotel} AND b.check_out <= :today2 THEN {$hotelOwes} ELSE 0 END), 2) AS due_at_hotel
             FROM properties p
             LEFT JOIN bookings b ON b.property_id = p.id
             WHERE p.vendor_id IN ({$idList})
             GROUP BY p.vendor_id
         ", [
-            'rate' => self::defaultCommissionRate(), 'rate2' => self::defaultCommissionRate(), 'rate3' => self::defaultCommissionRate(),
             'today' => now()->toDateString(), 'today2' => now()->toDateString(),
         ]);
 
@@ -261,7 +273,7 @@ class AccountingService
                 'payouts_paid'        => round($pd, 2),
                 'payouts_pending'     => round($pp, 2),
                 'commission_due_at_hotel' => round((float) ($s->due_at_hotel ?? 0), 2),
-                // Completed stays the platform collected, less commission owed on pay-at-hotel stays.
+                // Completed stays the platform collected, less what the hotel owes on pay-at-hotel stays.
                 'available_balance'   => round(max(0, $ready - $pd - $pp), 2),
             ];
         }
@@ -274,47 +286,51 @@ class AccountingService
      * SQL fragments shared by every vendor balance query.
      *
      * COLLECTED: the platform holds the guest's money (paid through a gateway / bank).
-     *            The vendor is owed total - commission, once the stay is over.
-     * AT_HOTEL:  the hotel collected the money itself at the desk.
-     *            Nothing is owed to the vendor; the vendor owes the platform its commission.
+     *            The vendor is owed the booking's stored payout, once the stay is over.
+     * AT_HOTEL:  the hotel collected the guest's total itself at the desk. It owes the
+     *            platform that total less its own payout: the commission, less any
+     *            platform-paid promotion on the booking.
      *
      * Unpaid, pending, failed or cancelled bookings never create a balance.
+     *
+     * The amounts are the split stored on each booking by Booking\VendorSettlement.
+     * VENDOR_GROSS is the hotel's sale including its taxes (payout + commission), so
+     * gross - commission = net on every statement.
      */
+    private const SQL_COMMISSION   = 'COALESCE(b.commission_amount, 0)';
+    private const SQL_VENDOR_NET   = 'COALESCE(b.vendor_payout_amount, 0)';
+    private const SQL_VENDOR_GROSS = '(COALESCE(b.vendor_payout_amount, 0) + COALESCE(b.commission_amount, 0))';
+    private const SQL_HOTEL_OWES   = '(COALESCE(b.total_price, 0) - COALESCE(b.vendor_payout_amount, 0))';
+
     private const SQL_COLLECTED = "b.payment_status = 'paid' AND b.status IN ('confirmed','completed')
                                    AND COALESCE(b.payment_method, '') NOT IN ('cash','pay_at_hotel')";
     private const SQL_AT_HOTEL  = "b.payment_method IN ('cash','pay_at_hotel') AND b.status IN ('confirmed','completed')";
 
     public function getSingleVendorAccounting(int $vendorId): array
     {
-        $today     = now()->toDateString();
-        $collected = self::SQL_COLLECTED;
-        $atHotel   = self::SQL_AT_HOTEL;
+        $today      = now()->toDateString();
+        $collected  = self::SQL_COLLECTED;
+        $atHotel    = self::SQL_AT_HOTEL;
+        $gross      = self::SQL_VENDOR_GROSS;
+        $commission = self::SQL_COMMISSION;
+        $vendorNet  = self::SQL_VENDOR_NET;
+        $hotelOwes  = self::SQL_HOTEL_OWES;
 
         $s = DB::selectOne("
             SELECT COUNT(b.id) AS total_bookings,
                 COUNT(CASE WHEN b.status = 'cancelled' THEN 1 END) AS cancelled_bookings,
-                ROUND(SUM(CASE WHEN ({$collected}) OR ({$atHotel}) THEN b.total_price ELSE 0 END), 2) AS gross_revenue,
-                ROUND(SUM(CASE WHEN ({$collected}) OR ({$atHotel})
-                          THEN b.total_price * COALESCE(p.commission_rate, :rate) / 100.0 ELSE 0 END), 2) AS commission_paid,
-                ROUND(SUM(CASE WHEN {$collected}
-                          THEN b.total_price * (1.0 - COALESCE(p.commission_rate, :rate2) / 100.0) ELSE 0 END), 2) AS net_earnings,
-                ROUND(SUM(CASE WHEN {$collected} AND b.check_out <= :today
-                          THEN b.total_price * (1.0 - COALESCE(p.commission_rate, :rate3) / 100.0) ELSE 0 END), 2) AS matured_earnings,
-                ROUND(SUM(CASE WHEN {$collected} AND b.check_out > :today2
-                          THEN b.total_price * (1.0 - COALESCE(p.commission_rate, :rate4) / 100.0) ELSE 0 END), 2) AS escrow_earnings,
-                ROUND(SUM(CASE WHEN {$atHotel} AND b.check_out <= :today3
-                          THEN b.total_price * COALESCE(p.commission_rate, :rate5) / 100.0 ELSE 0 END), 2) AS commission_due_at_hotel,
+                ROUND(SUM(CASE WHEN ({$collected}) OR ({$atHotel}) THEN {$gross} ELSE 0 END), 2) AS gross_revenue,
+                ROUND(SUM(CASE WHEN ({$collected}) OR ({$atHotel}) THEN {$commission} ELSE 0 END), 2) AS commission_paid,
+                ROUND(SUM(CASE WHEN {$collected} THEN {$vendorNet} ELSE 0 END), 2) AS net_earnings,
+                ROUND(SUM(CASE WHEN {$collected} AND b.check_out <= :today THEN {$vendorNet} ELSE 0 END), 2) AS matured_earnings,
+                ROUND(SUM(CASE WHEN {$collected} AND b.check_out > :today2 THEN {$vendorNet} ELSE 0 END), 2) AS escrow_earnings,
+                ROUND(SUM(CASE WHEN {$atHotel} AND b.check_out <= :today3 THEN {$hotelOwes} ELSE 0 END), 2) AS commission_due_at_hotel,
                 ROUND(SUM(CASE WHEN b.status = 'cancelled' THEN b.total_price ELSE 0 END), 2) AS cancelled_value
             FROM properties p
             LEFT JOIN bookings b ON b.property_id = p.id
             WHERE p.vendor_id = :vendor_id
         ", [
             'vendor_id' => $vendorId,
-            'rate'      => self::defaultCommissionRate(),
-            'rate2'     => self::defaultCommissionRate(),
-            'rate3'     => self::defaultCommissionRate(),
-            'rate4'     => self::defaultCommissionRate(),
-            'rate5'     => self::defaultCommissionRate(),
             'today'     => $today,
             'today2'    => $today,
             'today3'    => $today,
@@ -345,7 +361,7 @@ class AccountingService
             'payouts_paid'            => $paid,
             'payouts_pending'         => $pend,
             // Only money for completed stays that the platform itself collected can be withdrawn,
-            // less the commission the vendor owes on stays paid at the hotel.
+            // less what the vendor owes the platform on stays paid at the hotel.
             'withdrawable_balance'    => round(max(0, $matured - $dueHotel - $paid - $pend), 2),
         ];
     }
@@ -353,8 +369,8 @@ class AccountingService
     /**
      * What one vendor has earned, with exactly the rules of the vendor statement above:
      * only confirmed or completed stays that were paid online, or are paid at the hotel,
-     * count. Unpaid, pending, failed and cancelled bookings never do. Each booking is
-     * charged its own property's commission rate.
+     * count. Unpaid, pending, failed and cancelled bookings never do. Each booking keeps
+     * the commission it was made at; gross is the hotel's sale including its taxes.
      *
      * Bookings are dated by when they were made (created_at), like every booking filter
      * in the panels. $from / $to are inclusive Y-m-d dates; either may be null.
@@ -384,14 +400,14 @@ class AccountingService
             ->when($from, fn ($q) => $q->where('b.created_at', '>=', Carbon::parse($from)->startOfDay()))
             ->when($to, fn ($q) => $q->where('b.created_at', '<=', $end))
             ->orderBy('b.id')
-            ->select(['b.created_at', 'b.total_price', 'p.commission_rate'])
+            ->select(['b.created_at', 'b.commission_amount', 'b.vendor_payout_amount'])
             ->cursor();
 
         $gross = $commission = 0.0;
         $count = 0;
         foreach ($rows as $row) {
-            $amount = (float) $row->total_price;
-            $fee    = $amount * (float) ($row->commission_rate ?? self::defaultCommissionRate()) / 100;
+            $fee    = (float) $row->commission_amount;
+            $amount = (float) $row->vendor_payout_amount + $fee;
 
             $gross      += $amount;
             $commission += $fee;
@@ -501,13 +517,13 @@ class AccountingService
             ->where('type', 'credit')->where('category', 'hotel_booking')->first();
         if ($existing) { return $existing; }
 
+        // Gross is what the guest paid; commission and net are the booking's own stored split.
+        // The gateway fee is the platform's cost and is never taken from the hotel.
         $gross       = round((float) ($b->total_price ?? $b->total_amount ?? 0), 2);
-        $ratePercent = (float) ($b->property->commission_rate ?? self::defaultCommissionRate());
-        $comm        = round($gross * $ratePercent / 100, 2);
-        $fee         = in_array($paymentMethod, ['bkash', 'nagad', 'rocket'])
-                           ? round($gross * self::FEE_MOBILE_BANKING, 2)
-                           : round($gross * self::FEE_CARD, 2);
-        $net         = round(max(0, $gross - $comm - $fee), 2);
+        $ratePercent = (float) ($b->commission_rate ?? $b->property->commission_rate ?? self::defaultCommissionRate());
+        $comm        = round((float) $b->commission_amount, 2);
+        $fee         = self::gatewayFee($gross, $paymentMethod);
+        $net         = round((float) $b->vendor_payout_amount, 2);
 
         Cache::forget('finance_kpis_all_all');
         Cache::forget('finance_pnl_chart_' . date('Y'));
@@ -538,10 +554,12 @@ class AccountingService
     {
         $refundAmount = $amount !== null ? round($amount, 2) : round((float) ($b->total_price ?? 0), 2);
         $isPartial    = $amount !== null && $amount < (float) ($b->total_price ?? 0);
-        $ratePercent  = (float) ($b->property->commission_rate ?? self::defaultCommissionRate());
+        $ratePercent  = (float) ($b->commission_rate ?? $b->property->commission_rate ?? self::defaultCommissionRate());
         $vendorId     = $b->property?->vendor_id;
-        $comm         = round($refundAmount * $ratePercent / 100, 2);
-        $net          = round($refundAmount - $comm, 2);
+        // The refund reverses the booking's own split, in proportion to the amount returned.
+        $share        = (float) ($b->total_price ?? 0) > 0 ? min(1.0, $refundAmount / (float) $b->total_price) : 1.0;
+        $comm         = round((float) $b->commission_amount * $share, 2);
+        $net          = round((float) $b->vendor_payout_amount * $share, 2);
 
         Cache::forget('finance_kpis_all_all');
         if ($vendorId) { Cache::forget("vendor_finance_{$vendorId}"); }
@@ -630,9 +648,10 @@ class AccountingService
         $vendorPayablePool  = $kpis['vendor_payable'];
         $totalRefunded      = $kpis['total_refunded'];
 
-        // Theoretical balance: Gross Collected == Platform Commission + Vendor Payable Pool
+        // Every booking: guest total + platform-paid promotion == hotel payout + commission.
+        $promoCost     = $kpis['platform_promo_cost'];
         $expectedTotal = round($platformCommission + $vendorPayablePool, 2);
-        $discrepancy   = round(abs($grossCollected - $expectedTotal), 2);
+        $discrepancy   = round(abs($grossCollected + $promoCost - $expectedTotal), 2);
         $isBalanced    = $discrepancy < 0.01;
 
         // Payout Reconciliation: Settled Payouts + Pending Payouts + Withdrawable Vault == Vendor Payable Pool
@@ -646,6 +665,7 @@ class AccountingService
             'gross_collected'      => $grossCollected,
             'platform_commission'  => $platformCommission,
             'vendor_payable_pool'  => $vendorPayablePool,
+            'platform_promo_cost'  => $promoCost,
             'total_refunded'       => $totalRefunded,
             'discrepancy_amount'   => $discrepancy,
             'discrepancy_tolerance'=> '৳ 0.00',
@@ -840,15 +860,13 @@ class AccountingService
         $stats = DB::selectOne("
             SELECT
                 COUNT(b.id) AS total_orders,
-                ROUND(SUM(CASE WHEN b.status NOT IN ('cancelled','refunded') THEN b.total_price ELSE 0 END), 2) AS monthly_gross,
-                ROUND(SUM(CASE WHEN b.status NOT IN ('cancelled','refunded')
-                          THEN b.total_price * COALESCE(p.commission_rate, :rate) / 100.0 ELSE 0 END), 2) AS commission_earned
+                ROUND(SUM(CASE WHEN b.status NOT IN ('cancelled','refunded') THEN " . self::SQL_VENDOR_GROSS . " ELSE 0 END), 2) AS monthly_gross,
+                ROUND(SUM(CASE WHEN b.status NOT IN ('cancelled','refunded') THEN " . self::SQL_COMMISSION . " ELSE 0 END), 2) AS commission_earned
             FROM properties p
             LEFT JOIN bookings b ON b.property_id = p.id AND b.created_at BETWEEN :start AND :end
             WHERE p.vendor_id = :vendor_id
         ", [
             'vendor_id' => $vendorId,
-            'rate'      => self::defaultCommissionRate(),
             'start'     => $startDate,
             'end'       => $endDate,
         ]);
@@ -891,20 +909,17 @@ class AccountingService
         if ($hasEntries) { return; }
 
         $now = now();
-        Booking::with('property:id,commission_rate,vendor_id,name')
+        Booking::with('property:id,vendor_id,name')
             ->where('payment_status', 'paid')
             ->whereNotIn('id', AccountingLedger::query()->whereNotNull('booking_id')->where('type', 'credit')->select('booking_id'))
-            ->select(['id', 'booking_reference', 'property_id', 'user_id', 'total_price', 'total_amount', 'payment_method', 'status', 'created_at', 'updated_at'])
+            ->select(['id', 'booking_reference', 'property_id', 'user_id', 'total_price', 'total_amount', 'commission_amount', 'vendor_payout_amount', 'payment_method', 'status', 'created_at', 'updated_at'])
             ->chunkById(200, function ($bookings) use ($now) {
                 $rows = [];
                 foreach ($bookings as $b) {
                     $gross       = round((float) ($b->total_price ?? $b->total_amount ?? 0), 2);
-                    $ratePercent = (float) ($b->property->commission_rate ?? self::defaultCommissionRate());
-                    $comm        = round($gross * $ratePercent / 100, 2);
-                    $fee         = in_array($b->payment_method, ['bkash', 'nagad', 'rocket'])
-                                       ? round($gross * self::FEE_MOBILE_BANKING, 2)
-                                       : round($gross * self::FEE_CARD, 2);
-                    $net         = round(max(0, $gross - $comm - $fee), 2);
+                    $comm        = round((float) $b->commission_amount, 2);
+                    $fee         = self::gatewayFee($gross, $b->payment_method);
+                    $net         = round((float) $b->vendor_payout_amount, 2);
                     $rows[] = [
                         'txn_reference'     => 'TXN-BK-' . str_pad((string) $b->id, 6, '0', STR_PAD_LEFT),
                         'type'              => 'credit',

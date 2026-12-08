@@ -34,6 +34,8 @@ use Carbon\Carbon;
  *   + VAT           (the hotel's own %, else the admin "tax_rate" setting) on the
  *                   amount after discounts plus service charge. Both are returned
  *                   together as tax_amount ("Taxes & fees").
+ *
+ * How that total is shared between the hotel and the platform is VendorSettlement's job.
  */
 class BookingPriceCalculator
 {
@@ -204,11 +206,19 @@ class BookingPriceCalculator
         $taxRate       = round(((1 + $rates['service'] / 100) * (1 + $rates['vat'] / 100) - 1) * 100, 2);
         $total         = round($taxable + $taxAmount, 2);
 
-        // ── Commission is charged on what the guest pays for the room ───
-        $commissionRate   = (float) ($property->commission_rate ?? \App\Services\AccountingService::defaultCommissionRate());
-        $commissionBase   = round(max(0, $subtotal - $coupon['discount'] - $vipDiscount), 2);
-        $commissionAmount = round($commissionBase * $commissionRate / 100, 2);
-        $vendorPayout     = round(max(0, $commissionBase - $commissionAmount), 2);
+        // ── Hotel / platform split: one rule, see VendorSettlement ──────
+        $settlement = VendorSettlement::compute(
+            $subtotal,
+            (float) $coupon['discount'],
+            $coupon['valid'] && VendorSettlement::couponPaidByVendor($coupon['code']),
+            $vipDiscount,
+            (float) $points['discount'],
+            $addonsTotal,
+            $rates['service'],
+            $rates['vat'],
+            (float) ($property->commission_rate ?? \App\Services\AccountingService::defaultCommissionRate()),
+            $total,
+        );
 
         return [
             'nights'             => $nights,
@@ -243,9 +253,10 @@ class BookingPriceCalculator
             'is_refundable'      => $plan ? (bool) $plan->refundable : (bool) ($room?->free_cancellation ?? $property->free_cancellation ?? false),
             'total'              => $total,
             'currency'           => 'BDT',
-            'commission_rate'    => $commissionRate,
-            'commission_amount'  => $commissionAmount,
-            'vendor_payout'      => $vendorPayout,
+            'commission_rate'    => $settlement['commission_rate'],
+            'commission_amount'  => $settlement['commission_amount'],
+            'vendor_payout'      => $settlement['vendor_payout'],
+            'vendor_discount'    => $settlement['vendor_discount'],
             'earnable_points'    => $user ? $this->rewards->calculatePoints($total) : 0,
         ];
     }

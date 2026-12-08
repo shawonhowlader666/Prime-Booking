@@ -130,9 +130,15 @@ class UltraDeepCoreArchitectureTest extends TestCase
         $this->assertGreaterThan(0, $booking->commission_amount);
         $this->assertGreaterThan(0, $booking->vendor_payout);
 
-        // Verify commission + vendor payout equals subtotal minus discount
-        $netSubtotal = $booking->subtotal - $booking->discount_amount;
-        $this->assertEquals($netSubtotal, round($booking->commission_amount + $booking->vendor_payout, 2));
+        // A platform coupon is paid by the platform: commission is charged on the full room price,
+        // and the hotel is paid more than the guest's own total by at least the discount.
+        $this->assertGreaterThan(0, $booking->discount_amount);
+        $this->assertEquals(0.0, (float) $booking->vendor_discount_amount);
+        $this->assertEquals(round($booking->subtotal * $booking->commission_rate / 100, 2), (float) $booking->commission_amount);
+        $this->assertGreaterThanOrEqual(
+            round($booking->total_price + $booking->discount_amount, 2),
+            round($booking->commission_amount + $booking->vendor_payout, 2)
+        );
 
         // Verify coupon usage increment
         $coupon->refresh();

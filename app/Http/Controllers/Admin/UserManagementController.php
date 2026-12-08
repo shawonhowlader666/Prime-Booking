@@ -71,7 +71,18 @@ class UserManagementController extends Controller
         $properties = Property::where('vendor_id', $id)->withCount('rooms')->latest()->get();
         $vendor360  = $user->isVendor() || $properties->isNotEmpty() ? $this->vendorOverview($user) : null;
 
-        return view('admin.users.show', compact('user', 'bookings', 'properties', 'vendor360'));
+        $wallet = \App\Models\UserReward::where('user_id', $user->id)->first();
+        $rewards = [
+            'balance'  => (int) ($wallet->points_balance ?? 0),
+            'earned'   => (int) ($wallet->total_earned_points ?? 0),
+            'redeemed' => (int) ($wallet->total_redeemed_points ?? 0),
+            'pending'  => (int) \App\Models\RewardPointLot::where('user_id', $user->id)->where('status', \App\Models\RewardPointLot::PENDING)->sum('points'),
+            'value'    => (float) app(\App\Services\RewardPointService::class)->getPointValueInBdt(),
+            'history'  => \App\Models\RewardTransaction::where('user_id', $user->id)->latest('id')->limit(15)->get(),
+        ];
+        $vip = app(\App\Services\VIPLoyaltyService::class)->getUserTier($user);
+
+        return view('admin.users.show', compact('user', 'bookings', 'properties', 'vendor360', 'rewards', 'vip'));
     }
 
     // ─── Create User ─────────────────────────────────────────────────────
@@ -480,23 +491,21 @@ class UserManagementController extends Controller
     private function vendorOverview(User $vendor): array
     {
         $bookings = Booking::whereHas('property', fn ($q) => $q->where('vendor_id', $vendor->id));
-        $settled  = (clone $bookings)->whereNotIn('status', ['cancelled', 'refunded']);
 
-        $earned  = (float) (clone $settled)->sum('vendor_payout_amount');
-        $paid    = (float) Payout::where('vendor_id', $vendor->id)->where('status', 'paid')->sum('amount');
-        $pending = (float) Payout::where('vendor_id', $vendor->id)->where('status', 'pending')->sum('amount');
+        // The same figures as the vendor's own statement.
+        $finance = app(\App\Services\AccountingService::class)->getSingleVendorAccounting((int) $vendor->id);
 
         return [
             'properties'     => Property::where('vendor_id', $vendor->id)->count(),
             'live'           => Property::where('vendor_id', $vendor->id)->active()->count(),
             'bookings'       => (clone $bookings)->count(),
             'upcoming'       => $this->moderation->vendorHasUpcomingStays($vendor),
-            'gross'          => (float) (clone $settled)->sum('total_price'),
-            'commission'     => (float) (clone $settled)->sum('commission_amount'),
-            'earned'         => $earned,
-            'paid'           => $paid,
-            'pending'        => $pending,
-            'balance'        => max(0, $earned - $paid - $pending),
+            'gross'          => $finance['gross_revenue'],
+            'commission'     => $finance['commission_paid'],
+            'earned'         => $finance['net_earnings'],
+            'paid'           => $finance['payouts_paid'],
+            'pending'        => $finance['payouts_pending'],
+            'balance'        => $finance['withdrawable_balance'],
             'recentBookings' => (clone $bookings)->with('property:id,name')->latest()->limit(10)->get(),
             'recentPayouts'  => Payout::where('vendor_id', $vendor->id)->latest()->limit(5)->get(),
         ];

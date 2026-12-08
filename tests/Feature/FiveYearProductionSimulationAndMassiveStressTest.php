@@ -114,9 +114,10 @@ class FiveYearProductionSimulationAndMassiveStressTest extends TestCase
                     $checkIn   = (clone $createdAt)->addDays(rand(1, 10));
                     $checkOut  = (clone $checkIn)->addDays($nights);
 
+                    // Commission is charged on the room price; the taxes go to the hotel in full.
                     $commRate = (float) ($prop->commission_rate ?? 12.0);
-                    $commAmt  = round($total * ($commRate / 100.0), 2);
-                    $vendorNet= round($total * (1.0 - ($commRate / 100.0)), 2);
+                    $commAmt  = round($subtotal * ($commRate / 100.0), 2);
+                    $vendorNet= round($total - $commAmt, 2);
 
                     $booking = Booking::create([
                         'booking_reference' => "5Y-{$year}{$month}-{$b}-" . strtoupper(uniqid()),
@@ -138,9 +139,6 @@ class FiveYearProductionSimulationAndMassiveStressTest extends TestCase
                         'payment_status'    => in_array($status, ['confirmed', 'completed']) ? 'paid' : ($status === 'refunded' ? 'refunded' : 'failed'),
                         'payment_method'    => $gateway,
                         'status'            => $status,
-                        'commission_rate'   => $commRate,
-                        'commission_amount' => $commAmt,
-                        'vendor_payout_amount' => $vendorNet,
                         'created_at'        => $createdAt,
                         'updated_at'        => $createdAt,
                     ]);

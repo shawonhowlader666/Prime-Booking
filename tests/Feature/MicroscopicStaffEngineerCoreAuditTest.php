@@ -333,9 +333,11 @@ class MicroscopicStaffEngineerCoreAuditTest extends TestCase
             $fee           = (float) $ledger->gateway_fee;
             $net           = (float) $ledger->net_amount;
 
-            // Invariant: Gross = Commission + Gateway Fee + Net Payable (within 0.02 BDT for floating rounding)
-            $sum = round($comm + $fee + $net, 2);
+            // Invariant: Gross = Commission + Net Payable. The gateway fee is paid by the platform
+            // out of its commission and is never taken from the hotel.
+            $sum = round($comm + $net, 2);
             $this->assertEqualsWithDelta($recordedGross, $sum, 0.02, "Ledger balancing invariant failed for Gross: {$gross}");
+            $this->assertEqualsWithDelta(round($gross * 0.015, 2), $fee, 0.01);
         }
     }
 

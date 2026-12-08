@@ -19,6 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
 
+        // Live (Hostinger) serves PHP behind a proxy on the same machine: every request
+        // arrives from 127.0.0.1. Trust X-Forwarded-* only from that local hop, so the
+        // visitor's real IP is logged and an outside client cannot forge its own IP.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+
         // ── Exclude External Callback / One-Tap POSTs from CSRF Protection ──
         $middleware->validateCsrfTokens(except: [
             'auth/*/callback',

@@ -156,7 +156,7 @@
                         </td>
                         <td>
                             <code style="font-size:11.5px; background:#f1f5f9; color:#475569; padding:2px 6px; border-radius:4px;">
-                                {{ $log->ip_address ?? '127.0.0.1' }}
+                                {{ $log->ip_address ?: '—' }}
                             </code>
                         </td>
                         <td style="text-align:right; white-space:nowrap;">
@@ -231,7 +231,7 @@
                 </div>
                 <div class="row g-2">
                     <div class="col-6"><label class="form-label" style="font-size:11.5px; font-weight:600; color:#64748b; margin-bottom:2px;">Target Model</label><p class="mb-0 fw-bold" style="font-size:12.5px; color:#0f172a;">{{ $log->model_type ?? 'N/A' }} #{{ $log->model_id ?? 'N/A' }}</p></div>
-                    <div class="col-6"><label class="form-label" style="font-size:11.5px; font-weight:600; color:#64748b; margin-bottom:2px;">IP Address</label><p class="mb-0 fw-bold font-monospace" style="font-size:12.5px; color:#0f172a;">{{ $log->ip_address ?? '127.0.0.1' }}</p></div>
+                    <div class="col-6"><label class="form-label" style="font-size:11.5px; font-weight:600; color:#64748b; margin-bottom:2px;">IP Address</label><p class="mb-0 fw-bold font-monospace" style="font-size:12.5px; color:#0f172a;">{{ $log->ip_address ?: '—' }}</p></div>
                 </div>
             </div>
             <div class="modal-footer" style="border-top:1px solid #e2e8f0; padding:12px 20px;">

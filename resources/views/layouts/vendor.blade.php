@@ -1265,6 +1265,7 @@
         }
     </style>
     <link rel="stylesheet" href="{{ asset('css/panel-google-theme.css') }}?v={{ @filemtime(public_path('css/panel-google-theme.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/pb-table-standard.css') }}?v={{ @filemtime(public_path('css/pb-table-standard.css')) }}">
     @yield('head')
 <body>
 @include('partials.impersonation-banner')
@@ -1959,6 +1960,7 @@
     });
     </script>
     @include('partials.prime_toast')
+    <script src="{{ asset('js/pb-table-standard.js') }}?v={{ @filemtime(public_path('js/pb-table-standard.js')) }}"></script>
     <script src="{{ asset('js/panel-google-theme.js') }}?v={{ @filemtime(public_path('js/panel-google-theme.js')) }}"></script>
     @yield('scripts')
     @stack('scripts')

@@ -85,7 +85,7 @@ class ApplyListingPrices extends Command
                     'model_type'  => Property::class,
                     'model_id'    => $property->id,
                     'description' => "Room prices for \"{$property->name}\" taken from the hotel's own website:\n" . implode("\n", $set),
-                    'ip_address'  => '127.0.0.1',
+                    'ip_address'  => null, // run from the command line: there is no visitor IP
                     'user_agent'  => 'artisan listings:apply-prices',
                 ]);
             }

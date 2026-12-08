@@ -59,7 +59,7 @@ class PropertyObserver
                 'model_type'   => 'Property',
                 'model_id'     => $property->id,
                 'description'  => $description,
-                'ip_address'   => request()?->ip(),
+                'ip_address'   => app()->runningInConsole() ? null : request()?->ip(),
                 'user_agent'   => request()?->userAgent(),
             ]);
         } catch (\Exception $e) {

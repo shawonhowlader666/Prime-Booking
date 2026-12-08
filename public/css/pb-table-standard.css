@@ -1,0 +1,304 @@
+/* ============================================================================
+ * Prime Booking — list-page standard for Admin & Vendor (owner decision 2026-12-09)
+ *
+ * Same look as the SaaS Management tables (resources/css/ui-standard.css there):
+ *   - cards: hairline border, light shadow, square-ish corners, gap between cards
+ *   - filter card: its own card under the KPI cards, every field on one line
+ *   - tables: raised slate header, plain 12px values, one text colour, neutral hover,
+ *     status = small coloured dot + text, square row action buttons
+ * Works with public/js/pb-table-standard.js. Opt out: class "pb-std-off".
+ * ========================================================================== */
+
+:root {
+    --ui-head-top: #eef1f5;
+    --ui-head-bg: #e1e6ed;
+    --ui-head-line: #c7cfd9;
+    --ui-head-text: #1e293b;
+    --ui-sorter: #94a3b8;
+    --ui-text: #1f2937;
+    --ui-muted: #6b7280;
+    --ui-line: #eef0f3;
+    --ui-border: #e3e8ef;
+    --ui-row-bg: #ffffff;
+    --ui-hover: #eef2f6;
+    --ui-btn-active: #d3dae3;
+}
+
+/* ── Cards ───────────────────────────────────────────────────────────── */
+:is(#stockiflyContent, #vendorContent) :is(.card, .data-table-card, .stockifly-card, .page-filters-bar, .pb-filter-card, .saas-card) {
+    border: 1px solid var(--ui-border) !important;
+    border-radius: 4px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+    background: #ffffff;
+}
+:is(#stockiflyContent, #vendorContent) .card > .card-header {
+    background: linear-gradient(180deg, var(--ui-head-top) 0%, var(--ui-head-bg) 100%) !important;
+    border-bottom: 1px solid var(--ui-head-line) !important;
+    color: var(--ui-head-text) !important;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 42px;
+}
+
+/* ── Filter card: one line, never wraps ──────────────────────────────── */
+.pb-filter-card {
+    padding: 12px 14px;
+    margin-bottom: 16px;
+}
+.pb-filter-card + .pb-filter-card { margin-top: -4px; }
+.pb-filter-form {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 0 !important;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+.pb-filter-form > * { flex: 0 0 auto; margin: 0 !important; }
+.pb-filter-form > .pb-fctl {
+    width: auto !important;
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap !important;
+}
+.pb-filter-form > .pb-fctl.pb-fctl-grow { flex: 2 1 240px; }
+.pb-filter-form > .pb-fctl > :is(.form-control, .form-select, select, input) {
+    height: 32px !important;
+    min-height: 32px !important;
+    font-size: 12px !important;
+    border-radius: 0 2px 2px 0 !important;
+    min-width: 110px !important;
+    width: 1% !important;
+    flex: 1 1 auto !important;
+}
+.pb-fctl-tag {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 9px !important;
+    font-size: 11.5px !important;
+    font-weight: 600;
+    color: #475569 !important;
+    background: #f1f5f9 !important;
+    border-color: #d9dee6 !important;
+    border-radius: 2px 0 0 2px !important;
+    white-space: nowrap;
+}
+.pb-fctl-tag i { font-size: 11.5px; color: #64748b; }
+.pb-filter-form > .pb-fbtn {
+    height: 32px !important;
+    min-height: 32px;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+    border-radius: 2px !important;
+    white-space: nowrap;
+    width: auto !important;
+}
+.pb-filter-form > .form-check { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.pb-table-card-title { padding: 12px 16px 0; }
+.pb-table-card-title :is(h1, h2, h3, h4, h5, h6) { margin: 0 !important; font-size: 13.5px !important; }
+
+/* ── Tables ──────────────────────────────────────────────────────────── */
+.pb-table-scroll {
+    max-height: calc(100vh - 210px);
+    overflow: auto !important;
+    scrollbar-width: thin;
+}
+table.pb-std-table {
+    background: var(--ui-row-bg) !important;
+    font-variant-numeric: tabular-nums;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+}
+table.pb-std-table > thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 8px 12px !important;
+    background: linear-gradient(180deg, var(--ui-head-top) 0%, var(--ui-head-bg) 100%) !important;
+    color: var(--ui-head-text) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    text-transform: none !important;
+    letter-spacing: 0.1px !important;
+    line-height: 18px !important;
+    white-space: nowrap !important;
+    vertical-align: middle !important;
+    border-top: 0 !important;
+    border-bottom: 1px solid var(--ui-head-line) !important;
+    border-right: 0 !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+table.pb-std-table > thead > tr > th * { color: var(--ui-head-text) !important; }
+table.pb-std-table > tbody > tr > td {
+    padding: 7px 12px !important;
+    background: var(--ui-row-bg) !important;
+    color: var(--ui-text) !important;
+    font-size: 12px !important;
+    line-height: 18px !important;
+    white-space: nowrap;
+    vertical-align: middle !important;
+    border-bottom: 1px solid var(--ui-line) !important;
+    border-right: 0 !important;
+    transition: background-color 0.16s ease;
+}
+table.pb-std-table > tbody > tr > td :is(strong, span, small, div, a, p) { font-size: inherit; }
+table.pb-std-table > tbody > tr:nth-child(even) > td { background: var(--ui-row-bg) !important; }
+table.pb-std-table > tbody > tr:hover > td { background: var(--ui-hover) !important; }
+table.pb-std-table > tbody > tr:last-child > td { border-bottom: 0 !important; }
+table.pb-std-table > tbody > tr > td[colspan] { white-space: normal; }
+
+/* Sort */
+th.pb-sortable { cursor: pointer; user-select: none; }
+th.pb-sortable > .pb-sort-ind::after {
+    content: "\2195";
+    margin-left: 6px;
+    font-size: 10px;
+    color: var(--ui-sorter);
+}
+th.pb-sortable[data-pb-sort="asc"] > .pb-sort-ind::after { content: "\25B2"; color: var(--ui-head-text); }
+th.pb-sortable[data-pb-sort="desc"] > .pb-sort-ind::after { content: "\25BC"; color: var(--ui-head-text); }
+
+/* Column visibility */
+.pb-col-hidden { display: none !important; }
+th.pb-th-gear { white-space: nowrap !important; }
+.pb-colvis { display: inline-flex; margin-left: 8px; vertical-align: middle; }
+.pb-colvis-btn {
+    border: 0;
+    background: transparent;
+    padding: 0 2px;
+    color: var(--ui-head-text);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+}
+.pb-colvis-pop {
+    position: fixed;
+    z-index: 1080;
+    width: 220px;
+    max-height: 60vh;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid var(--ui-border);
+    border-radius: 4px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+    padding: 10px 12px;
+    font-size: 12.5px;
+}
+.pb-colvis-title {
+    font-weight: 700;
+    color: var(--ui-head-text);
+    border-bottom: 1px solid #f0f0f0;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+}
+.pb-colvis-item { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; color: var(--ui-text); }
+.pb-colvis-reset {
+    display: block;
+    margin: 8px 0 0 auto;
+    border: 0;
+    background: none;
+    color: #0f766e;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+/* Status: coloured dot + plain text */
+table.pb-std-table .badge.pb-dot {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    color: var(--ui-text) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+}
+table.pb-std-table .badge.pb-dot::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex: 0 0 6px;
+    border-radius: 50%;
+    background: var(--pb-dot, #9ca3af);
+}
+table.pb-std-table .badge.pb-dot > i { display: none !important; }
+
+/* Long text in a fixed-width cell */
+td.pb-cell-clamp {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap !important;
+}
+
+/* Row action buttons: square, header colour, red icon for delete */
+table.pb-std-table > tbody > tr > td :is(a.btn, button.btn, .action-gear-btn, .btn-action, .action-btn):has(> i:only-child) {
+    background: linear-gradient(180deg, var(--ui-head-top) 0%, var(--ui-head-bg) 100%) !important;
+    box-shadow: inset 0 0 0 1px var(--ui-head-line) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    color: var(--ui-head-text) !important;
+}
+table.pb-std-table > tbody > tr > td :is(a.btn, button.btn, .action-gear-btn, .btn-action, .action-btn):has(> i:only-child):hover {
+    background: var(--ui-btn-active) !important;
+}
+table.pb-std-table > tbody > tr > td :is(a.btn, button.btn, .action-gear-btn, .btn-action, .action-btn):has(> i:only-child) i { color: inherit !important; }
+table.pb-std-table > tbody > tr > td :is(.btn-danger, .btn-outline-danger, .text-danger, .btn-delete, .delete-btn):has(> i:only-child) {
+    color: #dc2626 !important;
+}
+
+/* Pagination footer like Sales: range + rows per page left, page numbers right */
+.stockifly-table-footer { border-top: 1px solid var(--ui-line); }
+
+@media (max-width: 767px) {
+    .pb-table-scroll { max-height: none; }
+    .pb-filter-form > .pb-fctl { min-width: 140px; }
+}
+
+@media print {
+    .pb-colvis, .pb-colvis-pop, .pb-filter-card { display: none !important; }
+}
+
+/* Page header buttons: one size everywhere, like the SaaS header (Add, Excel, PDF, Print) */
+:is(#stockiflyContent, #vendorContent) .page-header-card :is(.btn, .btn-add-primary, .btn-tbl-copy, .btn-tbl-excel, .btn-export-csv, .btn-export-pdf, .btn-tbl-print) {
+    height: 32px !important;
+    min-height: 32px !important;
+    font-size: 12px !important;
+    padding: 0 12px !important;
+    border-radius: 2px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px;
+    white-space: nowrap;
+}
+:is(#stockiflyContent, #vendorContent) .page-header-card :is(.btn, .btn-add-primary, .btn-tbl-copy, .btn-tbl-excel, .btn-export-csv, .btn-export-pdf, .btn-tbl-print) i { margin: 0 !important; }
+
+/* Action column stays in view on the right when a wide table scrolls sideways (SaaS fixed-right) */
+table.pb-std-table.pb-has-action > thead > tr > th:last-child,
+table.pb-std-table.pb-has-action > tbody > tr > td:last-child:not([colspan]) {
+    position: sticky;
+    right: 0;
+    box-shadow: -6px 0 8px -6px rgba(15, 23, 42, 0.18);
+}
+table.pb-std-table.pb-has-action > thead > tr > th:last-child { z-index: 3; }
+table.pb-std-table.pb-has-action > tbody > tr > td:last-child:not([colspan]) { z-index: 1; }
+/* An open row menu must paint above the sticky cells of the rows below it */
+table.pb-std-table.pb-has-action > tbody > tr > td:last-child:has(.dropdown-menu.show) { z-index: 6; }
+table.pb-std-table > tbody > tr.pb-nomatch > td {
+    text-align: center;
+    color: var(--ui-muted) !important;
+    padding: 22px 12px !important;
+    white-space: normal;
+}

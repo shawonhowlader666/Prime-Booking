@@ -389,7 +389,7 @@ class BookingLifecycleService
                     'currency'         => $booking->currency ?: 'BDT',
                     'status'           => $status,
                     'gateway_response' => $raw,
-                    'ip_address'       => request()?->ip(),
+                    'ip_address'       => app()->runningInConsole() ? null : request()?->ip(),
                     'user_agent'       => mb_substr((string) request()?->userAgent(), 0, 500),
                     'verified_at'      => $status === 'verified' ? now() : null,
                 ]

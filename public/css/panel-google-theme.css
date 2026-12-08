@@ -231,9 +231,11 @@ select option:focus,
 }
 
 /* Responsive layout & table scroll containment across all Admin & Vendor pages */
+/* clip, not hidden: overflow-x:hidden turns <body> into its own scroll container, and with
+   body's overscroll-behavior:none the mouse wheel then never reaches the page (page stuck). */
 html,
 body {
-    overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100%;
 }
 #stockiflyContent,

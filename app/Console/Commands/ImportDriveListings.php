@@ -234,7 +234,7 @@ class ImportDriveListings extends Command
             'model_id'    => $property->id,
             'description' => sprintf('Added "%s" (%s) from Google Drive: %d photos, %d room types. Offline until room prices are entered.',
                 $property->name, $property->city, count((array) $property->images), count($roomRows)),
-            'ip_address'  => '127.0.0.1',
+            'ip_address'  => null, // run from the command line: there is no visitor IP
             'user_agent'  => 'artisan listings:import-drive',
         ]);
 

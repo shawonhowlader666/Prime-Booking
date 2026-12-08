@@ -45,3 +45,6 @@ public/bw_*.html
 
 # graphify local knowledge graph (rebuilt by git hooks)
 graphify-out/
+
+# Editor language-server scratch file
+/storage/framework/lsp-*.php

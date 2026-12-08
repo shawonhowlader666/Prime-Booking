@@ -54,7 +54,7 @@ class AutoCompleteService
         $canonical = $this->normalizer->normalize($query);
         $searchTarget = $canonical ?: $query;
 
-        $cacheKey = "autocomplete:v3:{$searchType}:" . md5(strtolower($searchTarget) . ':' . $limit);
+        $cacheKey = "autocomplete:v4:{$searchType}:" . md5(strtolower($searchTarget) . ':' . $limit);
 
         return Cache::remember($cacheKey, self::TTL_HOT, function () use ($query, $searchTarget, $searchType, $limit): array {
             $locations  = $this->scoreAndRankLocations($searchTarget, $limit);
@@ -332,6 +332,14 @@ class AutoCompleteService
             ];
         }
 
+        // A place is suggested only when the results page would list a hotel there, and its
+        // number is the number of hotels that page shows: same live listings, same place match.
+        foreach ($results as &$row) {
+            $row['property_count'] = $this->liveHotelCount((string) $row['city']);
+        }
+        unset($row);
+        $results = array_values(array_filter($results, fn ($r) => $r['property_count'] > 0));
+
         // Sort by score descending, remove internal score key
         usort($results, fn ($a, $b) => $b['_score'] <=> $a['_score']);
 
@@ -339,6 +347,19 @@ class AutoCompleteService
             unset($r['_score']);
             return $r;
         }, array_slice($results, 0, $limit));
+    }
+
+    /**
+     * Live hotels that are themselves in this place: its name is in the hotel's name, city,
+     * area, address or landmark (Property::keyword, the match the results page uses).
+     * A nearby spot that only resolves to a bigger city (Jaflong → Sylhet) does not borrow
+     * that city's hotels, so each suggestion stands for its own, distinct hotels.
+     */
+    private function liveHotelCount(string $place): int
+    {
+        $place = trim($place);
+
+        return $place === '' ? 0 : Property::active()->keyword($place)->count();
     }
 
     /** Score a single candidate city name against the query. */

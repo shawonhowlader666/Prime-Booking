@@ -89,6 +89,25 @@ class SearchMapAndCheckoutControlsTest extends TestCase
         $this->assertNull($this->getJson('/api/search/autocomplete?q=Sylhet')->json('data.insight'));
     }
 
+    public function test_place_suggestions_list_only_places_with_hotels_and_the_same_count_as_the_results(): void
+    {
+        $this->hotel('Sylhet Hotel One', 4000, 24.8949, 91.8687);
+        $this->hotel('Sylhet Hotel Two', 5000, 24.9000, 91.8700);
+        $this->hotel('Hidden Sylhet Hotel', 5000, null, null, ['status' => 'inactive']);
+
+        $places = $this->getJson('/api/search/autocomplete?q=Syl')->assertOk()->json('data.locations');
+
+        // Sylhet division districts with no hotel (Moulvibazar, Sunamganj…) are not offered.
+        $this->assertSame(['Sylhet'], array_column($places, 'city'));
+        $this->assertSame(2, $places[0]['property_count']);
+
+        $found = $this->getJson('/search?map=1&destination=Sylhet&check_in=' . $this->in . '&check_out=' . $this->out)->json('hotels');
+        $this->assertCount($places[0]['property_count'], $found);
+
+        // A place with no hotel at all gives an empty list, not a dead end.
+        $this->assertSame([], $this->getJson('/api/search/autocomplete?q=Sunamganj')->json('data.locations'));
+    }
+
     public function test_sign_in_returns_to_checkout_and_rejects_foreign_addresses(): void
     {
         $this->get('/login?redirect=' . urlencode('/book/5?room_id=9'))->assertOk();

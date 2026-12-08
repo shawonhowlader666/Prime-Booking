@@ -3,96 +3,124 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Models\Booking;
 use App\Models\SiteSetting;
 use App\Models\User;
-use App\Models\Booking;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
+use App\Services\VIPLoyaltyService;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class VIPLoyaltyController extends Controller
 {
-    /**
-     * VIP Loyalty Rules, Thresholds & Discounts Configuration View
-     */
+    public function __construct(private readonly VIPLoyaltyService $vip) {}
+
+    /** Tier rules: completed stays, spend (BDT) and discount for each tier. */
     public function settings()
     {
-        $vipSettings = [
-            'vip_silver_threshold'     => (int) SiteSetting::get('vip_silver_threshold', '2'),
-            'vip_gold_threshold'       => (int) SiteSetting::get('vip_gold_threshold', '5'),
-            'vip_gold_spend'           => (float) SiteSetting::get('vip_gold_spend', '200'),
-            'vip_platinum_threshold'   => (int) SiteSetting::get('vip_platinum_threshold', '10'),
-            'vip_platinum_spend'       => (float) SiteSetting::get('vip_platinum_spend', '400'),
-            'vip_diamond_threshold'    => (int) SiteSetting::get('vip_diamond_threshold', '15'),
-            'vip_diamond_spend'        => (float) SiteSetting::get('vip_diamond_spend', '1500'),
-            
-            // Discounts
-            'vip_bronze_discount'      => (float) SiteSetting::get('vip_bronze_discount', '0'),
-            'vip_silver_discount'      => (float) SiteSetting::get('vip_silver_discount', '12'),
-            'vip_gold_discount'        => (float) SiteSetting::get('vip_gold_discount', '18'),
-            'vip_platinum_discount'    => (float) SiteSetting::get('vip_platinum_discount', '25'),
-            'vip_diamond_discount'     => (float) SiteSetting::get('vip_diamond_discount', '25'),
-        ];
-
-        return view('admin.vip.settings', compact('vipSettings'));
+        return view('admin.vip.settings', ['vipSettings' => $this->vip->settings()]);
     }
 
-    /**
-     * Save VIP Rules
-     */
     public function updateSettings(Request $request)
     {
-        $fields = [
-            'vip_silver_threshold', 'vip_gold_threshold', 'vip_gold_spend',
-            'vip_platinum_threshold', 'vip_platinum_spend',
-            'vip_diamond_threshold', 'vip_diamond_spend',
-            'vip_bronze_discount', 'vip_silver_discount',
-            'vip_gold_discount', 'vip_platinum_discount', 'vip_diamond_discount'
-        ];
+        $data = $request->validate([
+            'vip_silver_threshold'   => 'required|integer|min:1|max:1000',
+            'vip_gold_threshold'     => 'required|integer|min:1|max:1000',
+            'vip_platinum_threshold' => 'required|integer|min:1|max:1000',
+            'vip_diamond_threshold'  => 'required|integer|min:1|max:1000',
+            'vip_gold_spend'         => 'nullable|numeric|min:0|max:999999999',
+            'vip_platinum_spend'     => 'nullable|numeric|min:0|max:999999999',
+            'vip_diamond_spend'      => 'nullable|numeric|min:0|max:999999999',
+            'vip_bronze_discount'    => 'nullable|numeric|min:0|max:100',
+            'vip_silver_discount'    => 'required|numeric|min:0|max:100',
+            'vip_gold_discount'      => 'required|numeric|min:0|max:100',
+            'vip_platinum_discount'  => 'required|numeric|min:0|max:100',
+            'vip_diamond_discount'   => 'required|numeric|min:0|max:100',
+        ]);
 
-        foreach ($fields as $field) {
-            if ($request->has($field)) {
-                SiteSetting::set($field, $request->input($field));
+        // A higher tier must ask for more stays than the tier below it.
+        $order = ['silver', 'gold', 'platinum', 'diamond'];
+        foreach ($order as $i => $tier) {
+            if ($i > 0 && (int) $data["vip_{$tier}_threshold"] <= (int) $data["vip_{$order[$i - 1]}_threshold"]) {
+                throw ValidationException::withMessages([
+                    "vip_{$tier}_threshold" => ucfirst($tier) . ' must need more stays than ' . ucfirst($order[$i - 1]) . '.',
+                ]);
             }
         }
 
-        // Flush cached thresholds so changes take effect instantly across live site
-        Cache::forget('vip_thresholds_settings');
-        Cache::forget('vip_discounts_settings');
+        foreach ($data as $key => $value) {
+            if ($value !== null) {
+                SiteSetting::set($key, (string) $value);
+            }
+        }
 
-        return back()->with('success', 'VIP Loyalty Tier Rules & Discounts updated successfully!');
+        return back()->with('success', 'VIP tier rules saved. They apply to the next checkout.');
+    }
+
+    /** Every customer with the completed stays, spend and tier the site gives them. */
+    public function members(Request $request)
+    {
+        $search     = trim((string) $request->query('search', ''));
+        $tierFilter = (string) $request->query('tier', '');
+        $tierFilter = in_array($tierFilter, VIPLoyaltyService::TIERS, true) ? $tierFilter : '';
+
+        $stats = VIPLoyaltyService::qualifying(Booking::query()->whereNotNull('user_id'))
+            ->groupBy('user_id')
+            ->selectRaw('user_id, COUNT(*) as stays, COALESCE(SUM(COALESCE(total_price, total_amount, 0)), 0) as spend');
+
+        $query = User::query()
+            ->where('role', 'customer')
+            ->leftJoinSub($stats, 'vip_stats', 'vip_stats.user_id', '=', 'users.id')
+            ->select('users.*')
+            ->selectRaw('COALESCE(vip_stats.stays, 0) as vip_stays, COALESCE(vip_stats.spend, 0) as vip_spend');
+
+        if ($search !== '') {
+            $like = '%' . addcslashes($search, '%_\\') . '%';
+            $query->where(fn ($q) => $q->where('users.name', 'like', $like)
+                ->orWhere('users.email', 'like', $like)
+                ->orWhere('users.phone', 'like', $like));
+        }
+
+        if ($tierFilter !== '') {
+            $query->whereRaw($this->tierSql($tierFilter));
+        }
+
+        $users = $query->orderByDesc('vip_stays')->orderByDesc('users.id')->paginate(per_page(15))->withQueryString();
+
+        $users->getCollection()->transform(function (User $user) {
+            $user->vip = $this->vip->describe((int) $user->vip_stays, (float) $user->vip_spend);
+
+            return $user;
+        });
+
+        return view('admin.vip.members', compact('users', 'search', 'tierFilter'));
     }
 
     /**
-     * VIP Member Roster with Tier Breakdown & Manual Upgrade
+     * The tier rule as SQL over the joined totals. Only numbers from the saved rules are
+     * written into the statement.
      */
-    public function members(Request $request)
+    private function tierSql(string $tier): string
     {
-        $search = $request->input('search');
-        $tierFilter = $request->input('tier');
+        $rules = $this->vip->rules();
+        $s = 'COALESCE(vip_stats.stays, 0)';
+        $p = 'COALESCE(vip_stats.spend, 0)';
+        $n = fn (string $t): int => (int) $rules['stays'][$t];
+        $m = fn (string $t): float => (float) $rules['spend'][$t];
+        $num = fn (float $v): string => number_format($v, 2, '.', '');
 
-        $query = User::where('role', 'customer');
+        $atLeast = [
+            'Silver'   => "({$s} >= {$n('Silver')})",
+            'Gold'     => $m('Gold') > 0 ? "({$s} >= {$n('Gold')} OR {$p} >= {$num($m('Gold'))})" : "({$s} >= {$n('Gold')})",
+            'Platinum' => $m('Platinum') > 0 ? "({$s} >= {$n('Platinum')} OR {$p} >= {$num($m('Platinum'))})" : "({$s} >= {$n('Platinum')})",
+            'Diamond'  => $m('Diamond') > 0 ? "({$s} >= {$n('Diamond')} AND {$p} >= {$num($m('Diamond'))})" : "({$s} >= {$n('Diamond')})",
+        ];
 
-        if ($search) {
-            $query->where(function($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%");
-            });
-        }
-
-        $users = $query->latest()->paginate(per_page(15));
-
-        // Fetch aggregate booking stats for paginated users in 1 fast query
-        $userIds = $users->pluck('id')->toArray();
-        $userStats = Booking::whereIn('user_id', $userIds)
-            ->where('created_at', '>=', now()->subYears(2))
-            ->whereNotIn('booking_status', ['cancelled'])
-            ->groupBy('user_id')
-            ->selectRaw("user_id, COUNT(*) as bookings_count, COALESCE(SUM(CASE WHEN payment_status IN ('paid', 'completed') THEN total_amount ELSE 0 END), 0) as total_spend")
-            ->get()
-            ->keyBy('user_id');
-
-        return view('admin.vip.members', compact('users', 'userStats', 'search', 'tierFilter'));
+        return match ($tier) {
+            'Diamond'  => $atLeast['Diamond'],
+            'Platinum' => "({$atLeast['Platinum']} AND NOT {$atLeast['Diamond']})",
+            'Gold'     => "({$atLeast['Gold']} AND NOT {$atLeast['Platinum']} AND NOT {$atLeast['Diamond']})",
+            'Silver'   => "({$atLeast['Silver']} AND NOT {$atLeast['Gold']} AND NOT {$atLeast['Platinum']} AND NOT {$atLeast['Diamond']})",
+            default    => "(NOT {$atLeast['Silver']} AND NOT {$atLeast['Gold']} AND NOT {$atLeast['Platinum']} AND NOT {$atLeast['Diamond']})",
+        };
     }
 }

@@ -2809,8 +2809,8 @@
                                                         <path
                                                             d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z" />
                                                     </svg>
-                                                    <span>Cancel for free before
-                                                        {{ \Carbon\Carbon::parse($checkIn)->subDays(1)->format('M d, Y') }}</span>
+                                                    {{-- Guests can cancel online up to the day before check-in; on the check-in day it is over. --}}
+                                                    <span>{{ \Carbon\Carbon::parse($checkIn)->toDateString() > site_today() ? 'Cancel for free until ' . \Carbon\Carbon::parse($checkIn)->subDays(1)->format('M d, Y') : 'Free cancellation has ended for these dates' }}</span>
                                                     <span
                                                         class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
                                                         style="width: 13px; height: 13px; border: 1px solid #00805a; color: #00805a; font-size: 8.5px; font-weight: 700; margin-left: 2px;">i</span>
@@ -3051,8 +3051,8 @@
                                                         <path
                                                             d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z" />
                                                     </svg>
-                                                    <span>Cancel for free before
-                                                        {{ \Carbon\Carbon::parse($checkIn)->subDays(1)->format('M d, Y') }}</span>
+                                                    {{-- Guests can cancel online up to the day before check-in; on the check-in day it is over. --}}
+                                                    <span>{{ \Carbon\Carbon::parse($checkIn)->toDateString() > site_today() ? 'Cancel for free until ' . \Carbon\Carbon::parse($checkIn)->subDays(1)->format('M d, Y') : 'Free cancellation has ended for these dates' }}</span>
                                                     <span
                                                         class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
                                                         style="width: 13px; height: 13px; border: 1px solid #00805a; color: #00805a; font-size: 8.5px; font-weight: 700; margin-left: 2px;">i</span>

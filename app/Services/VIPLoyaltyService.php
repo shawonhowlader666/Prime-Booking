@@ -4,22 +4,148 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Models\User;
 use App\Models\Booking;
 use App\Models\SiteSetting;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * VIPLoyaltyService - Enterprise High-Scale Algorithmic Tier Engine
- * 
- * Provides sub-5ms caching, dynamic tier evaluation, discount resolution,
- * and seamless integration across checkout, search results, and admin rosters.
+ * PrimeVIP tiers: the one place that decides a member's tier and discount.
+ *
+ * A tier is earned by completed stays only. A stay counts when
+ *   - the booking is confirmed or completed and its check-out day has come,
+ *   - the money arrived or the property checked the guest in,
+ *   - it was not a no-show and was not refunded,
+ *   - it happened in the last two years.
+ * Bookings that were never paid, were cancelled, expired or are still in the
+ * future never count, so nobody can raise a tier without staying.
+ *
+ * The rules (stays, spend in BDT, discount %) come from Admin → VIP & Loyalty.
+ * A spend amount of 0 switches the spend rule off for that tier.
  */
 class VIPLoyaltyService
 {
+    public const TIERS = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond'];
+
+    /** Bookings in these states are stays that took place (or are taking place). */
+    public const STAY_STATUSES = ['confirmed', 'completed', 'checked_in', 'checked_out'];
+
+    private const WINDOW_YEARS = 2;
+
+    private const BADGE_COLORS = [
+        'Bronze'   => '#ba6d4a',
+        'Silver'   => '#475569',
+        'Gold'     => '#d97706',
+        'Platinum' => '#64748b',
+        'Diamond'  => '#9333ea',
+    ];
+
+    /** Used only until the admin saves the rule. */
+    private const DEFAULT_STAYS    = ['Silver' => 2, 'Gold' => 5, 'Platinum' => 10, 'Diamond' => 15];
+    private const DEFAULT_DISCOUNT = ['Bronze' => 0, 'Silver' => 5, 'Gold' => 8, 'Platinum' => 12, 'Diamond' => 18];
+
     /**
-     * Get VIP Stats & Tier for a given user (Cached for high concurrency)
+     * The admin's tier rules.
+     *
+     * @return array{stays: array<string,int>, spend: array<string,float>, discount: array<string,float>}
      */
+    public function rules(): array
+    {
+        $stays = $spend = $discount = [];
+        foreach (self::TIERS as $tier) {
+            $key = strtolower($tier);
+            $discount[$tier] = max(0.0, min(100.0, (float) SiteSetting::get("vip_{$key}_discount", (string) self::DEFAULT_DISCOUNT[$tier])));
+            if ($tier === 'Bronze') {
+                continue;
+            }
+            $stays[$tier] = max(1, (int) SiteSetting::get("vip_{$key}_threshold", (string) self::DEFAULT_STAYS[$tier]));
+            $spend[$tier] = $tier === 'Silver' ? 0.0 : max(0.0, (float) SiteSetting::get("vip_{$key}_spend", '0'));
+        }
+
+        return ['stays' => $stays, 'spend' => $spend, 'discount' => $discount];
+    }
+
+    /** The rules as the flat setting keys the admin form uses. */
+    public function settings(): array
+    {
+        $rules = $this->rules();
+        $out = [];
+        foreach (self::TIERS as $tier) {
+            $key = strtolower($tier);
+            $out["vip_{$key}_discount"] = $rules['discount'][$tier];
+            if ($tier !== 'Bronze') {
+                $out["vip_{$key}_threshold"] = $rules['stays'][$tier];
+            }
+            if (isset($rules['spend'][$tier]) && $tier !== 'Silver') {
+                $out["vip_{$key}_spend"] = $rules['spend'][$tier];
+            }
+        }
+
+        return $out;
+    }
+
+    /** Limit a booking query to stays that count towards a tier. */
+    public static function qualifying(Builder $query): Builder
+    {
+        return $query
+            ->whereIn('status', self::STAY_STATUSES)
+            ->whereNull('no_show_at')
+            ->whereNotIn('payment_status', ['refunded', 'refund_pending', 'failed', 'cancelled', 'expired'])
+            ->where(fn (Builder $q) => $q->where('payment_status', 'paid')->orWhereNotNull('checked_in_at'))
+            ->whereDate('check_out', '<=', site_today())
+            ->whereDate('check_out', '>=', now()->subYears(self::WINDOW_YEARS)->toDateString());
+    }
+
+    /** The tier earned by this many completed stays and this much spend (BDT). */
+    public function tierFor(int $stays, float $spend): string
+    {
+        $rules = $this->rules();
+        $bySpend = fn (string $tier): bool => $rules['spend'][$tier] > 0 && $spend >= $rules['spend'][$tier];
+
+        // Diamond needs the stays and, when the admin set one, the spend as well.
+        if ($stays >= $rules['stays']['Diamond'] && ($rules['spend']['Diamond'] <= 0 || $spend >= $rules['spend']['Diamond'])) {
+            return 'Diamond';
+        }
+        if ($stays >= $rules['stays']['Platinum'] || $bySpend('Platinum')) {
+            return 'Platinum';
+        }
+        if ($stays >= $rules['stays']['Gold'] || $bySpend('Gold')) {
+            return 'Gold';
+        }
+        if ($stays >= $rules['stays']['Silver']) {
+            return 'Silver';
+        }
+
+        return 'Bronze';
+    }
+
+    /**
+     * Everything the site shows about a member's tier.
+     *
+     * @return array{tier:string,tier_name_full:string,badge_color:string,discount_percent:float,bookings_count:int,total_spend:float,next_tier:?string,bookings_needed:int,spend_needed:float}
+     */
+    public function describe(int $stays, float $spend): array
+    {
+        $rules = $this->rules();
+        $tier  = $this->tierFor($stays, $spend);
+        $index = (int) array_search($tier, self::TIERS, true);
+        $next  = self::TIERS[$index + 1] ?? null;
+
+        return [
+            'tier'             => $tier,
+            'tier_name_full'   => 'PrimeVIP ' . $tier,
+            'badge_color'      => self::BADGE_COLORS[$tier],
+            'discount_percent' => $rules['discount'][$tier],
+            'bookings_count'   => $stays,
+            'total_spend'      => $spend,
+            'next_tier'        => $next,
+            'bookings_needed'  => $next ? max(0, $rules['stays'][$next] - $stays) : 0,
+            'spend_needed'     => $next ? max(0.0, $rules['spend'][$next] - $spend) : 0.0,
+        ];
+    }
+
     public function getUserVIPStats(?User $user): array
     {
         return $this->getUserTier($user);
@@ -28,109 +154,43 @@ class VIPLoyaltyService
     public function getUserTier(?User $user): array
     {
         if (!$user) {
-            return [
-                'tier' => 'Bronze',
-                'tier_name_full' => 'PrimeVIP Bronze',
-                'badge_color' => '#ba6d4a',
-                'discount_percent' => 0.0,
-                'bookings_count' => 0,
-                'total_spend' => 0.0,
-                'next_tier' => 'Silver',
-                'bookings_needed' => 2,
-                'spend_needed' => 0.0,
-            ];
+            return $this->describe(0, 0.0);
         }
 
-        return Cache::remember("user_vip_stats_{$user->id}", 600, function () use ($user) {
-            // Dynamic Booking Count in last 2 years (High-performance SQL query)
-            $bookingsCount = Booking::where(function ($q) use ($user) {
-                $q->where('user_id', $user->id)->orWhere('guest_email', $user->email);
-            })
-            ->where('created_at', '>=', now()->subYears(2))
-            ->whereNotIn('booking_status', ['cancelled'])
-            ->count();
+        // The key carries the rules, so a rule change in admin shows at once.
+        $key = "user_vip_stats_{$user->id}";
+        $version = md5(json_encode($this->rules()) . site_today());
+        $cached = Cache::get($key);
+        if (is_array($cached) && ($cached['_v'] ?? null) === $version) {
+            return $cached['stats'];
+        }
 
-            // Dynamic Spend in last 2 years
-            $totalSpend = (float) Booking::where(function ($q) use ($user) {
-                $q->where('user_id', $user->id)->orWhere('guest_email', $user->email);
-            })
-            ->where('created_at', '>=', now()->subYears(2))
-            ->whereIn('payment_status', ['paid', 'completed'])
-            ->sum('total_amount');
+        $totals = $this->statsForUsers([(int) $user->id])->get((int) $user->id);
+        $stats  = $this->describe((int) ($totals['stays'] ?? 0), (float) ($totals['spend'] ?? 0));
+        Cache::put($key, ['_v' => $version, 'stats' => $stats], 600);
 
-            // Dynamic Admin Thresholds
-            $silverReq    = (int) SiteSetting::get('vip_silver_threshold', '2');
-            $goldReq      = (int) SiteSetting::get('vip_gold_threshold', '5');
-            $goldSpend    = (float) SiteSetting::get('vip_gold_spend', '200');
-            $platReq      = (int) SiteSetting::get('vip_platinum_threshold', '10');
-            $platSpend    = (float) SiteSetting::get('vip_platinum_spend', '400');
-            $diamondReq   = (int) SiteSetting::get('vip_diamond_threshold', '15');
-            $diamondSpend = (float) SiteSetting::get('vip_diamond_spend', '1500');
-
-            // Dynamic Admin Discounts
-            $discounts = [
-                'Bronze'   => (float) SiteSetting::get('vip_bronze_discount', '0'),
-                'Silver'   => (float) SiteSetting::get('vip_silver_discount', '12'),
-                'Gold'     => (float) SiteSetting::get('vip_gold_discount', '18'),
-                'Platinum' => (float) SiteSetting::get('vip_platinum_discount', '25'),
-                'Diamond'  => (float) SiteSetting::get('vip_diamond_discount', '25'),
-            ];
-
-            // Evaluate Tier
-            if ($bookingsCount >= $diamondReq && $totalSpend >= $diamondSpend) {
-                $tier = 'Diamond';
-                $tierNameFull = 'PrimeVIP Diamond';
-                $badgeColor = '#9333ea';
-                $nextTier = null;
-                $bookingsNeeded = 0;
-                $spendNeeded = 0.0;
-            } elseif ($bookingsCount >= $platReq || $totalSpend >= $platSpend) {
-                $tier = 'Platinum';
-                $tierNameFull = 'PrimeVIP Platinum';
-                $badgeColor = '#64748b';
-                $nextTier = 'Diamond';
-                $bookingsNeeded = max(0, $diamondReq - $bookingsCount);
-                $spendNeeded = max(0.0, $diamondSpend - $totalSpend);
-            } elseif ($bookingsCount >= $goldReq || $totalSpend >= $goldSpend) {
-                $tier = 'Gold';
-                $tierNameFull = 'PrimeVIP Gold';
-                $badgeColor = '#d97706';
-                $nextTier = 'Platinum';
-                $bookingsNeeded = max(0, $platReq - $bookingsCount);
-                $spendNeeded = max(0.0, $platSpend - $totalSpend);
-            } elseif ($bookingsCount >= $silverReq) {
-                $tier = 'Silver';
-                $tierNameFull = 'PrimeVIP Silver';
-                $badgeColor = '#475569';
-                $nextTier = 'Gold';
-                $bookingsNeeded = max(0, $goldReq - $bookingsCount);
-                $spendNeeded = max(0.0, $goldSpend - $totalSpend);
-            } else {
-                $tier = 'Bronze';
-                $tierNameFull = 'PrimeVIP Bronze';
-                $badgeColor = '#ba6d4a';
-                $nextTier = 'Silver';
-                $bookingsNeeded = max(0, $silverReq - $bookingsCount);
-                $spendNeeded = 0.0;
-            }
-
-            return [
-                'tier' => $tier,
-                'tier_name_full' => $tierNameFull,
-                'badge_color' => $badgeColor,
-                'discount_percent' => $discounts[$tier] ?? 0.0,
-                'bookings_count' => $bookingsCount,
-                'total_spend' => $totalSpend,
-                'next_tier' => $nextTier,
-                'bookings_needed' => $bookingsNeeded,
-                'spend_needed' => $spendNeeded,
-            ];
-        });
+        return $stats;
     }
 
     /**
-     * Clear Cache for User when a new booking is confirmed or spend updated
+     * Completed stays and spend for many members in one query (admin lists).
+     *
+     * @param  array<int,int> $userIds
+     * @return Collection<int, array{stays:int, spend:float}>
      */
+    public function statsForUsers(array $userIds): Collection
+    {
+        if ($userIds === []) {
+            return collect();
+        }
+
+        return self::qualifying(Booking::query()->whereIn('user_id', $userIds))
+            ->groupBy('user_id')
+            ->selectRaw('user_id, COUNT(*) as stays, COALESCE(SUM(COALESCE(total_price, total_amount, 0)), 0) as spend')
+            ->get()
+            ->mapWithKeys(fn ($row) => [(int) $row->user_id => ['stays' => (int) $row->stays, 'spend' => (float) $row->spend]]);
+    }
+
     public function clearUserCache(int $userId): void
     {
         Cache::forget("user_vip_stats_{$userId}");

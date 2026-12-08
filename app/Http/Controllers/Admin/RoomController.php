@@ -51,9 +51,7 @@ class RoomController extends Controller
     {
         $property = Property::findOrFail($propertyId);
 
-        $request->validate($form->rules($property->id), [], $form->attributeNames());
-
-        $room = Room::create($form->attributes($request, null) + ['property_id' => $property->id]);
+        $room = $form->create($property, $request);
         $warning = $form->afterSave($room, $request);
 
         return $request->input('after') === 'another'
@@ -74,9 +72,7 @@ class RoomController extends Controller
     {
         $room = Room::where('property_id', $propertyId)->findOrFail($roomId);
 
-        $request->validate($form->rules((int) $propertyId, $room), [], $form->attributeNames());
-
-        $room->update($form->attributes($request, $room));
+        $form->update($room, $request);
         $warning = $form->afterSave($room, $request);
 
         return redirect()

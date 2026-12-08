@@ -228,6 +228,30 @@ class PropertyFormService
     }
 
     /** Friendly names for validation messages ("The property name field is required."). */
+    /**
+     * Run a "new listing" save alone for its name and city. Two submits of the same form
+     * (a double click, a retry, two tabs) run one after the other, so the second one meets
+     * the duplicate rule instead of adding the hotel twice. Validate inside $save.
+     *
+     * @template T
+     * @param  \Closure(): T $save
+     * @return T
+     */
+    public function exclusive(Request $request, \Closure $save): mixed
+    {
+        $name = is_scalar($request->input('name')) ? (string) $request->input('name') : '';
+        $city = is_scalar($request->input('city')) ? (string) $request->input('city') : '';
+        $key  = 'listing-save:' . md5(mb_strtolower(preg_replace('/\s+/u', ' ', trim($name)) . '|' . trim($city)));
+
+        try {
+            return \Illuminate\Support\Facades\Cache::store('durable')->lock($key, 60)->block(15, $save);
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'name' => 'This listing is being saved in another window. Wait a moment, then check the property list before adding it again.',
+            ]);
+        }
+    }
+
     public function attributeNames(): array
     {
         return [

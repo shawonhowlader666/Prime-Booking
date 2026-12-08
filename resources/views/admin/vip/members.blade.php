@@ -59,30 +59,18 @@
                     <thead class="table-light text-secondary" style="font-size:11.5px; text-transform:uppercase;">
                         <tr>
                             <th style="padding-left:18px;">Customer</th>
-                            <th>2-Year Bookings</th>
-                            <th>2-Year Spend</th>
+                            <th>Completed stays (2 years)</th>
+                            <th>Spend on those stays</th>
                             <th>Current VIP Tier</th>
-                            <th>Status</th>
+                            <th>Checkout discount</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($users as $u)
                             @php
-                                $stats = $userStats->get($u->id);
-                                $bCount = (int) ($stats->bookings_count ?? 0);
-                                $spend = (float) ($stats->total_spend ?? 0);
-
-                                if ($bCount >= 15 && $spend >= 1500) {
-                                    $tierBadge = '<span class="badge" style="background:#9333ea; color:#fff;">★ VIP Diamond</span>';
-                                } elseif ($bCount >= 10 || $spend >= 400) {
-                                    $tierBadge = '<span class="badge bg-dark text-white">★ VIP Platinum</span>';
-                                } elseif ($bCount >= 5 || $spend >= 200) {
-                                    $tierBadge = '<span class="badge bg-warning text-dark">★ VIP Gold</span>';
-                                } elseif ($bCount >= 2) {
-                                    $tierBadge = '<span class="badge bg-secondary">★ VIP Silver</span>';
-                                } else {
-                                    $tierBadge = '<span class="badge" style="background:#ba6d4a; color:#fff;">★ VIP Bronze</span>';
-                                }
+                                $vip    = $u->vip;
+                                $bCount = (int) $vip['bookings_count'];
+                                $spend  = (float) $vip['total_spend'];
                             @endphp
                             <tr>
                                 <td style="padding-left:18px;">
@@ -97,16 +85,16 @@
                                     </div>
                                 </td>
                                 <td>
-                                    <span class="badge bg-light text-dark border fw-bold">{{ $bCount }} Bookings</span>
+                                    <span class="badge bg-light text-dark border fw-bold">{{ $bCount }} {{ $bCount === 1 ? 'stay' : 'stays' }}</span>
                                 </td>
                                 <td>
-                                    <strong style="color:#2067e1;">${{ number_format($spend) }}</strong>
+                                    <strong style="color:#2067e1;">৳{{ number_format($spend) }}</strong>
                                 </td>
                                 <td>
-                                    {!! $tierBadge !!}
+                                    <span class="badge" style="background:{{ $vip['badge_color'] }}; color:#fff;">★ {{ $vip['tier'] === 'Bronze' ? 'Bronze' : 'VIP ' . $vip['tier'] }}</span>
                                 </td>
                                 <td>
-                                    <span class="badge bg-success-light text-success border-success fw-semibold" style="font-size:10.5px;">Active Auto-Renew</span>
+                                    <span class="badge bg-light text-dark border fw-semibold" style="font-size:10.5px;">{{ rtrim(rtrim(number_format($vip['discount_percent'], 1), '0'), '.') }}% off</span>@if($vip['next_tier'])<small class="text-muted d-block" style="font-size:10.5px;">{{ $vip['bookings_needed'] }} more to {{ $vip['next_tier'] }}</small>@endif
                                 </td>
                             </tr>
                         @empty

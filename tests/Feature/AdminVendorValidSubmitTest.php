@@ -277,7 +277,12 @@ class AdminVendorValidSubmitTest extends TestCase
         $this->assertSame('+8801700000001', \App\Models\SiteSetting::get('support_phone'));
         $this->asAdmin('POST', route('admin.site-settings.update'), ['settings' => ['support_email' => 'help@example.com']], 'site settings update');
         $this->assertSame('help@example.com', \App\Models\SiteSetting::get('support_email'));
-        $this->asAdmin('POST', route('admin.vip.settings.update'), ['vip_gold_threshold' => 50000], 'vip settings');
+        $this->asAdmin('POST', route('admin.vip.settings.update'), [
+            'vip_silver_threshold' => 2, 'vip_gold_threshold' => 6, 'vip_platinum_threshold' => 10, 'vip_diamond_threshold' => 15,
+            'vip_gold_spend' => 0, 'vip_platinum_spend' => 0, 'vip_diamond_spend' => 0,
+            'vip_silver_discount' => 5, 'vip_gold_discount' => 8, 'vip_platinum_discount' => 12, 'vip_diamond_discount' => 18,
+        ], 'vip settings');
+        $this->assertSame(6, app(\App\Services\VIPLoyaltyService::class)->rules()['stays']['Gold']);
 
         $this->asVendor('POST', route('vendor.notifications.read-all'), [], 'vendor notifications read');
     }

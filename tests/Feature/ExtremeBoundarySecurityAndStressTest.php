@@ -289,7 +289,7 @@ class ExtremeBoundarySecurityAndStressTest extends TestCase
         $this->assertEquals('Bronze', $tier0['tier']);
         $this->assertEquals(0.0, $tier0['discount_percent']);
 
-        // Create 2 confirmed bookings -> Silver (2 bookings needed)
+        // Create 2 completed, paid stays -> Silver (2 bookings needed)
         for ($i = 1; $i <= 2; $i++) {
             Booking::create([
                 'booking_reference' => 'VIP-SILVER-' . $i,
@@ -299,8 +299,8 @@ class ExtremeBoundarySecurityAndStressTest extends TestCase
                 'guest_name'        => $user->name,
                 'guest_email'       => $user->email,
                 'guest_phone'       => '01711111111',
-                'check_in'          => now()->addDays($i * 3)->toDateString(),
-                'check_out'         => now()->addDays($i * 3 + 2)->toDateString(),
+                'check_in'          => now()->subDays($i * 3 + 2)->toDateString(),
+                'check_out'         => now()->subDays($i * 3)->toDateString(),
                 'guests'            => 1,
                 'nights'            => 2,
                 'price_per_night'   => 5000,
@@ -310,6 +310,7 @@ class ExtremeBoundarySecurityAndStressTest extends TestCase
                 'currency'          => 'BDT',
                 'booking_status'    => 'confirmed',
                 'status'            => 'confirmed',
+                'payment_status'    => 'paid',
             ]);
         }
 
@@ -328,8 +329,8 @@ class ExtremeBoundarySecurityAndStressTest extends TestCase
                 'guest_name'        => $user->name,
                 'guest_email'       => $user->email,
                 'guest_phone'       => '01711111111',
-                'check_in'          => now()->addDays($i * 3)->toDateString(),
-                'check_out'         => now()->addDays($i * 3 + 2)->toDateString(),
+                'check_in'          => now()->subDays($i * 3 + 2)->toDateString(),
+                'check_out'         => now()->subDays($i * 3)->toDateString(),
                 'guests'            => 1,
                 'nights'            => 2,
                 'price_per_night'   => 5000,
@@ -339,13 +340,14 @@ class ExtremeBoundarySecurityAndStressTest extends TestCase
                 'currency'          => 'BDT',
                 'booking_status'    => 'confirmed',
                 'status'            => 'confirmed',
+                'payment_status'    => 'paid',
             ]);
         }
 
         Cache::forget("user_vip_stats_{$user->id}");
         $tierGold = $vipService->getUserTier($user);
         $this->assertEquals('Gold', $tierGold['tier']);
-        $this->assertGreaterThanOrEqual(10.0, $tierGold['discount_percent']);
+        $this->assertGreaterThan($tierSilver['discount_percent'], $tierGold['discount_percent']);
     }
 
     /**

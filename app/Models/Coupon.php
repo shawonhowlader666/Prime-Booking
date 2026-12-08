@@ -19,8 +19,10 @@ class Coupon extends Model
         'value',
         'discount_value',
         'min_spend',
+        'max_discount',
         'expires_at',
         'usage_limit',
+        'per_user_limit',
         'used_count',
         'status',
         'is_active',
@@ -31,6 +33,8 @@ class Coupon extends Model
         'min_spend'  => 'decimal:2',
         'used_count' => 'integer',
         'usage_limit'=> 'integer',
+        'per_user_limit' => 'integer',
+        'max_discount' => 'decimal:2',
         'expires_at' => 'date',
     ];
 

@@ -360,4 +360,27 @@ class RewardLotsAndGuestCommsTest extends TestCase
         $this->post(route('vendor.messages.reply', Message::first()->id), ['reply' => 'Noted, see you then.'])->assertRedirect();
         $this->assertSame(0, SidebarBadgeService::getVendorCounts($this->vendor->id, true)['messages']);
     }
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function the_admin_sees_every_members_points_and_their_history(): void
+    {
+        $this->grant(40);
+        $pending = $this->booking();   // a future paid stay: its points wait
+        $this->rewards->creditBookingPoints($pending);
+        $idle  = $this->user('customer', 'idle@lots.test');
+        $admin = $this->user('super_admin', 'admin@lots.test');
+
+        $page = $this->actingAs($admin)->get(route('admin.rewards.index'))->assertOk()->assertSee('Member points');
+        $rows = $page->viewData('members')->getCollection()->keyBy('id');
+        $this->assertSame($this->balance(), (int) $rows[$this->guest->id]->points_balance);
+        $this->assertGreaterThan(0, (int) $rows[$this->guest->id]->pending_points);
+        $this->assertSame(0, (int) $rows[$idle->id]->points_balance, 'A member without points is listed with 0.');
+
+        $found = $this->actingAs($admin)->get(route('admin.rewards.index', ['member' => 'idle@lots']))->assertOk()->viewData('members');
+        $this->assertSame([$idle->id], $found->getCollection()->pluck('id')->all());
+
+        $this->actingAs($admin)->get(route('admin.users.show', $this->guest->id))->assertOk()
+            ->assertSee('Reward points')
+            ->assertSee('Usable points')
+            ->assertSee(number_format($this->balance()));
+    }
 }

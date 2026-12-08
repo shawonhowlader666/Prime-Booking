@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'PRIME BOOKING Admin Panel')</title>
+    @include('partials.panel-i18n-head')
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
@@ -2445,6 +2446,7 @@
             </div>
 
             <div class="admin-topbar-right">
+                @include('partials.panel-lang-toggle', ['class' => 'me-2'])
                 <div class="dropdown me-2">
                     <button class="btn position-relative p-2" style="border-radius:4px !important; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.08); height:34px; width:34px; display:flex; align-items:center; justify-content:center;" type="button" data-bs-toggle="dropdown">
                         <i class="fa-solid fa-bell" style="font-size:14px; color:#ffffff;"></i>
@@ -2604,7 +2606,10 @@
         if (col.querySelector('.tbl-master-check, .tbl-row-check')) return true;
         const table = col.closest('table');
         const head = table && col.colSpan === 1 ? table.querySelectorAll('thead th')[col.cellIndex] : null;
-        return !!head && head.textContent.trim().toLowerCase() === 'actions';
+        if (!head) return false;
+        const headText = head.textContent.trim().toLowerCase();
+        // in Bangla mode the header shows its translation (public/js/panel-i18n.js)
+        return headText === 'actions' || (!!window.PBI18N && headText === PBI18N.t('Actions').toLowerCase());
     }
 
     function saasEscapeHtml(value) {
@@ -2869,7 +2874,7 @@
             drop.innerHTML = '';
             headers.forEach((th, i) => {
                 if (th.classList.contains('th-checkbox') || th.querySelector('.tbl-master-check')) return;
-                let label = th.innerText.replace(/\n/g, ' ').replace('Actions', '').trim() || 'Column ' + (i + 1);
+                let label = th.innerText.replace(/\n/g, ' ').replace('Actions', '').replace(window.PBI18N ? PBI18N.t('Actions') : 'Actions', '').trim() || 'Column ' + (i + 1);
                 if (!label) return;
                 const item = document.createElement('label');
                 item.className = 'col-vis-item';

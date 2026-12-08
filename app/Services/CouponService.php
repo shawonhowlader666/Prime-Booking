@@ -59,10 +59,32 @@ class CouponService
             ];
         }
 
+        // One customer may use the code only as often as the admin allows. A booking that is
+        // still waiting for payment holds its use; a cancelled or expired one gives it back.
+        $perUser = (int) ($coupon->per_user_limit ?? 0);
+        if ($perUser > 0) {
+            if (!$userId) {
+                return ['valid' => false, 'discount' => 0.0, 'message' => 'Sign in to use this coupon.'];
+            }
+            $used = \App\Models\Booking::where('user_id', $userId)
+                ->where('coupon_code', $coupon->code)
+                ->whereNotIn('status', ['cancelled', 'failed', 'expired'])
+                ->count();
+            if ($used >= $perUser) {
+                return ['valid' => false, 'discount' => 0.0, 'message' => $perUser === 1
+                    ? 'You have already used this coupon.'
+                    : "You have already used this coupon {$perUser} times."];
+            }
+        }
+
         // Calculate discount
         $discount = 0.0;
         if (in_array(strtolower((string)$coupon->type), ['percentage', 'percent'])) {
-            $discount = round(($subtotal * (float)$coupon->amount) / 100, 2);
+            $discount = round(($subtotal * min(100.0, (float)$coupon->amount)) / 100, 2);
+            $cap = (float) ($coupon->max_discount ?? 0);
+            if ($cap > 0) {
+                $discount = min($discount, $cap);
+            }
         } else {
             $discount = min($subtotal, (float)$coupon->amount);
         }

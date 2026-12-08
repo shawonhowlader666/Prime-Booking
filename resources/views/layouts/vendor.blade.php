@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Vendor Partner Portal | PRIME BOOKING')</title>
+    @include('partials.panel-i18n-head')
     <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css" crossorigin="anonymous">
@@ -1471,6 +1472,7 @@
                 </form>
             </div>
             <div class="admin-topbar-right">
+                @include('partials.panel-lang-toggle')
                 <div style="display:flex;align-items:center;gap:8px;padding-right:12px;border-right:1px solid rgba(255,255,255,0.12);">
                     @php $vendorAvatar = auth()->user()?->avatar ?: null; @endphp
                     <img src="{{ $vendorAvatar ?: ('https://ui-avatars.com/api/?name=' . urlencode(auth()->user()->name ?? 'Vendor') . '&background=fa8c16&color=fff&size=64') }}"
@@ -1565,7 +1567,10 @@
         if (col.querySelector('.tbl-master-check, .tbl-row-check')) return true;
         const table = col.closest('table');
         const head = table && col.colSpan === 1 ? table.querySelectorAll('thead th')[col.cellIndex] : null;
-        return !!head && head.textContent.trim().toLowerCase() === 'actions';
+        if (!head) return false;
+        const headText = head.textContent.trim().toLowerCase();
+        // in Bangla mode the header shows its translation (public/js/panel-i18n.js)
+        return headText === 'actions' || (!!window.PBI18N && headText === PBI18N.t('Actions').toLowerCase());
     }
 
     function saasEscapeHtml(value) {
@@ -1822,7 +1827,7 @@
             drop.innerHTML = '';
             headers.forEach((th, i) => {
                 if (th.classList.contains('th-checkbox') || th.querySelector('.tbl-master-check')) return;
-                let label = th.innerText.replace(/\n/g, ' ').replace('Actions', '').trim() || 'Column ' + (i + 1);
+                let label = th.innerText.replace(/\n/g, ' ').replace('Actions', '').replace(window.PBI18N ? PBI18N.t('Actions') : 'Actions', '').trim() || 'Column ' + (i + 1);
                 if (!label) return;
                 const item = document.createElement('label');
                 item.className = 'col-vis-item';

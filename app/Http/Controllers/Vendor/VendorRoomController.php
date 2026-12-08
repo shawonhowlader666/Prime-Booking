@@ -61,9 +61,7 @@ class VendorRoomController extends Controller
     {
         $property = $this->ownProperty($propertyId);
 
-        $request->validate($form->rules($property->id), [], $form->attributeNames());
-
-        $room = Room::create($form->attributes($request, null) + ['property_id' => $property->id]);
+        $room = $form->create($property, $request);
         $warning = $form->afterSave($room, $request);
 
         return $request->input('after') === 'another'
@@ -84,9 +82,7 @@ class VendorRoomController extends Controller
         $property = $this->ownProperty($propertyId);
         $room = Room::where('property_id', $property->id)->findOrFail($roomId);
 
-        $request->validate($form->rules($property->id, $room), [], $form->attributeNames());
-
-        $room->update($form->attributes($request, $room));
+        $form->update($room, $request);
         $warning = $form->afterSave($room, $request);
 
         return redirect()

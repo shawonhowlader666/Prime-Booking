@@ -1,7 +1,7 @@
 @extends('layouts.main', ['activePage' => 'vip'])
 
 @section('title', 'PrimeVIP - Exclusive Member Rewards & Deals | Prime Booking')
-@section('meta_description', 'Unlock exclusive VIP discounts, insider deals, free breakfast and room upgrades with the PrimeVIP Loyalty Program.')
+@section('meta_description', 'PrimeVIP: complete stays with Prime Booking and get a member discount on the room price of every hotel.')
 
 @section('content')
 @php
@@ -18,6 +18,12 @@
     $userDiscountPercent = $stats['discount_percent'] ?? 0;
     $bookingsNeeded = $stats['bookings_needed'] ?? 2;
     $spendNeeded = $stats['spend_needed'] ?? 0;
+    // Tier rules set in Admin → VIP & Loyalty (stays, spend in BDT, discount %).
+    $vipRules = app(\App\Services\VIPLoyaltyService::class)->rules();
+    $vipStays = $vipRules['stays'];
+    $vipSpend = $vipRules['spend'];
+    $vipOff   = fn (string $t) => rtrim(rtrim(number_format($vipRules['discount'][$t], 1), '0'), '.');
+    $vipReached = fn (string $t) => array_search($currentTier, \App\Services\VIPLoyaltyService::TIERS, true) >= array_search($t, \App\Services\VIPLoyaltyService::TIERS, true);
 @endphp
 
 <style>
@@ -311,7 +317,7 @@
                 </div>
                 <div class="col-4">
                     <div style="font-size: 13px; color: #64748b; margin-bottom: 4px;">Eligible spend in last 2 years</div>
-                    <div class="fw-bold text-dark" style="font-size: 21px;">${{ number_format($userSpend) }}</div>
+                    <div class="fw-bold text-dark" style="font-size: 21px;">৳{{ number_format($userSpend) }}</div>
                 </div>
             </div>
 
@@ -319,8 +325,8 @@
             <div class="d-flex align-items-center justify-content-between mb-2">
                 <div class="fw-semibold" style="font-size: 13.5px; color: #475569;">Progress to PrimeVIP Status</div>
                 <div style="font-size: 13px; color: #1e293b; font-weight: 700;">
-                    {{ $userBookings }}/15 bookings completed in last 2 years 
-                    <i class="fa-solid fa-circle-info text-secondary ms-1" style="font-size: 12px; cursor: pointer;" title="Completed bookings within the last 24 months count towards VIP tier progression."></i>
+                    {{ $userBookings }}/{{ $vipStays['Diamond'] }} stays completed in last 2 years 
+                    <i class="fa-solid fa-circle-info text-secondary ms-1" style="font-size: 12px; cursor: pointer;" title="A stay counts after check-out, when it was paid or you checked in. Cancelled, refunded and no-show bookings do not count."></i>
                 </div>
             </div>
 
@@ -340,44 +346,44 @@
 
                     {{-- Silver Node --}}
                     <div class="vip-stepper-node">
-                        <div class="vip-step-circle {{ $userBookings >= 2 ? 'active-tier' : '' }}">
+                        <div class="vip-step-circle {{ $vipReached('Silver') ? 'active-tier' : '' }}">
                             <i class="fa-solid fa-star" style="font-size: 10px;"></i>
                         </div>
                         <div class="fw-bold text-dark" style="font-size: 13px;">VIP Silver</div>
-                        <div style="font-size: 12px; color: #64748b;">2 bookings</div>
+                        <div style="font-size: 12px; color: #64748b;">{{ $vipStays['Silver'] }} stays</div>
                     </div>
 
                     {{-- Gold Node --}}
                     <div class="vip-stepper-node">
-                        <div class="vip-step-circle {{ $userBookings >= 5 || $userSpend >= 200 ? 'active-tier' : '' }}">
+                        <div class="vip-step-circle {{ $vipReached('Gold') ? 'active-tier' : '' }}">
                             <i class="fa-solid fa-star" style="font-size: 10px;"></i>
                         </div>
                         <div class="fw-bold text-dark" style="font-size: 13px;">VIP Gold</div>
-                        <div style="font-size: 12px; color: #64748b;">5 bookings</div>
-                        <div style="font-size: 11px; color: #94a3b8;">or</div>
-                        <div style="font-size: 12px; color: #64748b;">$200 spent</div>
+                        <div style="font-size: 12px; color: #64748b;">{{ $vipStays['Gold'] }} stays</div>
+                        <div style="font-size: 11px; color: #94a3b8;{{ $vipSpend['Gold'] > 0 ? '' : ' visibility: hidden;' }}">or</div>
+                        <div style="font-size: 12px; color: #64748b;{{ $vipSpend['Gold'] > 0 ? '' : ' visibility: hidden;' }}">৳{{ number_format($vipSpend['Gold']) }} spent</div>
                     </div>
 
                     {{-- Platinum Node --}}
                     <div class="vip-stepper-node">
-                        <div class="vip-step-circle {{ $userBookings >= 10 || $userSpend >= 400 ? 'active-tier' : '' }}">
+                        <div class="vip-step-circle {{ $vipReached('Platinum') ? 'active-tier' : '' }}">
                             <i class="fa-solid fa-star" style="font-size: 10px;"></i>
                         </div>
                         <div class="fw-bold text-dark" style="font-size: 13px;">VIP Platinum</div>
-                        <div style="font-size: 12px; color: #64748b;">10 bookings</div>
-                        <div style="font-size: 11px; color: #94a3b8;">or</div>
-                        <div style="font-size: 12px; color: #64748b;">$400 spent</div>
+                        <div style="font-size: 12px; color: #64748b;">{{ $vipStays['Platinum'] }} stays</div>
+                        <div style="font-size: 11px; color: #94a3b8;{{ $vipSpend['Platinum'] > 0 ? '' : ' visibility: hidden;' }}">or</div>
+                        <div style="font-size: 12px; color: #64748b;{{ $vipSpend['Platinum'] > 0 ? '' : ' visibility: hidden;' }}">৳{{ number_format($vipSpend['Platinum']) }} spent</div>
                     </div>
 
                     {{-- Diamond Node --}}
                     <div class="vip-stepper-node">
-                        <div class="vip-step-circle {{ $userBookings >= 15 && $userSpend >= 1500 ? 'active-tier' : '' }}">
+                        <div class="vip-step-circle {{ $vipReached('Diamond') ? 'active-tier' : '' }}">
                             <i class="fa-solid fa-star" style="font-size: 10px;"></i>
                         </div>
                         <div class="fw-bold text-dark" style="font-size: 13px;">VIP Diamond</div>
-                        <div style="font-size: 12px; color: #64748b;">15 bookings</div>
-                        <div style="font-size: 11px; color: #94a3b8;">and</div>
-                        <div style="font-size: 12px; color: #64748b;">$1500 spent</div>
+                        <div style="font-size: 12px; color: #64748b;">{{ $vipStays['Diamond'] }} stays</div>
+                        <div style="font-size: 11px; color: #94a3b8;{{ $vipSpend['Diamond'] > 0 ? '' : ' visibility: hidden;' }}">and</div>
+                        <div style="font-size: 12px; color: #64748b;{{ $vipSpend['Diamond'] > 0 ? '' : ' visibility: hidden;' }}">৳{{ number_format($vipSpend['Diamond']) }} spent</div>
                     </div>
 
                 </div>
@@ -388,8 +394,8 @@
         <div class="pb-vip-notice-banner">
             <span class="pb-vip-notice-badge">New</span>
             <div style="line-height: 1.45;">
-                <strong style="color: #1d4ed8; font-size: 13.5px;">Book Flights and Activities to upgrade your VIP level faster <i class="fa-solid fa-square-arrow-up-right ms-0.5"></i></strong><br>
-                <span style="color: #4b5563; font-size: 13px;">Now in addition to stays, Flights and Activities bookings, completed in last 2 years, count towards your progress VIP 🎉</span>
+                <strong style="color: #1d4ed8; font-size: 13.5px;">Complete more stays to upgrade your VIP level faster <i class="fa-solid fa-square-arrow-up-right ms-0.5"></i></strong><br>
+                <span style="color: #4b5563; font-size: 13px;">Every hotel stay you complete in the last 2 years counts towards your VIP progress 🎉</span>
             </div>
         </div>
 
@@ -565,7 +571,7 @@
                             <td><i class="fa-solid fa-check text-muted"></i></td>
                         </tr>
                         <tr>
-                            <td>VIP deals up to 12% off</td>
+                            <td>At least {{ $vipOff('Silver') }}% off the room price</td>
                             <td><i class="fa-solid fa-xmark text-secondary" style="font-size: 14px;"></i></td>
                             <td><i class="fa-solid fa-check text-muted"></i></td>
                             <td><i class="fa-solid fa-check text-muted"></i></td>
@@ -573,7 +579,7 @@
                             <td><i class="fa-solid fa-check text-muted"></i></td>
                         </tr>
                         <tr>
-                            <td>VIP deals up to 18% off</td>
+                            <td>At least {{ $vipOff('Gold') }}% off the room price</td>
                             <td><i class="fa-solid fa-xmark text-secondary" style="font-size: 14px;"></i></td>
                             <td><i class="fa-solid fa-xmark text-muted"></i></td>
                             <td><i class="fa-solid fa-check text-muted"></i></td>
@@ -581,7 +587,7 @@
                             <td><i class="fa-solid fa-check text-muted"></i></td>
                         </tr>
                         <tr>
-                            <td>VIP deals up to 25% off</td>
+                            <td>At least {{ $vipOff('Platinum') }}% off the room price</td>
                             <td><i class="fa-solid fa-xmark text-secondary" style="font-size: 14px;"></i></td>
                             <td><i class="fa-solid fa-xmark text-muted"></i></td>
                             <td><i class="fa-solid fa-xmark text-muted"></i></td>
@@ -589,15 +595,7 @@
                             <td><i class="fa-solid fa-check text-muted"></i></td>
                         </tr>
                         <tr>
-                            <td>Free breakfast and other perks on selected properties!</td>
-                            <td><i class="fa-solid fa-xmark text-secondary" style="font-size: 14px;"></i></td>
-                            <td><i class="fa-solid fa-xmark text-muted"></i></td>
-                            <td><i class="fa-solid fa-xmark text-muted"></i></td>
-                            <td><i class="fa-solid fa-check text-muted"></i></td>
-                            <td><i class="fa-solid fa-check text-muted"></i></td>
-                        </tr>
-                        <tr>
-                            <td>Priority Customer Support</td>
+                            <td>{{ $vipOff('Diamond') }}% off the room price</td>
                             <td><i class="fa-solid fa-xmark text-secondary" style="font-size: 14px;"></i></td>
                             <td><i class="fa-solid fa-xmark text-muted"></i></td>
                             <td><i class="fa-solid fa-xmark text-muted"></i></td>
@@ -605,11 +603,19 @@
                             <td><i class="fa-solid fa-check text-muted"></i></td>
                         </tr>
                         <tr>
-                            <td>Special Limited-Time Benefits</td>
-                            <td><i class="fa-solid fa-xmark text-secondary" style="font-size: 14px;"></i></td>
-                            <td><i class="fa-solid fa-xmark text-muted"></i></td>
-                            <td><i class="fa-solid fa-xmark text-muted"></i></td>
-                            <td><i class="fa-solid fa-xmark text-muted"></i></td>
+                            <td>Reward points on every completed stay</td>
+                            <td><i class="fa-solid fa-check text-dark fw-bold" style="font-size: 15px;"></i></td>
+                            <td><i class="fa-solid fa-check text-muted"></i></td>
+                            <td><i class="fa-solid fa-check text-muted"></i></td>
+                            <td><i class="fa-solid fa-check text-muted"></i></td>
+                            <td><i class="fa-solid fa-check text-muted"></i></td>
+                        </tr>
+                        <tr>
+                            <td>Pay part of a stay with your points</td>
+                            <td><i class="fa-solid fa-check text-dark fw-bold" style="font-size: 15px;"></i></td>
+                            <td><i class="fa-solid fa-check text-muted"></i></td>
+                            <td><i class="fa-solid fa-check text-muted"></i></td>
+                            <td><i class="fa-solid fa-check text-muted"></i></td>
                             <td><i class="fa-solid fa-check text-muted"></i></td>
                         </tr>
                     </tbody>
@@ -617,7 +623,7 @@
             </div>
 
             <div class="text-center text-muted mt-3" style="font-size: 12.5px;">
-                Sign in and book to achieve VIP status! Your status will be valid for 6 months and will automatically renew if you make the required bookings to retain status within that time.
+                Sign in and book to achieve VIP status! Your status follows the stays you completed in the last 2 years and is updated after every check-out, with nothing to renew.
             </div>
         </div>
 
@@ -666,14 +672,14 @@
                         <strong style="font-size: 13.5px; color: #1e293b;">Prime Partner Hotel</strong>
                         <div>
                             <span style="text-decoration: line-through; color: #94a3b8; font-size: 11px;">100</span>
-                            <strong style="color: #dc2626; font-size: 16px; margin-left: 4px;">85</strong>
+                            <strong style="color: #dc2626; font-size: 16px; margin-left: 4px;">{{ $vipOff('Silver') > 0 ? rtrim(rtrim(number_format(100 - (float) $vipOff('Silver'), 1), '0'), '.') : 100 }}</strong>
                         </div>
                     </div>
                     <div class="d-flex align-items-center justify-content-between">
                         <div class="vip-badge-pill" style="height: 16px; font-size: 9.5px;">
                             <div class="vip-tag" style="padding: 0 4px;">PrimeVIP★</div>
                         </div>
-                        <span class="badge" style="background: #fef2f2; color: #dc2626; border: 1px solid #fee2e2; font-size: 10px; font-weight: 700;">15% OFF</span>
+                        <span class="badge" style="background: #fef2f2; color: #dc2626; border: 1px solid #fee2e2; font-size: 10px; font-weight: 700;">{{ $vipOff('Silver') }}% OFF</span>
                     </div>
                 </div>
 
@@ -689,10 +695,10 @@
                     <i class="fa-solid fa-chevron-down text-secondary disclaimer-chevron" style="font-size: 11px; transition: transform 0.2s ease;"></i>
                 </summary>
                 <div class="mt-2.5 pt-2.5 border-top text-secondary" style="font-size: 12.5px; line-height: 1.6; color: #64748b;">
-                    <p class="mb-1.5">The discounts shown in the VIP Program table represent the maximum discount that may be offered to VIP members. The maximum discount possible is not necessarily always offered.</p>
-                    <p class="mb-1.5">VIP discounts apply only to room offers marked with a “VIP” badge. The discount stated represents the final price (after applying any applicable Cashback) to VIP members against the final price to non-VIP members under identical conditions. Cashback refers to the cashback rewards provided by Prime Booking to bookers as a loyalty gift under the Prime Cashback Rewards Program.</p>
-                    <p class="mb-1.5">Different VIP tiers may receive the same discount for the same room offer. The level of discount will be decided by the participating hotel and/or Prime Booking.</p>
-                    <p class="mb-0">Please note that the discount available to VIP members under the same booking conditions may also be subject to other applicable promotion offered by Prime Booking, participating hotels and/or third parties, and other relevant factors as determined by Prime Booking.</p>
+                    <p class="mb-1.5">The discount shown for your tier is taken off the room price at checkout, before taxes and fees. It applies to every hotel on Prime Booking.</p>
+                    <p class="mb-1.5">A VIP discount is not combined with a promo code. When you use a code, the code's discount applies instead of the VIP discount. Reward points can be used together with either.</p>
+                    <p class="mb-1.5">A stay counts towards your tier after check-out, when it was paid or the hotel checked you in. Cancelled, refunded and no-show bookings do not count. Only stays in the last 2 years count.</p>
+                    <p class="mb-0">Prime Booking may change the number of stays and the discount of each tier. The values on this page are the ones in force today.</p>
                 </div>
             </details>
         </div>

@@ -30,50 +30,35 @@ Route::get('/transfers', function () {
 });
 
 // Coupon Validation REST API for Checkout
-Route::post('/coupons/validate', function (\Illuminate\Http\Request $request) {
+Route::post('/coupons/validate', function (\Illuminate\Http\Request $request, \App\Services\CouponService $coupons) {
     $request->validate([
-        'code'   => 'required|string',
-        'amount' => 'nullable|numeric|min:0',
+        'code'        => 'required|string|max:50',
+        'amount'      => 'nullable|numeric|min:0',
+        'property_id' => 'nullable|integer',
     ]);
 
-    $code   = strtoupper(trim($request->code));
-    $coupon = \App\Models\Coupon::where('code', $code)->where('status', 'active')->first();
+    // The checkout's own rules: hotel scope, expiry, total and per-customer limits, discount cap.
+    $check = $coupons->validateCoupon(
+        (string) $request->code,
+        (float) ($request->amount ?? 0),
+        $request->filled('property_id') ? (int) $request->property_id : null,
+        auth('sanctum')->id() ?? auth()->id()
+    );
 
-    if (!$coupon) {
-        return response()->json(['success' => false, 'message' => 'Invalid or inactive promo coupon code.'], 404);
-    }
+    if (!$check['valid']) {
+        $known = \App\Models\Coupon::where('code', strtoupper(trim((string) $request->code)))->where('status', 'active')->exists();
 
-    if ($coupon->expires_at && \Carbon\Carbon::parse($coupon->expires_at)->isPast()) {
-        return response()->json(['success' => false, 'message' => 'This promo coupon code has expired.'], 400);
-    }
-
-    if ($coupon->usage_limit && $coupon->used_count >= $coupon->usage_limit) {
-        return response()->json(['success' => false, 'message' => 'This promo coupon has reached its usage limit.'], 400);
-    }
-
-    $spend = $request->amount ?? 0;
-    if ($coupon->min_spend && $spend < $coupon->min_spend) {
-        return response()->json([
-            'success' => false,
-            'message' => 'Minimum booking amount of BDT ' . number_format($coupon->min_spend) . ' required to use this coupon.'
-        ], 400);
-    }
-
-    $discount = 0;
-    if ($coupon->type === 'percentage') {
-        $discount = ($spend * $coupon->amount) / 100;
-    } else {
-        $discount = $coupon->amount;
+        return response()->json(['success' => false, 'message' => $check['message']], $known ? 400 : 404);
     }
 
     return response()->json([
         'success' => true,
         'message' => 'Coupon code applied successfully!',
         'data'    => [
-            'code'                => $coupon->code,
-            'type'                => $coupon->type,
-            'amount'              => (float)$coupon->amount,
-            'discount_calculated' => (float)round($discount, 2),
+            'code'                => $check['code'],
+            'type'                => $check['type'],
+            'amount'              => (float) $check['rate'],
+            'discount_calculated' => (float) $check['discount'],
         ]
     ]);
 })->middleware('throttle:15,1,api-content-post');

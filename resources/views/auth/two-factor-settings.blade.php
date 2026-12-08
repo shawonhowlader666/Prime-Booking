@@ -5,9 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>Two-step sign-in — {{ \App\Models\SiteSetting::get('site_name') ?: 'Prime Booking' }}</title>
+    @include('partials.panel-i18n-head')
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="bg-light">
+    @include('partials.panel-lang-toggle', ['floating' => true])
 <main class="container py-5" style="max-width: 560px;">
     <a href="{{ $backUrl }}" class="small text-secondary text-decoration-none">&larr; Back to dashboard</a>
     <div class="card shadow-sm border-0 mt-2">

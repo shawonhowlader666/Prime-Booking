@@ -104,6 +104,7 @@
                             <strong style="color:#28c76f; font-size:13.5px;">
                                 {{ $c->type == 'percentage' ? $c->amount . '%' : '৳ ' . number_format($c->amount) . ' BDT' }} OFF
                             </strong>
+                            @if($c->max_discount)<div style="color:#8c8c8c; font-size:11px;">up to ৳ {{ number_format($c->max_discount) }}</div>@endif
                         </td>
                         <td style="font-size:12.5px; color:#334155;">
                             {{ $c->min_spend ? '৳ ' . number_format($c->min_spend) . ' BDT' : 'No minimum' }}
@@ -111,6 +112,7 @@
                         <td>
                             <strong style="font-size:12.5px;">{{ $c->used_count ?? 0 }}</strong>
                             <span style="color:#8c8c8c; font-size:11px;"> / {{ $c->usage_limit ?? '∞' }} uses</span>
+                            @if($c->per_user_limit)<div style="color:#8c8c8c; font-size:11px;">{{ $c->per_user_limit }} per customer</div>@endif
                             @if($c->usage_limit)
                                 <div style="height:4px; background:#f1f5f9; border-radius:2px; margin-top:4px; width:100px;">
                                     <div style="height:100%; background:#1890ff; border-radius:2px; width:{{ min(100, (($c->used_count ?? 0) / $c->usage_limit) * 100) }}%;"></div>
@@ -147,6 +149,8 @@
                                             data-amount="{{ $c->amount }}"
                                             data-min-spend="{{ $c->min_spend ?? 0 }}"
                                             data-usage-limit="{{ $c->usage_limit ?? 0 }}"
+                                            data-per-user="{{ $c->per_user_limit ?? '' }}"
+                                            data-max-discount="{{ $c->max_discount ? (float) $c->max_discount : '' }}"
                                             data-expires-at="{{ $c->expires_at ? \Carbon\Carbon::parse($c->expires_at)->format('Y-m-d') : '' }}"
                                             data-status="{{ $c->status ?? 'active' }}"
                                             onclick="openEditModal(this)">
@@ -244,6 +248,16 @@
                             <input type="number" name="usage_limit" class="form-control" placeholder="e.g. 100" style="font-size:13px; height:38px; border-radius:4px;">
                         </div>
                     </div>
+                    <div class="row g-2.5 mb-3">
+                        <div class="col-6">
+                            <label class="form-label" style="font-size:12px; font-weight:600; color:#1e293b; margin-bottom:6px;">Uses per customer</label>
+                            <input type="number" name="per_user_limit" class="form-control" min="1" placeholder="Blank = no limit" style="font-size:13px; height:38px; border-radius:4px;">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" style="font-size:12px; font-weight:600; color:#1e293b; margin-bottom:6px;">Max discount (BDT)</label>
+                            <input type="number" name="max_discount" class="form-control" min="1" placeholder="% codes only · blank = no cap" style="font-size:13px; height:38px; border-radius:4px;">
+                        </div>
+                    </div>
                     <div class="mb-3">
                         <label class="form-label" style="font-size:12px; font-weight:600; color:#1e293b; margin-bottom:6px;">Expiration Date</label>
                         <input type="date" name="expires_at" class="form-control" min="{{ date('Y-m-d') }}" style="font-size:13px; height:38px; border-radius:4px;">
@@ -296,6 +310,16 @@
                         <div class="col-6">
                             <label class="form-label" style="font-size:12px; font-weight:600; color:#1e293b; margin-bottom:6px;">Usage Limit</label>
                             <input type="number" name="usage_limit" id="editUsageLimit" class="form-control" style="font-size:13px; height:38px; border-radius:4px;">
+                        </div>
+                    </div>
+                    <div class="row g-2.5 mb-3">
+                        <div class="col-6">
+                            <label class="form-label" style="font-size:12px; font-weight:600; color:#1e293b; margin-bottom:6px;">Uses per customer</label>
+                            <input type="number" name="per_user_limit" id="editPerUser" class="form-control" min="1" placeholder="Blank = no limit" style="font-size:13px; height:38px; border-radius:4px;">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" style="font-size:12px; font-weight:600; color:#1e293b; margin-bottom:6px;">Max discount (BDT)</label>
+                            <input type="number" name="max_discount" id="editMaxDiscount" class="form-control" min="1" placeholder="% codes only · blank = no cap" style="font-size:13px; height:38px; border-radius:4px;">
                         </div>
                     </div>
                     <div class="row g-2.5 mb-3">
@@ -354,6 +378,8 @@ function openEditModal(target, code, type, amount, minSpend, usageLimit, expires
     document.getElementById('editAmount').value     = amountVal;
     document.getElementById('editMinSpend').value   = minSpendVal;
     document.getElementById('editUsageLimit').value = usageLimitVal;
+    document.getElementById('editPerUser').value     = (target && target.dataset && target.dataset.perUser) || '';
+    document.getElementById('editMaxDiscount').value = (target && target.dataset && target.dataset.maxDiscount) || '';
     document.getElementById('editExpiresAt').value  = expiresAtVal;
     document.getElementById('editStatus').value     = statusVal;
     new bootstrap.Modal(document.getElementById('editCouponModal')).show();

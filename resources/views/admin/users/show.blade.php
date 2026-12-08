@@ -190,6 +190,48 @@
             </div>
             @endif
 
+            {{-- Reward points and VIP tier --}}
+            <div class="data-table-card mb-3" id="reward-points">
+                <div class="data-table-card-header">
+                    <h6>Reward points &amp; VIP tier</h6>
+                </div>
+                <div style="padding:14px 18px; display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px;">
+                    @foreach([
+                        ['Usable points', number_format($rewards['balance']) . ' (৳' . number_format($rewards['balance'] * $rewards['value'], 2) . ')'],
+                        ['Pending (stay not over)', number_format($rewards['pending'])],
+                        ['Earned so far', number_format($rewards['earned'])],
+                        ['Spent so far', number_format($rewards['redeemed'])],
+                        ['VIP tier', $vip['tier'] . ' · ' . rtrim(rtrim(number_format($vip['discount_percent'], 1), '0'), '.') . '% off'],
+                        ['Completed stays (2 years)', number_format($vip['bookings_count'])],
+                    ] as [$label, $value])
+                        <div style="border:1px solid #e2e8f0; border-radius:6px; padding:10px 12px;">
+                            <div style="font-size:11.5px; color:#64748b;">{{ $label }}</div>
+                            <div style="font-size:14px; font-weight:700; color:#0f172a;">{{ $value }}</div>
+                        </div>
+                    @endforeach
+                </div>
+                <div style="overflow-x:auto;">
+                    <table class="table-stockifly" style="width:100%;">
+                        <thead>
+                            <tr><th>Date</th><th>Type</th><th>Points</th><th>Note</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                            @forelse($rewards['history'] as $t)
+                                <tr>
+                                    <td>{{ $t->created_at?->format('d M Y, H:i') }}</td>
+                                    <td>{{ ucfirst(str_replace('_', ' ', (string) $t->type)) }}</td>
+                                    <td style="font-weight:700; color:{{ $t->points < 0 ? '#dc2626' : '#16a34a' }};">{{ $t->points > 0 ? '+' : '' }}{{ number_format($t->points) }}</td>
+                                    <td>{{ $t->description ?: '—' }}</td>
+                                    <td>{{ ucfirst((string) $t->status) ?: '—' }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:16px;">No point activity yet.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             {{-- Booking History --}}
             <div class="data-table-card">
                 <div class="data-table-card-header">

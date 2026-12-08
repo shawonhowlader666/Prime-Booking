@@ -148,6 +148,65 @@
             {{ $payouts->links() }}
         </div>
     </div>
+
+    {{-- Every member's points --}}
+    <div class="card border-0 shadow-sm rounded-1 bg-white overflow-hidden mb-4" id="member-points">
+        <div class="card-header bg-white py-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <h5 class="mb-0 fw-bold text-dark" style="font-size: 16px;">
+                <i class="fa-solid fa-coins text-primary me-2"></i> Member points
+            </h5>
+            <form method="GET" action="{{ route('admin.rewards.index') }}#member-points" class="d-flex gap-2">
+                <input type="hidden" name="status" value="{{ $status }}">
+                <input type="text" name="member" value="{{ $memberSearch }}" class="form-control form-control-sm" style="width:240px;" placeholder="Name, email or phone">
+                <button type="submit" class="btn btn-sm btn-primary fw-bold">Search</button>
+                @if($memberSearch !== '')
+                    <a href="{{ route('admin.rewards.index', ['status' => $status]) }}#member-points" class="btn btn-sm btn-light border">Reset</a>
+                @endif
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-muted small text-uppercase">
+                    <tr>
+                        <th class="ps-4">Member</th>
+                        <th>Usable points</th>
+                        <th>Worth</th>
+                        <th>Pending (stay not over)</th>
+                        <th>Earned so far</th>
+                        <th>Spent so far</th>
+                        <th class="text-end pe-4">Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($members as $m)
+                    <tr>
+                        <td class="ps-4">
+                            <strong class="text-dark d-block">{{ $m->name }}</strong>
+                            <small class="text-muted">{{ $m->email }}</small>
+                        </td>
+                        <td><strong class="text-dark">{{ number_format($m->points_balance) }}</strong></td>
+                        <td>৳{{ number_format($m->points_balance * $stats['point_value_bdt'], 2) }}</td>
+                        <td>{{ number_format($m->pending_points) }}</td>
+                        <td>{{ number_format($m->total_earned_points) }}</td>
+                        <td>{{ number_format($m->total_redeemed_points) }}</td>
+                        <td class="text-end pe-4">
+                            <a href="{{ route('admin.users.show', $m->id) }}#reward-points" class="btn btn-sm btn-light border fw-bold">History</a>
+                        </td>
+                    </tr>
+                    @empty
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">No members found.</td>
+                    </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if($members->hasPages())
+            <div class="p-3 border-top">
+                {{ $members->fragment('member-points')->links() }}
+            </div>
+        @endif
+    </div>
 </div>
 
 {{-- PER-ROW REJECT MODALS (moved outside table to fix DOM violation) --}}

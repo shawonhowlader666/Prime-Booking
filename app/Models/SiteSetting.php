@@ -84,17 +84,4 @@ class SiteSetting extends Model
     {
         return static::where('group', $group)->orderBy('key')->get();
     }
-
-    // ─── VIP Helpers ──────────────────────────────────────────────────────
-
-    public static function vipTierForBookings(int $bookingCount): string
-    {
-        return match(true) {
-            $bookingCount >= static::get('vip_diamond_threshold', 15) => 'Diamond',
-            $bookingCount >= static::get('vip_platinum_threshold', 10) => 'Platinum',
-            $bookingCount >= static::get('vip_gold_threshold', 5)     => 'Gold',
-            $bookingCount >= static::get('vip_silver_threshold', 2)   => 'Silver',
-            default => 'Bronze',
-        };
-    }
 }

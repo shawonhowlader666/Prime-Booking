@@ -120,19 +120,21 @@ class PropertyManagementController extends Controller
 
     public function store(Request $request, PropertyFormService $form)
     {
-        $request->validate($form->rules(isAdmin: true), [], $form->attributeNames());
-
-        $attributes = $form->attributes($request, null, isAdmin: true);
-
         // A brand-new listing has no room yet, so it cannot be bookable: it starts offline
         // and goes live once a room with a price exists (same rule as approve()).
         $wanted = $request->input('action') === 'draft' ? 'inactive' : ($request->input('status') ?: 'active');
         $status = in_array($wanted, Property::LIVE_STATUSES, true) ? 'inactive' : $wanted;
 
-        $property = DB::transaction(fn () => Property::create($attributes + [
-            'slug'   => $form->uniqueSlug($attributes['name']),
-            'status' => $status,
-        ]));
+        $property = $form->exclusive($request, function () use ($request, $form, $status) {
+            $request->validate($form->rules(isAdmin: true), [], $form->attributeNames());
+
+            $attributes = $form->attributes($request, null, isAdmin: true);
+
+            return DB::transaction(fn () => Property::create($attributes + [
+                'slug'   => $form->uniqueSlug($attributes['name']),
+                'status' => $status,
+            ]));
+        });
 
         $next = in_array($wanted, Property::LIVE_STATUSES, true)
             ? 'Property saved. Add its first room, then publish it from the property list.'

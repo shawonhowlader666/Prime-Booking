@@ -133,18 +133,17 @@ class PageController extends Controller
         $currentUser     = Auth::user();
         $userBookings    = 0;
         $recentBookings  = collect();
-        $vipTier         = 'Bronze';
-        $vipDiscount     = 0;
-        $vipNextTier     = 'Silver';
-        $vipNextRequired = (int) SiteSetting::get('vip_silver_threshold', 2);
+        $vipService      = app(VIPLoyaltyService::class);
+        $vipRules        = $vipService->rules();
+        $vipStats        = $vipService->getUserTier($currentUser);
+        $vipTier         = $vipStats['tier'];
+        $vipDiscount     = (float) $vipStats['discount_percent'];
+        $vipNextTier     = $vipStats['next_tier'];
+        $vipNextRequired = $vipNextTier ? (int) $vipRules['stays'][$vipNextTier] : null;
 
         if ($currentUser) {
-            $userBookings = Cache::remember(
-                "user_booking_count:{$currentUser->id}", 300,
-                fn() => Booking::where('user_id', $currentUser->id)
-                    ->where('created_at', '>=', now()->subYears(2))
-                    ->count()
-            );
+            // Completed stays: the number the tier is earned with.
+            $userBookings = (int) $vipStats['bookings_count'];
 
             $recentBookings = Cache::remember(
                 "user_recent_bookings:{$currentUser->id}", 300,
@@ -154,29 +153,15 @@ class PageController extends Controller
                     ->limit(4)
                     ->get()
             );
-
-            $vipTier     = SiteSetting::vipTierForBookings($userBookings);
-            $vipDiscount = (float) SiteSetting::get('vip_' . strtolower($vipTier) . '_discount', 0);
-
-            $tierOrder  = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond'];
-            $currentIdx = array_search($vipTier, $tierOrder);
-            if ($currentIdx !== false && $currentIdx < 4) {
-                $vipNextTier     = $tierOrder[$currentIdx + 1];
-                $nextKey         = 'vip_' . strtolower($vipNextTier) . '_threshold';
-                $vipNextRequired = (int) SiteSetting::get($nextKey, 0);
-            } else {
-                $vipNextTier     = null;
-                $vipNextRequired = null;
-            }
         }
 
-        // ── VIP Tier Thresholds for stepper (from DB settings) ────────────
+        // ── VIP tier stepper: the admin's rules ───────────────────────────
         $vipThresholds = [
             'bronze'   => 0,
-            'silver'   => (int) SiteSetting::get('vip_silver_threshold', 2),
-            'gold'     => (int) SiteSetting::get('vip_gold_threshold', 5),
-            'platinum' => (int) SiteSetting::get('vip_platinum_threshold', 10),
-            'diamond'  => (int) SiteSetting::get('vip_diamond_threshold', 15),
+            'silver'   => $vipRules['stays']['Silver'],
+            'gold'     => $vipRules['stays']['Gold'],
+            'platinum' => $vipRules['stays']['Platinum'],
+            'diamond'  => $vipRules['stays']['Diamond'],
         ];
 
         // ── Platform settings used in homepage hero ────────────────────────

@@ -88,6 +88,35 @@ class RoomFormService
         ];
     }
 
+    /**
+     * Validate and add a room. The property row is locked first, so two submits of the same
+     * form (a double click, a retry, two tabs) are handled one after the other: the second
+     * one sees the first room and is refused by the name rule instead of adding it twice.
+     */
+    public function create(Property $property, Request $request): Room
+    {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($property, $request) {
+            Property::whereKey($property->id)->lockForUpdate()->first();
+
+            $request->validate($this->rules((int) $property->id), [], $this->attributeNames());
+
+            return Room::create($this->attributes($request, null) + ['property_id' => $property->id]);
+        });
+    }
+
+    /** Validate and save an existing room under the same lock (a rename cannot collide either). */
+    public function update(Room $room, Request $request): Room
+    {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($room, $request) {
+            Property::whereKey($room->property_id)->lockForUpdate()->first();
+
+            $request->validate($this->rules((int) $room->property_id, $room), [], $this->attributeNames());
+            $room->update($this->attributes($request, $room));
+
+            return $room;
+        });
+    }
+
     public function attributeNames(): array
     {
         return [

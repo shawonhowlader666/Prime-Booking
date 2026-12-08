@@ -30,6 +30,10 @@
             </div>
         @endif
 
+        <div class="admin-alert info mb-3" style="font-size:12.5px;">
+            <i class="fa-solid fa-circle-info me-2"></i> A stay counts after check-out, when it was paid or the guest was checked in. Unpaid, cancelled, refunded and no-show bookings never count. Spend is in BDT; 0 switches the spend rule off.
+        </div>
+
         <form action="{{ route('admin.vip.settings.update') }}" method="POST">
             @csrf
 
@@ -48,7 +52,7 @@
                         <div class="p-3 border rounded bg-light text-center h-100">
                             <span class="badge bg-secondary mb-2" style="font-size:12px;">★ VIP Silver</span>
                             <div class="mb-2">
-                                <label class="form-label text-dark fw-bold">Min Bookings</label>
+                                <label class="form-label text-dark fw-bold">Min completed stays</label>
                                 <input type="number" name="vip_silver_threshold" class="form-control text-center fw-bold" value="{{ $vipSettings['vip_silver_threshold'] ?? 2 }}" required min="1">
                             </div>
                             <small class="text-muted d-block">Default: 2 Bookings</small>
@@ -60,12 +64,12 @@
                         <div class="p-3 border rounded bg-light text-center h-100">
                             <span class="badge bg-warning text-dark mb-2" style="font-size:12px;">★ VIP Gold</span>
                             <div class="mb-2">
-                                <label class="form-label text-dark fw-bold">Min Bookings</label>
+                                <label class="form-label text-dark fw-bold">Min completed stays</label>
                                 <input type="number" name="vip_gold_threshold" class="form-control text-center fw-bold" value="{{ $vipSettings['vip_gold_threshold'] ?? 5 }}" required min="1">
                             </div>
                             <div class="mb-2">
-                                <label class="form-label text-dark fw-bold">OR Spend ($)</label>
-                                <input type="number" name="vip_gold_spend" class="form-control text-center fw-bold" value="{{ $vipSettings['vip_gold_spend'] ?? 200 }}" required min="0">
+                                <label class="form-label text-dark fw-bold">OR spend (৳, 0 = off)</label>
+                                <input type="number" name="vip_gold_spend" class="form-control text-center fw-bold" value="{{ $vipSettings['vip_gold_spend'] ?? 0 }}" required min="0">
                             </div>
                         </div>
                     </div>
@@ -75,12 +79,12 @@
                         <div class="p-3 border rounded bg-light text-center h-100">
                             <span class="badge bg-dark text-white mb-2" style="font-size:12px;">★ VIP Platinum</span>
                             <div class="mb-2">
-                                <label class="form-label text-dark fw-bold">Min Bookings</label>
+                                <label class="form-label text-dark fw-bold">Min completed stays</label>
                                 <input type="number" name="vip_platinum_threshold" class="form-control text-center fw-bold" value="{{ $vipSettings['vip_platinum_threshold'] ?? 10 }}" required min="1">
                             </div>
                             <div class="mb-2">
-                                <label class="form-label text-dark fw-bold">OR Spend ($)</label>
-                                <input type="number" name="vip_platinum_spend" class="form-control text-center fw-bold" value="{{ $vipSettings['vip_platinum_spend'] ?? 400 }}" required min="0">
+                                <label class="form-label text-dark fw-bold">OR spend (৳, 0 = off)</label>
+                                <input type="number" name="vip_platinum_spend" class="form-control text-center fw-bold" value="{{ $vipSettings['vip_platinum_spend'] ?? 0 }}" required min="0">
                             </div>
                         </div>
                     </div>
@@ -90,12 +94,12 @@
                         <div class="p-3 border rounded bg-light text-center h-100">
                             <span class="badge mb-2" style="background:#9333ea; color:#fff; font-size:12px;">★ VIP Diamond</span>
                             <div class="mb-2">
-                                <label class="form-label text-dark fw-bold">Min Bookings</label>
+                                <label class="form-label text-dark fw-bold">Min completed stays</label>
                                 <input type="number" name="vip_diamond_threshold" class="form-control text-center fw-bold" value="{{ $vipSettings['vip_diamond_threshold'] ?? 15 }}" required min="1">
                             </div>
                             <div class="mb-2">
-                                <label class="form-label text-dark fw-bold">AND Spend ($)</label>
-                                <input type="number" name="vip_diamond_spend" class="form-control text-center fw-bold" value="{{ $vipSettings['vip_diamond_spend'] ?? 1500 }}" required min="0">
+                                <label class="form-label text-dark fw-bold">AND spend (৳, 0 = off)</label>
+                                <input type="number" name="vip_diamond_spend" class="form-control text-center fw-bold" value="{{ $vipSettings['vip_diamond_spend'] ?? 0 }}" required min="0">
                             </div>
                         </div>
                     </div>
@@ -115,28 +119,28 @@
                     <div class="col-md-3">
                         <label class="form-label">VIP Silver Discount (%)</label>
                         <div class="input-group">
-                            <input type="number" name="vip_silver_discount" class="form-control fw-bold text-center" value="{{ $vipSettings['vip_silver_discount'] ?? 12 }}" min="0" max="100" step="0.5">
+                            <input type="number" name="vip_silver_discount" class="form-control fw-bold text-center" value="{{ $vipSettings['vip_silver_discount'] ?? 5 }}" min="0" max="100" step="0.5">
                             <span class="input-group-text">%</span>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">VIP Gold Discount (%)</label>
                         <div class="input-group">
-                            <input type="number" name="vip_gold_discount" class="form-control fw-bold text-center" value="{{ $vipSettings['vip_gold_discount'] ?? 18 }}" min="0" max="100" step="0.5">
+                            <input type="number" name="vip_gold_discount" class="form-control fw-bold text-center" value="{{ $vipSettings['vip_gold_discount'] ?? 8 }}" min="0" max="100" step="0.5">
                             <span class="input-group-text">%</span>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">VIP Platinum Discount (%)</label>
                         <div class="input-group">
-                            <input type="number" name="vip_platinum_discount" class="form-control fw-bold text-center" value="{{ $vipSettings['vip_platinum_discount'] ?? 25 }}" min="0" max="100" step="0.5">
+                            <input type="number" name="vip_platinum_discount" class="form-control fw-bold text-center" value="{{ $vipSettings['vip_platinum_discount'] ?? 12 }}" min="0" max="100" step="0.5">
                             <span class="input-group-text">%</span>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">VIP Diamond Discount (%)</label>
                         <div class="input-group">
-                            <input type="number" name="vip_diamond_discount" class="form-control fw-bold text-center" value="{{ $vipSettings['vip_diamond_discount'] ?? 25 }}" min="0" max="100" step="0.5">
+                            <input type="number" name="vip_diamond_discount" class="form-control fw-bold text-center" value="{{ $vipSettings['vip_diamond_discount'] ?? 18 }}" min="0" max="100" step="0.5">
                             <span class="input-group-text">%</span>
                         </div>
                     </div>

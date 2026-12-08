@@ -1223,7 +1223,7 @@ function recountFilters() {
         const isC = c.getAttribute('data-custom') === '1';
         const dayCard = c.querySelector('.calendar-day-card');
         const priceVal = dayCard && dayCard.querySelector('.cal-rate-val') 
-            ? parseFloat(dayCard.querySelector('.cal-rate-val').innerText.replace(/[^\d.]/g, '')) 
+            ? parseFloat((window.PBI18N ? PBI18N.toLatinDigits(dayCard.querySelector('.cal-rate-val').innerText) : dayCard.querySelector('.cal-rate-val').innerText).replace(/[^\d.]/g, ''))
             : basePrice;
 
         if (isB) {

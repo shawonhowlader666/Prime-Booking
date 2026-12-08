@@ -42,7 +42,30 @@ class RewardManagementController extends Controller
             'expired_points'              => (int) -RewardTransaction::where('type', 'expired')->sum('points'),
         ];
 
-        return view('admin.rewards.index', compact('payouts', 'stats', 'status'));
+        // Every member's points: usable now, waiting for the stay to end, earned and spent so far.
+        $memberSearch = trim((string) $request->query('member', ''));
+        $pendingLots  = RewardPointLot::where('status', RewardPointLot::PENDING)
+            ->groupBy('user_id')
+            ->selectRaw('user_id, SUM(points) as pending_points');
+
+        $members = \App\Models\User::query()
+            ->leftJoin('user_rewards', 'user_rewards.user_id', '=', 'users.id')
+            ->leftJoinSub($pendingLots, 'pending_lots', 'pending_lots.user_id', '=', 'users.id')
+            ->where(fn ($q) => $q->where('users.role', 'customer')->orWhereNotNull('user_rewards.id'))
+            ->when($memberSearch !== '', function ($q) use ($memberSearch) {
+                $like = '%' . addcslashes($memberSearch, '%_\\') . '%';
+                $q->where(fn ($w) => $w->where('users.name', 'like', $like)->orWhere('users.email', 'like', $like)->orWhere('users.phone', 'like', $like));
+            })
+            ->select('users.id', 'users.name', 'users.email', 'users.phone')
+            ->selectRaw('COALESCE(user_rewards.points_balance, 0) as points_balance')
+            ->selectRaw('COALESCE(user_rewards.total_earned_points, 0) as total_earned_points')
+            ->selectRaw('COALESCE(user_rewards.total_redeemed_points, 0) as total_redeemed_points')
+            ->selectRaw('COALESCE(pending_lots.pending_points, 0) as pending_points')
+            ->orderByDesc('points_balance')->orderByDesc('pending_points')->orderBy('users.id')
+            ->paginate(per_page(15), ['*'], 'members_page')
+            ->withQueryString();
+
+        return view('admin.rewards.index', compact('payouts', 'stats', 'status', 'members', 'memberSearch'));
     }
 
     public function updateSettings(Request $request, RewardPointService $rewardService)

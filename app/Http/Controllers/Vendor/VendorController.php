@@ -89,11 +89,12 @@ class VendorController extends Controller
     {
         $vendorId = $this->vendorId();
 
-        $request->validate($form->rules(isAdmin: false), [], $form->attributeNames());
+        $property = $form->exclusive($request, function () use ($request, $form, $vendorId) {
+            $request->validate($form->rules(isAdmin: false), [], $form->attributeNames());
 
-        $attributes = $form->attributes($request, null, isAdmin: false);
+            $attributes = $form->attributes($request, null, isAdmin: false);
 
-        $property = DB::transaction(function () use ($form, $attributes, $vendorId) {
+            return DB::transaction(function () use ($form, $attributes, $vendorId) {
             // Ratings, badges, commission and publication are never taken from a vendor's form.
             $prop = Property::create($attributes + [
                 'slug'          => $form->uniqueSlug($attributes['name']),
@@ -120,6 +121,7 @@ class VendorController extends Controller
             }
 
             return $prop;
+            });
         });
 
         return redirect()->route('vendor.rooms.create', $property->id)

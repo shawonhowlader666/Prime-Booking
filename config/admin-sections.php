@@ -38,6 +38,11 @@ return [
         'hint'  => 'User directory, vendors and partner plan requests',
         'paths' => ['users', 'tenants', 'subscriptions', 'pms'],
     ],
+    'staff' => [
+        'label' => 'Staff & HR',
+        'hint'  => 'Staff records, attendance, leave and payroll',
+        'paths' => ['staff', 'staff-roles', 'staff-departments', 'staff-attendance', 'staff-leave', 'staff-payroll'],
+    ],
     'loyalty' => [
         'label' => 'VIP & Loyalty',
         'hint'  => 'VIP programme, reward points and reward partners',

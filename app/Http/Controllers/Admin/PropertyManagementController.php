@@ -156,7 +156,9 @@ class PropertyManagementController extends Controller
 
         $attributes = $form->attributes($request, $property, isAdmin: true);
 
-        if ($request->filled('status') && $request->input('status') !== $property->status) {
+        // Publishing or hiding a hotel needs its own tick; an editor without it saves the other fields.
+        $mayPublish = \App\Services\Auth\AdminAccess::can($request->user(), 'properties.approve');
+        if ($mayPublish && $request->filled('status') && $request->input('status') !== $property->status) {
             $status = $request->input('status');
             $goingLive = in_array($status, Property::LIVE_STATUSES, true) && !in_array($property->status, Property::LIVE_STATUSES, true);
             if ($goingLive) {

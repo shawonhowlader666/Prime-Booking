@@ -40,6 +40,7 @@ class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVer
             'password'           => 'hashed',
             'total_spent'        => 'decimal:2',
             'pointsmax_programs' => 'array',
+            'must_change_password' => 'boolean',
             'preferences'        => 'array',
         ];
     }
@@ -192,6 +193,12 @@ class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVer
     public function properties(): HasMany
     {
         return $this->hasMany(Property::class, 'vendor_id');
+    }
+
+    /** The employee record of a staff account; also a removed one, so that removing it cannot widen access. */
+    public function staffMember(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(StaffMember::class)->withTrashed()->with('role');
     }
 
     public function activityLogs(): HasMany

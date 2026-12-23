@@ -48,6 +48,7 @@ class AccountingApiController extends Controller
                     'gateway_fees'         => $kpis['gateway_fees'],
                     'customer_refunds'     => $kpis['total_refunded'],
                     'cancelled_value'      => $kpis['total_cancelled'],
+                    'staff_cost'           => $kpis['staff_cost'],
                 ],
                 'liabilities_and_escrow' => [
                     'vendor_payable_pool'   => $kpis['vendor_payable'],

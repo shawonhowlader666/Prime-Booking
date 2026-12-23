@@ -64,7 +64,7 @@ class UserDashboardController extends Controller
 
         $booking = Booking::where('booking_reference', $reference)->with(['property', 'room'])->firstOrFail();
 
-        if (! $this->owns($user, $booking) && ! $user->isAdmin()) {
+        if (! $this->owns($user, $booking) && ! \App\Services\Auth\AdminAccess::can($user, 'bookings.edit')) {
             abort(403, 'Unauthorized booking cancellation request.');
         }
 

@@ -162,7 +162,7 @@ class FlightBookingController extends Controller
         $allowed = in_array($flight->reference, (array) session('flight_request_refs', []), true)
             || ($user && ((int) $flight->user_id === (int) $user->id
                 || ($user->hasVerifiedEmail() && strcasecmp((string) $flight->passenger_email, (string) $user->email) === 0)
-                || $user->isAdmin()));
+                || \App\Services\Auth\AdminAccess::can($user, 'inquiries.view')));
         abort_unless($allowed, 404);
 
         $ticket = $flight->toVoucher();

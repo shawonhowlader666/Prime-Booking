@@ -138,7 +138,7 @@
                                 {{ $l->property?->name ?? ($l->booking?->property?->name ?? 'Prime Booking Platform') }}
                             </strong>
                             <span style="font-size:11px; color:#64748b;">
-                                {{ $l->vendor?->name ?? 'Admin Direct Account' }}
+                                {{ $l->category === 'staff_salary' ? $l->description : ($l->vendor?->name ?? 'Admin Direct Account') }}
                             </span>
                         </td>
                         <td style="text-align:right; font-weight:700; color:#0f172a; font-size:13px;">

@@ -505,7 +505,7 @@ class PlatformOperationsTest extends TestCase
 
     public function test_every_admin_page_belongs_to_a_section(): void
     {
-        $known = array_merge(['dashboard', 'api', 'payment-gateways', 'banned-ips'], ...array_values(array_map(fn ($s) => $s['paths'], config('admin-sections'))));
+        $known = array_merge(['dashboard', 'api', 'my', 'payment-gateways', 'banned-ips'], ...array_values(array_map(fn ($s) => $s['paths'], config('admin-sections'))));
 
         $unmapped = [];
         foreach (\Illuminate\Support\Facades\Route::getRoutes() as $route) {

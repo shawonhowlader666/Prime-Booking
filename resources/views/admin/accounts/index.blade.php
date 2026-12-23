@@ -90,8 +90,9 @@
         <div class="col-6 col-md-4">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#7367f0; font-size:10.5px; font-weight:700;">NET COMPANY PROFIT</p>
-                <p class="kpi-value" style="font-size:22px; font-weight:800; color:#7367f0; margin:0;">৳ {{ number_format($kpis['net_profit'] ?? 0, 2) }}</p>
+                <p class="kpi-value" style="font-size:22px; font-weight:800; color:{{ ($kpis['net_profit'] ?? 0) < 0 ? '#b42323' : '#7367f0' }}; margin:0;">{{ ($kpis['net_profit'] ?? 0) < 0 ? '-' : '' }}৳ {{ number_format(abs($kpis['net_profit'] ?? 0), 2) }}</p>
                 <small class="text-muted d-block mt-1" style="font-size:11px;"><i class="fa-solid fa-credit-card me-1"></i> Gateway Fees: ৳ {{ number_format($kpis['gateway_fees'] ?? 0, 2) }}</small>
+                <small class="text-muted d-block" style="font-size:11px;"><i class="fa-solid fa-id-badge me-1"></i> Staff Salaries: ৳ {{ number_format($kpis['staff_cost'] ?? 0, 2) }}</small>
                 <div class="kpi-accent-bar" style="background:#7367f0;"></div>
             </div>
         </div>

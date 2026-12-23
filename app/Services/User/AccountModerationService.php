@@ -161,6 +161,14 @@ class AccountModerationService
         $this->refreshPublicListings();
     }
 
+    /** End every web session, "remember me" cookie and API token of the account. */
+    public function signOutEverywhere(User $target): void
+    {
+        $target->tokens()->delete();
+        $target->forceFill(['remember_token' => \Illuminate\Support\Str::random(60)])->save();
+        $this->endWebSessions($target);
+    }
+
     /** Remove every stored session of the user (database session driver only). */
     private function endWebSessions(User $target): void
     {

@@ -71,7 +71,7 @@ class TransferBookingController extends Controller
                 || (auth()->check() && (
                     $booking->user_id === auth()->id()
                     || strtolower((string)auth()->user()->email) === strtolower((string)$booking->passenger_email)
-                    || auth()->user()->isAdmin()
+                    || \App\Services\Auth\AdminAccess::can(auth()->user(), 'transfers.view')
                 ));
 
             if (!$isAuthorized) {

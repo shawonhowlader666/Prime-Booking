@@ -173,6 +173,18 @@ class SidebarBadgeService
             $openTickets = 0;
         }
 
+        // 7. Leave requests: they stay counted until someone decides, seen or not
+        $waitingLeave = \App\Models\StaffLeaveRequest::where('status', 'pending')->count();
+
+        // Nobody is counted into a menu they cannot open.
+        $viewer = \App\Models\User::find($userId);
+        if ($viewer && $viewer->isAdmin()) {
+            $seen = fn (string $item, int $count) => \App\Services\Auth\AdminAccess::can($viewer, "{$item}.view") ? $count : 0;
+            [$bookings, $inquiries, $reviews] = [$seen('bookings', $bookings), $seen('inquiries', $inquiries), $seen('reviews', $reviews)];
+            [$pendingProperties, $pendingPayouts, $openTickets] = [$seen('properties', $pendingProperties), $seen('payouts', $pendingPayouts), $seen('support', $openTickets)];
+            $waitingLeave = $seen('staff-leave', $waitingLeave);
+        }
+
         $counts = [
             'bookings'           => $bookings,
             'inquiries'          => $inquiries,
@@ -184,7 +196,8 @@ class SidebarBadgeService
             'finance_total'      => $pendingPayouts,
             'open_tickets'       => $openTickets,
             'support_total'      => $openTickets + $inquiries,
-            'total_alerts'       => $bookings + $inquiries + $reviews + $pendingProperties + $pendingPayouts + $openTickets,
+            'waiting_leave'      => $waitingLeave,
+            'total_alerts'       => $bookings + $inquiries + $reviews + $pendingProperties + $pendingPayouts + $openTickets + $waitingLeave,
         ];
 
         Cache::put($cacheKey, $counts, 15);

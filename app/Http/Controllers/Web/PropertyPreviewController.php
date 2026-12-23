@@ -53,7 +53,7 @@ class PropertyPreviewController extends Controller
         }
 
         // Authorization check: Admin/Super Admin or Property Owner
-        $isAdmin = in_array($user->role, ['admin', 'super_admin'], true);
+        $isAdmin = \App\Services\Auth\AdminAccess::can($user, 'properties.view');
         $isOwner = (int) $property->vendor_id === (int) $user->id;
 
         if (!$isAdmin && !$isOwner) {

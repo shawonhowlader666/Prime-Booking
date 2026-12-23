@@ -2106,18 +2106,35 @@
                 $adminBadgeCounts = \App\Services\SidebarBadgeService::getAdminCounts(); 
             @endphp
 
+            @php
+                $pbUser   = auth()->user();
+                $pbStaff  = \App\Services\Auth\AdminAccess::staffOf($pbUser);
+                $pbMay    = fn (string $route) => \App\Services\Auth\AdminAccess::canRoute($pbUser, $route);
+                $pbMayAny = fn (array $routes) => collect($routes)->contains($pbMay);
+            @endphp
+
             <div class="sb-section-header">Overview</div>
+            @if($pbStaff)
+            <a href="{{ route('admin.my.index') }}" class="sb-nav-item {{ request()->routeIs('admin.my.*') ? 'active' : '' }}" data-label="My Workspace">
+                <i class="fa-solid fa-user-clock"></i> <span>My Workspace</span>
+            </a>
+            @endif
+            @if($pbMay('admin.dashboard'))
             <a href="{{ route('admin.dashboard') }}" class="sb-nav-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" data-label="Dashboard">
                 <i class="fa-solid fa-chart-pie"></i> <span>Dashboard</span>
             </a>
+            @endif
 
+            @if(! $pbStaff || $pbStaff->permissions() !== [])
             <div class="sb-section-header">Core Operations</div>
+            @endif
 
             {{-- 1. Bookings & Reservations --}}
             @php 
                 $isBookingsActive = request()->routeIs('admin.bookings.*', 'admin.inquiries.*', 'admin.reviews.*'); 
                 $resTotalBadge = $adminBadgeCounts['reservations_total'] ?? 0;
             @endphp
+            @if($pbMayAny(['admin.bookings.index', 'admin.inquiries.index', 'admin.reviews.index']))
             <div class="sb-nav-group">
                 <button class="sb-nav-toggle {{ $isBookingsActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuBookings" aria-expanded="{{ $isBookingsActive ? 'true' : 'false' }}" data-label="Reservations">
                     <div class="d-flex align-items-center gap-2">
@@ -2130,30 +2147,38 @@
                 </button>
                 <div class="collapse {{ $isBookingsActive ? 'show' : '' }}" id="menuBookings">
                     <div class="sb-sub-menu">
+                        @if($pbMay('admin.bookings.index'))
                         <a href="{{ route('admin.bookings.index') }}" data-badge-key="bookings" data-parent-badge-id="badgeResTotal" class="sb-sub-item {{ request()->routeIs('admin.bookings.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> All Bookings
                             @php $bCount = $adminBadgeCounts['bookings'] ?? 0; @endphp
                             <span class="sb-menu-badge sb-badge-primary ms-auto {{ $bCount > 0 ? '' : 'd-none' }}" id="badgeAdminBookings" data-count="{{ $bCount }}" style="{{ $bCount > 0 ? '' : 'display: none !important;' }}">{{ $bCount > 0 ? $bCount : '' }}</span>
                         </a>
+                        @endif
+                        @if($pbMay('admin.inquiries.index'))
                         <a href="{{ route('admin.inquiries.index') }}" data-badge-key="inquiries" data-parent-badge-id="badgeResTotal" class="sb-sub-item {{ request()->routeIs('admin.inquiries.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Guest Inquiries
                             @php $iCount = $adminBadgeCounts['inquiries'] ?? 0; @endphp
                             <span class="sb-menu-badge sb-badge-warning ms-auto {{ $iCount > 0 ? '' : 'd-none' }}" id="badgeAdminInquiries" data-count="{{ $iCount }}" style="{{ $iCount > 0 ? '' : 'display: none !important;' }}">{{ $iCount > 0 ? $iCount : '' }}</span>
                         </a>
+                        @endif
+                        @if($pbMay('admin.reviews.index'))
                         <a href="{{ route('admin.reviews.index') }}" data-badge-key="reviews" data-parent-badge-id="badgeResTotal" class="sb-sub-item {{ request()->routeIs('admin.reviews.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Guest Reviews
                             @php $rCount = $adminBadgeCounts['reviews'] ?? 0; @endphp
                             <span class="sb-menu-badge sb-badge-info ms-auto {{ $rCount > 0 ? '' : 'd-none' }}" id="badgeAdminReviews" data-count="{{ $rCount }}" style="{{ $rCount > 0 ? '' : 'display: none !important;' }}">{{ $rCount > 0 ? $rCount : '' }}</span>
                         </a>
+                        @endif
                     </div>
                 </div>
             </div>
+            @endif
 
             {{-- 2. Hotels & Resorts --}}
             @php 
                 $isPropertiesActive = request()->routeIs('admin.properties.*', 'admin.rooms.availability*'); 
                 $hotelsTotalBadge = $adminBadgeCounts['hotels_total'] ?? 0;
             @endphp
+            @if($pbMayAny(['admin.properties.index', 'admin.rooms.availability', 'admin.properties.create']))
             <div class="sb-nav-group">
                 <button class="sb-nav-toggle {{ $isPropertiesActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuProperties" aria-expanded="{{ $isPropertiesActive ? 'true' : 'false' }}" data-label="Hotels &amp; Resorts">
                     <div class="d-flex align-items-center gap-2">
@@ -2166,23 +2191,31 @@
                 </button>
                 <div class="collapse {{ $isPropertiesActive ? 'show' : '' }}" id="menuProperties">
                     <div class="sb-sub-menu">
+                        @if($pbMay('admin.properties.index'))
                         <a href="{{ route('admin.properties.index') }}" data-badge-key="properties" data-parent-badge-id="badgeHotelsTotal" class="sb-sub-item {{ request()->routeIs('admin.properties.index') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> All Hotels &amp; Resorts
                             @php $pCount = $adminBadgeCounts['pending_properties'] ?? 0; @endphp
                             <span class="sb-menu-badge sb-badge-warning ms-auto {{ $pCount > 0 ? '' : 'd-none' }}" id="badgeAdminPendingProps" data-count="{{ $pCount }}" style="{{ $pCount > 0 ? '' : 'display: none !important;' }}">{{ $pCount > 0 ? $pCount : '' }}</span>
                         </a>
+                        @endif
+                        @if($pbMay('admin.rooms.availability'))
                         <a href="{{ route('admin.rooms.availability') }}" class="sb-sub-item {{ request()->routeIs('admin.rooms.availability*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Extranet Room Calendar
                         </a>
+                        @endif
+                        @if($pbMay('admin.properties.create'))
                         <a href="{{ route('admin.properties.create') }}" class="sb-sub-item {{ request()->routeIs('admin.properties.create') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> + Add Hotel / Resort
                         </a>
+                        @endif
                     </div>
                 </div>
             </div>
+            @endif
 
             {{-- 3. Marketing & Sales --}}
             @php $isMarketingActive = request()->routeIs('admin.promotions.*', 'admin.packages.*', 'admin.deals.*', 'admin.coupons.*', 'admin.transfers.*', 'admin.price-alerts.*', 'admin.search-insights.*'); @endphp
+            @if($pbMayAny(['admin.promotions.index', 'admin.packages.index', 'admin.deals.index', 'admin.coupons.index', 'admin.transfers.index', 'admin.price-alerts.index', 'admin.search-insights.index']))
             <div class="sb-nav-group">
                 <button class="sb-nav-toggle {{ $isMarketingActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuMarketing" aria-expanded="{{ $isMarketingActive ? 'true' : 'false' }}" data-label="Marketing">
                     <div class="d-flex align-items-center gap-2">
@@ -2192,36 +2225,52 @@
                 </button>
                 <div class="collapse {{ $isMarketingActive ? 'show' : '' }}" id="menuMarketing">
                     <div class="sb-sub-menu">
+                        @if($pbMay('admin.promotions.index'))
                         <a href="{{ route('admin.promotions.index') }}" class="sb-sub-item {{ request()->routeIs('admin.promotions.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Promotions Manager
                         </a>
+                        @endif
+                        @if($pbMay('admin.packages.index'))
                         <a href="{{ route('admin.packages.index') }}" class="sb-sub-item {{ request()->routeIs('admin.packages.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Tour Packages
                         </a>
+                        @endif
+                        @if($pbMay('admin.deals.index'))
                         <a href="{{ route('admin.deals.index') }}" class="sb-sub-item {{ request()->routeIs('admin.deals.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Deals &amp; Offers
                         </a>
+                        @endif
+                        @if($pbMay('admin.coupons.index'))
                         <a href="{{ route('admin.coupons.index') }}" class="sb-sub-item {{ request()->routeIs('admin.coupons.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Promo Coupons
                         </a>
+                        @endif
+                        @if($pbMay('admin.transfers.index'))
                         <a href="{{ route('admin.transfers.index') }}" class="sb-sub-item {{ request()->routeIs('admin.transfers.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Airport Transfers
                         </a>
+                        @endif
+                        @if($pbMay('admin.price-alerts.index'))
                         <a href="{{ route('admin.price-alerts.index') }}" class="sb-sub-item {{ request()->routeIs('admin.price-alerts.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Guest Price Alerts
                         </a>
+                        @endif
+                        @if($pbMay('admin.search-insights.index'))
                         <a href="{{ route('admin.search-insights.index') }}" class="sb-sub-item {{ request()->routeIs('admin.search-insights.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Search Insights
                         </a>
+                        @endif
                     </div>
                 </div>
             </div>
+            @endif
 
             {{-- 4. Accounts & Finance --}}
             @php 
                 $isFinanceActive = request()->routeIs('admin.accounts.*', 'admin.payouts.*', 'admin.transactions.*'); 
                 $finTotalBadge = $adminBadgeCounts['finance_total'] ?? 0;
             @endphp
+            @if($pbMayAny(['admin.accounts.index', 'admin.accounts.ledger', 'admin.accounts.vendor-statements', 'admin.transactions.index', 'admin.payouts.index']))
             <div class="sb-nav-group">
                 <button class="sb-nav-toggle {{ $isFinanceActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuFinance" aria-expanded="{{ $isFinanceActive ? 'true' : 'false' }}" data-label="Accounts &amp; Finance">
                     <div class="d-flex align-items-center gap-2">
@@ -2234,29 +2283,41 @@
                 </button>
                 <div class="collapse {{ $isFinanceActive ? 'show' : '' }}" id="menuFinance">
                     <div class="sb-sub-menu">
+                        @if($pbMay('admin.accounts.index'))
                         <a href="{{ route('admin.accounts.index') }}" class="sb-sub-item {{ request()->routeIs('admin.accounts.index') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Financial Overview
                         </a>
+                        @endif
+                        @if($pbMay('admin.accounts.ledger'))
                         <a href="{{ route('admin.accounts.ledger') }}" class="sb-sub-item {{ request()->routeIs('admin.accounts.ledger') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> General Ledger (Audit)
                         </a>
+                        @endif
+                        @if($pbMay('admin.accounts.vendor-statements'))
                         <a href="{{ route('admin.accounts.vendor-statements') }}" class="sb-sub-item {{ request()->routeIs('admin.accounts.vendor-statements') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Vendor Settlements
                         </a>
+                        @endif
+                        @if($pbMay('admin.transactions.index'))
                         <a href="{{ route('admin.transactions.index') }}" class="sb-sub-item {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Payment Transactions
                         </a>
+                        @endif
+                        @if($pbMay('admin.payouts.index'))
                         <a href="{{ route('admin.payouts.index') }}" data-badge-key="payouts" data-parent-badge-id="badgeFinanceTotal" class="sb-sub-item {{ request()->routeIs('admin.payouts.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Payout Approvals
                             @php $payCount = $adminBadgeCounts['pending_payouts'] ?? 0; @endphp
                             <span class="sb-menu-badge sb-badge-danger ms-auto {{ $payCount > 0 ? '' : 'd-none' }}" id="badgeAdminPendingPayouts" data-count="{{ $payCount }}" style="{{ $payCount > 0 ? '' : 'display: none !important;' }}">{{ $payCount > 0 ? $payCount : '' }}</span>
                         </a>
+                        @endif
                     </div>
                 </div>
             </div>
+            @endif
 
             {{-- 5. Users & Vendors --}}
             @php $isAccountsActive = request()->routeIs('admin.users.*', 'admin.tenants.*', 'admin.subscriptions.*', 'admin.pms.*'); @endphp
+            @if($pbMayAny(['admin.users.index', 'admin.tenants.index', 'admin.subscriptions.index', 'admin.pms.index']))
             <div class="sb-nav-group">
                 <button class="sb-nav-toggle {{ $isAccountsActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuAccounts" aria-expanded="{{ $isAccountsActive ? 'true' : 'false' }}" data-label="Users &amp; Vendors">
                     <div class="d-flex align-items-center gap-2">
@@ -2266,17 +2327,23 @@
                 </button>
                 <div class="collapse {{ $isAccountsActive ? 'show' : '' }}" id="menuAccounts">
                     <div class="sb-sub-menu">
+                        @if($pbMay('admin.users.index'))
                         <a href="{{ route('admin.users.index') }}" class="sb-sub-item {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> User Directory
                         </a>
+                        @endif
+                        @if($pbMay('admin.tenants.index'))
                         <a href="{{ route('admin.tenants.index') }}" class="sb-sub-item {{ request()->routeIs('admin.tenants.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Vendor Tenants
                         </a>
+                        @endif
+                        @if($pbMay('admin.subscriptions.index'))
                         <a href="{{ route('admin.subscriptions.index') }}" class="sb-sub-item {{ request()->routeIs('admin.subscriptions.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Partner Plan Requests
                             @php $pbPendingPlans = \App\Models\VendorSubscription::where('status', 'pending')->count(); @endphp
                             @if($pbPendingPlans > 0)<span class="sb-menu-badge sb-badge-warning ms-auto">{{ $pbPendingPlans }}</span>@endif
                         </a>
+                        @endif
                         @if(auth()->user()?->isSuperAdmin())
                         <a href="{{ route('admin.pms.index') }}" class="sb-sub-item {{ request()->routeIs('admin.pms.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Hotel PMS Accounts
@@ -2285,9 +2352,47 @@
                     </div>
                 </div>
             </div>
+            @endif
+
+            {{-- Staff & HR: Prime Booking's own people --}}
+            @php $isStaffActive = request()->routeIs('admin.staff.*', 'admin.staff-*'); @endphp
+            @if($pbMayAny(['admin.staff.index', 'admin.staff-roles.index', 'admin.staff-departments.index', 'admin.staff-attendance.index', 'admin.staff-leave.index', 'admin.staff-payroll.index']))
+            <div class="sb-nav-group">
+                <button class="sb-nav-toggle {{ $isStaffActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuStaff" aria-expanded="{{ $isStaffActive ? 'true' : 'false' }}" data-label="Staff &amp; HR">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-id-badge" style="width:16px;text-align:center;"></i> <span>Staff &amp; HR</span>
+                    </div>
+                    @php $pbWaitingLeave = $adminBadgeCounts['waiting_leave'] ?? 0; @endphp
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <span class="sb-menu-badge sb-badge-warning {{ $pbWaitingLeave > 0 ? '' : 'd-none' }}" id="badgeStaffTotal" data-count="{{ $pbWaitingLeave }}" style="{{ $pbWaitingLeave > 0 ? '' : 'display: none !important;' }}">{{ $pbWaitingLeave > 0 ? $pbWaitingLeave : '' }}</span>
+                        <i class="fa-solid fa-chevron-right chevron-icon"></i>
+                    </div>
+                </button>
+                <div class="collapse {{ $isStaffActive ? 'show' : '' }}" id="menuStaff">
+                    <div class="sb-sub-menu">
+                        @foreach([
+                            ['admin.staff.index', ['admin.staff.*'], 'All Staff'],
+                            ['admin.staff-roles.index', ['admin.staff-roles.*'], 'Roles & Permissions'],
+                            ['admin.staff-departments.index', ['admin.staff-departments.*'], 'Departments'],
+                            ['admin.staff-attendance.index', ['admin.staff-attendance.*'], 'Attendance'],
+                            ['admin.staff-leave.index', ['admin.staff-leave.*'], 'Leave & Holidays'],
+                            ['admin.staff-payroll.index', ['admin.staff-payroll.*'], 'Payroll & Salary'],
+                        ] as [$pbRoute, $pbActive, $pbLabel])
+                            @if($pbMay($pbRoute))
+                            <a href="{{ route($pbRoute) }}" class="sb-sub-item {{ request()->routeIs($pbActive) ? 'active' : '' }}">
+                                <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> {{ $pbLabel }}
+                                @if($pbRoute === 'admin.staff-leave.index')<span class="sb-menu-badge sb-badge-warning ms-auto {{ $pbWaitingLeave > 0 ? '' : 'd-none' }}" id="badgeAdminLeave" data-count="{{ $pbWaitingLeave }}" style="{{ $pbWaitingLeave > 0 ? '' : 'display: none !important;' }}">{{ $pbWaitingLeave > 0 ? $pbWaitingLeave : '' }}</span>@endif
+                            </a>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+            @endif
 
             {{-- 6. VIP & Loyalty Rewards --}}
             @php $isPortalsActive = request()->routeIs('admin.vip.*', 'admin.rewards.*', 'admin.reward-partners.*'); @endphp
+            @if($pbMayAny(['admin.vip.settings', 'admin.vip.members', 'admin.rewards.index', 'admin.reward-partners.index']))
             <div class="sb-nav-group">
                 <button class="sb-nav-toggle {{ $isPortalsActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuUserPortals" aria-expanded="{{ $isPortalsActive ? 'true' : 'false' }}" data-label="VIP &amp; Loyalty">
                     <div class="d-flex align-items-center gap-2">
@@ -2297,24 +2402,34 @@
                 </button>
                 <div class="collapse {{ $isPortalsActive ? 'show' : '' }}" id="menuUserPortals">
                     <div class="sb-sub-menu">
+                        @if($pbMay('admin.vip.settings'))
                         <a href="{{ route('admin.vip.settings') }}" class="sb-sub-item {{ request()->routeIs('admin.vip.settings') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> PrimeVIP Tier Rules
                         </a>
+                        @endif
+                        @if($pbMay('admin.vip.members'))
                         <a href="{{ route('admin.vip.members') }}" class="sb-sub-item {{ request()->routeIs('admin.vip.members') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> PrimeVIP Members
                         </a>
+                        @endif
+                        @if($pbMay('admin.rewards.index'))
                         <a href="{{ route('admin.rewards.index') }}" class="sb-sub-item {{ request()->routeIs('admin.rewards.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Rewards Engine
                         </a>
+                        @endif
+                        @if($pbMay('admin.reward-partners.index'))
                         <a href="{{ route('admin.reward-partners.index') }}" class="sb-sub-item {{ request()->routeIs('admin.reward-partners.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Reward Partners
                         </a>
+                        @endif
                     </div>
                 </div>
             </div>
+            @endif
 
             {{-- 7. Website CMS & Content --}}
             @php $isCMSActive = request()->routeIs('admin.cms.*', 'admin.content.hero', 'admin.destinations.*', 'admin.catalog.*'); @endphp
+            @if($pbMayAny(['admin.cms.index', 'admin.content.hero', 'admin.destinations.index', 'admin.catalog.index', 'admin.blog.index']))
             <div class="sb-nav-group">
                 <button class="sb-nav-toggle {{ $isCMSActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuCMS" aria-expanded="{{ $isCMSActive ? 'true' : 'false' }}" data-label="CMS &amp; Content">
                     <div class="d-flex align-items-center gap-2">
@@ -2324,30 +2439,42 @@
                 </button>
                 <div class="collapse {{ $isCMSActive ? 'show' : '' }}" id="menuCMS">
                     <div class="sb-sub-menu">
+                        @if($pbMay('admin.cms.index'))
                         <a href="{{ route('admin.cms.index') }}" class="sb-sub-item {{ request()->routeIs('admin.cms.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Web Pages
                         </a>
+                        @endif
+                        @if($pbMay('admin.content.hero'))
                         <a href="{{ route('admin.content.hero') }}" class="sb-sub-item {{ request()->routeIs('admin.content.hero') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Hero Slider
                         </a>
+                        @endif
+                        @if($pbMay('admin.destinations.index'))
                         <a href="{{ route('admin.destinations.index') }}" class="sb-sub-item {{ request()->routeIs('admin.destinations.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Destinations
                         </a>
+                        @endif
+                        @if($pbMay('admin.catalog.index'))
                         <a href="{{ route('admin.catalog.index') }}" class="sb-sub-item {{ request()->routeIs('admin.catalog.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Listing options
                         </a>
+                        @endif
+                        @if($pbMay('admin.blog.index'))
                         <a href="{{ route('admin.blog.index') }}" class="sb-sub-item {{ request()->routeIs('admin.blog.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Travel Blog &amp; Stories
                         </a>
+                        @endif
                     </div>
                 </div>
             </div>
+            @endif
 
             {{-- 8. Customer Support & Tickets --}}
             @php 
                 $isSupportActive = request()->routeIs('admin.support.*', 'admin.inquiries.*'); 
                 $supportTotalBadge = $adminBadgeCounts['support_total'] ?? 0;
             @endphp
+            @if($pbMayAny(['admin.support.index', 'admin.inquiries.index']))
             <div class="sb-nav-group">
                 <button class="sb-nav-toggle {{ $isSupportActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuSupport" aria-expanded="{{ $isSupportActive ? 'true' : 'false' }}" data-label="Helpdesk &amp; Support">
                     <div class="d-flex align-items-center gap-2">
@@ -2360,41 +2487,60 @@
                 </button>
                 <div class="collapse {{ $isSupportActive ? 'show' : '' }}" id="menuSupport">
                     <div class="sb-sub-menu">
+                        @if($pbMay('admin.support.index'))
                         <a href="{{ route('admin.support.index') }}" data-badge-key="tickets" data-parent-badge-id="badgeSupportTotal" class="sb-sub-item {{ request()->routeIs('admin.support.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Support Tickets
                             @php $tCount = $adminBadgeCounts['open_tickets'] ?? 0; @endphp
                             <span class="sb-menu-badge sb-badge-danger ms-auto {{ $tCount > 0 ? '' : 'd-none' }}" id="badgeAdminOpenTickets" data-count="{{ $tCount }}" style="{{ $tCount > 0 ? '' : 'display: none !important;' }}">{{ $tCount > 0 ? $tCount : '' }}</span>
                         </a>
+                        @endif
+                        @if($pbMay('admin.inquiries.index'))
                         <a href="{{ route('admin.inquiries.index') }}" data-badge-key="inquiries" data-parent-badge-id="badgeSupportTotal" class="sb-sub-item {{ request()->routeIs('admin.inquiries.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Guest Inquiries
                             @php $inqCount2 = $adminBadgeCounts['inquiries'] ?? 0; @endphp
                             <span class="sb-menu-badge sb-badge-warning ms-auto {{ $inqCount2 > 0 ? '' : 'd-none' }}" id="badgeAdminInquiries2" data-count="{{ $inqCount2 }}" style="{{ $inqCount2 > 0 ? '' : 'display: none !important;' }}">{{ $inqCount2 > 0 ? $inqCount2 : '' }}</span>
                         </a>
+                        @endif
                     </div>
                 </div>
             </div>
+            @endif
 
+            @if($pbMayAny(['admin.settings.index', 'admin.email-templates.index', 'admin.activity.index', 'admin.system.health']))
             <div class="sb-section-header">System</div>
+            @endif
+            @if($pbMay('admin.settings.index'))
             <a href="{{ route('admin.settings.index') }}" class="sb-nav-item {{ request()->routeIs('admin.settings.*', 'admin.site-settings.*') ? 'active' : '' }}" data-label="Settings">
                 <i class="fa-solid fa-gear"></i> <span>Settings</span>
             </a>
+            @endif
+            @if($pbMay('admin.email-templates.index'))
             <a href="{{ route('admin.email-templates.index') }}" class="sb-nav-item {{ request()->routeIs('admin.email-templates.*') ? 'active' : '' }}" data-label="Email Templates">
                 <i class="fa-solid fa-envelope-open-text"></i> <span>Email Templates</span>
             </a>
+            @endif
+            @if($pbMay('admin.activity.index'))
             <a href="{{ route('admin.activity.index') }}" class="sb-nav-item {{ request()->routeIs('admin.activity.*') ? 'active' : '' }}" data-label="Audit Logs">
                 <i class="fa-solid fa-shield-halved"></i> <span>Activity Audit Logs</span>
             </a>
+            @endif
             @if(auth()->user()?->isSuperAdmin())
+            @if($pbMay('admin.gateways.index'))
             <a href="{{ route('admin.gateways.index') }}" class="sb-nav-item {{ request()->routeIs('admin.gateways.*') ? 'active' : '' }}" data-label="Payment Gateways">
                 <i class="fa-solid fa-credit-card"></i> <span>Payment Gateways</span>
             </a>
+            @endif
+            @if($pbMay('admin.banned-ips.index'))
             <a href="{{ route('admin.banned-ips.index') }}" class="sb-nav-item {{ request()->routeIs('admin.banned-ips.*') ? 'active' : '' }}" data-label="Blocked IPs">
                 <i class="fa-solid fa-ban"></i> <span>Blocked IP Addresses</span>
             </a>
             @endif
+            @endif
+            @if($pbMay('admin.system.health'))
             <a href="{{ route('admin.system.health') }}" class="sb-nav-item {{ request()->routeIs('admin.system.health') ? 'active' : '' }}" data-label="System Health">
                 <i class="fa-solid fa-heart-pulse"></i> <span>System Health</span>
             </a>
+            @endif
 
             <div class="sb-section-header">Live Site</div>
             <a href="{{ route('home') }}" target="_blank" class="sb-nav-item" style="color: rgba(80,210,255,0.8);" data-label="Public Website">
@@ -2402,26 +2548,6 @@
             </a>
 
         </nav>
-        {{-- An admin limited to some sections does not see menu entries of the others (the server refuses them anyway). --}}
-        @php $pbClosedPaths = \App\Services\Auth\AdminAccess::closedPaths(auth()->user()); @endphp
-        @if($pbClosedPaths !== [])
-        <script>
-        (function () {
-            const closed = @json($pbClosedPaths);
-            const nav = document.currentScript.previousElementSibling;
-            if (!nav) return;
-            nav.querySelectorAll('a[href]').forEach(function (link) {
-                let segment = '';
-                try { segment = new URL(link.href, location.origin).pathname.split('/').filter(Boolean)[1] || ''; } catch (e) { return; }
-                if (link.pathname.split('/').filter(Boolean)[0] === 'admin' && closed.includes(segment)) link.style.display = 'none';
-            });
-            nav.querySelectorAll('.sb-nav-group').forEach(function (group) {
-                const links = Array.from(group.querySelectorAll('.sb-sub-menu a'));
-                if (links.length && links.every(function (link) { return link.style.display === 'none' || !link.pathname.startsWith('/admin/'); })) group.style.display = 'none';
-            });
-        })();
-        </script>
-        @endif
 
     </aside>
 
@@ -2429,6 +2555,7 @@
          MAIN CONTENT
          ===================================================== -->
     <div id="stockiflyContent">
+        @include('partials.impersonation-banner')
 
         <!-- Top Header Bar -->
         <header class="admin-topbar">
@@ -2439,10 +2566,12 @@
                 <span class="engine-badge d-none d-xl-inline-flex"><span class="pulse-dot"></span> PRIME BOOKING ENGINE v1.0</span>
                 
                 <!-- Topbar Search Bar (Sleek Compact 230px) -->
+                @if($pbMay('admin.properties.index'))
                 <form action="{{ route('admin.properties.index') }}" method="GET" class="d-none d-md-flex align-items-center position-relative m-0 ms-2" style="width: 230px;">
                     <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: rgba(255,255,255,0.45); font-size: 12px; pointer-events: none; z-index: 5;"></i>
                     <input type="text" name="q" class="form-control topbar-global-search-input" placeholder="Search..." value="{{ request('q') }}">
                 </form>
+                @endif
             </div>
 
             <div class="admin-topbar-right">
@@ -2451,8 +2580,8 @@
                     <button class="btn position-relative p-2" style="border-radius:4px !important; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.08); height:34px; width:34px; display:flex; align-items:center; justify-content:center;" type="button" data-bs-toggle="dropdown">
                         <i class="fa-solid fa-bell" style="font-size:14px; color:#ffffff;"></i>
                         @php
-                            $pendingPropertiesCount = \App\Models\Property::where('status', 'pending')->count();
-                            $pendingPayoutsCount = \App\Models\Payout::where('status', 'pending')->count();
+                            $pendingPropertiesCount = $pbMay('admin.properties.index') ? \App\Models\Property::where('status', 'pending')->count() : 0;
+                            $pendingPayoutsCount = $pbMay('admin.payouts.index') ? \App\Models\Payout::where('status', 'pending')->count() : 0;
                             $totalAlerts = $pendingPropertiesCount + $pendingPayoutsCount;
                         @endphp
                         @if($totalAlerts > 0)
@@ -2464,18 +2593,22 @@
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border p-1" style="min-width:240px; border-radius:4px !important; font-size:12px;">
                         <li class="dropdown-header fw-bold text-dark py-1">System Action Center</li>
                         <li><hr class="dropdown-divider my-1"></li>
+                        @if($pbMay('admin.properties.index'))
                         <li>
                             <a href="{{ route('admin.properties.index') }}?status=pending" class="dropdown-item py-1.5 d-flex align-items-center justify-content-between">
                                 <span><i class="fa-solid fa-hotel me-1 text-warning"></i> Pending Properties</span>
                                 <span class="badge bg-warning text-dark">{{ $pendingPropertiesCount }}</span>
                             </a>
                         </li>
+                        @endif
+                        @if($pbMay('admin.payouts.index'))
                         <li>
                             <a href="{{ route('admin.payouts.index') }}" class="dropdown-item py-1.5 d-flex align-items-center justify-content-between">
                                 <span><i class="fa-solid fa-wallet me-1 text-primary"></i> Pending Payouts</span>
                                 <span class="badge bg-primary">{{ $pendingPayoutsCount }}</span>
                             </a>
                         </li>
+                        @endif
                     </ul>
                 </div>
 
@@ -2488,7 +2621,7 @@
                     {{-- Name links to account security (two-step sign-in); looks unchanged. --}}
                     <a href="{{ route('two-factor.settings') }}" class="d-none d-sm-block" style="color:inherit;text-decoration:none;" title="Account security: two-step sign-in">
                         <span class="topbar-user-name">{{ auth()->user()?->name ?? 'Administrator' }}</span>
-                        <span class="topbar-user-role">{{ (auth()->user()?->role ?? 'admin') === 'super_admin' ? 'Super Administrator' : 'Administrator' }}</span>
+                        <span class="topbar-user-role">{{ (auth()->user()?->role ?? 'admin') === 'super_admin' ? 'Super Administrator' : ($pbStaff ? ($pbStaff->role?->name ?? 'Staff') : 'Administrator') }}</span>
                     </a>
                 </div>
                 <form action="{{ route('logout') }}" method="POST" style="margin:0;">
@@ -2535,6 +2668,7 @@
             @endif
             {!! $pbPageContent !!}
         </main>
+        @include('partials.staff-refused-actions')
 
     </div>
 
@@ -3043,6 +3177,8 @@
                         updateSbBadge('badgeSupportTotal', data.counts.support_total);
                         updateSbBadge('badgeAdminOpenTickets', data.counts.open_tickets);
                         updateSbBadge('badgeAdminInquiries2', data.counts.inquiries);
+                        updateSbBadge('badgeStaffTotal', data.counts.waiting_leave);
+                        updateSbBadge('badgeAdminLeave', data.counts.waiting_leave);
                     }
 
                     // Trigger sound chime & visual toast if new reservation arrived

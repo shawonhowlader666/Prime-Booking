@@ -294,7 +294,15 @@
             </div>
 
             {{-- Admin panel section access (super admin sets it for an admin account) --}}
-            @if($user->role === 'admin' && auth()->user()?->isSuperAdmin())
+            @if($user->role === 'admin' && $user->staffMember)
+                <div class="data-table-card mb-3">
+                    <div class="data-table-card-header"><h6>Admin Panel Access</h6></div>
+                    <div style="padding:16px; font-size:13px;">
+                        Staff member with the role <strong>{{ $user->staffMember->role?->name ?? 'none' }}</strong>. Access is set on the staff record.
+                        <a href="{{ route('admin.staff.show', $user->staffMember->id) }}" class="btn-add-primary w-100 mt-2" style="justify-content:center; padding:8px;">Open staff record</a>
+                    </div>
+                </div>
+            @elseif($user->role === 'admin' && auth()->user()?->isSuperAdmin())
                 @php
                     $pbSectionLimit = \App\Services\Auth\AdminAccess::limitOf($user);
                     $pbLimited      = $pbSectionLimit !== null;

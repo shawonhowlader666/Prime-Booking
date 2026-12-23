@@ -22,16 +22,19 @@ class LiveAlertController extends Controller
         $lastChecked = $request->query('last_checked');
         $lastCheckedTime = $lastChecked ? Carbon::parse($lastChecked) : Carbon::now()->subMinutes(5);
 
-        $pendingProperties = Property::where('status', 'pending')->count();
-        $pendingPayouts    = Payout::where('status', 'pending')->count();
-        $pendingBookings   = Booking::whereIn('status', ['pending', 'confirmed'])->where('created_at', '>=', $lastCheckedTime)->count();
-        $pendingInquiries  = Inquiry::whereNull('replied_at')->count();
+        // Staff are only told about the menus they can open.
+        $may = fn (string $permission) => \App\Services\Auth\AdminAccess::can($request->user(), $permission);
 
-        $latestBooking = Booking::with('property:id,name')
+        $pendingProperties = $may('properties.view') ? Property::where('status', 'pending')->count() : 0;
+        $pendingPayouts    = $may('payouts.view') ? Payout::where('status', 'pending')->count() : 0;
+        $pendingBookings   = Booking::whereIn('status', ['pending', 'confirmed'])->where('created_at', '>=', $lastCheckedTime)->count();
+        $pendingInquiries  = $may('inquiries.view') ? Inquiry::whereNull('replied_at')->count() : 0;
+
+        $latestBooking = ! $may('bookings.view') ? null : Booking::with('property:id,name')
             ->latest()
             ->first(['id', 'booking_reference', 'property_id', 'guest_name', 'total_price', 'status', 'created_at']);
 
-        $hasNewAlert = Booking::where('created_at', '>', $lastCheckedTime)->exists();
+        $hasNewAlert = $may('bookings.view') && Booking::where('created_at', '>', $lastCheckedTime)->exists();
 
         $userId = auth()->id() ? (int)auth()->id() : null;
         $sidebarCounts = \App\Services\SidebarBadgeService::getAdminCounts($userId, true);

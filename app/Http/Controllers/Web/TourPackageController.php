@@ -141,7 +141,7 @@ class TourPackageController extends Controller
                 || (auth()->check() && (
                     $dbBooking->user_id === auth()->id()
                     || strtolower((string)auth()->user()->email) === strtolower((string)$dbBooking->guest_email)
-                    || auth()->user()->isAdmin()
+                    || \App\Services\Auth\AdminAccess::can(auth()->user(), 'packages.view')
                 ));
 
             $guestName  = $dbBooking->guest_name;

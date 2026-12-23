@@ -578,7 +578,7 @@ class BookingFlowController extends Controller
         $user = auth()->user();
 
         if ($user && $allowStaff) {
-            if ($user->isAdmin() || $user->role === 'super_admin') {
+            if (\App\Services\Auth\AdminAccess::can($user, 'bookings.view')) {
                 return;
             }
             if ($user->isVendor() && $booking->property?->vendor_id === $user->id) {

@@ -45,7 +45,7 @@ class AdminSupportController extends Controller
             'resolved'    => SupportTicket::whereIn('status', ['resolved', 'closed'])->count(),
         ];
 
-        $admins = User::whereIn('role', ['admin', 'super_admin'])->select('id', 'name')->get();
+        $admins = $this->ticketStaff();
 
         return view('admin.support.index', compact('tickets', 'stats', 'admins'));
     }
@@ -60,7 +60,7 @@ class AdminSupportController extends Controller
             $ticket->update(['status' => 'in_progress']);
         }
 
-        $admins = User::whereIn('role', ['admin', 'super_admin'])->select('id', 'name')->get();
+        $admins = $this->ticketStaff();
 
         return view('admin.support.show', compact('ticket', 'admins'));
     }
@@ -127,5 +127,12 @@ class AdminSupportController extends Controller
     {
         $ticket->delete();
         return redirect()->route('admin.support.index')->with('success', 'Ticket deleted successfully.');
+    }
+
+    /** Administrators who may answer tickets. */
+    private function ticketStaff(): \Illuminate\Support\Collection
+    {
+        return User::whereIn('role', ['admin', 'super_admin'])->with('staffMember')->get()
+            ->filter(fn (User $user) => \App\Services\Auth\AdminAccess::can($user, 'support.edit'))->values();
     }
 }

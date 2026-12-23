@@ -150,7 +150,15 @@ class AccountingService
             $refunds   = (float) ($stats->total_refunded       ?? 0);
             $settled   = (float) ($pAgg->settled               ?? 0);
             $pending   = (float) ($pAgg->pending               ?? 0);
-            $netProfit = round(max(0, $comm - $promo - $gateway - $loyaltyDisbursed), 2);
+            // Salaries and salary advances paid. A salary row is what was handed over after recovering
+            // an advance, so the two together are the full cost, counted once.
+            $staffCost = AccountingLedger::where('type', 'debit')->whereIn('category', ['staff_salary', 'staff_advance']);
+            if ($startDate && $endDate) {
+                $staffCost->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
+            }
+            $staffCost = round((float) $staffCost->sum('net_amount'), 2);
+            // Below zero is a loss and is shown as one.
+            $netProfit = round($comm - $promo - $gateway - $loyaltyDisbursed - $staffCost, 2);
             $escrow    = round(max(0, $gbv - $settled - $refunds), 2);
 
             return [
@@ -166,6 +174,7 @@ class AccountingService
                 'total_refunded'            => $refunds,
                 'total_cancelled'           => (float) ($stats->total_cancelled ?? 0),
                 'loyalty_rewards_disbursed' => $loyaltyDisbursed,
+                'staff_cost'                => $staffCost,
                 'net_profit'                => $netProfit,
                 'total_settled_payouts'     => $settled,
                 'pending_payouts'           => $pending,

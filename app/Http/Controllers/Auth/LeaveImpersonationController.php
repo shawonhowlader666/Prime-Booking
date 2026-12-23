@@ -36,6 +36,10 @@ class LeaveImpersonationController extends Controller
         Auth::guard('web')->login($admin);
         $request->session()->regenerate();
 
+        if ($target?->staffMember) {
+            return redirect()->route('admin.staff.show', $target->staffMember->id);
+        }
+
         return redirect()->route('admin.users.show', $target?->id ?? $admin->id);
     }
 }

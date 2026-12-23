@@ -20,6 +20,17 @@ class ActivityLog extends Model
     // Only created_at matters for logs
     const UPDATED_AT = null;
 
+    protected static function booted(): void
+    {
+        // During "login as" the log must name the person really acting, not only the account used.
+        static::creating(function (self $log): void {
+            $realId = app()->runningInConsole() && ! app()->runningUnitTests() ? null : session('impersonator_id');
+            if ($realId && (int) $realId !== (int) $log->user_id && ! str_starts_with((string) $log->action, 'impersonation_')) {
+                $log->description = trim($log->description . ' [done by ' . (User::whereKey($realId)->value('name') ?? "user #{$realId}") . ' signed in as this account]');
+            }
+        });
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

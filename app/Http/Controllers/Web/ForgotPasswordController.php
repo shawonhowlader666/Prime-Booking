@@ -79,7 +79,8 @@ class ForgotPasswordController extends Controller
             return back()->with('error', 'User account not found.');
         }
 
-        $user->update(['password' => Hash::make($request->password)]);
+        // Chosen by the person through their own mailbox, so a temporary staff password is settled too.
+        $user->forceFill(['password' => Hash::make($request->password), 'must_change_password' => false])->save();
         DB::table('password_reset_tokens')->where('email', $request->email)->delete();
         try {
             if (method_exists($user, 'tokens')) {

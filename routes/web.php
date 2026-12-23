@@ -125,7 +125,7 @@ Route::post('/api/seo/ping-indexnow', function () {
         'urls_count' => count($payload['urlList']),
         'timestamp' => now()->toIso8601String(),
     ]);
-})->middleware(['auth', 'role:admin,super_admin', 'throttle:6,60,web-l129'])->name('seo.ping.indexnow');
+})->middleware(['auth', 'role:admin,super_admin', 'admin.section:system', 'throttle:6,60,web-l129'])->name('seo.ping.indexnow');
 
 // Public Front-end Routes
 Route::get('/', [PageController::class, 'index'])->name('home');
@@ -762,6 +762,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
     Route::post('/users/bulk-action', [UserManagementController::class, 'bulkAction'])->name('users.bulk-action');
     Route::post('/users/{id}/sections', [UserManagementController::class, 'updateSections'])->whereNumber('id')->middleware('role:super_admin')->name('users.sections');
 
+    // ── Staff & HR (Prime Booking's own people) ───────────────────────────
+    require __DIR__ . '/admin-staff.php';
+
     // Vendor Tenants & PMS Management
     Route::get('/tenants', [TenantManagementController::class, 'index'])->name('tenants.index');
     Route::post('/tenants', [TenantManagementController::class, 'store'])->name('tenants.store');
@@ -1051,7 +1054,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
 // ============================================================
 // VENDOR PORTAL — Complete A-to-Z Routes
 // ============================================================
-Route::prefix('vendor')->name('vendor.')->middleware(['auth', 'role:vendor,admin'])->group(function () {
+Route::prefix('vendor')->name('vendor.')->middleware(['auth', 'role:vendor,admin', 'admin.section:vendor-panel'])->group(function () {
 
     // ── Dashboard ─────────────────────────────────────────────
     Route::get('/dashboard', [VendorDashboardController::class, 'index'])->name('dashboard');

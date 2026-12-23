@@ -96,3 +96,10 @@ Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->every
  */
 Schedule::command('pms:deliver')->everyMinute()->withoutOverlapping(5);
 Schedule::command('pms:check')->everyTenMinutes()->withoutOverlapping(10);
+
+/**
+ * Heartbeat: Admin > System Health reads this to tell whether the cron job really runs.
+ */
+Schedule::call(function () {
+    \Illuminate\Support\Facades\Cache::store('durable')->forever(\App\Services\System\LaunchReadiness::HEARTBEAT_KEY, time());
+})->everyMinute()->name('scheduler-heartbeat');

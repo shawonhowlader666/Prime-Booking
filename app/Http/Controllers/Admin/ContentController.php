@@ -13,8 +13,9 @@ class ContentController extends Controller
     public function hero()
     {
 
-        $heroTitle = SiteSetting::get('hero_title', 'Discover Bangladesh — Hotels, Resorts & Luxury Cruises');
-        $heroSubtitle = SiteSetting::get('hero_subtitle', "Book top-rated hotels in Cox's Bazar, Sajek, Sylhet and Sundarban luxury ship cruises at guaranteed lowest rates with instant bKash/Nagad confirmation.");
+        // The saved heading, or blank: the home page then uses its own default heading.
+        $heroTitle    = (string) SiteSetting::get('hero_title', '');
+        $heroSubtitle = '';
         $slides = HeroSlide::orderBy('sort_order')->orderBy('id')->get();
 
         return view('admin.content.hero', compact('heroTitle', 'heroSubtitle', 'slides'));
@@ -22,15 +23,13 @@ class ContentController extends Controller
 
     public function updateHero(Request $request)
     {
-        if ($request->filled('hero_title')) {
-            SiteSetting::set('hero_title', $request->hero_title);
-        }
-        if ($request->filled('hero_subtitle')) {
-            SiteSetting::set('hero_subtitle', $request->hero_subtitle);
-        }
+        $request->validate(['hero_title' => 'nullable|string|max:120']);
+
+        // Blank is allowed: it puts the home page's default heading back.
+        SiteSetting::set('hero_title', trim((string) $request->input('hero_title', '')));
 
         Cache::flush();
-        return back()->with('success', 'Homepage Hero main heading & subtitle updated successfully!');
+        return back()->with('success', 'Home page heading saved.');
     }
 
     public function storeSlide(Request $request)

@@ -85,26 +85,32 @@
             ];
         @endphp
 
-        @if($heroSlides->isNotEmpty())
-            @foreach($heroSlides as $i => $dest)
-            <div class="bd-hero-slide" style="position:absolute;inset:0;
-                 background:linear-gradient(180deg,rgba(15,23,42,.45) 0%,rgba(30,41,59,.82) 100%),
-                             url('{{ $dest->image_url }}') center/cover no-repeat;
-                 transition:opacity 1.2s ease-in-out;opacity:{{ $i === 0 ? '1' : '0' }};"></div>
-            @endforeach
-        @else
-            @foreach($staticSlides as $i => $s)
-            <div class="bd-hero-slide" style="position:absolute;inset:0;
-                 background:linear-gradient(180deg,rgba(15,23,42,.45) 0%,rgba(30,41,59,.82) 100%),
-                             url('{{ $s['img'] }}') center/cover no-repeat;
-                 transition:opacity 1.2s ease-in-out;opacity:{{ $i === 0 ? '1' : '0' }};"></div>
-            @endforeach
-        @endif
+        {{-- One list, in this order of preference: the slides saved in Admin > Hero Slider,
+             else the featured destinations' pictures, else the site's own stock slides. --}}
+        @php
+            $pbHeroList = collect($heroAdminSlides ?? [])->values();
+            if ($pbHeroList->isEmpty() && $heroSlides->isNotEmpty()) {
+                $pbHeroList = $heroSlides->values()->map(fn ($d, $i) => ['img' => (string) $d->image_url, 'title' => (string) $heroTitles->values()[$i]]);
+            }
+            if ($pbHeroList->isEmpty()) {
+                $pbHeroList = collect($staticSlides);
+            }
+            $pbHeroFromAdmin = collect($heroAdminSlides ?? [])->isNotEmpty();
+            $pbHeroHeading   = ($heroMainTitle ?? '') !== ''
+                ? $heroMainTitle
+                : ($pbHeroFromAdmin ? $pbHeroList[0]['title'] : (($siteSettings['site_name'] ?? 'Prime Booking') . ' — Hotels, Resorts & Homes'));
+        @endphp
+        @foreach($pbHeroList as $i => $pbSlide)
+        <div class="bd-hero-slide" style="position:absolute;inset:0;
+             background:linear-gradient(180deg,rgba(15,23,42,.45) 0%,rgba(30,41,59,.82) 100%),
+                         url('{{ str_replace(["'", '(', ')', '\\'], ['%27', '%28', '%29', ''], $pbSlide['img']) }}') center/cover no-repeat;
+             transition:opacity 1.2s ease-in-out;opacity:{{ $i === 0 ? '1' : '0' }};"></div>
+        @endforeach
     </div>
 
     <div class="container text-center" style="position:relative;z-index:50;">
         <h1 id="bdHeroTitle" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-weight:800;font-size:28px;letter-spacing:0.5px;color:#ffffff!important;text-transform:uppercase;margin-bottom:14px;text-shadow:0 2px 12px rgba(0,0,0,0.85);transition:opacity 0.5s ease;">
-            {{ $siteSettings['site_name'] ?? 'Prime Booking' }} — Hotels, Resorts & Homes
+            {{ $pbHeroHeading }}
         </h1>
         <div class="hero-search-wrapper" style="position:relative; z-index:100; margin-top:10px; margin-bottom:-110px;">
             @include('components.search.search-bar')
@@ -763,11 +769,7 @@ document.addEventListener('DOMContentLoaded', function () {
 document.addEventListener('DOMContentLoaded', function () {
     const slides = document.querySelectorAll('.bd-hero-slide');
     const heroTitle = document.getElementById('bdHeroTitle');
-    const titles = @json(
-        $heroSlides->isNotEmpty()
-            ? $heroTitles->values()->toArray()
-            : collect($staticSlides)->pluck('title')->toArray()
-    );
+    const titles = @json($pbHeroList->pluck('title')->values()->all());
     let cur = 0;
     if (slides.length > 1) {
         setInterval(function () {

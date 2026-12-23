@@ -205,7 +205,19 @@ class PageController extends Controller
             return compact('cities', 'hotels');
         });
 
+        // Admin > CMS & Content > Hero Slider. Active slides, in the admin's order (the admin pages
+        // flush the cache on every change, so an edit shows at once).
+        $heroAdminSlides = Cache::remember('home_hero_admin_slides', 900, fn () => \App\Models\HeroSlide::active()
+            ->orderBy('sort_order')->orderBy('id')->get(['id', 'title', 'badge_text', 'image_path'])
+            ->filter(fn ($slide) => trim((string) $slide->image_path) !== '')
+            ->map(fn ($slide) => [
+                'img'   => (string) $slide->image_path,
+                'title' => trim((string) $slide->title) . (trim((string) $slide->badge_text) !== '' ? ' — ' . trim((string) $slide->badge_text) : ''),
+            ])->values()->all());
+        $heroMainTitle = trim((string) SiteSetting::get('hero_title', ''));
+
         return view('home', compact(
+            'heroAdminSlides', 'heroMainTitle',
             'seoHub',
             'company', 'theme', 'featuredProperties', 'destinations', 'stats',
             'accommodationPromos', 'flightActivityPromos', 'propertyTypeCounts', 'homeTypeCards',

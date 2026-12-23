@@ -185,7 +185,7 @@
                                     <i class="fa-solid fa-images"></i>
                                 </div>
                                 <h6 style="font-weight:700; color:#1e293b; margin-bottom:4px; font-size:14px;">No Carousel Slides Found</h6>
-                                <p style="font-size:12px; color:#64748b; margin-bottom:16px;">There are no active hero banner slides listed in the database.</p>
+                                <p style="font-size:12px; color:#64748b; margin-bottom:16px;">No slide is saved yet, so the home page shows the pictures of the featured destinations. Add a slide here and the home page uses your slides instead, in the order you set.</p>
                                 <button type="button" class="btn-add-primary d-inline-flex align-items-center gap-1" style="font-size:12px;" data-bs-toggle="modal" data-bs-target="#addSlideModal">
                                     <i class="fa-solid fa-plus"></i> Create First Slide
                                 </button>
@@ -215,12 +215,9 @@
                 </div>
                 <div class="modal-body" style="padding:20px;">
                     <div class="mb-3">
-                        <label class="form-label" style="font-size:12px; font-weight:600; color:#1e293b; margin-bottom:6px;">Hero Title / Main Heading <span style="color:#ff4d4f;">*</span></label>
-                        <input type="text" name="hero_title" class="form-control" value="{{ $heroTitle }}" required style="font-size:13px; height:38px; border-radius:4px;">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label" style="font-size:12px; font-weight:600; color:#1e293b; margin-bottom:6px;">Hero Subtitle / Description</label>
-                        <textarea name="hero_subtitle" class="form-control" rows="3" style="font-size:13px; border-radius:4px;">{{ $heroSubtitle }}</textarea>
+                        <label class="form-label" style="font-size:12px; font-weight:600; color:#1e293b; margin-bottom:6px;">Home page heading</label>
+                        <input type="text" name="hero_title" class="form-control" value="{{ old('hero_title', $heroTitle) }}" maxlength="120" style="font-size:13px; height:38px; border-radius:4px;">
+                        <small class="text-muted" style="font-size:11.5px;">The first line a visitor sees on the home page picture. Leave blank to use the first slide's title (or the site name when there are no slides). After a few seconds the heading follows each slide's title.</small>
                     </div>
                 </div>
                 <div class="modal-footer" style="border-top:1px solid #e2e8f0; padding:12px 20px;">

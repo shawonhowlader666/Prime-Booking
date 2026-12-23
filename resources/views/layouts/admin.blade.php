@@ -2392,7 +2392,7 @@
                 <i class="fa-solid fa-ban"></i> <span>Blocked IP Addresses</span>
             </a>
             @endif
-            <a href="{{ route('admin.system.health') }}" target="_blank" rel="noopener" class="sb-nav-item" data-label="System Health">
+            <a href="{{ route('admin.system.health') }}" class="sb-nav-item {{ request()->routeIs('admin.system.health') ? 'active' : '' }}" data-label="System Health">
                 <i class="fa-solid fa-heart-pulse"></i> <span>System Health</span>
             </a>
 

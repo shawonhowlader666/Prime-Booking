@@ -277,4 +277,44 @@ class AdminPanelQaTest extends TestCase
         $this->actingAs($this->super)->post('/admin/settings', ['google_analytics_id' => "G-1');alert(1);//"])->assertSessionHasErrors('google_analytics_id');
         $this->actingAs($this->super)->post('/admin/settings', ['timezone' => 'Mars/Olympus'])->assertSessionHasErrors('timezone');
     }
+
+    public function test_system_health_reports_what_blocks_a_launch(): void
+    {
+        $html = $this->actingAs($this->super)->get('/admin/system/health')->assertOk()->getContent();
+        $this->assertStringContainsString('The scheduler has never run here', $html);
+        $this->assertStringContainsString('SSLCommerz', $html);
+
+        \Illuminate\Support\Facades\Cache::store('durable')->forever(\App\Services\System\LaunchReadiness::HEARTBEAT_KEY, time());
+        $checks = app(\App\Services\System\LaunchReadiness::class)->checks();
+        $cron   = collect($checks)->firstWhere('label', 'Cron job');
+        $this->assertSame('ok', $cron['status']);
+        \Illuminate\Support\Facades\Cache::store('durable')->forget(\App\Services\System\LaunchReadiness::HEARTBEAT_KEY);
+
+        $this->actingAs($this->super)->getJson('/admin/system/health?format=json')->assertOk()->assertJsonStructure(['status', 'readiness']);
+        $this->actingAs($this->vendor)->get('/admin/system/health')->assertNotFound();
+    }
+
+    public function test_the_home_page_hero_shows_the_slides_and_heading_saved_in_admin(): void
+    {
+        $this->get('/')->assertOk()->assertDontSee('qa-hero-one.jpg');
+
+        $this->actingAs($this->super)->post('/admin/content/hero/slides', ['title' => 'Winter in Sylhet', 'badge_text' => 'Up to 20% off', 'image_url' => 'https://cdn.example.com/qa-hero-two.jpg', 'sort_order' => 2])->assertSessionHasNoErrors();
+        $this->actingAs($this->super)->post('/admin/content/hero/slides', ['title' => 'Sea view stays', 'image_url' => 'https://cdn.example.com/qa-hero-one.jpg', 'sort_order' => 1])->assertSessionHasNoErrors();
+        auth()->logout();
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('qa-hero-one.jpg', $html);
+        $this->assertLessThan(strpos($html, 'qa-hero-two.jpg'), strpos($html, 'qa-hero-one.jpg'), 'slides follow the admin order');
+        $this->assertStringContainsString('Winter in Sylhet \u2014 Up to 20% off', $html);
+        $this->assertStringNotContainsString('bd_hero_slide1.png', $html);
+
+        $slide = \App\Models\HeroSlide::where('title', 'Sea view stays')->firstOrFail();
+        $this->actingAs($this->super)->post("/admin/content/hero/slides/{$slide->id}/toggle")->assertSessionHasNoErrors();
+        $this->actingAs($this->super)->post('/admin/content/hero', ['hero_title' => 'Book your stay in Bangladesh'])->assertSessionHasNoErrors();
+        auth()->logout();
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertStringNotContainsString('qa-hero-one.jpg', $html);
+        $this->assertStringContainsString('Book your stay in Bangladesh', $html);
+    }
 }

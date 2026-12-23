@@ -74,7 +74,7 @@
                 @forelse($posts as $post)
                 <tr>
                     <td class="ps-3">
-                        <img src="{{ $post->featured_image ?: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=200&q=80' }}" alt="cover" style="width:52px; height:40px; object-fit:cover; border-radius:4px; border:1px solid #e2e8f0;">
+                        <img src="{{ $post->featured_image ?: asset('images/placeholder-hotel.svg') }}" alt="cover" style="width:52px; height:40px; object-fit:cover; border-radius:4px; border:1px solid #e2e8f0;">
                     </td>
                     <td>
                         <div class="fw-bold text-dark mb-1">{{ $post->title }}</div>

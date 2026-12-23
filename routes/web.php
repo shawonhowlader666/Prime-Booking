@@ -993,7 +993,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
     });
 
     // System Health & Operational Diagnostics Engine
-    Route::get('/system/health', function () {
+    Route::get('/system/health', function (\App\Services\System\LaunchReadiness $readiness) {
+        // The page: every launch check with what was found and what to do. ?format=json keeps the old raw report.
+        if (request('format') !== 'json') {
+            $checks = $readiness->checks();
+
+            return view('admin.system.health', ['checks' => $checks, 'summary' => $readiness->summary($checks)]);
+        }
+
         $dbStatus = 'OK';
         $dbLatencyMs = 0;
         try {
@@ -1022,6 +1029,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
                 'curl'      => extension_loaded('curl'),
                 'openssl'   => extension_loaded('openssl'),
             ],
+            'readiness'       => $readiness->checks(),
             'metrics'         => [
                 'active_properties' => \App\Models\Property::active()->count(),
                 'total_bookings'    => \App\Models\Booking::count(),

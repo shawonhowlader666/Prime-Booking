@@ -101,7 +101,7 @@ class TripBoardTest extends TestCase
         $local  = now(site_tz())->addDays(4)->setTime(22, 30);
         $this->actingAs($member)->post('/trip-board/post', $this->form([
             'departs_at' => $local->format('Y-m-d\TH:i'), 'banner' => UploadedFile::fake()->image('b.jpg', 800, 300), 'images' => [UploadedFile::fake()->image('1.png'), UploadedFile::fake()->image('2.jpg')],
-            'voice' => UploadedFile::fake()->createWithContent('v.wav', "RIFF\x24\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x40\x1f\x00\x00\x80\x3e\x00\x00\x02\x00\x10\x00data\x00\x00\x00\x00"),
+            'voices' => [$this->wav()],
         ]))->assertSessionHasNoErrors();
 
         $trip = TripPost::with('media')->firstOrFail();
@@ -118,7 +118,7 @@ class TripBoardTest extends TestCase
         // A real file, so its content is looked at and not only its name.
         $script = tempnam(sys_get_temp_dir(), 'trip');
         file_put_contents($script, '<?php echo 1;');
-        $this->post('/trip-board/post', $this->form(['voice' => new UploadedFile($script, 'v.mp3', 'audio/mpeg', null, true)]))->assertSessionHasErrors('voice');
+        $this->post('/trip-board/post', $this->form(['voices' => [new UploadedFile($script, 'v.mp3', 'audio/mpeg', null, true)]]))->assertSessionHasErrors('voices.0');
         @unlink($script);
     }
 
@@ -456,7 +456,7 @@ class TripBoardTest extends TestCase
         $demo = TripPost::where('is_demo', true)->firstOrFail();
         $this->assertGreaterThan(0, $demo->seatsLeft());
         Storage::disk('public')->assertExists(substr($demo->banner, 9));
-        $this->get("/trip-board/{$demo->slug}")->assertOk()->assertSee('This is a demo trip')->assertSee('noindex')->assertDontSee('id="tbBook"', false);
+        $this->get("/trip-board/{$demo->slug}")->assertOk()->assertSee('This is a demo trip')->assertSee('noindex')->assertSee('<fieldset disabled>', false)->assertSee('SSLCommerz')->assertDontSee("/trip-board/{$demo->slug}/book", false);
         $this->actingAs($this->member())->post("/trip-board/{$demo->slug}/book", ['seats' => 1, 'passenger_name' => 'A Person', 'passenger_phone' => '01711111111', 'pay' => 'pay_organizer']);
         $this->assertSame(0, TripBooking::count());
         $this->expectException(\App\Services\Trips\TripActionException::class);
@@ -540,5 +540,33 @@ class TripBoardTest extends TestCase
         $this->actingAs($this->member('super_admin'))->post('/trip-board/post', $this->form())->assertSessionHasNoErrors();
         $this->assertSame('approved', TripPost::firstOrFail()->status);
         $this->get('/trip-board')->assertSee('Bandarban weekend');
+    }
+
+    private function wav(): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent('v.wav', "RIFF\x24\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x40\x1f\x00\x00\x80\x3e\x00\x00\x02\x00\x10\x00data\x00\x00\x00\x00");
+    }
+
+    public function test_a_trip_carries_up_to_five_voice_clips_in_the_order_given(): void
+    {
+        Storage::fake('public');
+        $this->actingAs($this->member())->post('/trip-board/post', $this->form(['voices' => [$this->wav(), $this->wav(), $this->wav()]]))->assertSessionHasNoErrors();
+        $trip  = TripPost::firstOrFail();
+        $clips = fn () => $trip->media()->where('kind', 'voice')->get();
+        $first = $clips();
+        $this->assertCount(3, $first);
+
+        // Three more do not fit; two do, after the ones already there. One can be taken out to make room.
+        $this->post("/trip-board/post/{$trip->id}", $this->form(['voices' => [$this->wav(), $this->wav(), $this->wav()]]))->assertSessionHasErrors('voices');
+        $this->post("/trip-board/post/{$trip->id}", $this->form(['voices' => [$this->wav(), $this->wav()]]))->assertSessionHasNoErrors();
+        $this->assertSame($first->pluck('id')->all(), $clips()->take(3)->pluck('id')->all());
+        $this->post("/trip-board/post/{$trip->id}", $this->form(['voices' => [$this->wav()], 'remove_media' => [$first[0]->id]]))->assertSessionHasNoErrors();
+        $this->assertCount(5, $clips());
+        Storage::disk('public')->assertMissing(substr($first[0]->path, 9));
+
+        $trip->update(['status' => 'approved', 'approved_at' => now()]);
+        $this->get('/trip-board')->assertSee('Clip 5')->assertDontSee('Clip 6');
+        $this->get("/trip-board/{$trip->slug}")->assertSee('Clip 5');
+        $this->get("/trip-board/organizer/{$trip->user_id}")->assertOk()->assertSee('Trip organizer');
     }
 }

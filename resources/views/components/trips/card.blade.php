@@ -5,7 +5,7 @@
     $mode   = \App\Services\Trips\TripSettings::beam();
     $live   = $trip->status === 'approved' && ! $trip->hasDeparted() && $left > 0;
     $beam   = ($manage && $trip->status === 'pending') || ($live && ($mode === 'all' || ($mode === 'boosted' && ($trip->isBoosted() || $trip->admin_priority > 0))));
-    $voice  = $trip->media->firstWhere('kind', 'voice');
+    $voices = $trip->media->where('kind', 'voice');
     $photos = $trip->media->where('kind', 'image')->count();
     $off    = $quote['discount_amount'] + $quote['platform_discount_amount'];
     $link   = route('trip-board.show', $trip->slug);
@@ -42,9 +42,7 @@
             @if($trip->inclusions)
                 <div class="tb-pills">@foreach(array_slice($trip->inclusions, 0, 5) as $item)<span class="tb-pill">{{ $item }}</span>@endforeach</div>
             @endif
-            @if($voice)
-                <div class="tb-voice"><strong><i class="fa-solid fa-microphone-lines"></i> {{ __('Voice message from the organizer') }}</strong><audio controls preload="none" src="{{ $voice->url }}"></audio></div>
-            @endif
+            <x-trips.voice :clips="$voices" />
         </div>
         <div class="tb-card-side">
             <div>
@@ -71,7 +69,7 @@
                     <a class="tb-btn tb-btn-line" href="{{ $link }}"><i class="fa-solid fa-eye"></i> {{ __('View trip') }}</a>
                     @if($trip->isEditable())<a class="tb-btn tb-btn-dark" href="{{ route('trip-board.edit', $trip->id) }}"><i class="fa-solid fa-pen"></i> {{ __('Edit') }}</a>@endif
                 @else
-                    <a class="tb-btn tb-btn-main" href="{{ $link }}#book">{{ $live && ! $trip->is_demo ? __('Book seats') : __('View trip') }}</a>
+                    <a class="tb-btn tb-btn-main" href="{{ $link }}#book">{{ $live ? __('Book seats') : __('View trip') }}</a>
                     <a class="tb-btn tb-btn-dark" href="{{ route('trip-board.organizer', $trip->user_id) }}"><i class="fa-solid fa-user" style="color:#fbbf24;"></i> {{ __('Organizer profile') }}</a>
                 @endif
             </div>

@@ -14,4 +14,5 @@
     </div>
 </div>
 <script src="{{ asset('js/place-suggest.js') }}?v={{ @filemtime(public_path('js/place-suggest.js')) }}" defer></script>
+<script src="{{ asset('js/voice-clips.js') }}?v={{ @filemtime(public_path('js/voice-clips.js')) }}" defer></script>
 @endsection

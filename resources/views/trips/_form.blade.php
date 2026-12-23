@@ -37,23 +37,36 @@
                 <p class="tb-help" style="margin:0;">{{ __('Tick a file to remove it.') }}</p>
                 <div class="tb-thumbs" style="margin-bottom:18px;">
                     @foreach($images as $m)<label><img src="{{ $m->url }}" alt=""><input type="checkbox" name="remove_media[]" value="{{ $m->id }}"> {{ __('Remove') }}</label>@endforeach
-                    @foreach($other as $m)<label><span class="file"><i class="fa-solid {{ $m->kind === 'video' ? 'fa-film' : 'fa-microphone' }}"></i></span><input type="checkbox" name="remove_media[]" value="{{ $m->id }}"> {{ $m->kind === 'video' ? __('Remove video') : __('Remove voice') }}</label>@endforeach
+                    @foreach($other as $m)<label><span class="file"><i class="fa-solid {{ $m->kind === 'video' ? 'fa-film' : 'fa-microphone' }}"></i></span><input type="checkbox" name="remove_media[]" value="{{ $m->id }}" @if($m->kind === 'voice') data-voice-old @endif> {{ $m->kind === 'video' ? __('Remove video') : __('Remove voice') }}</label>@endforeach
                 </div>
+                @if($other->contains('kind', 'voice'))<div style="margin:-6px 0 18px;"><x-trips.voice :clips="$other->where('kind', 'voice')" /></div>@endif
             @endif
             <div class="tb-grid">
                 <div><label for="banner">{{ __('Banner image') }}</label><input class="tb-input" id="banner" type="file" name="banner" accept="image/jpeg,image/png,image/webp" data-max="{{ $limits['image'] }}"><p class="tb-help">{{ __('Wide picture, up to :size MB', ['size' => $limits['image']]) }}</p></div>
                 <div><label for="images">{{ __('Photos') }}</label><input class="tb-input" id="images" type="file" name="images[]" multiple accept="image/jpeg,image/png,image/webp" data-max="{{ $limits['image'] }}"><p class="tb-help">{{ __('Up to :count photos, :size MB each', ['count' => \App\Http\Controllers\Trips\TripPostController::MAX_IMAGES, 'size' => $limits['image']]) }}</p></div>
                 <div><label for="video">{{ __('Video') }}</label><input class="tb-input" id="video" type="file" name="video" accept="video/mp4,video/webm,video/quicktime" data-max="{{ $limits['video'] }}"><p class="tb-help">{{ __('MP4, up to :size MB', ['size' => $limits['video']]) }}</p></div>
                 <div><label for="video_url">{{ __('Or a YouTube link') }}</label><input class="tb-input" id="video_url" type="url" name="video_url" maxlength="250" value="{{ old('video_url', $trip->video_url) }}" placeholder="https://youtu.be/..."></div>
-                <div class="full"><label for="voice">{{ __('Voice message') }}</label>
-                    <div class="tb-rec">
-                        <button type="button" class="tb-btn tb-btn-dark tb-btn-sm" id="tbRec" data-start="{{ __('Record') }}" data-stop="{{ __('Stop') }}" hidden><i class="fa-solid fa-microphone"></i> <span>{{ __('Record') }}</span></button>
-                        <input class="tb-input" style="width:auto; flex:1 1 220px;" id="voice" type="file" name="voice" accept="audio/*" data-max="{{ $limits['voice'] }}">
-                        <span class="tb-rec-time" id="tbRecTime" role="timer" hidden>0:00 / 3:00</span>
-                        <audio id="tbRecPlay" controls hidden></audio>
-                        <button type="button" class="tb-btn tb-btn-red tb-btn-sm" id="tbRecDel" hidden><i class="fa-solid fa-trash"></i> {{ __('Delete recording') }}</button>
-                    </div>
-                    <p class="tb-help" id="tbRecMsg" aria-live="polite">{{ __('Tell people about the trip in your own voice. Up to 3 minutes.') }}</p></div>
+                <div class="full"><label for="voices">{{ __('Voice messages') }}</label>
+                    <div class="tb-recbox">
+                        <div class="tb-rec">
+                            <button type="button" class="tb-btn tb-btn-red" id="tbRec" data-start="{{ __('Record') }}" data-stop="{{ __('Stop') }}" hidden><i class="fa-solid fa-microphone"></i> <span>{{ __('Record') }}</span></button>
+                            <span class="tb-rec-time" id="tbRecTime" role="timer" hidden>0:00 / 3:00</span>
+                            <button type="button" class="tb-btn tb-btn-line" id="tbPick"><i class="fa-solid fa-upload"></i> {{ __('Choose audio files') }}</button>
+                            <input id="voices" type="file" name="voices[]" multiple accept="audio/*" data-max="{{ $limits['voice'] }}" tabindex="-1" class="tb-hide">
+                        </div>
+                        <div id="tbClips" data-max="{{ \App\Http\Controllers\Trips\TripPostController::MAX_VOICES }}" data-kept="{{ $other->where('kind', 'voice')->count() }}" aria-live="polite"></div>
+                        <template id="tbClip">
+                            <div class="tb-clip"><span class="vc-pill"></span>
+                                <div class="vc-player">
+                                    <button type="button" class="vc-play" data-play="{{ __('Play') }}" data-pause="{{ __('Pause') }}"><i class="fa-solid fa-play" aria-hidden="true"></i></button>
+                                    <input type="range" class="vc-bar" min="0" max="100" step="0.1" value="0" aria-label="{{ __('Position in the clip') }}">
+                                    <span class="vc-time">0:00</span><audio preload="metadata"></audio>
+                                </div>
+                                <button type="button" class="tb-clip-del" aria-label="{{ __('Delete recording') }}"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </template>
+                        <p class="tb-help" id="tbRecMsg" role="status">{{ __('Tell people about the trip in your own voice. Up to :count clips, 3 minutes each.', ['count' => \App\Http\Controllers\Trips\TripPostController::MAX_VOICES]) }}</p>
+                    </div></div>
             </div>
             <p class="tb-err" id="tbFileErr" role="alert" hidden></p>
         </section>
@@ -81,37 +94,59 @@
     });
     window.addEventListener('pageshow', () => { send.disabled = false; });
 
-    const button = document.getElementById('tbRec'), voice = document.getElementById('voice'), play = document.getElementById('tbRecPlay'), msg = document.getElementById('tbRecMsg'), time = document.getElementById('tbRecTime'), del = document.getElementById('tbRecDel');
-    const listen = (file) => { if (play.src) URL.revokeObjectURL(play.src); play.hidden = del.hidden = !file; if (file) play.src = URL.createObjectURL(file); else play.removeAttribute('src'); };
-    voice.addEventListener('change', () => listen(voice.files[0]));
-    del.addEventListener('click', () => { voice.value = ''; listen(null); });
-    if (!navigator.mediaDevices || !window.MediaRecorder || !window.DataTransfer) return;
+    // Voice clips: each recording or chosen file joins the list; the list is what the file input sends.
+    const button = document.getElementById('tbRec'), input = document.getElementById('voices'), list = document.getElementById('tbClips'), msg = document.getElementById('tbRecMsg'), time = document.getElementById('tbRecTime');
+    const clipName = @json(__('Clip :n')), full = @json(__('A trip can have at most :count voice clips.', ['count' => \App\Http\Controllers\Trips\TripPostController::MAX_VOICES]));
+    const pick = document.getElementById('tbPick');
+    pick.addEventListener('click', () => input.click());
+    if (!window.DataTransfer) return;
+    let clips = [];
+    const kept = () => list.dataset.kept - form.querySelectorAll('input[data-voice-old]:checked').length;
+    const room = () => list.dataset.max - kept() - clips.length;
+    function draw() {
+        const files = new DataTransfer();
+        list.querySelectorAll('audio').forEach((a) => { a.pause(); URL.revokeObjectURL(a.src); });
+        list.textContent = '';
+        clips.forEach((file, i) => {
+            files.items.add(file);
+            const row = document.getElementById('tbClip').content.cloneNode(true).firstElementChild;
+            row.querySelector('.vc-pill').textContent = clipName.replace(':n', i + 1);
+            row.querySelector('.vc-pill').classList.add('c' + i % 5);
+            row.querySelector('audio').src = URL.createObjectURL(file);
+            row.querySelector('.tb-clip-del').addEventListener('click', () => { clips.splice(i, 1); draw(); button.focus(); });
+            list.append(row);
+            if (window.voiceClips) window.voiceClips(row);
+        });
+        input.files = files.files;
+    }
+    const add = (files) => { if (files.length > room()) msg.textContent = full; clips = clips.concat([...files].slice(0, Math.max(0, room()))); draw(); };
+    input.addEventListener('change', () => add([...input.files]));
+
+    if (!navigator.mediaDevices || !window.MediaRecorder) return;
     button.hidden = false;
     let recorder = null, timer = null, clock = null, busy = false;
     const label = button.querySelector('span');
     button.addEventListener('click', async function () {
         if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
         if (busy) return; // the browser is still asking for permission
+        if (room() < 1) { msg.textContent = full; return; }
         busy = true;
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({audio: true});
-            const parts = [];
+            const stream = await navigator.mediaDevices.getUserMedia({audio: true}), parts = [];
+            document.querySelectorAll('audio').forEach((a) => a.pause());
             recorder = new MediaRecorder(stream);
             recorder.ondataavailable = (e) => parts.push(e.data);
             recorder.onstop = function () {
                 clearTimeout(timer); clearInterval(clock);
-                time.hidden = true; send.disabled = false; button.classList.remove('rec');
+                time.hidden = true; send.disabled = pick.disabled = false; button.classList.remove('rec');
                 stream.getTracks().forEach((t) => t.stop());
                 label.textContent = button.dataset.start;
-                const type = (recorder.mimeType || 'audio/webm').split(';')[0], blob = new Blob(parts, {type});
-                const files = new DataTransfer();
-                files.items.add(new File([blob], 'voice.' + (type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm'), {type}));
-                voice.files = files.files;
-                listen(blob);
+                const type = (recorder.mimeType || 'audio/webm').split(';')[0];
+                add([new File(parts, 'voice.' + (type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm'), {type})]);
             };
             recorder.start();
             label.textContent = button.dataset.stop; button.classList.add('rec');
-            listen(null); send.disabled = true; // a half-made recording cannot be sent
+            send.disabled = pick.disabled = true; // a half-made recording cannot be sent
             const began = Date.now(), tick = () => { const s = Math.min(180, Math.floor((Date.now() - began) / 1000)); time.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' / 3:00'; };
             tick(); time.hidden = false; clock = setInterval(tick, 500);
             timer = setTimeout(() => recorder.state === 'recording' && recorder.stop(), 180000);

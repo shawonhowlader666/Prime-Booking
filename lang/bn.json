@@ -356,5 +356,15 @@
     "Island": "দ্বীপ",
     "Haor / lake": "হাওর / বিল",
     "Bazar": "বাজার",
-    "Tourist spot": "পর্যটন স্থান"
+    "Tourist spot": "পর্যটন স্থান",
+    "Clip :n": "ক্লিপ :n",
+    "Play": "চালান",
+    "Pause": "থামান",
+    "Position in the clip": "ক্লিপের অবস্থান",
+    "Voice messages": "ভয়েস মেসেজ",
+    "Choose audio files": "অডিও ফাইল দিন",
+    "A trip can have at most :count voice clips.": "এক ট্রিপে সর্বোচ্চ :countটি ভয়েস ক্লিপ দেওয়া যায়।",
+    "Tell people about the trip in your own voice. Up to :count clips, 3 minutes each.": "নিজের কণ্ঠে ট্রিপের কথা বলুন। সর্বোচ্চ :countটি ক্লিপ, প্রতিটি ৩ মিনিট।",
+    "This is a demo trip. Below is how booking works; no seat is sold and no money is taken here.": "এটি ডেমো ট্রিপ। বুকিং কীভাবে হয় তা নিচে দেখানো হলো; এখানে সিট বিক্রি হয় না, টাকাও কাটা হয় না।",
+    "This is your own trip. Travellers book with the form below.": "এটি আপনার নিজের ট্রিপ। যাত্রীরা নিচের ফর্ম দিয়ে বুক করবেন।"
 }

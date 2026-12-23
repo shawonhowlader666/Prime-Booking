@@ -66,7 +66,7 @@
         <div><label for="q">{{ __('Going to') }}</label><input class="tb-input" id="q" name="q" maxlength="100" data-places="{{ route('geo.places') }}" value="{{ $filters['q'] }}" placeholder="{{ __('Sundarbans, Tanguar Haor...') }}"></div>
         <div><label for="from">{{ __('Leaving from') }}</label><input class="tb-input" id="from" name="from" maxlength="100" data-places="{{ route('geo.places') }}" value="{{ $filters['from'] }}" placeholder="{{ __('Dhaka') }}"></div>
         <div><label for="date">{{ __('Date') }}</label><input class="tb-input" id="date" type="date" name="date" value="{{ $filters['date'] }}"></div>
-        <div><label for="sort">{{ __('Sort by') }}</label>
+        <div class="f-sort"><label for="sort">{{ __('Sort by') }}</label>
             <select class="tb-input" id="sort" name="sort">
                 <option value="">{{ __('Recommended') }}</option>
                 @foreach(['departure' => __('Leaving soonest'), 'price_low' => __('Lowest price'), 'price_high' => __('Highest price'), 'newest' => __('Newest')] as $key => $label)

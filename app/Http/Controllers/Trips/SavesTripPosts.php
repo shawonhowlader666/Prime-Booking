@@ -19,6 +19,8 @@ trait SavesTripPosts
 {
     public const MAX_IMAGES = 8;
 
+    public const MAX_VOICES = 5;
+
     /** Largest file, in MB, for each kind; never more than PHP itself accepts. @return array<string, int> */
     public static function limits(): array
     {
@@ -31,6 +33,7 @@ trait SavesTripPosts
     protected function validated(Request $request, TripPost $trip, bool $asAdmin = false): array
     {
         $limits = self::limits();
+        $clip   = 'file|mimetypes:' . implode(',', array_keys(MediaService::AUDIO_TYPES)) . '|max:' . $limits['voice'] * 1024;
         $data   = $request->validate([
             'type'             => ['required', Rule::in(array_keys(TripPost::TYPES))],
             'title'            => 'required|string|min:5|max:150',
@@ -50,7 +53,8 @@ trait SavesTripPosts
             'images'           => 'nullable|array|max:' . self::MAX_IMAGES,
             'images.*'         => 'image|mimes:jpg,jpeg,png,webp|max:' . $limits['image'] * 1024,
             'video'            => 'nullable|file|mimetypes:video/mp4,video/webm,video/quicktime|max:' . $limits['video'] * 1024,
-            'voice'            => 'nullable|file|mimetypes:' . implode(',', array_keys(MediaService::AUDIO_TYPES)) . '|max:' . $limits['voice'] * 1024,
+            'voices'           => 'nullable|array|max:' . self::MAX_VOICES,
+            'voices.*'         => $clip,
             'remove_media'     => 'nullable|array|max:20',
             'remove_media.*'   => 'integer',
         ]);
@@ -72,6 +76,11 @@ trait SavesTripPosts
         $kept = $trip->exists ? $trip->media()->where('kind', 'image')->whereNotIn('id', $data['remove_media'] ?? [])->count() : 0;
         if ($kept + count($data['images'] ?? []) > self::MAX_IMAGES) {
             throw ValidationException::withMessages(['images' => __('A trip can have at most :count photos.', ['count' => self::MAX_IMAGES])]);
+        }
+
+        $kept = $trip->exists ? $trip->media()->where('kind', 'voice')->whereNotIn('id', $data['remove_media'] ?? [])->count() : 0;
+        if ($kept + count($data['voices'] ?? []) > self::MAX_VOICES) {
+            throw ValidationException::withMessages(['voices' => __('A trip can have at most :count voice clips.', ['count' => self::MAX_VOICES])]);
         }
 
         $lines = array_slice(array_values(array_filter(array_map(fn ($l) => mb_substr(trim($l), 0, 80), preg_split('/[\r\n,]+/', (string) ($data['inclusions'] ?? ''))))), 0, 12);
@@ -97,8 +106,8 @@ trait SavesTripPosts
             if ($request->hasFile('video')) {
                 $rows[] = ['kind' => 'video', 'path' => $upload(MediaService::uploadVideo($request->file('video'), 'trips/videos'))];
             }
-            if ($request->hasFile('voice')) {
-                $rows[] = ['kind' => 'voice', 'path' => $upload(MediaService::uploadAudio($request->file('voice'), 'trips/voice'))];
+            foreach ($request->file('voices', []) as $voice) {
+                $rows[] = ['kind' => 'voice', 'path' => $upload(MediaService::uploadAudio($voice, 'trips/voice'))];
             }
 
             DB::transaction(function () use ($request, $trip, $banner, $rows, &$old) {
@@ -115,14 +124,15 @@ trait SavesTripPosts
                 }
                 $trip->save();
 
-                // A new video or voice clip takes the place of the one before it.
+                // A new video takes the place of the one before it.
                 $gone = $trip->media()->where(fn ($q) => $q->whereIn('id', array_map('intval', (array) $request->input('remove_media', [])))
-                    ->orWhereIn('kind', array_values(array_intersect(['video', 'voice'], array_column($rows, 'kind')))))->get();
+                    ->orWhereIn('kind', array_intersect(['video'], array_column($rows, 'kind'))))->get();
                 $old  = array_merge($old, $gone->pluck('path')->all());
                 TripMedia::whereIn('id', $gone->pluck('id'))->delete();
 
+                $next = (int) TripMedia::where('trip_post_id', $trip->id)->max('sort_order') + 1;
                 foreach ($rows as $i => $row) {
-                    $trip->media()->create($row + ['sort_order' => $i]);
+                    $trip->media()->create($row + ['sort_order' => $next + $i]);
                 }
             });
         } catch (\Throwable $e) {

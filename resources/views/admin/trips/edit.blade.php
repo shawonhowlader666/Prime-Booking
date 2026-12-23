@@ -9,4 +9,5 @@
     @include('trips._form', ['action' => route('admin.trips.update', $trip->id), 'back' => route('admin.trips.show', $trip->id)])
 </div>
 <script src="{{ asset('js/place-suggest.js') }}?v={{ @filemtime(public_path('js/place-suggest.js')) }}" defer></script>
+<script src="{{ asset('js/voice-clips.js') }}?v={{ @filemtime(public_path('js/voice-clips.js')) }}" defer></script>
 @endsection

@@ -7,6 +7,7 @@
     $videos = $trip->media->where('kind', 'video');
     $voices = $trip->media->where('kind', 'voice');
     $own    = auth()->id() === $trip->user_id;
+    $preview = $own || $trip->is_demo;
     $off    = $quote['discount_amount'] + $quote['platform_discount_amount'];
 @endphp
 
@@ -43,9 +44,10 @@
                     @if($trip->meeting_point)<li class="wide"><b><i class="fa-solid fa-location-dot"></i> {{ __('Meet at') }}</b>:<span>{{ $trip->meeting_point }}</span></li>@endif
                 </ul>
                 @if($trip->inclusions)<div class="tb-pills">@foreach($trip->inclusions as $item)<span class="tb-pill"><i class="fa-solid fa-check" style="color:#059669;"></i> {{ $item }}</span>@endforeach</div>@endif
-                @foreach($voices as $voice)
-                    <div class="tb-voice"><strong><i class="fa-solid fa-microphone-lines"></i> {{ __('Voice message from the organizer') }}</strong><audio controls preload="metadata" src="{{ $voice->url }}"></audio></div>
-                @endforeach
+                @if($open && ! $own)
+                    <div class="tb-jump"><span class="tb-price">{{ format_price($quote['total_amount']) }} <small>/ {{ __('seat') }}</small></span><a class="tb-btn tb-btn-main" href="#book">{{ __('Book seats') }}</a></div>
+                @endif
+                <x-trips.voice :clips="$voices" />
             </section>
             <section class="tb-panel"><h2>{{ __('About this trip') }}</h2><div class="tb-text">{{ $trip->description }}</div></section>
             @if($videos->isNotEmpty() || $trip->videoEmbedUrl())
@@ -72,34 +74,44 @@
                     <div class="tb-meter" aria-hidden="true"><span style="width:{{ round($trip->seats_booked / max(1, $trip->seats_total) * 100) }}%"></span></div>
                 </div>
 
-                @if($trip->is_demo)
-                    <div class="tb-note" style="margin:0;">{{ __('This is a demo trip. It shows how a trip looks here, so it cannot be booked.') }}</div>
-                    <a class="tb-btn tb-btn-main w-100" style="margin-top:12px;" href="{{ route('trip-board.create') }}">{{ __('Post a trip') }}</a>
-                @elseif(! $open)
+                @if(! $open && ! $trip->is_demo)
                     <div class="tb-note" style="margin:0;">{{ $trip->isSoldOut() && ! $trip->hasDeparted() ? __('Every seat is booked. If someone cancels, this trip opens again.') : __('This trip is not taking bookings now.') }}</div>
-                @elseif($own)
-                    <a class="tb-btn tb-btn-dark w-100" href="{{ route('trip-board.mine') }}">{{ __('Manage your trip') }}</a>
-                @elseif(auth()->guest())
+                @elseif(auth()->guest() && ! $trip->is_demo)
                     <a class="tb-btn tb-btn-main w-100" href="{{ route('login', ['redirect' => '/trip-board/' . $trip->slug]) }}"><i class="fa-brands fa-google"></i> {{ __('Sign in with Google to book') }}</a>
                     <p class="tb-help">{{ __('An account is needed so your seats and refunds stay safe.') }}</p>
+                    @if($gateways || $payLater)
+                        <ul class="tb-ways">
+                            @foreach($gateways as $key => $label)<li><i class="fa-solid fa-lock" aria-hidden="true"></i> {{ $label }}@if($key === 'sslcommerz') <span>SSLCommerz</span>@endif</li>@endforeach
+                            @if($payLater)<li><i class="fa-solid fa-handshake" aria-hidden="true"></i> {{ __('Pay the organizer') }}</li>@endif
+                        </ul>
+                    @endif
                 @elseif(! $gateways && ! $payLater)
                     <div class="tb-note" style="margin:0;">{{ __('Online payment is not available right now.') }}</div>
                 @else
-                    <form method="post" action="{{ route('trip-board.book', $trip->slug) }}" id="tbBook" data-price="{{ $quote['total_amount'] }}">
+                    {{-- On a demo trip and on the organizer's own trip the same form is shown, switched off. --}}
+                    @if($trip->is_demo)
+                        <div class="tb-note">{{ __('This is a demo trip. Below is how booking works; no seat is sold and no money is taken here.') }}</div>
+                    @elseif($own)
+                        <a class="tb-btn tb-btn-dark w-100" href="{{ route('trip-board.mine') }}">{{ __('Manage your trip') }}</a>
+                        <p class="tb-help" style="margin-bottom:14px;">{{ __('This is your own trip. Travellers book with the form below.') }}</p>
+                    @endif
+                    <form method="post" action="{{ $preview ? '' : route('trip-board.book', $trip->slug) }}" id="tbBook" data-price="{{ $quote['total_amount'] }}">
                         @csrf
+                        <fieldset @disabled($preview)>
                         <div style="margin-bottom:12px;"><label for="bs">{{ __('Seats') }}</label><input class="tb-input" id="bs" type="number" name="seats" min="1" max="{{ min(20, $left) }}" value="{{ old('seats', 1) }}" required></div>
-                        <div style="margin-bottom:12px;"><label for="bn">{{ __('Passenger name') }}</label><input class="tb-input" id="bn" name="passenger_name" maxlength="100" value="{{ old('passenger_name', auth()->user()->name) }}" required autocomplete="name"></div>
-                        <div style="margin-bottom:12px;"><label for="bp">{{ __('Phone') }}</label><input class="tb-input" id="bp" name="passenger_phone" type="tel" maxlength="20" value="{{ old('passenger_phone', auth()->user()->phone) }}" required autocomplete="tel"></div>
+                        <div style="margin-bottom:12px;"><label for="bn">{{ __('Passenger name') }}</label><input class="tb-input" id="bn" name="passenger_name" maxlength="100" value="{{ old('passenger_name', auth()->user()?->name) }}" required autocomplete="name"></div>
+                        <div style="margin-bottom:12px;"><label for="bp">{{ __('Phone') }}</label><input class="tb-input" id="bp" name="passenger_phone" type="tel" maxlength="20" value="{{ old('passenger_phone', auth()->user()?->phone) }}" required autocomplete="tel"></div>
                         <div style="margin-bottom:14px;"><label for="bo">{{ __('Note for the organizer (optional)') }}</label><input class="tb-input" id="bo" name="note" maxlength="500" value="{{ old('note') }}"></div>
                         @php $first = old('pay', array_key_first($gateways) ?? 'pay_organizer'); @endphp
                         @foreach($gateways as $key => $label)
-                            <label class="tb-opt"><input type="radio" name="pay" value="{{ $key }}" @checked($first === $key)><span>{{ $label }}<small>{{ __('Pay now, seats confirmed at once') }}</small></span></label>
+                            <label class="tb-opt"><input type="radio" name="pay" value="{{ $key }}" @checked($first === $key)><span>{{ $label }}<small>@if($key === 'sslcommerz')<b>SSLCommerz</b> · @endif{{ __('Pay now, seats confirmed at once') }}</small></span></label>
                         @endforeach
                         @if($payLater)
                             <label class="tb-opt"><input type="radio" name="pay" value="pay_organizer" @checked($first === 'pay_organizer')><span>{{ __('Pay the organizer') }}<small>{{ __('The organizer confirms your seats first') }}</small></span></label>
                         @endif
                         <div class="tb-sum total"><span>{{ __('Total') }}</span><span id="tbTotal">৳{{ number_format($quote['total_amount'], 2) }}</span></div>
                         <button class="tb-btn tb-btn-main w-100" style="margin-top:10px;">{{ __('Book seats') }}</button>
+                        </fieldset>
                     </form>
                     <script>
                     (function () {

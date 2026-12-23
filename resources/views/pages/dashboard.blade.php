@@ -14,6 +14,7 @@
         <x-stat label="Ready rooms">{{ $kpis['available_rooms'] }}</x-stat>
         <x-stat label="To clean">{{ $kpis['dirty_rooms'] }}</x-stat>
         <x-stat label="Out of service">{{ $kpis['maintenance_rooms'] }}</x-stat>
+        @can('settings.manage')<x-stat label="Plan days left">{{ auth()->user()->hotel->daysUntilExpiry() ?? __('No end date') }}</x-stat>@endcan
         @can('billing.view')
             <x-stat label="Received today">@taka($kpis['today_revenue'])</x-stat>
             <x-stat label="Received this month">@taka($kpis['month_revenue'])</x-stat>

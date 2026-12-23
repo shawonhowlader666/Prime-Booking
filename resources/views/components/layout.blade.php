@@ -33,6 +33,12 @@
             ['Hotel details', 'settings.manage', 'settings.hotel'], ['Staff accounts', 'staff.manage', 'admin.users'], ['Roles & permissions', 'staff.manage', 'admin.role.permission'],
             ['Prime Booking', 'sync.view', 'sync-hub'], ['Activity log', 'settings.manage', 'activity'], ['My plan', null, 'subscription.show']]],
     ];
+    $open = function ($route) use ($hotel) {
+        $key = is_array($route) ? \App\Support\Menus::forRoute(...$route) : \App\Support\Menus::forRoute($route);
+
+        return $key === null || $hotel->hasMenu($key);
+    };
+    $daysLeft = $user->can('settings.manage') && $hotel->isSubscriptionActive() ? $hotel->daysUntilExpiry() : null;
     $link = fn ($route) => is_array($route) ? route(...$route) : route($route);
     $here = fn ($route) => is_array($route) ? request()->routeIs('lists.*') && request()->route('list') === $route[1] : request()->routeIs($route);
 @endphp
@@ -51,7 +57,7 @@
     <div class="brand"><b>{{ $hotel->name }}</b><span>{{ config('app.name') }}</span></div>
     <nav>
         @foreach($menu as [$text, $icon, $need, $target])
-            @php($items = is_array($target) ? array_filter($target, fn ($i) => $i[1] === null || $user->can($i[1])) : [])
+            @php($items = is_array($target) ? array_filter($target, fn ($i) => ($i[1] === null || $user->can($i[1])) && $open($i[2])) : [])
             @continue(is_array($target) ? $items === [] : ! $user->can($need))
             @if(is_array($target))
                 <details @if(array_filter($items, fn ($i) => $here($i[2])) || $loop->index === 1) open @endif>
@@ -79,6 +85,7 @@
     </div>
     <main class="page">
         @if(session('support_actor'))<div class="note warn">{{ __('Prime Booking support is signed in to this hotel:') }} {{ session('support_actor') }}</div>@endif
+        @if($daysLeft !== null && $daysLeft <= config('pms.expiry_warning_days'))<div class="note {{ $daysLeft <= 2 ? 'bad' : 'warn' }}" role="alert">{{ $daysLeft === 0 ? __('The plan ends today. Pay Prime Booking to keep working.') : __('The plan ends in :days days. Pay Prime Booking to keep working.', ['days' => $daysLeft]) }} <a href="{{ route('subscription.show') }}">{{ __('My plan') }}</a></div>@endif
         <div class="head"><h1>{{ $heading ?? __($title) }}</h1>{{ $actions ?? '' }}</div>
         @if(session('success'))<div class="note ok" role="status">{{ __(session('success')) }}</div>@endif
         @if(session('warning'))<div class="note warn" role="status">{{ __(session('warning')) }}</div>@endif

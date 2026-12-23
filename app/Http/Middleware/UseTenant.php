@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Menus;
 use App\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -41,6 +42,10 @@ class UseTenant
                     'subscription_status' => $hotel->subscription_status,
                 ], 403)
                 : redirect()->route('subscription.show')->with('warning', $message);
+        }
+
+        if (! Menus::allows($hotel, $request)) {
+            abort(403, Menus::REFUSED);
         }
 
         return $this->tenant->runFor($hotel, fn () => $next($request));

@@ -25,9 +25,12 @@ use RuntimeException;
 
 /**
  * Three practice hotels (guest house, 3 star, 5 star) made with the same services the
- * application uses. Never runs in production.
+ * application uses. The 5 star hotel has every menu open and something on every page.
  *
  * php artisan db:seed --class=DemoSeeder      the password is printed, or set DEMO_PASSWORD
+ *
+ * On a live server only the 5 star hotel is made, and only with a DEMO_PASSWORD of 12 or more
+ * characters. It is a hotel like any other, so it cannot see the real ones.
  */
 class DemoSeeder extends Seeder
 {
@@ -41,12 +44,13 @@ class DemoSeeder extends Seeder
 
     public function run(TenantContext $tenant, HotelProvisioner $provisioner): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('Demo hotels are not for a live installation.');
+        $password = (string) getenv('DEMO_PASSWORD') ?: Str::password(14, symbols: false);
+        $live = app()->isProduction();
+        if ($live && strlen((string) getenv('DEMO_PASSWORD')) < 12) {
+            throw new RuntimeException('Set DEMO_PASSWORD (12 or more characters) to make the demo hotel on a live server.');
         }
-        $password = env('DEMO_PASSWORD') ?: Str::password(14, symbols: false);
 
-        foreach (self::HOTELS as [$code, $name, $stars, $city, $email, $vat, $service, $types]) {
+        foreach ($live ? array_slice(self::HOTELS, 2) : self::HOTELS as [$code, $name, $stars, $city, $email, $vat, $service, $types]) {
             if (Hotel::where('code', $code)->exists()) {
                 continue;
             }
@@ -58,7 +62,8 @@ class DemoSeeder extends Seeder
             $owner->update(['password' => $password]);
             $tenant->runFor($hotel, fn () => $this->fill($hotel->refresh(), $owner, $types, $password));
         }
-        $this->command?->info("Demo hotels ready. Owners: owner@surma.test, owner@karnaphuli.test, owner@sundarban.test. Password: {$password}");
+        $this->command?->info('Demo ready. Everything is in owner@sundarban.test'.($live ? '.' : '; smaller hotels: owner@surma.test, owner@karnaphuli.test.')
+            .($live ? '' : " Password of new demo hotels: {$password}"));
     }
 
     private function fill(Hotel $hotel, User $owner, array $types, string $password): void
@@ -74,6 +79,11 @@ class DemoSeeder extends Seeder
         }
         foreach ([['RECEPTIONIST', 'Reception', 18000], ['HOUSEKEEPER', 'Cleaner', 12000], ['MANAGER', 'Manager', 45000]] as [$role, $name, $salary]) {
             User::create(['name' => $name, 'email' => Str::lower($name).'@'.$at, 'role' => $role, 'salary' => $salary, 'joining_date' => '2025-01-01', 'password' => $password, 'is_active' => true]);
+        }
+        if ($hotel->star_rating === 5) {
+            (new DemoShowcase($hotel, $owner, $password))->fill(fn () => $this->stays($hotel, $owner));
+
+            return;
         }
         $this->stays($hotel, $owner);
 

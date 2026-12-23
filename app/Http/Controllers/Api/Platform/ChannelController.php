@@ -6,6 +6,7 @@ use App\Exceptions\NoRoomAvailable;
 use App\Http\Controllers\Controller;
 use App\Models\Hotel;
 use App\Models\Reservation;
+use App\Models\RoomType;
 use App\Services\PrimeBooking\AvailabilitySync;
 use App\Services\PrimeBooking\OtaBookingService;
 use App\Tenancy\TenantContext;
@@ -38,7 +39,11 @@ class ChannelController extends Controller
         try {
             $hold = $this->tenant->runFor($hotel, fn () => $this->bookings->hold($hotel, $data));
         } catch (NoRoomAvailable $e) {
-            return response()->json(['success' => false, 'reason' => 'sold_out', 'message' => $e->getMessage()], 409);
+            // A room type without rooms was not set up here yet: Prime Booking then sells by its own number.
+            $isSetUp = $this->tenant->runFor($hotel, fn () => RoomType::where('hotel_id', $hotel->id)->where('prime_booking_room_id', $data['room_id'])
+                ->whereHas('rooms', fn ($q) => $q->where('is_active', true))->exists());
+
+            return response()->json(['success' => false, 'reason' => $isSetUp ? 'sold_out' : 'not_set_up', 'message' => $e->getMessage()], 409);
         }
 
         return response()->json(['success' => true, 'expires_at' => $hold->expires_at->toIso8601String()], 201);

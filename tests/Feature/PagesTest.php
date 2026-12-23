@@ -9,6 +9,7 @@ use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\OpensHotels;
 use Tests\TestCase;
@@ -50,6 +51,7 @@ class PagesTest extends TestCase
     #[DataProvider('locales')]
     public function test_every_page_opens_in_a_busy_large_hotel(string $locale): void
     {
+        Storage::fake('public');
         $this->seed(DemoSeeder::class);
         $owner = User::where('email', 'owner@sundarban.test')->firstOrFail();
         $pages = $this->pages($owner);
@@ -79,6 +81,7 @@ class PagesTest extends TestCase
 
     public function test_each_role_only_sees_links_that_open(): void
     {
+        Storage::fake('public');
         $this->seed(DemoSeeder::class);
         $hotel = User::where('email', 'owner@sundarban.test')->firstOrFail()->hotel;
         foreach (['MANAGER', 'RECEPTIONIST', 'HOUSEKEEPER', 'ACCOUNTANT'] as $role) {

@@ -22,7 +22,7 @@ class HotelProvisioner
 {
     private const PROFILE = [
         'name', 'email', 'phone', 'address', 'city', 'country', 'currency', 'tax_percentage', 'service_charge_percentage',
-        'check_in_time', 'check_out_time', 'modules', 'monthly_fee', 'subscription_plan', 'subscription_status',
+        'check_in_time', 'check_out_time', 'modules', 'menus_off', 'monthly_fee', 'subscription_plan', 'subscription_status',
         'subscription_expires_at', 'prime_booking_property_id', 'star_rating',
     ];
 

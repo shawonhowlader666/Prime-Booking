@@ -34,6 +34,7 @@ class Hotel extends Model
         'prime_booking_property_id',
         'is_subscription_locked',
         'modules',
+        'menus_off',
         'archived_at',
         'availability_synced_at',
         'bin_number',
@@ -52,6 +53,7 @@ class Hotel extends Model
         'archived_at' => 'datetime',
         'availability_synced_at' => 'datetime',
         'modules' => 'array',
+        'menus_off' => 'array',
         'star_rating' => 'integer',
     ];
 
@@ -59,6 +61,12 @@ class Hotel extends Model
     public function hasModule(string $module): bool
     {
         return $module === 'core' || $this->modules === null || in_array($module, $this->modules, true);
+    }
+
+    /** Is this single menu (a key of pms.menus) open for the hotel? */
+    public function hasMenu(string $menu): bool
+    {
+        return $this->hasModule(config('pms.menus')[$menu]['module'] ?? '') && ! in_array($menu, $this->menus_off ?? [], true);
     }
 
     public function isSubscriptionActive(): bool
@@ -78,13 +86,11 @@ class Hotel extends Model
         return true;
     }
 
-    public function daysUntilExpiry(): int
+    /** Whole days left after today; 0 on the last day, below 0 when it has ended, null without an end date. */
+    public function daysUntilExpiry(): ?int
     {
-        if (!$this->subscription_expires_at) {
-            return 365;
-        }
-
-        return (int) max(0, now()->diffInDays($this->subscription_expires_at, false));
+        return $this->subscription_expires_at
+            ? (int) today()->diffInDays($this->subscription_expires_at->copy()->startOfDay(), false) : null;
     }
 
     public function subscriptions(): HasMany

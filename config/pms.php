@@ -28,6 +28,71 @@ return [
         'communication' => 'Calendar, chat & inbox',
     ],
 
+    /*
+     | Menus Prime Booking can switch off one by one inside a module that is on. "routes" and "api" are
+     | the pages and API addresses that close with the menu; the first match counts, so narrow ones come
+     | first. Pages that are not listed (dashboard, bookings, rooms, room types, bills, hotel details, plan)
+     | are always there, because online bookings need them. Keep the keys equal to Prime Booking's config/pms.php.
+     */
+    'menus' => [
+        'desk' => ['module' => 'core', 'label' => 'Arrivals & departures', 'routes' => ['desk']],
+        'board' => ['module' => 'core', 'label' => 'Booking board', 'routes' => ['matrix'], 'api' => ['reservations/matrix']],
+        'room-status' => ['module' => 'core', 'label' => 'Room status', 'routes' => ['rooms.status']],
+        'guests' => ['module' => 'core', 'label' => 'Guests', 'routes' => ['guests', 'guests.*'], 'api' => ['guests', 'guests/*']],
+        'payments' => ['module' => 'core', 'label' => 'Payments', 'routes' => ['transactions']],
+        'booking-report' => ['module' => 'core', 'label' => 'Booking report', 'routes' => ['reports.booking']],
+        'floors' => ['module' => 'core', 'label' => 'Floors', 'routes' => ['floors', 'floors.*']],
+        'photos' => ['module' => 'core', 'label' => 'Photos', 'routes' => ['room-photos', 'room-photos.*']],
+        'offers' => ['module' => 'core', 'label' => 'Offer codes', 'routes' => ['list:offers']],
+        'agents' => ['module' => 'core', 'label' => 'Agents', 'routes' => ['list:agents']],
+        'facilities' => ['module' => 'core', 'label' => 'Facilities', 'routes' => ['list:facilities']],
+        'beds' => ['module' => 'core', 'label' => 'Bed types', 'routes' => ['list:beds']],
+        'sizes' => ['module' => 'core', 'label' => 'Room sizes', 'routes' => ['list:sizes']],
+        'complimentary' => ['module' => 'core', 'label' => 'Complimentary items', 'routes' => ['list:complimentary']],
+        'staff' => ['module' => 'core', 'label' => 'Staff accounts', 'routes' => ['admin.users', 'admin.user.*', 'admin.role.assign']],
+        'roles' => ['module' => 'core', 'label' => 'Roles & permissions', 'routes' => ['admin.role.*']],
+        'prime-booking' => ['module' => 'core', 'label' => 'Prime Booking', 'routes' => ['sync-hub', 'sync-hub.*']],
+        'activity' => ['module' => 'core', 'label' => 'Activity log', 'routes' => ['activity']],
+
+        'assign-rooms' => ['module' => 'housekeeping', 'label' => 'Assign rooms', 'routes' => ['housekeeping.assign', 'housekeeping.assign.*'], 'api' => ['housekeeping/tasks/*/assign']],
+        'checklist' => ['module' => 'housekeeping', 'label' => 'Checklist', 'routes' => ['list:checklist']],
+        'qr-codes' => ['module' => 'housekeeping', 'label' => 'Room QR codes', 'routes' => ['housekeeping.qrlist']],
+        'cleaning-report' => ['module' => 'housekeeping', 'label' => 'Work report', 'routes' => ['housekeeping.report']],
+        'cleaning' => ['module' => 'housekeeping', 'label' => 'Cleaning tasks', 'routes' => ['housekeeping.*'], 'api' => ['housekeeping/*']],
+
+        'employees' => ['module' => 'hrms', 'label' => 'Employees', 'routes' => ['hrms.employees', 'hrms.employees.*'], 'api' => ['hrms/employees']],
+        'attendance' => ['module' => 'hrms', 'label' => 'Attendance', 'routes' => ['hrms.attendance', 'hrms.attendance.*'], 'api' => ['hrms/attendance/*']],
+        'roster' => ['module' => 'hrms', 'label' => 'Duty roster', 'routes' => ['hrms.roster', 'hrms.roster.*']],
+        'shifts' => ['module' => 'hrms', 'label' => 'Shifts', 'routes' => ['hrms.shifts', 'hrms.shifts.*']],
+        'leave' => ['module' => 'hrms', 'label' => 'Leave', 'routes' => ['hrms.leaves', 'hrms.leaves.*'], 'api' => ['hrms/leaves']],
+        'salary' => ['module' => 'hrms', 'label' => 'Salary', 'routes' => ['hrms.payroll', 'hrms.payroll.*']],
+        'departments' => ['module' => 'hrms', 'label' => 'Departments', 'routes' => ['hrms.departments', 'hrms.departments.*'], 'api' => ['hrms/departments']],
+
+        'stock-categories' => ['module' => 'inventory', 'label' => 'Categories', 'routes' => ['list:categories']],
+        'stock-units' => ['module' => 'inventory', 'label' => 'Units', 'routes' => ['list:units']],
+        'suppliers' => ['module' => 'inventory', 'label' => 'Suppliers', 'routes' => ['inventory.suppliers', 'inventory.suppliers.*']],
+        'damaged' => ['module' => 'inventory', 'label' => 'Damaged', 'routes' => ['inventory.destroyed', 'inventory.damage'], 'api' => ['inventory/damage']],
+        'purchases' => ['module' => 'inventory', 'label' => 'Purchases', 'routes' => ['inventory.reports.purchase', 'inventory.purchase'], 'api' => ['inventory/purchase']],
+        'stock-report' => ['module' => 'inventory', 'label' => 'Stock report', 'routes' => ['inventory.reports.stock'], 'api' => ['inventory/valuation']],
+        'items' => ['module' => 'inventory', 'label' => 'Items', 'routes' => ['inventory.*'], 'api' => ['inventory/*']],
+
+        'service-setup' => ['module' => 'amenities', 'label' => 'Services & prices', 'routes' => ['amenities.settings', 'amenities.services.*']],
+        'sell-service' => ['module' => 'amenities', 'label' => 'Sell a service', 'routes' => ['amenities', 'amenities.*'], 'api' => ['amenities/*']],
+
+        'trips' => ['module' => 'transport', 'label' => 'Trips', 'routes' => ['cabs.bookings', 'cabs.bookings.*'], 'api' => ['cabs/*']],
+        'cars' => ['module' => 'transport', 'label' => 'Cars', 'routes' => ['cabs.*'], 'api' => ['cabs']],
+
+        'chat' => ['module' => 'communication', 'label' => 'Chat', 'routes' => ['chat', 'chat.*']],
+        'inbox' => ['module' => 'communication', 'label' => 'Inbox', 'routes' => ['inbox', 'inbox.*']],
+        'calendar' => ['module' => 'communication', 'label' => 'Calendar', 'routes' => ['calendar', 'calendar.*']],
+    ],
+
+    // Permissions that are about one menu only: they stop with it, so other pages do not show its data.
+    'menu_permissions' => ['guests.view' => 'guests', 'payroll.manage' => 'salary', 'sync.view' => 'prime-booking'],
+
+    // The plan's last days: people who manage the hotel see a warning on every page.
+    'expiry_warning_days' => 7,
+
     // Modules a new hotel starts with, by star rating. The highest matching row is used,
     // so a guest house gets a short menu and a large hotel gets everything.
     'modules_by_stars' => [

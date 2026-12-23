@@ -24,7 +24,10 @@ class AccessControl
             return false;
         }
 
+        $menu = config('pms.menu_permissions')[$permission] ?? null;
+
         return $user->hotel?->hasModule($module) === true
+            && ($menu === null || $user->hotel->hasMenu($menu))
             && in_array($permission, $this->permissionsFor((int) $user->hotel_id, $user->role), true);
     }
 

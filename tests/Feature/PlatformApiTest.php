@@ -92,6 +92,10 @@ class PlatformApiTest extends TestCase
         $this->platform('POST', "/hotels/{$code}/holds", $hold)->assertCreated();
         $this->platform('POST', "/hotels/{$code}/holds", $hold)->assertCreated();
         $this->platform('POST', "/hotels/{$code}/holds", [...$hold, 'token' => 'h2', 'units' => 1])->assertConflict()->assertJsonPath('reason', 'sold_out');
+        // Without any room the type is not set up yet, which is not the same as full.
+        $empty = RoomType::withoutGlobalScopes()->where('prime_booking_room_id', 501)->firstOrFail()->replicate(['slug', 'uuid']);
+        $empty->forceFill(['prime_booking_room_id' => 599, 'code' => 'EMPTY', 'name' => 'Empty type'])->save();
+        $this->platform('POST', "/hotels/{$code}/holds", [...$hold, 'token' => 'h3', 'room_id' => 599, 'units' => 1])->assertConflict()->assertJsonPath('reason', 'not_set_up');
         // Reception sees the hold too.
         $this->actingAs($this->owner($this->hotel))->post(route('reservations.store'), $this->bookingForm($this->type))->assertSessionHasErrors();
 

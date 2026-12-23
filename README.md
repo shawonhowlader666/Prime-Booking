@@ -65,3 +65,7 @@ php vendor/bin/phpunit
 - `app/Services/PrimeBooking/`: everything about Prime Booking
 - `app/Tenancy/`: keeps hotels apart
 - `lang/bn.json`: Bangla text
+
+## Demo
+
+`demo.bat` starts the PMS on this computer with a separate database (`prime_pms_demo`) and a 5 star hotel that has data on every page. `demo.bat fresh` makes the data again with today's dates.

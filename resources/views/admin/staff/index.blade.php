@@ -15,15 +15,10 @@
 
 <div class="page-content-area" style="padding-top:16px;">
     @if($unlinked->isNotEmpty())
-    <div class="st-card" style="border-color:#ffd591; background:#fffaf0;">
-        <div class="st-body" style="font-size:13px;">
-            <strong>{{ $unlinked->count() }} administrator account(s) have no staff record.</strong> They are not held to any role. Create a record to give them one.
-            <ul class="list-unstyled mb-0 mt-2">
-                @foreach($unlinked as $u)
-                <li class="d-flex flex-wrap align-items-center gap-2 py-1"><span>{{ $u->name }} ({{ $u->email }})</span> <a href="{{ route('admin.staff.create', ['user' => $u->id]) }}" class="btn-tbl-copy">Create record</a></li>
-                @endforeach
-            </ul>
-        </div>
+    <div class="st-card d-flex flex-wrap align-items-center gap-3 px-3 py-2">
+        <span class="st-pill st-amber" aria-hidden="true"><i class="fa-solid fa-user-shield"></i></span>
+        <span style="flex:1 1 220px; font-size:13px; color:#1e293b;"><b>{{ $unlinked->count() }}</b> <span>admin accounts without a role</span></span>
+        <button type="button" class="btn-tbl-copy" data-bs-toggle="modal" data-bs-target="#unlinkedModal">Review</button>
     </div>
     @endif
 
@@ -97,4 +92,29 @@
         <x-table-footer :items="$staff" :perPage="25" />
     </div>
 </div>
+
+@if($unlinked->isNotEmpty())
+<div class="modal fade" id="unlinkedModal" tabindex="-1" aria-labelledby="unlinkedTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="unlinkedTitle" style="font-size:16px; font-weight:700;">Admin accounts without a role</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <p class="st-muted m-0 px-3 py-3">Until they have a role, these accounts can open almost the whole panel.</p>
+                @foreach($unlinked as $u)
+                <div class="d-flex align-items-center gap-3 px-3 py-2" style="border-top:1px solid #eef2f6;">
+                    <div style="flex:1; min-width:0;">
+                        <div class="text-truncate" translate="no" style="font-size:13px; font-weight:600; color:#0f172a;">{{ $u->name }}</div>
+                        <div class="st-muted text-truncate" translate="no">{{ $u->email }}</div>
+                    </div>
+                    <a href="{{ route('admin.staff.create', ['user' => $u->id]) }}" class="btn-tbl-copy flex-shrink-0">Assign role</a>
+                </div>
+                @endforeach
+            </div>
+        </div>
+    </div>
+</div>
+@endif
 @endsection

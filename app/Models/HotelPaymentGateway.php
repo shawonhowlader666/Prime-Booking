@@ -27,7 +27,11 @@ class HotelPaymentGateway extends Model
     protected $casts = [
         'is_enabled' => 'boolean',
         'additional_config' => 'array',
+        'secret_key' => 'encrypted',
+        'webhook_secret' => 'encrypted',
     ];
+
+    protected $hidden = ['secret_key', 'webhook_secret'];
 
     public function hotel(): BelongsTo
     {

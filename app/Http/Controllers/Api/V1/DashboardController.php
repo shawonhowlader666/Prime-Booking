@@ -5,21 +5,21 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Reservation;
 use App\Models\Room;
-use App\Services\InventoryService;
+use App\Services\FrontDeskService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
     public function __construct(
-        protected InventoryService $inventoryService
+        protected FrontDeskService $desk
     ) {}
 
     public function stats(Request $request): JsonResponse
     {
-        $hotelId = $request->user()->hotel_id ?? 1;
+        $hotelId = $this->hotelId();
 
-        $kpis = $this->inventoryService->getDashboardKPIs($hotelId);
+        $kpis = $this->desk->today($hotelId);
 
         $recentBookings = Reservation::with(['guest', 'room', 'roomType'])
             ->where('hotel_id', $hotelId)

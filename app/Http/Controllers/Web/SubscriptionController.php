@@ -3,43 +3,26 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\Hotel;
-use App\Services\SubscriptionService;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
+use App\Models\TenantSubscription;
 use Illuminate\View\View;
 
+/** The hotel's plan, read only. Prime Booking takes the payment and changes the plan. */
 class SubscriptionController extends Controller
 {
-    public function __construct(
-        protected SubscriptionService $subscriptionService
-    ) {}
-
-    protected function getHotel(): Hotel
-    {
-        $hotelId = session('active_hotel_id', auth()->user()->hotel_id ?? null);
-        return Hotel::find($hotelId) ?? Hotel::firstOrFail();
-    }
-
     public function show(): View
     {
-        $hotel = $this->getHotel();
-        $details = $this->subscriptionService->getSubscriptionDetails($hotel);
+        $hotel = $this->hotel();
 
-        return view('pages.subscription', compact('details', 'hotel'));
-    }
-
-    public function renew(Request $request): RedirectResponse
-    {
-        $hotel = $this->getHotel();
-
-        $validated = $request->validate([
-            'months' => 'nullable|integer|min:1|max:24',
-            'payment_method' => 'nullable|string',
+        return view('pages.subscription', [
+            'hotel' => $hotel,
+            'details' => [
+                'plan_name' => $hotel->subscription_plan,
+                'is_active' => $hotel->isSubscriptionActive(),
+                'monthly_fee' => $hotel->monthly_fee,
+                'expires_at' => $hotel->subscription_expires_at,
+                'days_remaining' => $hotel->daysUntilExpiry(),
+                'history' => TenantSubscription::where('hotel_id', $hotel->id)->latest()->limit(50)->get(),
+            ],
         ]);
-
-        $sub = $this->subscriptionService->renewSubscription($hotel, $validated);
-
-        return redirect()->route('subscription.show')->with('success', "Subscription renewed successfully! Valid until {$sub->expires_at->format('d M, Y')}.");
     }
 }

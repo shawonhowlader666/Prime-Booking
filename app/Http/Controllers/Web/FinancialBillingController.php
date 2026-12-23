@@ -12,18 +12,15 @@ use Illuminate\View\View;
 
 class FinancialBillingController extends Controller
 {
+    public const GATEWAYS = ['SSLCOMMERZ' => 'SSLCommerz', 'BKASH' => 'bKash', 'NAGAD' => 'Nagad', 'STRIPE' => 'Stripe'];
+
     public function __construct(
         protected FinancialLedgerService $ledgerService
     ) {}
 
-    private function getHotelId(): int
-    {
-        return auth()->user()?->hotel_id ?? Hotel::value('id') ?? 1;
-    }
-
     public function transactions(Request $request): View
     {
-        $hotelId = $this->getHotelId();
+        $hotelId = $this->hotelId();
         $transactions = $this->ledgerService->getTransactions($hotelId, $request->get('search'), 20);
         $kpis = $this->ledgerService->getTransactionKpis($hotelId);
 
@@ -32,7 +29,7 @@ class FinancialBillingController extends Controller
 
     public function paymentSettings(): View
     {
-        $hotelId = $this->getHotelId();
+        $hotelId = $this->hotelId();
         $gateways = $this->ledgerService->getGatewaySettings($hotelId);
 
         return view('pages.payment-set', compact('gateways'));
@@ -40,47 +37,50 @@ class FinancialBillingController extends Controller
 
     public function saveGateway(Request $request): RedirectResponse
     {
-        $hotelId = $this->getHotelId();
+        $hotelId = $this->hotelId();
         $gateway = $request->input('gateway', 'STRIPE');
 
         $validated = $request->validate([
-            'gateway' => 'required|string',
+            'gateway' => 'required|in:'.implode(',', array_keys(self::GATEWAYS)),
             'is_enabled' => 'nullable',
-            'environment' => 'nullable|string',
-            'currency_code' => 'nullable|string',
-            'endpoint_url' => 'nullable|string',
-            'publishable_key' => 'nullable|string',
-            'secret_key' => 'nullable|string',
-            'webhook_secret' => 'nullable|string',
+            'environment' => 'required|in:sandbox,live',
+            'currency_code' => 'nullable|string|size:3',
+            'endpoint_url' => 'nullable|url:https|max:255',
+            'publishable_key' => 'nullable|string|max:500',
+            'secret_key' => 'nullable|string|max:500',
+            'webhook_secret' => 'nullable|string|max:500',
         ]);
 
         $validated['is_enabled'] = $request->has('is_enabled');
 
         $this->ledgerService->saveGateway($hotelId, $gateway, $validated);
 
-        return redirect()->back()->with('success', strtoupper($gateway) . ' gateway configuration saved successfully!');
+        return redirect()->back()->with('success', 'Saved.');
     }
 
     public function bookingReport(Request $request)
     {
-        $hotelId = $this->getHotelId();
+        $hotelId = $this->hotelId();
 
         if ($request->get('export') === 'csv') {
             $reports = $this->ledgerService->getBookingReports($hotelId, $request->get('from'), $request->get('to'), $request->get('booking_status'), $request->get('payment_status'), 5000);
             $filename = 'booking-report-' . date('Y-m-d') . '.csv';
             return response()->streamDownload(function () use ($reports) {
                 $handle = fopen('php://output', 'w');
-                fputcsv($handle, ['Reservation Code', 'Guest Name', 'Room', 'Check In', 'Check Out', 'Total Amount', 'Paid Amount', 'Balance', 'Status']);
+                fputcsv($handle, ['Reservation Code', 'Guest Name', 'Room', 'Check In', 'Check Out', 'Total Amount', 'Paid Amount', 'Balance', 'Source', 'Agent', 'Commission', 'Status']);
                 foreach ($reports as $r) {
                     fputcsv($handle, [
                         $r->reservation_code,
-                        $r->guest?->full_name ?? 'N/A',
-                        $r->room?->room_number ?? 'N/A',
+                        $r->guest?->full_name ?? '',
+                        $r->room?->room_number ?? '',
                         $r->check_in_date?->format('Y-m-d'),
                         $r->check_out_date?->format('Y-m-d'),
                         $r->total_amount,
                         $r->paid_amount,
                         $r->balance_amount,
+                        $r->source,
+                        $r->agent?->agent_name,
+                        $r->agent ? round($r->total_amount * $r->agent->rate_percentage / 100, 2) : '',
                         $r->status,
                     ]);
                 }
@@ -102,19 +102,13 @@ class FinancialBillingController extends Controller
 
     public function folioInvoice(int $id): View
     {
-        $hotelId = $this->getHotelId();
+        $hotelId = $this->hotelId();
         $folio = Folio::with(['reservation.guest', 'reservation.room', 'reservation.roomType', 'items', 'payments'])
             ->where('hotel_id', $hotelId)
             ->findOrFail($id);
 
-        $hotel = \App\Models\Hotel::find($hotelId);
+        $hotel = $this->hotel();
 
         return view('pages.folio-invoice', compact('folio', 'hotel'));
-    }
-
-    public function accountsSetting(): View
-    {
-        $user = auth()->user();
-        return view('pages.accounts-setting', compact('user'));
     }
 }

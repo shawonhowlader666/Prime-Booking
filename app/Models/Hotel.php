@@ -33,7 +33,14 @@ class Hotel extends Model
         'monthly_fee',
         'prime_booking_property_id',
         'is_subscription_locked',
+        'modules',
+        'archived_at',
+        'availability_synced_at',
+        'bin_number',
+        'star_rating',
     ];
+
+    protected $hidden = ['sync_api_key', 'sync_webhook_secret'];
 
     protected $casts = [
         'tax_percentage' => 'decimal:2',
@@ -42,11 +49,21 @@ class Hotel extends Model
         'is_active' => 'boolean',
         'is_subscription_locked' => 'boolean',
         'subscription_expires_at' => 'datetime',
+        'archived_at' => 'datetime',
+        'availability_synced_at' => 'datetime',
+        'modules' => 'array',
+        'star_rating' => 'integer',
     ];
+
+    /** Is this module switched on for the hotel? Prime Booking decides; no list means all. */
+    public function hasModule(string $module): bool
+    {
+        return $module === 'core' || $this->modules === null || in_array($module, $this->modules, true);
+    }
 
     public function isSubscriptionActive(): bool
     {
-        if ($this->is_subscription_locked) {
+        if ($this->is_subscription_locked || ! $this->is_active || $this->archived_at) {
             return false;
         }
 

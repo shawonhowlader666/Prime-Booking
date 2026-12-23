@@ -15,14 +15,9 @@ class AmenityApiController extends Controller
         protected AmenityService $amenityService
     ) {}
 
-    private function getHotelId(Request $request): int
-    {
-        return $request->user()?->hotel_id ?? 1;
-    }
-
     public function services(Request $request): JsonResponse
     {
-        $hotelId = $this->getHotelId($request);
+        $hotelId = $this->hotelId();
 
         $services = AmenityServiceModel::where('hotel_id', $hotelId)
             ->when($request->filled('category'), fn($q) => $q->where('category', $request->category))
@@ -38,16 +33,16 @@ class AmenityApiController extends Controller
 
     public function book(Request $request): JsonResponse
     {
-        $hotelId = $this->getHotelId($request);
+        $hotelId = $this->hotelId();
 
         $validated = $request->validate([
-            'service_id' => 'required|exists:amenity_services,id',
+            'service_id' => 'required|tenant_exists:amenity_services',
             'booked_for_date' => 'required|date',
             'time_slot' => 'nullable|string|max:50',
             'quantity' => 'nullable|integer|min:1',
-            'reservation_id' => 'nullable|exists:reservations,id',
-            'room_id' => 'nullable|exists:rooms,id',
-            'guest_id' => 'nullable|exists:guests,id',
+            'reservation_id' => 'nullable|tenant_exists:reservations',
+            'room_id' => 'nullable|tenant_exists:rooms',
+            'guest_id' => 'nullable|tenant_exists:guests',
             'post_to_room' => 'nullable|boolean',
             'notes' => 'nullable|string',
         ]);

@@ -58,6 +58,9 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
+            // After waiting for a lock, a read must see what the other transaction just saved. With the
+            // default (REPEATABLE READ) it can show the rooms as they were before, and sell one twice.
+            'isolation_level' => 'READ COMMITTED',
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
@@ -78,6 +81,9 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
+            // After waiting for a lock, a read must see what the other transaction just saved. With the
+            // default (REPEATABLE READ) it can show the rooms as they were before, and sell one twice.
+            'isolation_level' => 'READ COMMITTED',
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),

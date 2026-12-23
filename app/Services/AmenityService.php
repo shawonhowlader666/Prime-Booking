@@ -2,15 +2,16 @@
 
 namespace App\Services;
 
+use App\Exceptions\ActionNotAllowed;
 use App\Models\AmenityOrder;
 use App\Models\AmenityService as AmenityServiceModel;
 use App\Models\Folio;
-use App\Models\FolioItem;
-use App\Models\Reservation;
 use Illuminate\Support\Facades\DB;
 
 class AmenityService
 {
+    public function __construct(private readonly FolioBillingService $billing) {}
+
     /**
      * Book an amenity service for a guest or room, optionally posting charges to the Room Folio.
      */
@@ -33,7 +34,7 @@ class AmenityService
             $service = AmenityServiceModel::where('hotel_id', $hotelId)->findOrFail($serviceId);
 
             $subtotal = $service->price * $quantity;
-            $taxAmount = ($subtotal * $service->tax_percentage) / 100;
+            $taxAmount = round(($subtotal * $service->tax_percentage) / 100, 2);
             $totalAmount = $subtotal + $taxAmount;
 
             $paymentStatus = ($paymentMethod === 'ROOM_CHARGE') ? 'CHARGED_TO_ROOM' : 'PAID';
@@ -46,7 +47,7 @@ class AmenityService
                 'reservation_id' => $reservationId,
                 'room_id' => $roomId,
                 'booked_for_date' => $bookedDate,
-                'time_slot' => $timeSlot ?? 'Standard Slot',
+                'time_slot' => $timeSlot,
                 'quantity' => $quantity,
                 'unit_price' => $service->price,
                 'tax_amount' => $taxAmount,
@@ -56,43 +57,24 @@ class AmenityService
                 'notes' => $notes,
             ]);
 
-            // 2. If charged to room, post directly into the Guest's open Folio
-            if ($paymentMethod === 'ROOM_CHARGE' && $reservationId) {
-                $folio = Folio::where('hotel_id', $hotelId)
-                    ->where('reservation_id', $reservationId)
-                    ->where('status', 'OPEN')
-                    ->first();
+            // 2. If charged to room, post it to the guest's bill
+            if ($paymentMethod === 'ROOM_CHARGE') {
+                $folio = Folio::where('hotel_id', $hotelId)->where('reservation_id', $reservationId)->where('status', 'OPEN')->first()
+                    ?? throw new ActionNotAllowed('This guest has no open bill to charge.');
 
-                if ($folio) {
-                    // Create Folio Line Item for the Amenity Service
-                    FolioItem::create([
-                        'hotel_id' => $hotelId,
-                        'folio_id' => $folio->id,
-                        'item_type' => 'AMENITY_SERVICE',
-                        'description' => "Amenity Service: {$service->name} ({$quantity}x)",
-                        'unit_price' => $service->price,
-                        'quantity' => $quantity,
-                        'total_amount' => $subtotal,
-                        'posted_at' => now(),
-                    ]);
+                $this->billing->addItem($folio, [
+                    'item_type' => 'AMENITY_SERVICE',
+                    'description' => "Amenity Service: {$service->name} ({$quantity}x)",
+                    'unit_price' => $service->price,
+                    'quantity' => $quantity,
+                ], auth()->user());
 
-                    // Create Folio Line Item for Amenity VAT
-                    if ($taxAmount > 0) {
-                        FolioItem::create([
-                            'hotel_id' => $hotelId,
-                            'folio_id' => $folio->id,
-                            'item_type' => 'TAX',
-                            'description' => "VAT on {$service->name} ({$service->tax_percentage}%)",
-                            'unit_price' => $taxAmount,
-                            'quantity' => 1,
-                            'total_amount' => $taxAmount,
-                            'posted_at' => now(),
-                        ]);
-                    }
-
-                    // Update Folio Totals
-                    $folio->increment('total_charges', $totalAmount);
-                    $folio->increment('balance', $totalAmount);
+                if ($taxAmount > 0) {
+                    $this->billing->addItem($folio, [
+                        'item_type' => 'TAX',
+                        'description' => "VAT on {$service->name} ({$service->tax_percentage}%)",
+                        'unit_price' => $taxAmount,
+                    ], auth()->user());
                 }
             }
 

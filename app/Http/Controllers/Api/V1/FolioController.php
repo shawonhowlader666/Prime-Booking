@@ -16,7 +16,7 @@ class FolioController extends Controller
 
     public function show(int $id, Request $request): JsonResponse
     {
-        $hotelId = $request->user()->hotel_id ?? 1;
+        $hotelId = $this->hotelId();
 
         $folio = Folio::with(['reservation.guest', 'reservation.room', 'items.postedBy', 'payments.processedBy'])
             ->where('hotel_id', $hotelId)
@@ -31,7 +31,7 @@ class FolioController extends Controller
 
     public function addItem(int $id, Request $request): JsonResponse
     {
-        $hotelId = $request->user()->hotel_id ?? 1;
+        $hotelId = $this->hotelId();
         $folio = Folio::where('hotel_id', $hotelId)->where('id', $id)->firstOrFail();
 
         $data = $request->validate([
@@ -53,7 +53,7 @@ class FolioController extends Controller
 
     public function recordPayment(int $id, Request $request): JsonResponse
     {
-        $hotelId = $request->user()->hotel_id ?? 1;
+        $hotelId = $this->hotelId();
         $folio = Folio::where('hotel_id', $hotelId)->where('id', $id)->firstOrFail();
 
         $data = $request->validate([

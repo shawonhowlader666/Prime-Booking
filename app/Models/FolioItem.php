@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\DateOnly;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +22,7 @@ class FolioItem extends Model
         'total_amount',
         'posted_by_user_id',
         'posted_at',
+        'service_date',
     ];
 
     protected $casts = [
@@ -28,6 +30,7 @@ class FolioItem extends Model
         'quantity' => 'integer',
         'total_amount' => 'decimal:2',
         'posted_at' => 'datetime',
+        'service_date' => DateOnly::class,
     ];
 
     public function hotel(): BelongsTo

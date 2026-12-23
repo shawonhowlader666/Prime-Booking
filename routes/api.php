@@ -1,111 +1,117 @@
 <?php
 
+use App\Http\Controllers\Api\Platform\ChannelController;
+use App\Http\Controllers\Api\Platform\HotelController;
 use App\Http\Controllers\Api\V1\AmenityApiController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CabApiController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\FolioController;
 use App\Http\Controllers\Api\V1\GuestController;
+use App\Http\Controllers\Api\V1\HealthCheckController;
 use App\Http\Controllers\Api\V1\HousekeepingController;
 use App\Http\Controllers\Api\V1\HrmsApiController;
 use App\Http\Controllers\Api\V1\InventoryApiController;
+use App\Http\Controllers\Api\V1\PosBillingController;
+use App\Http\Controllers\Api\V1\PricingController;
 use App\Http\Controllers\Api\V1\ReservationController;
 use App\Http\Controllers\Api\V1\RoomController;
-use App\Http\Controllers\Api\V1\SyncController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Prime Cloud PMS RESTful API v1 (Mobile & Microservice Ready)
-|--------------------------------------------------------------------------
-*/
-
 Route::prefix('v1')->group(function () {
+    Route::get('/health', HealthCheckController::class)->middleware('throttle:60,1');
+    Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
-    // Public System Health & Telemetry Probes
-    Route::get('/health', \App\Http\Controllers\Api\V1\HealthCheckController::class);
+    // Prime Booking to PMS. Every request is signed; see VerifyPlatformRequest.
+    Route::prefix('platform')->middleware(['throttle:platform', 'platform'])->group(function () {
+        Route::get('/hotels', [HotelController::class, 'index']);
+        Route::post('/hotels', [HotelController::class, 'store']);
+        Route::prefix('/hotels/{hotel:code}')->group(function () {
+            Route::get('/', [HotelController::class, 'show']);
+            Route::patch('/', [HotelController::class, 'update']);
+            Route::post('/archive', [HotelController::class, 'archive']);
+            Route::post('/restore', [HotelController::class, 'restore']);
+            Route::post('/support-login', [HotelController::class, 'supportLogin']);
+            Route::post('/owner-password-link', [HotelController::class, 'ownerPasswordLink']);
+            Route::put('/room-types', [HotelController::class, 'roomTypes']);
+            Route::get('/availability', [ChannelController::class, 'availability']);
+            Route::post('/holds', [ChannelController::class, 'hold']);
+            Route::delete('/holds/{token}', [ChannelController::class, 'releaseHold']);
+            Route::put('/bookings/{reference}', [ChannelController::class, 'booking']);
+        });
+    });
 
-    // Public Auth Endpoints
-    Route::post('/auth/login', [AuthController::class, 'login']);
-
-    // Inbound Webhook & Remote Control from Prime Booking OTA engine (Protected by HMAC signature)
-    Route::post('/sync/prime-booking/webhook', [SyncController::class, 'handleIncomingBooking']);
-    Route::post('/sync/prime-booking/subscription-control', [SyncController::class, 'subscriptionControl']);
-    Route::get('/sync/prime-booking/telemetry', [SyncController::class, 'telemetry']);
-    Route::post('/sync/prime-booking/provision-tenant', [SyncController::class, 'provisionTenant']);
-    Route::delete('/sync/prime-booking/tenants/{code}', [SyncController::class, 'deleteTenant']);
-
-    // Authenticated PMS Endpoints (Supports Sanctum Bearer Token and Web Session)
-    Route::middleware('auth:sanctum,web')->group(function () {
-
-        // Auth & Identity
+    // Hotel staff, with a bearer token.
+    Route::middleware(['auth:sanctum', 'tenant', 'throttle:api', 'activity'])->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
 
-        // Dashboard & Analytics
-        Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
+        Route::get('/dashboard/stats', [DashboardController::class, 'stats'])->middleware('can:reports.view');
 
-        // Rooms & Inventory Units
-        Route::get('/rooms', [RoomController::class, 'index']);
-        Route::get('/rooms/timeline-matrix', \App\Http\Controllers\Api\V1\TimelineMatrixController::class);
-        Route::get('/room-types', [RoomController::class, 'roomTypes']);
-        Route::patch('/rooms/{id}/status', [RoomController::class, 'updateStatus']);
+        Route::middleware('can:reservations.view')->group(function () {
+            Route::get('/rooms', [RoomController::class, 'index']);
+            Route::get('/room-types', [RoomController::class, 'roomTypes']);
+            Route::get('/reservations', [ReservationController::class, 'index']);
+            Route::get('/reservations/matrix', [ReservationController::class, 'matrix']);
+            Route::get('/reservations/{id}', [ReservationController::class, 'show'])->whereNumber('id');
+            Route::get('/pricing/dynamic-rate', PricingController::class);
+        });
+        Route::patch('/rooms/{id}/status', [RoomController::class, 'updateStatus'])->middleware('can:rooms.status');
 
-        // Reservations & Front Desk
-        Route::get('/reservations', [ReservationController::class, 'index']);
-        Route::post('/reservations', [ReservationController::class, 'store']);
-        Route::get('/reservations/matrix', [ReservationController::class, 'matrix']);
-        Route::get('/reservations/{id}', [ReservationController::class, 'show']);
-        Route::post('/reservations/{id}/check-in', [ReservationController::class, 'checkIn']);
-        Route::post('/reservations/{id}/check-out', [ReservationController::class, 'checkOut']);
-
-        // Folio & Billing / POS
-        Route::get('/folios/{id}', [FolioController::class, 'show']);
-        Route::post('/folios/{id}/items', [FolioController::class, 'addItem']);
-        Route::post('/folios/{id}/payments', [FolioController::class, 'recordPayment']);
-        Route::post('/pos/charge-room', [\App\Http\Controllers\Api\V1\PosBillingController::class, 'chargeRoom']);
-
-        // Dynamic Pricing & Revenue Management
-        Route::get('/pricing/dynamic-rate', function (\Illuminate\Http\Request $request, \App\Services\DynamicPricingService $pricingService) {
-            $request->validate(['room_type_id' => 'required|exists:room_types,id']);
-            $roomType = \App\Models\RoomType::findOrFail($request->input('room_type_id'));
-            $checkIn = $request->input('check_in_date', now()->format('Y-m-d'));
-            $nights = (int) $request->input('nights', 1);
-            return response()->json($pricingService->calculateDynamicRate($roomType, $checkIn, $nights));
+        Route::middleware('can:reservations.manage')->group(function () {
+            Route::post('/reservations', [ReservationController::class, 'store']);
+            Route::patch('/reservations/{id}', [ReservationController::class, 'update']);
+            Route::post('/reservations/{id}/room', [ReservationController::class, 'assignRoom']);
+            Route::post('/reservations/{id}/check-in', [ReservationController::class, 'checkIn']);
+            Route::post('/reservations/{id}/check-out', [ReservationController::class, 'checkOut']);
+            Route::post('/reservations/{id}/cancel', [ReservationController::class, 'cancel']);
+            Route::post('/reservations/{id}/no-show', [ReservationController::class, 'noShow']);
         });
 
-        // Guests / CRM
-        Route::get('/guests', [GuestController::class, 'index']);
-        Route::get('/guests/{id}', [GuestController::class, 'show']);
+        Route::get('/folios/{id}', [FolioController::class, 'show'])->middleware('can:billing.view');
+        Route::middleware('can:billing.manage')->group(function () {
+            Route::post('/folios/{id}/items', [FolioController::class, 'addItem']);
+            Route::post('/folios/{id}/payments', [FolioController::class, 'recordPayment']);
+            Route::post('/pos/charge-room', [PosBillingController::class, 'chargeRoom']);
+        });
 
-        // Housekeeping
-        Route::get('/housekeeping/tasks', [HousekeepingController::class, 'tasks']);
-        Route::post('/housekeeping/tasks/{id}/assign', [HousekeepingController::class, 'assignTask']);
-        Route::post('/housekeeping/tasks/{id}/complete', [HousekeepingController::class, 'completeTask']);
+        Route::middleware('can:guests.view')->group(function () {
+            Route::get('/guests', [GuestController::class, 'index']);
+            Route::get('/guests/{id}', [GuestController::class, 'show']);
+        });
 
-        // HRMS, Attendance & Staff
-        Route::get('/hrms/employees', [HrmsApiController::class, 'employees']);
-        Route::get('/hrms/departments', [HrmsApiController::class, 'departments']);
+        Route::get('/housekeeping/tasks', [HousekeepingController::class, 'tasks'])->middleware('can:housekeeping.view');
+        Route::middleware('can:housekeeping.manage')->group(function () {
+            Route::post('/housekeeping/tasks/{id}/assign', [HousekeepingController::class, 'assignTask']);
+            Route::post('/housekeeping/tasks/{id}/complete', [HousekeepingController::class, 'completeTask']);
+        });
+
+        // Anyone on the staff can record their own time and ask for leave.
         Route::post('/hrms/attendance/clock-in', [HrmsApiController::class, 'clockIn']);
         Route::post('/hrms/attendance/clock-out', [HrmsApiController::class, 'clockOut']);
-        Route::get('/hrms/leaves', [HrmsApiController::class, 'leaves']);
         Route::post('/hrms/leaves', [HrmsApiController::class, 'applyLeave']);
+        Route::middleware('can:hrms.view')->group(function () {
+            Route::get('/hrms/employees', [HrmsApiController::class, 'employees']);
+            Route::get('/hrms/departments', [HrmsApiController::class, 'departments']);
+            Route::get('/hrms/leaves', [HrmsApiController::class, 'leaves']);
+        });
 
-        // Inventory, Stock & Procurement
-        Route::get('/inventory/items', [InventoryApiController::class, 'items']);
-        Route::post('/inventory/purchase', [InventoryApiController::class, 'recordPurchase']);
-        Route::post('/inventory/damage', [InventoryApiController::class, 'recordDamage']);
-        Route::get('/inventory/valuation', [InventoryApiController::class, 'valuation']);
+        Route::middleware('can:inventory.view')->group(function () {
+            Route::get('/inventory/items', [InventoryApiController::class, 'items']);
+            Route::get('/inventory/valuation', [InventoryApiController::class, 'valuation']);
+        });
+        Route::middleware('can:inventory.manage')->group(function () {
+            Route::post('/inventory/purchase', [InventoryApiController::class, 'recordPurchase']);
+            Route::post('/inventory/damage', [InventoryApiController::class, 'recordDamage']);
+        });
 
-        // Personalised Amenities & Extra Services
-        Route::get('/amenities/services', [AmenityApiController::class, 'services']);
-        Route::post('/amenities/book', [AmenityApiController::class, 'book']);
+        Route::get('/amenities/services', [AmenityApiController::class, 'services'])->middleware('can:amenities.view');
+        Route::post('/amenities/book', [AmenityApiController::class, 'book'])->middleware('can:amenities.manage');
 
-        // Cab & Fleet Transport Facility
-        Route::get('/cabs', [\App\Http\Controllers\Api\V1\CabApiController::class, 'cabs']);
-        Route::get('/cabs/bookings', [\App\Http\Controllers\Api\V1\CabApiController::class, 'bookings']);
-        Route::post('/cabs/book', [\App\Http\Controllers\Api\V1\CabApiController::class, 'book']);
-
-        // Prime Booking Sync Engine
-        Route::post('/sync/prime-booking/push-inventory', [SyncController::class, 'pushInventory']);
+        Route::middleware('can:transport.view')->group(function () {
+            Route::get('/cabs', [CabApiController::class, 'cabs']);
+            Route::get('/cabs/bookings', [CabApiController::class, 'bookings']);
+        });
+        Route::post('/cabs/book', [CabApiController::class, 'book'])->middleware('can:transport.manage');
     });
 });

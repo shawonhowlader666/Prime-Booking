@@ -1,225 +1,47 @@
-@extends('layouts.app')
+<x-layout title="Dashboard">
+    <x-slot:actions>@can('reservations.manage')<a class="btn go" href="{{ route('reservations.create') }}">{{ __('New booking') }}</a>@endcan</x-slot:actions>
 
-@section('title', 'Dashboard | HotelAir')
+    @if($kpis['total_rooms'] === 0 && auth()->user()->can('rooms.setup'))
+        <div class="note warn">{{ __('Start here:') }} <a href="{{ route('room-types') }}">{{ __('add room types and prices') }}</a>, {{ __('then') }} <a href="{{ route('floors') }}">{{ __('add floors and rooms') }}</a>.</div>
+    @endif
+    @if($kpis['overbooked'] > 0)
+        <div class="note bad" role="alert">{{ $kpis['overbooked'] }} {{ __('online bookings have no free room. Open Bookings and give each one a room.') }}</div>
+    @endif
 
-@section('content')
-<!-- start: page header area -->
-<div class="px-xl-5 px-lg-4 px-3 py-2 page-header">
-    <ol class="breadcrumb mb-0 bg-transparent">
-        <li class="breadcrumb-item"><a href="{{ route('dashboard') }}" title="home">Home</a></li>
-        <li class="breadcrumb-item active" aria-current="page" title="Dashboard">Dashboard</li>
-    </ol>
-    <ul class="list-unstyled action d-flex align-items-center mb-0">
-        <li class="dropdown">
-            <a href="#" data-bs-toggle="dropdown" aria-expanded="false">
-                <svg class="svg-stroke" xmlns="http://www.w3.org/2000/svg" width="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                    <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-                    <path d="M3 3m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"></path>
-                    <path d="M9 12l6 0"></path>
-                    <path d="M12 9l0 6"></path>
-                </svg>
-            </a>
-            <ul class="dropdown-menu dropdown-menu-end p-2 p-xl-3 shadow rounded-4">
-                <li><a class="dropdown-item rounded-pill" href="#" data-bs-toggle="modal" data-bs-target="#walkInModal">+ New Reservation</a></li>
-                <li><a class="dropdown-item rounded-pill" href="{{ route('matrix') }}">Room Matrix</a></li>
-                <li><a class="dropdown-item rounded-pill" href="{{ route('sync-hub') }}">Prime Booking Sync</a></li>
-            </ul>
-        </li>
-        <li class="dropdown ms-3">
-            <a href="#" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
-                <svg class="svg-stroke" xmlns="http://www.w3.org/2000/svg" width="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                    <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-                    <path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.414 4.414v7l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227z"></path>
-                </svg>
-            </a>
-        </li>
-    </ul>
-</div>
-
-<!-- start: page body area -->
-<div class="px-xl-5 px-lg-4 px-3 py-3 page-body">
-    <!-- 4 Official KPI Cards -->
-    <div class="row g-3 mb-3">
-        <div class="col-md-6 col-lg-3">
-            <div class="card">
-                <div class="card-header">
-                    <h6 class="card-title mb-0">Today Booking</h6>
-                </div>
-                <div class="card-body">
-                    <h2>1,587</h2>
-                    <span class="badge bg-primary">+11% </span>
-                    <span class="text-muted">From previous period</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6 col-lg-3">
-            <div class="card">
-                <div class="card-header">
-                    <h6 class="card-title mb-0">Total Amount</h6>
-                </div>
-                <div class="card-body">
-                    <h2>$2,258</h2>
-                    <span class="badge bg-info">+05% </span>
-                    <span class="text-muted">New income</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6 col-lg-3">
-            <div class="card">
-                <div class="card-header">
-                    <h6 class="card-title mb-0">Total Customer</h6>
-                </div>
-                <div class="card-body">
-                    <h2>2.3k</h2>
-                    <span class="badge bg-warning">+11% </span>
-                    <span class="text-muted">From previous period</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6 col-lg-3">
-            <div class="card">
-                <div class="card-header">
-                    <h6 class="card-title mb-0">Total Revenue</h6>
-                </div>
-                <div class="card-body">
-                    <h2>11,5587</h2>
-                    <span class="badge bg-success">+21% </span>
-                    <span class="text-muted">From previous period</span>
-                </div>
-            </div>
-        </div>
+    <div class="stats">
+        <x-stat label="Rooms in use">{{ $kpis['occupied_rooms'] }} / {{ $kpis['total_rooms'] }}</x-stat>
+        <x-stat label="Occupancy">{{ $kpis['occupancy_rate'] }}%</x-stat>
+        <x-stat label="Ready rooms">{{ $kpis['available_rooms'] }}</x-stat>
+        <x-stat label="To clean">{{ $kpis['dirty_rooms'] }}</x-stat>
+        <x-stat label="Out of service">{{ $kpis['maintenance_rooms'] }}</x-stat>
+        @can('billing.view')
+            <x-stat label="Received today">@taka($kpis['today_revenue'])</x-stat>
+            <x-stat label="Received this month">@taka($kpis['month_revenue'])</x-stat>
+            <x-stat label="Unpaid bills">@taka($kpis['unpaid'])</x-stat>
+        @endcan
     </div>
 
-    <!-- Official Reservations Mixed Chart Card -->
-    <div class="row g-3">
-        <div class="col-md-12">
-            <div class="card">
-                <div class="card-header">
-                    <h6 class="card-title">Reservations</h6>
-                </div>
-                <div class="card-body">
-                    <div id="reservations" style="height: 280px;"></div>
-                </div>
-            </div>
-        </div>
+    @if($myTasks->isNotEmpty())
+        <section class="card"><header><h2>{{ __('My cleaning tasks') }}</h2></header>
+            <div class="scroll"><table><tbody>@foreach($myTasks as $task)<tr><td class="strong"><a href="{{ route('housekeeping.room', $task->room) }}">{{ __('Room') }} {{ $task->room->room_number }}</a></td><td>{{ $task->notes }}</td><td><x-status :value="$task->priority" /></td><td><x-status :value="$task->status" /></td></tr>@endforeach</tbody></table></div></section>
+    @endif
 
-        <!-- Official DataTable Booking List -->
-        <div class="col-sm-12">
-            <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h6 class="card-title mb-0">Today Booking List</h6>
-                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#walkInModal">+ New Booking</button>
-                </div>
-                <div class="card-body">
-                    <table class="table dataTable align-middle table-hover table-body" style="width: 100%;">
-                        <thead>
-                            <tr>
-                                <th>Booking Code</th>
-                                <th>Guest Name</th>
-                                <th>Room Unit</th>
-                                <th>Check In</th>
-                                <th>Check Out</th>
-                                <th>Total Amount</th>
-                                <th>Source</th>
-                                <th>Payment Status</th>
-                                <th class="text-end">Invoice</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($recentBookings as $res)
-                                <tr>
-                                    <td class="fw-bold font-monospace text-primary">{{ $res->reservation_code }}</td>
-                                    <td>
-                                        <div class="fw-bold">{{ $res->guest->full_name ?? 'Guest' }}</div>
-                                        <small class="text-muted">{{ $res->guest->phone ?? '' }}</small>
-                                    </td>
-                                    <td>
-                                        <span class="badge bg-light text-dark border">
-                                            {{ $res->room ? 'Room ' . $res->room->room_number : 'Auto-Assign' }}
-                                        </span>
-                                        <small class="d-block text-muted">{{ $res->roomType->name ?? '' }}</small>
-                                    </td>
-                                    <td>{{ $res->check_in_date->format('d/m/Y') }}</td>
-                                    <td>{{ $res->check_out_date->format('d/m/Y') }}</td>
-                                    <td class="fw-bold">৳{{ number_format($res->total_amount) }}</td>
-                                    <td>
-                                        @if($res->source === 'PRIME_BOOKING_OTA')
-                                            <span class="badge bg-info">Prime OTA</span>
-                                        @else
-                                            <span class="badge bg-secondary">Walk-In</span>
-                                        @endif
-                                    </td>
-                                    <td>
-                                        @if($res->status === 'CHECKED_IN')
-                                            <span class="badge bg-success">Checked In</span>
-                                        @elseif($res->status === 'CONFIRMED')
-                                            <span class="badge bg-primary">Confirmed</span>
-                                        @else
-                                            <span class="badge bg-warning text-dark">{{ $res->status }}</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-end">
-                                        @if($res->folio)
-                                            <a href="{{ route('folios.invoice', $res->folio->id) }}" class="btn btn-sm btn-outline-secondary">
-                                                <i class="fa-solid fa-receipt"></i>
-                                            </a>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="9" class="text-center py-4 text-muted">No reservations recorded yet.</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-@endsection
+    @can('reservations.view')
+        <div class="grid">
+            @foreach([['Arriving', $arrivals, $kpis['today_check_ins'], 'check_in_date'], ['Leaving', $departures, $kpis['today_check_outs'], 'check_out_date']] as [$name, $list, $count, $date])
+                <section class="card"><header><h2>{{ __($name) }} ({{ $count }})</h2><a href="{{ route('desk') }}">{{ __('Open front desk') }}</a></header>
+                    <div class="scroll"><table><tbody>
+                        @forelse($list as $r)
+                            <tr><td><a class="strong" href="{{ route('reservations.show', $r) }}">{{ $r->guest->full_name }}</a><div class="muted small">{{ $r->roomType->name }}</div></td><td>{{ $r->room?->room_number ?? '—' }}</td><td class="nowrap">{{ $r->$date->translatedFormat('d M') }}</td></tr>
+                        @empty<tr><td class="none">{{ __('Nobody today.') }}</td></tr>@endforelse
+                    </tbody></table></div></section>
+            @endforeach
+        </div><br>
+    @endcan
 
-@push('scripts')
-<script>
-$(document).ready(function() {
-    var initialColors = (typeof window.getThemeColors === 'function') ? window.getThemeColors() : ['#6238B3', '#00B8D6'];
-    var options = {
-        chart: {
-            height: 280,
-            type: 'line',
-            toolbar: { show: false }
-        },
-        colors: initialColors,
-        series: [{
-            name: 'Booking Confirmed',
-            type: 'column',
-            data: [440, 505, 414, 671, 227, 413, 201, 352, 752, 320, 257, 160]
-        }, {
-            name: 'Booking Pending',
-            type: 'line',
-            data: [23, 42, 35, 27, 43, 22, 17, 31, 22, 22, 12, 16]
-        }],
-        stroke: {
-            width: [0, 4]
-        },
-        labels: ['01 Jan 2001', '02 Jan 2001', '03 Jan 2001', '04 Jan 2001', '05 Jan 2001', '06 Jan 2001', '07 Jan 2001', '08 Jan 2001', '09 Jan 2001', '10 Jan 2001', '11 Jan 2001', '12 Jan 2001'],
-        xaxis: {
-            type: 'datetime'
-        },
-        yaxis: [{
-            title: { text: 'Booking Confirmed' }
-        }, {
-            opposite: true,
-            title: { text: 'Booking Pending' }
-        }]
-    };
-    window.reservationChart = new ApexCharts(document.querySelector("#reservations"), options);
-    window.reservationChart.render();
-
-    $('.dataTable').addClass('nowrap').dataTable({
-        responsive: true
-    });
-});
-</script>
-@endpush
+    @if($revenue)
+        @php($top = max(1, max(array_column($revenue, 'amount'))))
+        <section class="card"><header><h2>{{ __('Payments received, last 14 days') }}</h2></header>
+            <div class="body"><div class="bars">@foreach($revenue as $day)<div title="{{ $day['label'] }}: {{ \App\Support\Money::format($day['amount']) }}"><i style="height:{{ round($day['amount'] / $top * 80, 1) }}%"></i><span>{{ $day['label'] }}</span></div>@endforeach</div></div></section>
+    @endif
+</x-layout>

@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Tenancy\TenantContext;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Runs a signed-in request inside the person's hotel. Every tenant query is limited to it.
+ * Must come after the auth middleware: before that the session has not been read yet.
+ */
+class UseTenant
+{
+    /** Pages a hotel can still open when its subscription has ended. */
+    private const ALWAYS_OPEN = ['subscription', 'logout', 'api/v1/auth/*'];
+
+    public function __construct(private readonly TenantContext $tenant) {}
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = $request->user();
+        $hotel = $user->hotel;
+
+        if (! $user->is_active || ! $hotel) {
+            return $this->signOut($request, 'This account is not active. Please contact your hotel manager.');
+        }
+        if ($hotel->archived_at) {
+            return $this->signOut($request, 'This hotel is closed. Please contact Prime Booking.');
+        }
+
+        if (! $hotel->isSubscriptionActive() && ! $request->is(...self::ALWAYS_OPEN)) {
+            $message = 'The hotel subscription has ended or is suspended. Please contact Prime Booking.';
+
+            return $request->expectsJson() || $request->is('api/*')
+                ? response()->json([
+                    'success' => false,
+                    'message' => $message,
+                    'subscription_status' => $hotel->subscription_status,
+                ], 403)
+                : redirect()->route('subscription.show')->with('warning', $message);
+        }
+
+        return $this->tenant->runFor($hotel, fn () => $next($request));
+    }
+
+    private function signOut(Request $request, string $message): Response
+    {
+        if ($request->is('api/*') || $request->expectsJson()) {
+            return response()->json(['success' => false, 'message' => $message], 403);
+        }
+
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->withErrors(['email' => $message]);
+    }
+}

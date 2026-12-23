@@ -170,40 +170,4 @@ class HotelPmsCoreApiTest extends TestCase
         $this->assertEquals('DIRTY', $this->room->fresh()->status);
     }
 
-    public function test_can_handle_incoming_booking_from_prime_booking_ota(): void
-    {
-        $payload = [
-            'room_type_code' => $this->roomType->code,
-            'check_in_date' => now()->toDateString(),
-            'check_out_date' => now()->addDays(3)->toDateString(),
-            'guest_first_name' => 'Online',
-            'guest_last_name' => 'Booker',
-            'guest_email' => 'ota@guest.com',
-            'guest_phone' => '+8801999999999',
-            'adults' => 2,
-            'children' => 0,
-            'total_amount' => 15000.00,
-            'paid_amount' => 15000.00,
-            'idempotency_key' => 'ota-idem-test-12345',
-        ];
-
-        $rawJson = json_encode($payload);
-        $signature = hash_hmac('sha256', $rawJson, $this->hotel->sync_webhook_secret);
-
-        $response = $this->call('POST', '/api/v1/sync/prime-booking/webhook', [], [], [], [
-            'CONTENT_TYPE' => 'application/json',
-            'HTTP_X_HOTEL_CODE' => $this->hotel->code,
-            'HTTP_X_PRIME_SIGNATURE' => $signature,
-        ], $rawJson);
-
-        $response->assertStatus(200)
-            ->assertJsonPath('success', true)
-            ->assertJsonPath('message', 'OTA booking successfully recorded in PMS');
-
-        $this->assertDatabaseHas('reservations', [
-            'hotel_id' => $this->hotel->id,
-            'source' => 'PRIME_BOOKING_OTA',
-            'total_amount' => 15000.00,
-        ]);
-    }
 }

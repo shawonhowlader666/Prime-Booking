@@ -18,83 +18,28 @@ class AmenityController extends Controller
         protected AmenityService $amenityService
     ) {}
 
-    private function getActiveHotel(Request $request): Hotel
+    public const CATEGORIES = [
+        'SPA' => 'Spa', 'SWIMMING_POOL' => 'Swimming pool', 'JACUZZI' => 'Jacuzzi', 'PEDICURE' => 'Pedicure', 'THEATER' => 'Theatre', 'BANQUET' => 'Banquet hall',
+    ];
+
+    public function index(Request $request): View
     {
-        $user = $request->user();
-        if ($user && $user->hotel_id) {
-            return Hotel::find($user->hotel_id) ?? Hotel::first() ?? new Hotel(['name' => 'Grand Palace Hotel', 'id' => 1]);
-        }
-        return Hotel::first() ?? new Hotel(['name' => 'Grand Palace Hotel', 'id' => 1]);
-    }
+        $category = array_key_exists($request->query('category'), self::CATEGORIES) ? $request->query('category') : 'SPA';
+        $stats = $this->amenityService->getCategoryStats($this->hotelId(), $category);
 
-    private function getCommonData(Request $request, string $category): array
-    {
-        $hotel = $this->getActiveHotel($request);
-        $stats = $this->amenityService->getCategoryStats($hotel->id, $category);
-
-        $activeReservations = Reservation::with(['guest', 'room'])
-            ->where('hotel_id', $hotel->id)
-            ->whereIn('status', ['CONFIRMED', 'CHECKED_IN'])
-            ->latest()
-            ->get();
-
-        $serviceIds = $stats['services']->pluck('id');
-
-        $orders = AmenityOrder::with(['service', 'guest', 'room', 'reservation'])
-            ->where('hotel_id', $hotel->id)
-            ->whereIn('service_id', $serviceIds)
-            ->latest()
-            ->paginate(15);
-
-        return [
-            'hotel' => $hotel,
+        return view('pages.amenities', [
             'category' => $category,
-            'services' => $stats['services'],
             'stats' => $stats,
-            'activeReservations' => $activeReservations,
-            'orders' => $orders,
-        ];
-    }
-
-    public function jacuzzi(Request $request): View
-    {
-        $data = $this->getCommonData($request, 'JACUZZI');
-        return view('pages.personalised-jacuzzi', $data);
-    }
-
-    public function swimmingPool(Request $request): View
-    {
-        $data = $this->getCommonData($request, 'SWIMMING_POOL');
-        return view('pages.personalised-swimmingpool', $data);
-    }
-
-    public function spa(Request $request): View
-    {
-        $data = $this->getCommonData($request, 'SPA');
-        return view('pages.personalised-spa', $data);
-    }
-
-    public function pedicure(Request $request): View
-    {
-        $data = $this->getCommonData($request, 'PEDICURE');
-        return view('pages.personalised-pedicure', $data);
-    }
-
-    public function theater(Request $request): View
-    {
-        $data = $this->getCommonData($request, 'THEATER');
-        return view('pages.personalised-theater', $data);
-    }
-
-    public function banquet(Request $request): View
-    {
-        $data = $this->getCommonData($request, 'BANQUET');
-        return view('pages.personalised-banquet', $data);
+            'services' => $stats['services'],
+            'guests' => Reservation::with(['guest', 'room'])->where('status', 'CHECKED_IN')->get(),
+            'orders' => AmenityOrder::with(['service', 'guest', 'room'])
+                ->whereHas('service', fn ($q) => $q->where('category', $category))->latest('id')->paginate(20)->withQueryString(),
+        ]);
     }
 
     public function settings(Request $request): View
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
         $services = AmenityServiceModel::where('hotel_id', $hotel->id)->latest()->get();
 
         return view('pages.personalised-settings', compact('hotel', 'services'));
@@ -102,12 +47,12 @@ class AmenityController extends Controller
 
     public function bookService(Request $request): RedirectResponse
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
 
         $validated = $request->validate([
-            'service_id' => 'required|exists:amenity_services,id',
-            'reservation_id' => 'nullable|exists:reservations,id',
-            'booked_for_date' => 'required|date',
+            'service_id' => 'required|tenant_exists:amenity_services',
+            'reservation_id' => 'nullable|required_if:payment_method,ROOM_CHARGE|tenant_exists:reservations',
+            'booked_for_date' => 'required|date|after_or_equal:today',
             'time_slot' => 'nullable|string|max:100',
             'quantity' => 'required|integer|min:1',
             'payment_method' => 'required|in:ROOM_CHARGE,CASH,CARD',
@@ -137,17 +82,12 @@ class AmenityController extends Controller
             $validated['notes'] ?? null
         );
 
-        $msg = "Service '{$order->service->name}' booked successfully!";
-        if ($validated['payment_method'] === 'ROOM_CHARGE' && $reservation) {
-            $msg .= " Total ৳" . number_format($order->total_amount, 2) . " posted directly to Room {$reservation->room->room_number} folio.";
-        }
-
-        return redirect()->back()->with('success', $msg);
+        return back()->with('success', $order->payment_method === 'ROOM_CHARGE' ? 'Sold and added to the room bill.' : 'Sold.');
     }
 
     public function storeService(Request $request): RedirectResponse
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
 
         $validated = $request->validate([
             'category' => 'required|in:JACUZZI,SPA,SWIMMING_POOL,PEDICURE,THEATER,BANQUET',
@@ -165,12 +105,20 @@ class AmenityController extends Controller
             'name' => $validated['name'],
             'duration_minutes' => $validated['duration_minutes'],
             'price' => $validated['price'],
-            'tax_percentage' => $validated['tax_percentage'] ?? 15.00,
+            'tax_percentage' => $validated['tax_percentage'] ?? $hotel->tax_percentage,
             'capacity' => $validated['capacity'] ?? 1,
             'description' => $validated['description'] ?? null,
             'is_active' => true,
         ]);
 
-        return redirect()->back()->with('success', "Service '{$service->name}' configured successfully!");
+        return redirect()->back()->with('success', __(':name added.', ['name' => $service->name]));
+    }
+
+    public function toggleService(int $id): RedirectResponse
+    {
+        $service = AmenityServiceModel::findOrFail($id);
+        $service->update(['is_active' => ! $service->is_active]);
+
+        return back()->with('success', $service->is_active ? 'The service is on sale.' : 'The service is off.');
     }
 }

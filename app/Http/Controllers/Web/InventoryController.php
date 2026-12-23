@@ -23,19 +23,10 @@ class InventoryController extends Controller
         $this->inventoryService = $inventoryService;
     }
 
-    private function getActiveHotel(Request $request): Hotel
-    {
-        $user = $request->user();
-        if ($user && $user->hotel_id) {
-            return Hotel::find($user->hotel_id) ?? Hotel::first() ?? new Hotel(['name' => 'Grand Palace Hotel', 'id' => 1]);
-        }
-        return Hotel::first() ?? new Hotel(['name' => 'Grand Palace Hotel', 'id' => 1]);
-    }
-
     // 1. Items Directory
     public function items(Request $request): View
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
         $categories = ItemCategory::where('hotel_id', $hotel->id)->where('is_active', true)->get();
         $units = ItemUnit::where('hotel_id', $hotel->id)->where('is_active', true)->get();
         $suppliers = ItemSupplier::where('hotel_id', $hotel->id)->where('is_active', true)->get();
@@ -57,14 +48,14 @@ class InventoryController extends Controller
 
     public function storeItem(Request $request): RedirectResponse
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
 
         $validated = $request->validate([
             'name' => 'required|string|max:150',
-            'sku' => 'nullable|string|max:50',
-            'category_id' => 'nullable|exists:item_categories,id',
-            'unit_id' => 'nullable|exists:item_units,id',
-            'supplier_id' => 'nullable|exists:item_suppliers,id',
+            'sku' => ['nullable', 'string', 'max:50', \Illuminate\Validation\Rule::unique('inventory_items')->where('hotel_id', $hotel->id)],
+            'category_id' => 'nullable|tenant_exists:item_categories',
+            'unit_id' => 'nullable|tenant_exists:item_units',
+            'supplier_id' => 'nullable|tenant_exists:item_suppliers',
             'purchase_price' => 'required|numeric|min:0',
             'unit_price' => 'nullable|numeric|min:0',
             'current_stock' => 'nullable|numeric|min:0',
@@ -72,48 +63,18 @@ class InventoryController extends Controller
             'description' => 'nullable|string',
         ]);
 
-        $sku = $validated['sku'] ?? 'SKU-' . strtoupper(substr($validated['name'], 0, 3)) . '-' . rand(100, 999);
+        $item = $this->inventoryService->createItem($hotel->id, $validated, $request->user()->id);
 
-        $item = InventoryItem::create([
-            'hotel_id' => $hotel->id,
-            'category_id' => $validated['category_id'] ?? null,
-            'unit_id' => $validated['unit_id'] ?? null,
-            'supplier_id' => $validated['supplier_id'] ?? null,
-            'name' => $validated['name'],
-            'sku' => $sku,
-            'purchase_price' => $validated['purchase_price'],
-            'unit_price' => $validated['unit_price'] ?? $validated['purchase_price'],
-            'current_stock' => $validated['current_stock'] ?? 0.00,
-            'min_alert_stock' => $validated['min_alert_stock'] ?? 5.00,
-            'description' => $validated['description'] ?? null,
-            'is_active' => true,
-        ]);
-
-        // If initial stock was provided, log purchase movement
-        if (!empty($validated['current_stock']) && $validated['current_stock'] > 0) {
-            StockMovement::create([
-                'hotel_id' => $hotel->id,
-                'item_id' => $item->id,
-                'user_id' => $request->user()?->id,
-                'type' => 'PURCHASE_IN',
-                'quantity' => $validated['current_stock'],
-                'unit_cost' => $validated['purchase_price'],
-                'total_cost' => $validated['current_stock'] * $validated['purchase_price'],
-                'reference_no' => 'INIT-STOCK',
-                'notes' => 'Initial stock registered on item creation',
-            ]);
-        }
-
-        return redirect()->back()->with('success', "Item '{$item->name}' added to inventory successfully!");
+        return redirect()->back()->with('success', __(':name added.', ['name' => $item->name]));
     }
 
     public function purchaseStock(Request $request): RedirectResponse
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
 
         $validated = $request->validate([
-            'item_id' => 'required|exists:inventory_items,id',
-            'quantity' => 'required|numeric|min:0.1',
+            'item_id' => 'required|tenant_exists:inventory_items',
+            'quantity' => 'required|numeric|min:0.01',
             'unit_cost' => 'required|numeric|min:0',
             'reference_no' => 'nullable|string|max:100',
             'notes' => 'nullable|string',
@@ -129,16 +90,16 @@ class InventoryController extends Controller
             $validated['notes'] ?? null
         );
 
-        return redirect()->back()->with('success', "Stock purchase received! Added {$movement->quantity} units to inventory.");
+        return redirect()->back()->with('success', 'Purchase saved.');
     }
 
     public function recordDamage(Request $request): RedirectResponse
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
 
         $validated = $request->validate([
-            'item_id' => 'required|exists:inventory_items,id',
-            'quantity' => 'required|numeric|min:0.1',
+            'item_id' => 'required|tenant_exists:inventory_items',
+            'quantity' => 'required|numeric|min:0.01',
             'reason' => 'required|string|max:255',
         ]);
 
@@ -150,75 +111,27 @@ class InventoryController extends Controller
             $validated['reason']
         );
 
-        return redirect()->back()->with('success', "Damaged stock write-off logged successfully!");
+        return redirect()->back()->with('success', 'Saved.');
     }
 
-    // 2. Categories
-    public function categories(Request $request): View
+    public function issue(Request $request): RedirectResponse
     {
-        $hotel = $this->getActiveHotel($request);
-        $categories = ItemCategory::withCount('items')
-            ->where('hotel_id', $hotel->id)
-            ->latest()
-            ->get();
-
-        return view('pages.items-category-list', compact('hotel', 'categories'));
-    }
-
-    public function storeCategory(Request $request): RedirectResponse
-    {
-        $hotel = $this->getActiveHotel($request);
-
-        $validated = $request->validate([
-            'name' => 'required|string|max:100',
-            'description' => 'nullable|string',
+        $data = $request->validate([
+            'item_id' => 'required|tenant_exists:inventory_items',
+            'quantity' => 'required|numeric|min:0.01',
+            'room_number' => 'nullable|string|max:30',
+            'notes' => 'nullable|string|max:255',
         ]);
+        $this->inventoryService->recordRoomIssue($this->hotelId(), (int) $data['item_id'], (float) $data['quantity'],
+            $data['room_number'] ?? null, $request->user()->id, $data['notes'] ?? null);
 
-        ItemCategory::create([
-            'hotel_id' => $hotel->id,
-            'name' => $validated['name'],
-            'description' => $validated['description'] ?? null,
-            'is_active' => true,
-        ]);
-
-        return redirect()->back()->with('success', "Category '{$validated['name']}' created successfully!");
-    }
-
-    // 3. Units
-    public function units(Request $request): View
-    {
-        $hotel = $this->getActiveHotel($request);
-        $units = ItemUnit::withCount('items')
-            ->where('hotel_id', $hotel->id)
-            ->latest()
-            ->get();
-
-        return view('pages.items-unit-list', compact('hotel', 'units'));
-    }
-
-    public function storeUnit(Request $request): RedirectResponse
-    {
-        $hotel = $this->getActiveHotel($request);
-
-        $validated = $request->validate([
-            'name' => 'required|string|max:50',
-            'short_code' => 'required|string|max:20',
-        ]);
-
-        ItemUnit::create([
-            'hotel_id' => $hotel->id,
-            'name' => $validated['name'],
-            'short_code' => $validated['short_code'],
-            'is_active' => true,
-        ]);
-
-        return redirect()->back()->with('success', "Unit '{$validated['name']}' ({$validated['short_code']}) added successfully!");
+        return back()->with('success', 'Stock issued.');
     }
 
     // 4. Suppliers
     public function suppliers(Request $request): View
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
         $suppliers = ItemSupplier::withCount('items')
             ->where('hotel_id', $hotel->id)
             ->latest()
@@ -229,7 +142,7 @@ class InventoryController extends Controller
 
     public function storeSupplier(Request $request): RedirectResponse
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
 
         $validated = $request->validate([
             'name' => 'required|string|max:100',
@@ -251,13 +164,13 @@ class InventoryController extends Controller
             'is_active' => true,
         ]);
 
-        return redirect()->back()->with('success', "Supplier '{$validated['name']}' registered successfully!");
+        return redirect()->back()->with('success', __(':name added.', ['name' => $validated['name']]));
     }
 
     // 5. Damaged & Destroyed Goods
     public function destroyedList(Request $request): View
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
         $items = InventoryItem::where('hotel_id', $hotel->id)->where('is_active', true)->get();
 
         $damages = StockMovement::with(['item.category', 'user'])
@@ -272,7 +185,7 @@ class InventoryController extends Controller
     // 6. Reports
     public function stockReport(Request $request)
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
 
         if ($request->get('export') === 'csv') {
             $items = InventoryItem::with(['category', 'unit', 'supplier'])
@@ -283,15 +196,15 @@ class InventoryController extends Controller
                 $handle = fopen('php://output', 'w');
                 fputcsv($handle, ['SKU', 'Item Name', 'Category', 'Current Stock', 'Unit', 'Unit Cost', 'Total Valuation', 'Status']);
                 foreach ($items as $item) {
-                    $status = $item->current_stock <= $item->min_alert_stock ? 'LOW_STOCK' : 'HEALTHY';
+                    $status = (float) $item->current_stock <= 0 ? 'OUT_OF_STOCK' : ((float) $item->current_stock <= (float) $item->min_alert_stock ? 'LOW_STOCK' : 'OK');
                     fputcsv($handle, [
-                        $item->sku ?? 'N/A',
+                        $item->sku ?? '',
                         $item->name,
-                        $item->category?->name ?? 'Uncategorized',
+                        $item->category?->name ?? '',
                         $item->current_stock,
-                        $item->unit?->name ?? 'pcs',
-                        $item->unit_price,
-                        $item->current_stock * $item->unit_price,
+                        $item->unit?->name ?? '',
+                        $item->purchase_price,
+                        round($item->current_stock * $item->purchase_price, 2),
                         $status,
                     ]);
                 }
@@ -311,7 +224,7 @@ class InventoryController extends Controller
 
     public function purchaseReport(Request $request)
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
 
         if ($request->get('export') === 'csv') {
             $purchases = StockMovement::with(['item.supplier', 'user'])
@@ -325,13 +238,13 @@ class InventoryController extends Controller
                 foreach ($purchases as $p) {
                     fputcsv($handle, [
                         $p->created_at?->format('Y-m-d H:i'),
-                        $p->reference_no ?? 'N/A',
-                        $p->item?->name ?? 'N/A',
-                        $p->item?->supplier?->name ?? 'Direct',
+                        $p->reference_no ?? '',
+                        $p->item?->name ?? '',
+                        $p->item?->supplier?->name ?? '',
                         $p->quantity,
                         $p->unit_cost,
                         $p->total_cost,
-                        $p->user?->name ?? 'Staff',
+                        $p->user?->name ?? '',
                     ]);
                 }
                 fclose($handle);

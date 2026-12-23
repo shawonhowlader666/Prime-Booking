@@ -22,6 +22,9 @@ class RoomType extends Model
         'amenities',
         'description',
         'is_active',
+        'prime_booking_room_id',
+        'bed_type_id',
+        'room_size_id',
     ];
 
     protected $casts = [
@@ -35,6 +38,16 @@ class RoomType extends Model
     public function hotel(): BelongsTo
     {
         return $this->belongsTo(Hotel::class);
+    }
+
+    public function bedType(): BelongsTo
+    {
+        return $this->belongsTo(BedType::class);
+    }
+
+    public function roomSize(): BelongsTo
+    {
+        return $this->belongsTo(RoomSize::class);
     }
 
     public function rooms(): HasMany

@@ -30,6 +30,8 @@ class Guest extends Model
         'id_number_encrypted' => 'encrypted',
     ];
 
+    protected $hidden = ['id_number_encrypted'];
+
     protected $appends = ['full_name'];
 
     public function getFullNameAttribute(): string

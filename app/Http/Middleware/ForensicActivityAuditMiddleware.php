@@ -7,55 +7,33 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Notes who changed something and which fields they sent. Values are never stored here:
+ * forms carry passwords, ID numbers and gateway keys.
+ */
 class ForensicActivityAuditMiddleware
 {
-    /**
-     * Handle an incoming request and record forensic audit trail on data mutations.
-     */
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
+        $user = $request->user();
 
-        // Only log mutating actions that succeeded or produced business response (HTTP 200, 201, 204, 302)
-        if (in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE']) && $response->getStatusCode() < 400) {
-            $user = $request->user();
-            $hotelId = $user?->hotel_id ?? $request->header('X-Hotel-ID') ?? session('active_hotel_id');
-
-            // Sanitize payload to protect sensitive fields
-            $sanitizedPayload = $request->except([
-                'password',
-                'password_confirmation',
-                '_token',
-                'current_password',
-                'credit_card_number',
-                'cvv',
-                'sync_secret',
-            ]);
-
-            $action = strtoupper($request->method()) . ' ' . $request->path();
-
-            try {
-                AuditLog::create([
-                    'hotel_id' => $hotelId,
-                    'user_id' => $user?->id,
-                    'action' => substr($action, 0, 50),
-                    'entity_type' => 'HTTP_REQUEST',
-                    'entity_id' => null,
-                    'old_values' => null,
-                    'new_values' => [
-                        'method' => $request->method(),
-                        'url' => $request->fullUrl(),
-                        'status_code' => $response->getStatusCode(),
-                        'payload' => $sanitizedPayload,
-                    ],
-                    'ip_address' => $request->ip(),
-                    'user_agent' => substr((string) $request->userAgent(), 0, 255),
-                    'created_at' => now(),
-                ]);
-            } catch (\Throwable $e) {
-                // Ensure audit failures do not break production traffic
-                logger()->warning('ForensicActivityAuditMiddleware failed to log: ' . $e->getMessage());
-            }
+        if ($user?->hotel_id && ! $request->isMethodSafe() && $response->getStatusCode() < 400) {
+            rescue(fn () => AuditLog::create([
+                'hotel_id' => $user->hotel_id,
+                'user_id' => $user->id,
+                'action' => substr($request->method().' '.$request->path(), 0, 50),
+                'entity_type' => 'HTTP_REQUEST',
+                'new_values' => [
+                    'path' => $request->path(),
+                    'status' => $response->getStatusCode(),
+                    'fields' => array_values(array_diff(array_keys($request->request->all()), ['_token', '_method'])),
+                    'support_actor' => $request->hasSession() ? $request->session()->get('support_actor') : null,
+                ],
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 255),
+                'created_at' => now(),
+            ]));
         }
 
         return $response;

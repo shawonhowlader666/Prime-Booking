@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\DateOnly;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -31,7 +32,7 @@ class CabBooking extends Model
     ];
 
     protected $casts = [
-        'booking_date' => 'date:Y-m-d',
+        'booking_date' => DateOnly::class,
         'fare_amount' => 'decimal:2',
     ];
 

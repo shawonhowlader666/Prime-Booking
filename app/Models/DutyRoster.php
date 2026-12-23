@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\DateOnly;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +22,7 @@ class DutyRoster extends Model
     ];
 
     protected $casts = [
-        'duty_date' => 'date',
+        'duty_date' => DateOnly::class,
     ];
 
     public function hotel(): BelongsTo

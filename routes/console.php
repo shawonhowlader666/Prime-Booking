@@ -1,27 +1,18 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Charges the night that has just ended. 03:00 is after the last late arrivals.
+Schedule::command('pms:night-audit')->dailyAt('03:00')->withoutOverlapping();
 
-/*
-|--------------------------------------------------------------------------
-| Scheduled Background Tasks
-|--------------------------------------------------------------------------
-*/
+Schedule::command('pms:check-subscriptions')->hourly()->withoutOverlapping();
 
-// Run automated Night Audit every night at 23:59 for all active properties
-Schedule::command('pms:night-audit')
-    ->dailyAt('23:59')
-    ->withoutOverlapping()
-    ->runInBackground();
+// Changes are sent as they happen; this repairs anything that was missed.
+Schedule::command('pms:push-availability')->hourly()->withoutOverlapping();
 
-// Audit SaaS tenant subscription health & license expiries daily at 01:00
-Schedule::command('pms:check-subscriptions')
-    ->dailyAt('01:00')
-    ->withoutOverlapping()
-    ->runInBackground();
+Schedule::command('pms:prune')->dailyAt('04:00')->withoutOverlapping();
+Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('04:10');
+Schedule::command('queue:prune-failed --hours=720')->dailyAt('04:20');
+
+// Works the queue from cron on servers without a permanent worker.
+Schedule::command('queue:work --stop-when-empty --max-time=55')->everyMinute()->withoutOverlapping(5)->runInBackground();

@@ -54,7 +54,11 @@ return new class extends Migration
 
         // 4. Housekeeping & Folio Item Optimizations
         Schema::table('housekeeping_tasks', function (Blueprint $table) {
-            $table->index(['hotel_id', 'status', 'scheduled_date'], 'idx_hk_hotel_status_date');
+            if (Schema::hasColumn('housekeeping_tasks', 'scheduled_date')) {
+                $table->index(['hotel_id', 'status', 'scheduled_date'], 'idx_hk_hotel_status_date');
+            } else {
+                $table->index(['hotel_id', 'status', 'created_at'], 'idx_hk_hotel_status_created');
+            }
         });
 
         Schema::table('folio_items', function (Blueprint $table) {

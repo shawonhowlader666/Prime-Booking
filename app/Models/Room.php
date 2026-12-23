@@ -44,7 +44,7 @@ class Room extends Model
 
     public function currentReservation(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
-        return $this->hasOne(Reservation::class)->whereIn('status', ['CHECKED_IN', 'CONFIRMED'])->latestOfMany();
+        return $this->hasOne(Reservation::class)->where('status', 'CHECKED_IN');
     }
 
     public function housekeepingTasks(): HasMany

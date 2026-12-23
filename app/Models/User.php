@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\DateOnly;
 use App\Traits\BelongsToTenant;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -45,6 +46,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'salary',
     ];
 
     /**
@@ -56,7 +58,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
-            'joining_date' => 'date',
+            'joining_date' => DateOnly::class,
             'salary' => 'decimal:2',
             'password' => 'hashed',
             'is_active' => 'boolean',
@@ -91,30 +93,5 @@ class User extends Authenticatable
     public function payrolls(): HasMany
     {
         return $this->hasMany(Payroll::class);
-    }
-
-    public function isSuperAdmin(): bool
-    {
-        return $this->role === 'SUPERADMIN';
-    }
-
-    public function isHotelOwner(): bool
-    {
-        return in_array($this->role, ['SUPERADMIN', 'HOTEL_OWNER'], true);
-    }
-
-    public function isManager(): bool
-    {
-        return in_array($this->role, ['SUPERADMIN', 'HOTEL_OWNER', 'MANAGER'], true);
-    }
-
-    public function isReceptionist(): bool
-    {
-        return in_array($this->role, ['SUPERADMIN', 'HOTEL_OWNER', 'MANAGER', 'RECEPTIONIST'], true);
-    }
-
-    public function isHousekeeper(): bool
-    {
-        return $this->role === 'HOUSEKEEPER';
     }
 }

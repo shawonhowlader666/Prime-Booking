@@ -3,28 +3,26 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\SupportLogin;
+use App\Models\User;
+use App\Services\AuditService;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    /**
-     * Show the staff login page.
-     */
-    public function showLogin(): View|RedirectResponse
+    public function showLogin(): View
     {
-        if (Auth::check()) {
-            return redirect()->route('dashboard');
-        }
-
         return view('pages.signin');
     }
 
-    /**
-     * Handle an authentication attempt.
-     */
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
@@ -32,65 +30,97 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $remember = $request->boolean('remember');
-
-        if (Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password'], 'is_active' => true], $remember)) {
-            $request->session()->regenerate();
-
-            return redirect()->intended(route('dashboard'))
-                ->with('success', 'Welcome back, ' . Auth::user()->name . '!');
+        if (! Auth::attempt([...$credentials, 'is_active' => true], $request->boolean('remember'))) {
+            return back()->withErrors([
+                'email' => 'The email or password is wrong, or the account is off.',
+            ])->onlyInput('email');
         }
 
-        return back()->withErrors([
-            'email' => 'The provided credentials do not match our records or account is inactive.',
-        ])->onlyInput('email');
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('dashboard'))->with('success', __('Welcome, :name.', ['name' => Auth::user()->name]));
     }
 
-    /**
-     * Handle registration for new property owner.
-     */
-    public function register(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'first_name' => ['required', 'string', 'max:100'],
-            'last_name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
-        ]);
-
-        $hotel = \App\Models\Hotel::firstOrCreate(['slug' => 'default-hotel-prime'], [
-            'name' => 'Prime Grand Hotel & Suites',
-            'code' => 'PGH-01',
-            'email' => $validated['email'],
-            'phone' => '+1 800-555-0199',
-            'address' => '100 Enterprise Boulevard',
-            'is_active' => true,
-        ]);
-
-        $user = \App\Models\User::create([
-            'hotel_id' => $hotel->id,
-            'name' => $validated['first_name'] . ' ' . $validated['last_name'],
-            'email' => $validated['email'],
-            'password' => \Illuminate\Support\Facades\Hash::make($validated['password']),
-            'role' => 'SUPERADMIN',
-            'is_active' => true,
-        ]);
-
-        Auth::login($user);
-
-        return redirect()->route('dashboard')->with('success', 'Registration successful! Welcome to Prime-PMS.');
-    }
-
-    /**
-     * Log the user out of the application.
-     */
     public function logout(Request $request): RedirectResponse
     {
-        Auth::logout();
-
+        Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('success', 'You have been logged out successfully.');
+        return redirect()->route('login')->with('success', 'You are signed out.');
+    }
+
+    public function showForgotPassword(): View
+    {
+        return view('pages.password-reset');
+    }
+
+    public function sendResetLink(Request $request): RedirectResponse
+    {
+        $request->validate(['email' => 'required|email']);
+        Password::sendResetLink(['email' => $request->input('email'), 'is_active' => true]);
+
+        // The same answer whether or not the address exists, so accounts cannot be guessed.
+        return back()->with('success', 'If this email has an account, a reset link is on its way.');
+    }
+
+    public function showResetPassword(Request $request, string $token): View
+    {
+        return view('pages.password-new', ['token' => $token, 'email' => (string) $request->query('email')]);
+    }
+
+    public function resetPassword(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'token' => 'required|string',
+            'email' => 'required|email',
+            'password' => ['required', 'confirmed', PasswordRule::defaults()],
+        ]);
+
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function (User $user, string $password) {
+                $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+                $user->tokens()->delete();
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+                event(new PasswordReset($user));
+            },
+        );
+
+        return $status === Password::PASSWORD_RESET
+            ? redirect()->route('login')->with('success', 'Your password is saved. You can sign in now.')
+            : back()->withErrors(['email' => 'This link has expired or was already used. Ask for a new one.'])->onlyInput('email');
+    }
+
+    /** The Prime Booking support link asks for one click, so link previews cannot use it up. */
+    public function showSupportLogin(string $token): View
+    {
+        return view('pages.support-enter', ['token' => $token]);
+    }
+
+    public function supportLogin(Request $request, string $token): RedirectResponse
+    {
+        $login = DB::transaction(function () use ($token) {
+            $login = SupportLogin::where('token_hash', hash('sha256', $token))->whereNull('used_at')
+                ->where('expires_at', '>', now())->lockForUpdate()->first();
+            $login?->update(['used_at' => now()]);
+
+            return $login;
+        });
+        $owner = $login ? User::withoutGlobalScopes()->where('hotel_id', $login->hotel_id)->where('role', 'HOTEL_OWNER')
+            ->where('is_active', true)->oldest('id')->first() : null;
+
+        if (! $owner) {
+            return redirect()->route('login')->withErrors(['email' => 'This link has expired. Open the hotel again from Prime Booking.']);
+        }
+
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        Auth::guard('web')->login($owner);
+        $request->session()->regenerate();
+        $request->session()->put('support_actor', $login->actor);
+        AuditService::log($login->hotel_id, 'SUPPORT_LOGIN', $login, newValues: ['actor' => $login->actor, 'reason' => $login->reason]);
+
+        return redirect()->route('dashboard')->with('success', __('Opened :hotel as :person.', ['hotel' => $login->hotel->name, 'person' => $login->actor]));
     }
 }

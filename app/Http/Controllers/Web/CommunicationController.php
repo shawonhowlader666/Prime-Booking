@@ -3,107 +3,95 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\Hotel;
+use App\Models\CalendarEvent;
+use App\Models\InternalEmail;
+use App\Models\User;
 use App\Services\CommunicationHubService;
-use Illuminate\Http\JsonResponse;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class CommunicationController extends Controller
 {
-    public function __construct(
-        protected CommunicationHubService $commService
-    ) {}
-
-    private function getHotelId(): int
-    {
-        return auth()->user()?->hotel_id ?? Hotel::value('id') ?? 1;
-    }
+    public function __construct(private readonly CommunicationHubService $hub) {}
 
     public function chat(Request $request): View
     {
-        $hotelId = $this->getHotelId();
-        $userId = auth()->id() ?? 1;
-        $chatData = $this->commService->getChatData($hotelId, $userId);
-
-        return view('pages.chat', $chatData);
+        return view('pages.chat', $this->hub->conversation($request->user(), $request->integer('with') ?: null));
     }
 
     public function sendChatMessage(Request $request): RedirectResponse
     {
-        $hotelId = $this->getHotelId();
-        $userId = auth()->id() ?? 1;
+        $data = $request->validate(['receiver_id' => 'nullable|integer|tenant_exists:users', 'message' => 'required|string|max:1000']);
+        $this->hub->say($request->user(), isset($data['receiver_id']) ? (int) $data['receiver_id'] : null, $data['message']);
 
-        $validated = $request->validate([
-            'receiver_id' => 'nullable|integer',
-            'message' => 'required|string|max:1000',
-        ]);
-
-        $this->commService->sendChatMessage($hotelId, $userId, $validated['receiver_id'] ?? null, $validated['message']);
-
-        return redirect()->back()->with('success', 'Message sent successfully.');
+        return redirect()->route('chat', array_filter(['with' => $data['receiver_id'] ?? null]));
     }
 
     public function inbox(Request $request): View
     {
-        $hotelId = $this->getHotelId();
-        $folder = $request->get('folder', 'inbox');
-        $emails = $this->commService->getInboxEmails($hotelId, $folder);
+        $folder = in_array($request->query('folder'), ['sent', 'trash'], true) ? $request->query('folder') : 'inbox';
 
-        return view('pages.inbox', compact('emails', 'folder'));
+        return view('pages.inbox', [
+            'folder' => $folder,
+            'emails' => $this->hub->mail($request->user(), $folder)->paginate(20)->withQueryString(),
+            'staff' => User::where('is_active', true)->whereKeyNot($request->user()->id)->orderBy('name')->get(['id', 'name', 'email']),
+        ]);
     }
 
     public function sendEmail(Request $request): RedirectResponse
     {
-        $hotelId = $this->getHotelId();
-        $userId = auth()->id() ?? 1;
-
-        $validated = $request->validate([
-            'to' => 'required|string|max:255',
+        $data = $request->validate([
+            'to' => ['required', 'email', Rule::exists('users', 'email')->where('hotel_id', $this->hotelId())->where('is_active', true)],
             'subject' => 'required|string|max:255',
-            'body' => 'required|string',
-        ]);
+            'body' => 'required|string|max:10000',
+        ], ['to.exists' => 'Choose someone who works at this hotel.']);
+        $this->hub->sendMail($request->user(), $data['to'], $data['subject'], $data['body']);
 
-        $this->commService->sendEmail($hotelId, $userId, $validated['to'], $validated['subject'], $validated['body']);
+        return back()->with('success', 'Message sent.');
+    }
 
-        return redirect()->back()->with('success', 'Email dispatched successfully.');
+    public function trashEmail(Request $request, int $id): RedirectResponse
+    {
+        $mail = InternalEmail::where('recipient_email', $request->user()->email)->findOrFail($id);
+        $mail->update(['is_trash' => ! $mail->is_trash]);
+
+        return back()->with('success', $mail->is_trash ? 'Moved to bin.' : 'Restored.');
     }
 
     public function calendar(Request $request): View
     {
-        $hotelId = $this->getHotelId();
-        $userId = auth()->id() ?? 1;
-        $events = $this->commService->getCalendarEvents($hotelId, $userId);
+        $request->validate(['month' => 'nullable|date_format:Y-m']);
+        $first = CarbonImmutable::parse($request->query('month', now()->format('Y-m')).'-01');
 
-        return view('pages.calendar', compact('events'));
+        return view('pages.calendar', [
+            'first' => $first,
+            'events' => CalendarEvent::with('user:id,name')->where('start_time', '>=', $first)->where('start_time', '<', $first->addMonth())
+                ->orderBy('start_time')->get()->groupBy(fn ($e) => $e->start_time->toDateString()),
+        ]);
     }
 
     public function createCalendarEvent(Request $request): RedirectResponse
     {
-        $hotelId = $this->getHotelId();
-        $userId = auth()->id() ?? 1;
-
-        $validated = $request->validate([
+        $data = $request->validate([
             'title' => 'required|string|max:200',
-            'event_type' => 'nullable|string|max:50',
+            'event_type' => 'required|in:MEETING,EVENT,MAINTENANCE,TRAINING,OTHER',
             'start_time' => 'required|date',
-            'end_time' => 'nullable|date',
-            'description' => 'nullable|string',
+            'end_time' => 'nullable|date|after_or_equal:start_time',
+            'description' => 'nullable|string|max:2000',
         ]);
+        CalendarEvent::create([...$data, 'hotel_id' => $this->hotelId(), 'user_id' => $request->user()->id]);
 
-        $this->commService->createCalendarEvent($hotelId, $userId, $validated);
-
-        return redirect()->back()->with('success', 'Event scheduled successfully.');
+        return back()->with('success', 'Event saved.');
     }
 
-    public function blog(): View
+    public function destroyCalendarEvent(CalendarEvent $event): RedirectResponse
     {
-        return view('pages.blog');
-    }
+        abort_unless($event->user_id === auth()->id() || auth()->user()->can('settings.manage'), 403);
+        $event->delete();
 
-    public function filemanager(): View
-    {
-        return view('pages.filemanager');
+        return back()->with('success', 'Event removed.');
     }
 }

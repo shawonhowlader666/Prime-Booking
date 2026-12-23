@@ -14,15 +14,10 @@ class CabApiController extends Controller
         protected CabService $cabService
     ) {}
 
-    private function getHotelId(Request $request): int
-    {
-        return $request->user()?->hotel_id ?? 1;
-    }
-
     public function cabs(Request $request): JsonResponse
     {
-        $hotelId = $this->getHotelId($request);
-        $cabs = $this->cabService->getCabs($hotelId, $request->get('search'), $request->integer('per_page', 20));
+        $hotelId = $this->hotelId();
+        $cabs = $this->cabService->getCabs($hotelId, $request->get('search'), min(100, max(1, $request->integer('per_page', 20))));
 
         return response()->json([
             'success' => true,
@@ -37,8 +32,8 @@ class CabApiController extends Controller
 
     public function bookings(Request $request): JsonResponse
     {
-        $hotelId = $this->getHotelId($request);
-        $bookings = $this->cabService->getBookings($hotelId, $request->get('search'), $request->integer('per_page', 20));
+        $hotelId = $this->hotelId();
+        $bookings = $this->cabService->getBookings($hotelId, $request->get('search'), min(100, max(1, $request->integer('per_page', 20))));
 
         return response()->json([
             'success' => true,
@@ -53,10 +48,10 @@ class CabApiController extends Controller
 
     public function book(Request $request): JsonResponse
     {
-        $hotelId = $this->getHotelId($request);
+        $hotelId = $this->hotelId();
 
         $validated = $request->validate([
-            'cab_id' => 'required|exists:cabs,id',
+            'cab_id' => 'required|tenant_exists:cabs',
             'customer_name' => 'required|string|max:150',
             'customer_phone' => 'nullable|string|max:30',
             'driver_name' => 'nullable|string|max:100',
@@ -64,7 +59,7 @@ class CabApiController extends Controller
             'booking_date' => 'nullable|date',
             'booking_time' => 'nullable|string',
             'fare_amount' => 'nullable|numeric|min:0',
-            'reservation_id' => 'nullable|exists:reservations,id',
+            'reservation_id' => 'nullable|tenant_exists:reservations',
             'post_to_room' => 'nullable|boolean',
         ]);
 

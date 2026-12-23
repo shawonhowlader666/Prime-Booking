@@ -26,7 +26,7 @@ class AuthController extends Controller
             ]);
         }
 
-        if (!$user->is_active) {
+        if (! $user->is_active || ! $user->hotel || $user->hotel->archived_at) {
             return response()->json([
                 'success' => false,
                 'message' => 'Your account is deactivated. Contact your hotel administrator.',
@@ -73,7 +73,10 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        $token = $request->user()->currentAccessToken();
+        if ($token instanceof \Laravel\Sanctum\PersonalAccessToken) {
+            $token->delete();
+        }
 
         return response()->json([
             'success' => true,

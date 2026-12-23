@@ -1,0 +1,1 @@
+<x-lone title="You cannot open this page"><p class="muted">{{ __('Your role does not include it. Ask the hotel owner.') }}</p><a class="btn go" href="{{ url('/') }}">{{ __('Go to start') }}</a></x-lone>

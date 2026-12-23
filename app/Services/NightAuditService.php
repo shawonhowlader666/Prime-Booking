@@ -2,142 +2,100 @@
 
 namespace App\Services;
 
-use App\Models\AuditLog;
-use App\Models\Folio;
 use App\Models\FolioItem;
 use App\Models\Hotel;
 use App\Models\Reservation;
-use Carbon\Carbon;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
+/**
+ * Closes a business day: makes sure every guest who slept in the hotel has a room charge for
+ * that night, and lists what the front desk must follow up. Safe to run again for the same day.
+ */
 class NightAuditService
 {
-    /**
-     * Execute the Night Audit process for a specific hotel and business date.
-     */
+    public function __construct(
+        private readonly FolioBillingService $billing,
+        private readonly TenantContext $tenant,
+    ) {}
+
     public function runAudit(Hotel $hotel, ?string $businessDate = null): array
     {
-        $auditDate = $businessDate ? Carbon::parse($businessDate)->toDateString() : Carbon::yesterday()->toDateString();
+        $date = ($businessDate ? CarbonImmutable::parse($businessDate) : CarbonImmutable::yesterday())->toDateString();
 
-        Log::info("Starting Night Audit for Hotel: {$hotel->name} (Code: {$hotel->code}) on Date: {$auditDate}");
+        return $this->tenant->runFor($hotel, function () use ($hotel, $date) {
+            $posted = ['room' => 0, 'tax' => 0.0, 'service' => 0.0];
 
-        return DB::transaction(function () use ($hotel, $auditDate) {
-            $postedRoomCharges = 0;
-            $totalTaxPosted = 0.00;
-            $totalServiceChargePosted = 0.00;
-            $overdueReservations = 0;
+            $inHouse = Reservation::where('status', 'CHECKED_IN')
+                ->where('check_in_date', '<=', $date)
+                ->where('check_out_date', '>', $date);
+            $inHouseCount = (clone $inHouse)->count();
 
-            // 1. Fetch all active in-house reservations
-            $inHouseReservations = Reservation::where('hotel_id', $hotel->id)
-                ->where('status', 'CHECKED_IN')
-                ->where('check_in_date', '<=', $auditDate)
-                ->where('check_out_date', '>', $auditDate)
-                ->with(['folio', 'roomType', 'room'])
-                ->get();
-
-            foreach ($inHouseReservations as $res) {
-                if (!$res->folio) {
-                    continue;
+            (clone $inHouse)->with(['roomType', 'room'])->chunkById(200, function ($reservations) use ($hotel, $date, &$posted) {
+                foreach ($reservations as $reservation) {
+                    // One guest per transaction, so a problem with one bill does not undo the others.
+                    $added = DB::transaction(fn () => $this->chargeNight($hotel, $reservation, $date));
+                    $posted['room'] += $added['room'];
+                    $posted['tax'] += $added['tax'];
+                    $posted['service'] += $added['service'];
                 }
+            });
 
-                $folio = $res->folio;
-
-                // Check if room charge for this specific night is already posted to prevent duplicate charges
-                $alreadyPosted = FolioItem::where('folio_id', $folio->id)
-                    ->where('item_type', 'ROOM_CHARGE')
-                    ->where('description', 'like', "%Night of {$auditDate}%")
-                    ->exists();
-
-                if (!$alreadyPosted) {
-                    $nightlyRate = $res->roomType?->base_price ?? 0;
-                    if ($nightlyRate <= 0) {
-                        $nightsCount = max(1, Carbon::parse($res->check_in_date)->diffInDays(Carbon::parse($res->check_out_date)));
-                        $nightlyRate = $res->total_amount / $nightsCount;
-                    }
-
-                    // 1. Post Room Night Charge
-                    FolioItem::create([
-                        'hotel_id' => $hotel->id,
-                        'folio_id' => $folio->id,
-                        'item_type' => 'ROOM_CHARGE',
-                        'description' => "Room Night Tariff ({$res->room?->room_number}) - Night of {$auditDate}",
-                        'unit_price' => $nightlyRate,
-                        'quantity' => 1,
-                        'total_amount' => $nightlyRate,
-                        'posted_at' => now(),
-                    ]);
-                    $postedRoomCharges++;
-
-                    // 2. Post Service Charge if configured
-                    if ($hotel->service_charge_percentage > 0) {
-                        $serviceAmount = round(($nightlyRate * $hotel->service_charge_percentage) / 100, 2);
-                        FolioItem::create([
-                            'hotel_id' => $hotel->id,
-                            'folio_id' => $folio->id,
-                            'item_type' => 'SERVICE_CHARGE',
-                            'description' => "Service Charge ({$hotel->service_charge_percentage}%) for {$auditDate}",
-                            'unit_price' => $serviceAmount,
-                            'quantity' => 1,
-                            'total_amount' => $serviceAmount,
-                            'posted_at' => now(),
-                        ]);
-                        $totalServiceChargePosted += $serviceAmount;
-                    }
-
-                    // 3. Post VAT/Tax if configured
-                    if ($hotel->tax_percentage > 0) {
-                        $taxAmount = round(($nightlyRate * $hotel->tax_percentage) / 100, 2);
-                        FolioItem::create([
-                            'hotel_id' => $hotel->id,
-                            'folio_id' => $folio->id,
-                            'item_type' => 'TAX',
-                            'description' => "Tax/VAT ({$hotel->tax_percentage}%) for {$auditDate}",
-                            'unit_price' => $taxAmount,
-                            'quantity' => 1,
-                            'total_amount' => $taxAmount,
-                            'posted_at' => now(),
-                        ]);
-                        $totalTaxPosted += $taxAmount;
-                    }
-
-                    $folio->recalculateBalance();
-
-                    $res->total_amount = $folio->total_charges;
-                    $res->balance_amount = $folio->balance;
-                    $res->save();
-                }
-            }
-
-            // 2. Check for overdue reservations (expected checkout before audit date, but still status CHECKED_IN)
-            $overdueList = Reservation::where('hotel_id', $hotel->id)
-                ->where('status', 'CHECKED_IN')
-                ->where('check_out_date', '<=', $auditDate)
-                ->get();
-            $overdueReservations = $overdueList->count();
-
-            // 3. Create High-Level Audit Log
             $summary = [
-                'audit_date' => $auditDate,
-                'in_house_count' => $inHouseReservations->count(),
-                'room_charges_posted' => $postedRoomCharges,
-                'total_tax_posted' => $totalTaxPosted,
-                'total_service_charge_posted' => $totalServiceChargePosted,
-                'overdue_reservations' => $overdueReservations,
+                'audit_date' => $date,
+                'in_house_count' => $inHouseCount,
+                'room_charges_posted' => $posted['room'],
+                'total_tax_posted' => round($posted['tax'], 2),
+                'total_service_charge_posted' => round($posted['service'], 2),
+                'overdue_reservations' => Reservation::where('status', 'CHECKED_IN')->where('check_out_date', '<=', $date)->count(),
+                'missed_arrivals' => Reservation::where('status', 'CONFIRMED')->where('check_in_date', '<=', $date)->count(),
+                'room_revenue' => round((float) FolioItem::where('item_type', 'ROOM_CHARGE')->where('service_date', $date)
+                    ->whereHas('folio.reservation', fn ($q) => $q->whereIn('status', ['CHECKED_IN', 'CHECKED_OUT']))
+                    ->sum('total_amount'), 2),
                 'completed_at' => now()->toIso8601String(),
             ];
 
-            AuditLog::create([
-                'hotel_id' => $hotel->id,
-                'action' => 'NIGHT_AUDIT_EXECUTED',
-                'entity_type' => Hotel::class,
-                'entity_id' => $hotel->id,
-                'new_values' => $summary,
-                'ip_address' => '127.0.0.1 (CLI/Scheduler)',
-                'user_agent' => 'Prime-PMS Night Audit Daemon',
-            ]);
+            AuditService::log($hotel->id, 'NIGHT_AUDIT_EXECUTED', $hotel, newValues: $summary);
 
             return $summary;
         });
+    }
+
+    /** @return array{room: int, tax: float, service: float} what was added for this night */
+    private function chargeNight(Hotel $hotel, Reservation $reservation, string $date): array
+    {
+        $nothing = ['room' => 0, 'tax' => 0.0, 'service' => 0.0];
+        $folio = $this->billing->openFolio($reservation);
+        $roomCharges = $folio->items()->where('item_type', 'ROOM_CHARGE');
+
+        // Already charged for this night, or an older booking whose whole stay is one line.
+        if ($folio->status !== 'OPEN'
+            || (clone $roomCharges)->where('service_date', $date)->exists()
+            || (clone $roomCharges)->whereNull('service_date')->where('description', 'like', 'Room Tariff for %')->exists()) {
+            return $nothing;
+        }
+
+        $rate = (float) $reservation->roomType->base_price;
+        $service = round($rate * (float) $hotel->service_charge_percentage / 100, 2);
+        $tax = round($rate * (float) $hotel->tax_percentage / 100, 2);
+        $night = CarbonImmutable::parse($date)->format('d M Y');
+
+        foreach ([
+            ['ROOM_CHARGE', "Room {$reservation->room?->room_number}, night of {$night}", $rate],
+            ['SERVICE_CHARGE', "Service charge {$hotel->service_charge_percentage}%, {$night}", $service],
+            ['TAX', "VAT {$hotel->tax_percentage}%, {$night}", $tax],
+        ] as [$type, $description, $amount]) {
+            if ($amount > 0) {
+                $this->billing->addItem($folio, [
+                    'item_type' => $type,
+                    'description' => $description,
+                    'unit_price' => $amount,
+                    'service_date' => $date,
+                ]);
+            }
+        }
+
+        return ['room' => 1, 'tax' => $tax, 'service' => $service];
     }
 }

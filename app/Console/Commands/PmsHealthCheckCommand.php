@@ -2,61 +2,42 @@
 
 namespace App\Console\Commands;
 
-use App\Models\AuditLog;
 use App\Models\Folio;
 use App\Models\Hotel;
 use App\Models\InventoryItem;
-use App\Models\Payment;
 use App\Models\Reservation;
-use App\Models\Room;
-use App\Models\User;
+use App\Models\SyncEvent;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class PmsHealthCheckCommand extends Command
 {
     protected $signature = 'pms:health';
-    protected $description = 'Perform deep core enterprise diagnostics on PMS database, multi-tenancy, and financial ledgers';
+
+    protected $description = 'Look for wrong data: bills that do not add up, rooms booked twice, negative stock, failed messages';
 
     public function handle(): int
     {
-        $this->info('===============================================================');
-        $this->info('        PRIME CLOUD PMS - ENTERPRISE CORE SYSTEM HEALTH       ');
-        $this->info('===============================================================');
+        $paid = "(SELECT COALESCE(SUM(amount), 0) FROM payments WHERE payments.folio_id = folios.id AND payments.status = 'SUCCESS')";
+        $charged = '(SELECT COALESCE(SUM(total_amount), 0) FROM folio_items WHERE folio_items.folio_id = folios.id)';
+        $today = today()->toDateString();
 
-        // 1. Database & Latency Test
-        $start = microtime(true);
-        $tables = Schema::getTableListing();
-        $dbLatency = round((microtime(true) - $start) * 1000, 2);
+        $problems = [
+            'Bills that do not add up' => Folio::withoutGlobalScopes()->whereRaw("ABS({$charged} - {$paid} - balance) > 0.009")->count(),
+            'Rooms booked twice for the same night' => DB::table('reservations as a')->join('reservations as b', fn ($join) => $join
+                ->on('a.room_id', '=', 'b.room_id')->on('a.id', '<', 'b.id')
+                ->on('a.check_in_date', '<', 'b.check_out_date')->on('b.check_in_date', '<', 'a.check_out_date'))
+                ->whereIn('a.status', Reservation::HOLDS_ROOM)->whereIn('b.status', Reservation::HOLDS_ROOM)
+                ->where('a.check_out_date', '>', $today)->where('b.check_out_date', '>', $today)->count(),
+            'Online bookings without a free room' => Reservation::withoutGlobalScopes()->where('status', 'CONFIRMED')->where('is_overbooked', true)->count(),
+            'Items with negative stock' => InventoryItem::withoutGlobalScopes()->where('current_stock', '<', 0)->count(),
+            'Failed messages in 24 hours' => SyncEvent::withoutGlobalScopes()->where('status', 'FAILED')->where('created_at', '>=', now()->subDay())->count(),
+            'Failed jobs' => DB::table('failed_jobs')->count(),
+        ];
 
-        $this->table(
-            ['Core Subsystem', 'Status', 'Metrics / Details'],
-            [
-                ['Database Engine', 'ACTIVE', "SQLite ({$dbLatency}ms latency, " . count($tables) . " tables)"],
-                ['Multi-Tenancy Engine', 'ACTIVE', Hotel::count() . ' Hotels, ' . User::count() . ' Staff registered'],
-                ['Physical Room Inventory', 'ACTIVE', Room::count() . ' Total Units (' . Room::where('status', 'AVAILABLE')->count() . ' Available)'],
-                ['Reservation & Folio Engine', 'ACTIVE', Reservation::count() . ' Bookings, ' . Folio::count() . ' Stay Accounts'],
-                ['Payment Ledger', 'ACTIVE', Payment::count() . ' Transactions (৳' . number_format(Payment::where('status', 'SUCCESS')->sum('amount'), 2) . ' Total)'],
-                ['Stock Ledger & Valuation', 'ACTIVE', InventoryItem::count() . ' Items (৳' . number_format(InventoryItem::sum(DB::raw('current_stock * purchase_price')), 2) . ' Value)'],
-                ['Audit Trail System', 'ACTIVE', AuditLog::count() . ' Immutable security logs recorded'],
-            ]
-        );
+        $this->info('Hotels: '.Hotel::whereNull('archived_at')->count());
+        $this->table(['Check', 'Found'], collect($problems)->map(fn ($count, $name) => [$name, $count])->values()->all());
 
-        // 2. Financial Balance Integrity Verification
-        $unbalancedFolios = Folio::whereRaw('ABS((total_charges - total_payments) - balance) > 0.01')->count();
-        if ($unbalancedFolios === 0) {
-            $this->info("\n[✓] Financial Ledger Exactness: 100% BALANCED (Zero debit/credit discrepancies)");
-        } else {
-            $this->error("\n[!] Discrepancy: {$unbalancedFolios} folios require reconciliation");
-        }
-
-        // 3. Concurrency & Multi-Tenant Isolation
-        $this->info("[✓] Concurrency Pessimistic Locking: ARMORED");
-        $this->info("[✓] ISO 27001 Audit Compliance: ENABLED");
-        $this->info("[✓] RESTful Sanctum Bearer Token Engine: ACTIVE (v1 API)");
-        $this->info("===============================================================\n");
-
-        return 0;
+        return array_sum($problems) === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

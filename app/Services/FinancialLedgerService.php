@@ -18,38 +18,26 @@ class FinancialLedgerService
      */
     public function getTransactions(int $hotelId, ?string $search = null, int $perPage = 20): LengthAwarePaginator
     {
-        return Payment::withoutGlobalScopes()
-            ->with(['reservation.guest', 'reservation.room', 'folio'])
+        return Payment::with(['reservation.guest', 'reservation.room', 'folio', 'processedBy'])
             ->where('hotel_id', $hotelId)
-            ->when($search, function ($q) use ($search) {
-                $q->where('transaction_reference', 'like', "%{$search}%")
-                  ->orWhereHas('reservation.guest', fn($g) => $g->where('first_name', 'like', "%{$search}%")->orWhere('last_name', 'like', "%{$search}%"));
-            })
+            ->when($search, fn ($q) => $q->where(fn ($any) => $any
+                ->where('transaction_reference', 'like', "%{$search}%")
+                ->orWhereHas('reservation', fn ($r) => $r->where('reservation_code', 'like', "%{$search}%"))
+                ->orWhereHas('reservation.guest', fn ($g) => $g->where(fn ($n) => $n->where('first_name', 'like', "%{$search}%")->orWhere('last_name', 'like', "%{$search}%")))))
             ->latest()
             ->paginate($perPage);
     }
 
-    /**
-     * Get aggregate transaction statistics (Bills, Food, Utility, Shopping/Extras).
-     */
+    /** This month: money received by method, and what was charged by kind. */
     public function getTransactionKpis(int $hotelId): array
     {
-        $totalPayments = Payment::withoutGlobalScopes()->where('hotel_id', $hotelId)->where('status', 'SUCCESS')->sum('amount');
-        
-        $foodCharges = FolioItem::withoutGlobalScopes()->whereHas('folio', fn($f) => $f->where('hotel_id', $hotelId))
-            ->where('item_type', 'like', '%FOOD%')
-            ->sum('total_price');
+        $from = now()->startOfMonth();
+        $received = Payment::where('hotel_id', $hotelId)->where('status', 'SUCCESS')->where('created_at', '>=', $from)
+            ->selectRaw('payment_method, SUM(amount) as total')->groupBy('payment_method')->pluck('total', 'payment_method')->map(fn ($v) => (float) $v);
+        $charged = FolioItem::where('hotel_id', $hotelId)->where('posted_at', '>=', $from)
+            ->selectRaw('item_type, SUM(total_amount) as total')->groupBy('item_type')->orderByDesc('total')->pluck('total', 'item_type')->map(fn ($v) => (float) $v);
 
-        $amenityCharges = FolioItem::withoutGlobalScopes()->whereHas('folio', fn($f) => $f->where('hotel_id', $hotelId))
-            ->whereIn('item_type', ['AMENITY', 'CAB_SERVICE', 'LAUNDRY'])
-            ->sum('total_price');
-
-        return [
-            'total_bill' => (float) $totalPayments,
-            'food' => (float) $foodCharges,
-            'utility' => (float) ($totalPayments * 0.05), // Estimated tax/utility share
-            'shopping' => (float) $amenityCharges,
-        ];
+        return ['received_total' => round($received->sum(), 2), 'received' => $received, 'charged' => $charged];
     }
 
     /**
@@ -65,16 +53,18 @@ class FinancialLedgerService
      */
     public function saveGateway(int $hotelId, string $gateway, array $data): HotelPaymentGateway
     {
+        // A secret left empty in the form keeps the saved one: it is never sent back to the browser.
+        $secrets = array_filter(['secret_key' => $data['secret_key'] ?? null, 'webhook_secret' => $data['webhook_secret'] ?? null], filled(...));
+
         return HotelPaymentGateway::updateOrCreate(
             ['hotel_id' => $hotelId, 'gateway' => strtoupper($gateway)],
             [
                 'is_enabled' => $data['is_enabled'] ?? false,
                 'environment' => $data['environment'] ?? 'sandbox',
-                'currency_code' => $data['currency_code'] ?? 'USD',
+                'currency_code' => $data['currency_code'] ?? 'BDT',
                 'endpoint_url' => $data['endpoint_url'] ?? null,
                 'publishable_key' => $data['publishable_key'] ?? null,
-                'secret_key' => $data['secret_key'] ?? null,
-                'webhook_secret' => $data['webhook_secret'] ?? null,
+                ...$secrets,
             ]
         );
     }
@@ -90,10 +80,12 @@ class FinancialLedgerService
         ?string $paymentStatus = null,
         int $perPage = 20
     ): LengthAwarePaginator {
-        return Reservation::with(['guest', 'room.roomType', 'folio.payments'])
+        return Reservation::with(['guest', 'room.roomType', 'agent'])
             ->where('hotel_id', $hotelId)
-            ->when($from, fn($q) => $q->whereDate('check_in_date', '>=', $from))
-            ->when($to, fn($q) => $q->whereDate('check_out_date', '<=', $to))
+            ->when($from, fn($q) => $q->where('check_in_date', '>=', $from))
+            ->when($to, fn($q) => $q->where('check_out_date', '<=', $to))
+            ->when($paymentStatus === 'PAID', fn ($q) => $q->where('balance_amount', '<=', 0))
+            ->when($paymentStatus === 'DUE', fn ($q) => $q->where('balance_amount', '>', 0))
             ->when($bookingStatus, fn($q) => $q->where('status', $bookingStatus))
             ->latest()
             ->paginate($perPage);

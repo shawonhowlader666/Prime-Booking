@@ -3,10 +3,9 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\Hotel;
+use App\Models\HousekeepingChecklist;
 use App\Models\Room;
 use App\Models\RoomType;
-use App\Models\User;
 use App\Services\HousekeepingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,16 +17,12 @@ class HousekeepingController extends Controller
         protected HousekeepingService $housekeepingService
     ) {}
 
-    private function getHotelId(): int
-    {
-        return auth()->user()?->hotel_id ?? Hotel::value('id') ?? 1;
-    }
-
     public function assignRoom(Request $request): View
     {
-        $hotelId = $this->getHotelId();
-        $rooms = Room::with('roomType')->where('hotel_id', $hotelId)->get();
-        $housekeepers = User::where('hotel_id', $hotelId)->get();
+        $hotelId = $this->hotelId();
+        $rooms = Room::with('roomType')->where('hotel_id', $hotelId)->where('is_active', true)
+            ->orderByRaw("CASE cleanliness WHEN 'DIRTY' THEN 0 WHEN 'CLEANING' THEN 1 ELSE 2 END")->orderBy('room_number')->get();
+        $housekeepers = $this->housekeepingService->cleaners($hotelId);
         $roomTypes = RoomType::where('hotel_id', $hotelId)->get();
 
         return view('pages.housekeeping-assign-room', compact('rooms', 'housekeepers', 'roomTypes'));
@@ -35,12 +30,12 @@ class HousekeepingController extends Controller
 
     public function storeAssignment(Request $request): RedirectResponse
     {
-        $hotelId = $this->getHotelId();
+        $hotelId = $this->hotelId();
 
         $validated = $request->validate([
-            'assigned_to_user_id' => 'required|exists:users,id',
+            'assigned_to_user_id' => 'required|tenant_exists:users',
             'room_ids' => 'required|array',
-            'room_ids.*' => 'exists:rooms,id',
+            'room_ids.*' => 'tenant_exists:rooms',
             'priority' => 'nullable|string|in:LOW,MEDIUM,HIGH,URGENT',
         ]);
 
@@ -52,12 +47,12 @@ class HousekeepingController extends Controller
             ]);
         }
 
-        return redirect()->back()->with('success', 'Rooms successfully assigned for housekeeping!');
+        return redirect()->back()->with('success', 'Rooms assigned.');
     }
 
     public function roomCleaning(Request $request): View
     {
-        $hotelId = $this->getHotelId();
+        $hotelId = $this->hotelId();
         $tasks = $this->housekeepingService->getTasks($hotelId, $request->get('search'), $request->get('status'), 20);
 
         return view('pages.housekeeping-roomcleaning', compact('tasks'));
@@ -65,59 +60,15 @@ class HousekeepingController extends Controller
 
     public function completeCleaning(int $taskId): RedirectResponse
     {
-        $hotelId = $this->getHotelId();
+        $hotelId = $this->hotelId();
         $this->housekeepingService->completeTask($hotelId, $taskId);
 
-        return redirect()->back()->with('success', 'Room marked Clean and task completed!');
-    }
-
-    public function checklist(Request $request): View
-    {
-        $hotelId = $this->getHotelId();
-        $checklists = $this->housekeepingService->getChecklists($hotelId, $request->get('type'));
-
-        return view('pages.housekeeping-Checklist', compact('checklists'));
-    }
-
-    public function storeChecklist(Request $request): RedirectResponse
-    {
-        $hotelId = $this->getHotelId();
-
-        $validated = $request->validate([
-            'checkpoint' => 'required|string|max:150',
-            'type' => 'required|string|max:50',
-        ]);
-
-        $this->housekeepingService->createChecklist($hotelId, $validated);
-
-        return redirect()->back()->with('success', 'Checklist item added successfully!');
-    }
-
-    public function updateChecklist(Request $request, int $id): RedirectResponse
-    {
-        $hotelId = $this->getHotelId();
-
-        $validated = $request->validate([
-            'checkpoint' => 'required|string|max:150',
-            'type' => 'required|string|max:50',
-        ]);
-
-        $this->housekeepingService->updateChecklist($hotelId, $id, $validated);
-
-        return redirect()->back()->with('success', 'Checklist item updated successfully!');
-    }
-
-    public function destroyChecklist(int $id): RedirectResponse
-    {
-        $hotelId = $this->getHotelId();
-        $this->housekeepingService->deleteChecklist($hotelId, $id);
-
-        return redirect()->back()->with('success', 'Checklist item deleted.');
+        return redirect()->back()->with('success', 'The room is clean and ready.');
     }
 
     public function qrList(Request $request): View
     {
-        $hotelId = $this->getHotelId();
+        $hotelId = $this->hotelId();
         $rooms = Room::where('hotel_id', $hotelId)->get();
 
         return view('pages.housekeeping-qrlist', compact('rooms'));
@@ -125,9 +76,20 @@ class HousekeepingController extends Controller
 
     public function report(Request $request): View
     {
-        $hotelId = $this->getHotelId();
-        $reports = $this->housekeepingService->getStaffReport($hotelId);
+        $data = $request->validate(['from' => 'nullable|date', 'to' => 'nullable|date|after_or_equal:from']);
+        $from = $data['from'] ?? today()->startOfMonth()->toDateString();
+        $to = $data['to'] ?? today()->toDateString();
 
-        return view('pages.housekeeping-report', compact('reports'));
+        return view('pages.housekeeping-report', ['from' => $from, 'to' => $to, 'reports' => $this->housekeepingService->getStaffReport($this->hotelId(), $from, $to)]);
+    }
+
+    /** The page behind the QR code on a room door: staff see that room and its open task. */
+    public function room(Room $room): View
+    {
+        return view('pages.housekeeping-room', [
+            'room' => $room->load('roomType'),
+            'task' => $room->housekeepingTasks()->with('assignedTo')->where('status', '!=', 'COMPLETED')->latest('id')->first(),
+            'checklist' => HousekeepingChecklist::where('is_active', true)->orderBy('id')->get(),
+        ]);
     }
 }

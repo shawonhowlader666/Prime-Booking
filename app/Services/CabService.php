@@ -2,17 +2,18 @@
 
 namespace App\Services;
 
-use App\Models\AuditLog;
+use App\Exceptions\ActionNotAllowed;
 use App\Models\Cab;
 use App\Models\CabBooking;
 use App\Models\Folio;
-use App\Models\FolioItem;
 use App\Models\Reservation;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 class CabService
 {
+    public function __construct(private readonly FolioBillingService $billing) {}
+
     /**
      * Fetch paginated cabs for a hotel with search.
      */
@@ -100,7 +101,7 @@ class CabService
                 $guestId = $reservation?->guest_id;
             }
 
-            $driverName = $data['driver_name'] ?? $cab->driver_name ?? 'Hotel Driver';
+            $driverName = $data['driver_name'] ?? $cab->driver_name;
             $fareAmount = (float)($data['fare_amount'] ?? $cab->base_fare ?? 0.00);
 
             $paymentMethod = $data['payment_status'] ?? 'PENDING';
@@ -111,10 +112,10 @@ class CabService
                 'cab_id' => $cab->id,
                 'reservation_id' => $reservationId,
                 'guest_id' => $guestId,
-                'customer_name' => $data['customer_name'] ?? 'Hotel Guest',
+                'customer_name' => $data['customer_name'],
                 'customer_phone' => $data['customer_phone'] ?? null,
                 'booking_date' => $data['booking_date'] ?? now()->toDateString(),
-                'booking_time' => $data['booking_time'] ?? now()->format('H:i A'),
+                'booking_time' => $data['booking_time'] ?? null,
                 'transport_type' => $data['transport_type'] ?? 'PICKUP',
                 'pickup_location' => $data['pickup_location'] ?? null,
                 'drop_location' => $data['drop_location'] ?? null,
@@ -125,28 +126,16 @@ class CabService
                 'notes' => $data['notes'] ?? null,
             ]);
 
-            // Post to Stay Folio if charged to room
-            if ($isChargedToRoom && $reservationId && $fareAmount > 0) {
-                $folio = Folio::where('hotel_id', $hotelId)
-                    ->where('reservation_id', $reservationId)
-                    ->first();
+            // Post to the guest's bill if charged to room
+            if ($isChargedToRoom && $fareAmount > 0) {
+                $folio = Folio::where('hotel_id', $hotelId)->where('reservation_id', $reservationId)->where('status', 'OPEN')->first()
+                    ?? throw new ActionNotAllowed('Choose a guest with an open bill to charge this trip to the room.');
 
-                if ($folio) {
-                    FolioItem::create([
-                        'hotel_id' => $hotelId,
-                        'folio_id' => $folio->id,
-                        'item_type' => 'CAB_SERVICE',
-                        'description' => "Cab Transport ({$cab->car_name} - {$booking->transport_type})",
-                        'unit_price' => $fareAmount,
-                        'quantity' => 1,
-                        'total_amount' => $fareAmount,
-                        'posted_at' => now(),
-                    ]);
-
-                    $folio->total_charges = (float)$folio->total_charges + $fareAmount;
-                    $folio->balance = $folio->total_charges - (float)$folio->total_payments;
-                    $folio->save();
-                }
+                $this->billing->addItem($folio, [
+                    'item_type' => 'CAB_SERVICE',
+                    'description' => "Cab Transport ({$cab->car_name} - {$booking->transport_type})",
+                    'unit_price' => $fareAmount,
+                ], auth()->user());
             }
 
             AuditService::log($hotelId, 'CAB_BOOKING_CREATED', $booking);

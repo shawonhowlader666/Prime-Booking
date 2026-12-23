@@ -18,14 +18,9 @@ class InventoryApiController extends Controller
         protected InventoryService $inventoryService
     ) {}
 
-    private function getHotelId(Request $request): int
-    {
-        return $request->user()?->hotel_id ?? 1;
-    }
-
     public function items(Request $request): JsonResponse
     {
-        $hotelId = $this->getHotelId($request);
+        $hotelId = $this->hotelId();
 
         $items = InventoryItem::with(['category', 'unit', 'supplier'])
             ->where('hotel_id', $hotelId)
@@ -35,7 +30,7 @@ class InventoryApiController extends Controller
                 $q->where(fn($sub) => $sub->where('name', 'like', "%{$s}%")->orWhere('sku', 'like', "%{$s}%"));
             })
             ->latest()
-            ->paginate($request->integer('per_page', 20));
+            ->paginate(min(100, max(1, $request->integer('per_page', 20))));
 
         return response()->json([
             'success' => true,
@@ -51,10 +46,10 @@ class InventoryApiController extends Controller
 
     public function recordPurchase(Request $request): JsonResponse
     {
-        $hotelId = $this->getHotelId($request);
+        $hotelId = $this->hotelId();
 
         $validated = $request->validate([
-            'item_id' => 'required|exists:inventory_items,id',
+            'item_id' => 'required|tenant_exists:inventory_items',
             'quantity' => 'required|numeric|min:0.01',
             'unit_cost' => 'required|numeric|min:0',
             'reference_no' => 'nullable|string|max:100',
@@ -80,10 +75,10 @@ class InventoryApiController extends Controller
 
     public function recordDamage(Request $request): JsonResponse
     {
-        $hotelId = $this->getHotelId($request);
+        $hotelId = $this->hotelId();
 
         $validated = $request->validate([
-            'item_id' => 'required|exists:inventory_items,id',
+            'item_id' => 'required|tenant_exists:inventory_items',
             'quantity' => 'required|numeric|min:0.01',
             'reason' => 'required|string',
         ]);
@@ -105,7 +100,7 @@ class InventoryApiController extends Controller
 
     public function valuation(Request $request): JsonResponse
     {
-        $hotelId = $this->getHotelId($request);
+        $hotelId = $this->hotelId();
         $metrics = $this->inventoryService->getValuationMetrics($hotelId);
 
         return response()->json([

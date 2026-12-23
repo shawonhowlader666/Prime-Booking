@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Room;
 use App\Models\RoomType;
+use App\Services\HousekeepingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -12,7 +13,7 @@ class RoomController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $hotelId = $request->user()->hotel_id ?? 1;
+        $hotelId = $this->hotelId();
 
         $rooms = Room::with('roomType')
             ->where('hotel_id', $hotelId)
@@ -29,7 +30,7 @@ class RoomController extends Controller
 
     public function roomTypes(Request $request): JsonResponse
     {
-        $hotelId = $request->user()->hotel_id ?? 1;
+        $hotelId = $this->hotelId();
 
         $types = RoomType::where('hotel_id', $hotelId)
             ->where('is_active', true)
@@ -42,9 +43,9 @@ class RoomController extends Controller
         ]);
     }
 
-    public function updateStatus(int $id, Request $request): JsonResponse
+    public function updateStatus(int $id, Request $request, HousekeepingService $housekeeping): JsonResponse
     {
-        $hotelId = $request->user()->hotel_id ?? 1;
+        $hotelId = $this->hotelId();
 
         $room = Room::where('hotel_id', $hotelId)->where('id', $id)->firstOrFail();
 
@@ -52,8 +53,7 @@ class RoomController extends Controller
             'status' => 'required|string|in:AVAILABLE,OCCUPIED,DIRTY,CLEANING,MAINTENANCE,OUT_OF_ORDER',
         ]);
 
-        $room->status = $request->status;
-        $room->save();
+        $room = $housekeeping->setRoomStatus($room, $request->status);
 
         return response()->json([
             'success' => true,

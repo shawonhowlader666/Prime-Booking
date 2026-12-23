@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Exceptions\ActionNotAllowed;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\Department;
@@ -15,14 +16,9 @@ use Illuminate\Http\Request;
 
 class HrmsApiController extends Controller
 {
-    private function getHotelId(Request $request): int
-    {
-        return $request->user()?->hotel_id ?? 1;
-    }
-
     public function employees(Request $request): JsonResponse
     {
-        $hotelId = $this->getHotelId($request);
+        $hotelId = $this->hotelId();
 
         $employees = User::with('department')
             ->where('hotel_id', $hotelId)
@@ -32,7 +28,7 @@ class HrmsApiController extends Controller
                 $q->where(fn($sub) => $sub->where('name', 'like', "%{$s}%")->orWhere('email', 'like', "%{$s}%"));
             })
             ->latest()
-            ->paginate($request->integer('per_page', 20));
+            ->paginate(min(100, max(1, $request->integer('per_page', 20))));
 
         return response()->json([
             'success' => true,
@@ -49,7 +45,7 @@ class HrmsApiController extends Controller
 
     public function departments(Request $request): JsonResponse
     {
-        $hotelId = $this->getHotelId($request);
+        $hotelId = $this->hotelId();
         $departments = Department::withCount('employees')->where('hotel_id', $hotelId)->get();
 
         return response()->json([
@@ -61,68 +57,36 @@ class HrmsApiController extends Controller
 
     public function clockIn(Request $request): JsonResponse
     {
-        $hotelId = $this->getHotelId($request);
-        $userId = $request->user()?->id ?? $request->input('user_id');
-        $date = $request->input('date', now()->toDateString());
+        $request->validate(['notes' => 'nullable|string|max:255']);
+        $attendance = Attendance::firstOrNew(['hotel_id' => $this->hotelId(), 'user_id' => $request->user()->id, 'date' => today()->toDateString()]);
+        if ($attendance->clock_in) {
+            throw new ActionNotAllowed('You have already clocked in today.');
+        }
+        $attendance->fill(['clock_in' => now()->format('H:i:s'), 'status' => 'PRESENT', 'notes' => $request->input('notes')])->save();
 
-        $attendance = Attendance::updateOrCreate(
-            ['hotel_id' => $hotelId, 'user_id' => $userId, 'date' => $date],
-            [
-                'clock_in' => now()->format('H:i:s'),
-                'status' => 'PRESENT',
-                'notes' => $request->input('notes'),
-            ]
-        );
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Clock-in recorded successfully',
-            'data' => $attendance,
-        ]);
+        return response()->json(['success' => true, 'message' => 'Clock-in recorded successfully', 'data' => $attendance]);
     }
 
     public function clockOut(Request $request): JsonResponse
     {
-        $hotelId = $this->getHotelId($request);
-        $userId = $request->user()?->id ?? $request->input('user_id');
-        $date = $request->input('date', now()->toDateString());
+        // A night shift ends the next morning, so yesterday's open record counts too.
+        $attendance = Attendance::where('user_id', $request->user()->id)->whereNotNull('clock_in')->whereNull('clock_out')
+            ->where('date', '>=', today()->subDay()->toDateString())->orderByDesc('date')->first()
+            ?? throw new ActionNotAllowed('You have not clocked in.');
+        $attendance->update(['clock_out' => now()->format('H:i:s')]);
 
-        $attendance = Attendance::where('hotel_id', $hotelId)
-            ->where('user_id', $userId)
-            ->whereDate('date', $date)
-            ->first();
-
-        if (!$attendance) {
-            $attendance = Attendance::create([
-                'hotel_id' => $hotelId,
-                'user_id' => $userId,
-                'date' => $date,
-                'clock_in' => now()->subHours(8)->format('H:i:s'),
-                'clock_out' => now()->format('H:i:s'),
-                'status' => 'PRESENT',
-            ]);
-        } else {
-            $attendance->update([
-                'clock_out' => now()->format('H:i:s'),
-            ]);
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Clock-out recorded successfully',
-            'data' => $attendance,
-        ]);
+        return response()->json(['success' => true, 'message' => 'Clock-out recorded successfully', 'data' => $attendance]);
     }
 
     public function leaves(Request $request): JsonResponse
     {
-        $hotelId = $this->getHotelId($request);
+        $hotelId = $this->hotelId();
 
         $leaves = EmployeeLeave::with(['employee.department', 'approvedBy'])
             ->where('hotel_id', $hotelId)
             ->when($request->filled('status'), fn($q) => $q->where('status', $request->status))
             ->latest()
-            ->paginate($request->integer('per_page', 20));
+            ->paginate(min(100, max(1, $request->integer('per_page', 20))));
 
         return response()->json([
             'success' => true,
@@ -136,7 +100,7 @@ class HrmsApiController extends Controller
 
     public function applyLeave(Request $request): JsonResponse
     {
-        $hotelId = $this->getHotelId($request);
+        $hotelId = $this->hotelId();
 
         $validated = $request->validate([
             'leave_type' => 'required|string|in:CASUAL,SICK,ANNUAL,MATERNITY,UNPAID',

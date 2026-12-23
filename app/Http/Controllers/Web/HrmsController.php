@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Services\AuditService;
+use App\Services\PayrollService;
+use App\Support\AccessControl;
 use App\Models\Attendance;
 use App\Models\Department;
 use App\Models\DutyRoster;
@@ -13,24 +16,18 @@ use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
 
 class HrmsController extends Controller
 {
-    private function getActiveHotel(Request $request): Hotel
-    {
-        $user = $request->user();
-        if ($user && $user->hotel_id) {
-            return Hotel::find($user->hotel_id) ?? Hotel::first() ?? new Hotel(['name' => 'Grand Palace Hotel', 'id' => 1]);
-        }
-        return Hotel::first() ?? new Hotel(['name' => 'Grand Palace Hotel', 'id' => 1]);
-    }
-
     // 1. Employee Directory
     public function employees(Request $request): View
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
         $departments = Department::where('is_active', true)->get();
 
         $employees = User::with('department')
@@ -46,50 +43,88 @@ class HrmsController extends Controller
         return view('pages.employees-all', compact('hotel', 'employees', 'departments'));
     }
 
-    public function createEmployee(Request $request): View
+    public function createEmployee(Request $request, AccessControl $access): View
     {
-        $hotel = $this->getActiveHotel($request);
-        $departments = Department::where('is_active', true)->get();
-        return view('pages.employees-add', compact('hotel', 'departments'));
+        return $this->employeeForm($request, $access, new User(['joining_date' => today()->toDateString(), 'is_active' => true]));
     }
 
-    public function storeEmployee(Request $request): RedirectResponse
+    public function editEmployee(Request $request, AccessControl $access, int $id): View
     {
-        $hotel = $this->getActiveHotel($request);
+        return $this->employeeForm($request, $access, User::findOrFail($id));
+    }
 
-        $validated = $request->validate([
+    public function storeEmployee(Request $request, AccessControl $access): RedirectResponse
+    {
+        $data = $this->employeeData($request, $access);
+        // Without a password the person gets a private link to choose one.
+        $user = User::create([...$data, 'hotel_id' => $this->hotelId(), 'is_active' => true, 'password' => $data['password'] ?? Str::random(64)]);
+        AuditService::log($user->hotel_id, 'STAFF_CREATED', $user);
+
+        return redirect()->route('hrms.employees')->with('success', __(':name added.', ['name' => $user->name]))
+            ->with('password_link', filled($data['password'] ?? null) ? null
+                : route('password.reset', ['token' => Password::broker()->createToken($user), 'email' => $user->email]));
+    }
+
+    public function updateEmployee(Request $request, AccessControl $access, int $id): RedirectResponse
+    {
+        $user = User::findOrFail($id);
+        // Someone with more power than the editor, or the editor's own pay, is out of reach.
+        abort_unless($access->canManage($request->user(), $user) || $user->is($request->user()), 403);
+        $data = $this->employeeData($request, $access, $user);
+        if ($user->is($request->user())) {
+            unset($data['role'], $data['salary']);
+        }
+        if (blank($data['password'] ?? null)) {
+            unset($data['password']);
+        }
+        if ($user->role === 'HOTEL_OWNER' && ($data['role'] ?? 'HOTEL_OWNER') !== 'HOTEL_OWNER'
+            && ! User::where('role', 'HOTEL_OWNER')->where('is_active', true)->whereKeyNot($user->id)->exists()) {
+            return back()->withErrors(['role' => 'The hotel needs at least one active owner.']);
+        }
+        $old = $user->toArray();
+        $user->update($data);
+        AuditService::log($user->hotel_id, 'STAFF_CHANGED', $user, $old);
+
+        return redirect()->route('hrms.employees')->with('success', __(':name saved.', ['name' => $user->name]));
+    }
+
+    private function employeeForm(Request $request, AccessControl $access, User $employee): View
+    {
+        return view('pages.employee-form', [
+            'employee' => $employee,
+            'departments' => Department::where('is_active', true)->orderBy('name')->get(),
+            'roles' => $access->assignableRoles($request->user()),
+        ]);
+    }
+
+    private function employeeData(Request $request, AccessControl $access, ?User $user = null): array
+    {
+        $roles = array_keys($access->assignableRoles($request->user()));
+        if ($user?->is($request->user())) {
+            $roles[] = $user->role;
+        }
+        $data = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
+            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user)],
             'phone' => 'nullable|string|max:30',
-            'role' => 'required|string|in:SUPERADMIN,MANAGER,RECEPTIONIST,HOUSEKEEPER,ACCOUNTANT',
-            'department_id' => 'nullable|exists:departments,id',
+            'role' => ['required', Rule::in($roles)],
+            'department_id' => 'nullable|tenant_exists:departments',
             'designation' => 'nullable|string|max:100',
-            'salary' => 'nullable|numeric|min:0',
+            'salary' => 'nullable|numeric|min:0|max:99999999',
             'joining_date' => 'nullable|date',
-            'password' => 'nullable|string|min:6',
+            'password' => ['nullable', 'string', PasswordRule::defaults()],
         ]);
+        if (! $request->user()->can('payroll.manage') || ! isset($data['salary'])) {
+            unset($data['salary']);
+        }
 
-        User::create([
-            'hotel_id' => $hotel->id,
-            'department_id' => $validated['department_id'] ?? null,
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'] ?? null,
-            'role' => $validated['role'],
-            'designation' => $validated['designation'] ?? 'Staff',
-            'salary' => $validated['salary'] ?? 0.00,
-            'joining_date' => $validated['joining_date'] ?? now()->toDateString(),
-            'password' => Hash::make($validated['password'] ?? 'password'),
-            'is_active' => true,
-        ]);
-
-        return redirect()->route('hrms.employees')->with('success', 'Employee onboarded successfully!');
+        return $data;
     }
 
     // 2. Departments Management
     public function departments(Request $request): View
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
         $departments = Department::withCount('employees')->with('head')->latest()->get();
         $staff = User::where('hotel_id', $hotel->id)->get();
 
@@ -98,13 +133,13 @@ class HrmsController extends Controller
 
     public function storeDepartment(Request $request): RedirectResponse
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
 
         $validated = $request->validate([
             'name' => 'required|string|max:100',
             'code' => 'nullable|string|max:50',
             'description' => 'nullable|string',
-            'head_user_id' => 'nullable|exists:users,id',
+            'head_user_id' => 'nullable|tenant_exists:users',
         ]);
 
         Department::create([
@@ -116,14 +151,14 @@ class HrmsController extends Controller
             'is_active' => true,
         ]);
 
-        return redirect()->route('hrms.departments')->with('success', 'Department created successfully!');
+        return redirect()->route('hrms.departments')->with('success', 'Saved.');
     }
 
     // 3. Attendance Tracking
     public function attendance(Request $request): View
     {
-        $hotel = $this->getActiveHotel($request);
-        $date = $request->get('date', now()->toDateString());
+        $hotel = $this->hotel();
+        $date = $this->day($request);
 
         $attendances = Attendance::with('employee.department')
             ->where('hotel_id', $hotel->id)
@@ -137,10 +172,10 @@ class HrmsController extends Controller
 
     public function recordAttendance(Request $request): RedirectResponse
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
 
         $validated = $request->validate([
-            'user_id' => 'required|exists:users,id',
+            'user_id' => 'required|tenant_exists:users',
             'date' => 'required|date',
             'clock_in' => 'nullable|date_format:H:i',
             'clock_out' => 'nullable|date_format:H:i',
@@ -160,13 +195,13 @@ class HrmsController extends Controller
             ]
         );
 
-        return redirect()->back()->with('success', 'Attendance record updated successfully!');
+        return redirect()->back()->with('success', 'Saved.');
     }
 
     // 4. Shifts & Duty Rostering
     public function shifts(Request $request): View
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
         $shifts = Shift::withCount('rosters')->latest()->get();
 
         return view('pages.duty-shift-list', compact('hotel', 'shifts'));
@@ -174,12 +209,12 @@ class HrmsController extends Controller
 
     public function storeShift(Request $request): RedirectResponse
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
 
         $validated = $request->validate([
             'name' => 'required|string|max:100',
-            'start_time' => 'required',
-            'end_time' => 'required',
+            'start_time' => 'required|date_format:H:i',
+            'end_time' => 'required|date_format:H:i|different:start_time',
         ]);
 
         Shift::create([
@@ -190,13 +225,13 @@ class HrmsController extends Controller
             'is_active' => true,
         ]);
 
-        return redirect()->route('hrms.shifts')->with('success', 'Work shift created successfully!');
+        return redirect()->route('hrms.shifts')->with('success', 'Saved.');
     }
 
     public function roster(Request $request): View
     {
-        $hotel = $this->getActiveHotel($request);
-        $date = $request->get('date', now()->toDateString());
+        $hotel = $this->hotel();
+        $date = $this->day($request);
 
         $rosters = DutyRoster::with(['employee.department', 'shift'])
             ->where('hotel_id', $hotel->id)
@@ -211,11 +246,11 @@ class HrmsController extends Controller
 
     public function assignRoster(Request $request): RedirectResponse
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
 
         $validated = $request->validate([
-            'user_id' => 'required|exists:users,id',
-            'shift_id' => 'required|exists:shifts,id',
+            'user_id' => 'required|tenant_exists:users',
+            'shift_id' => 'required|tenant_exists:shifts',
             'duty_date' => 'required|date',
             'status' => 'nullable|string|in:SCHEDULED,COMPLETED,SWAPPED,OFF',
             'notes' => 'nullable|string',
@@ -230,13 +265,13 @@ class HrmsController extends Controller
             ]
         );
 
-        return redirect()->back()->with('success', 'Duty roster schedule assigned!');
+        return redirect()->back()->with('success', 'Saved.');
     }
 
     // 5. Leave Management
     public function leaves(Request $request): View
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
 
         $leaves = EmployeeLeave::with(['employee.department', 'approvedBy'])
             ->where('hotel_id', $hotel->id)
@@ -250,10 +285,10 @@ class HrmsController extends Controller
 
     public function storeLeave(Request $request): RedirectResponse
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
 
         $validated = $request->validate([
-            'user_id' => 'required|exists:users,id',
+            'user_id' => 'required|tenant_exists:users',
             'leave_type' => 'required|string|in:CASUAL,SICK,ANNUAL,MATERNITY,UNPAID',
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
@@ -275,12 +310,12 @@ class HrmsController extends Controller
             'status' => 'PENDING',
         ]);
 
-        return redirect()->route('hrms.leaves')->with('success', 'Leave application submitted successfully!');
+        return redirect()->route('hrms.leaves')->with('success', 'Saved.');
     }
 
     public function updateLeaveStatus(int $id, Request $request): RedirectResponse
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
 
         $leave = EmployeeLeave::where('hotel_id', $hotel->id)->where('id', $id)->firstOrFail();
 
@@ -288,66 +323,66 @@ class HrmsController extends Controller
             'status' => 'required|in:APPROVED,REJECTED',
         ]);
 
+        abort_if($leave->user_id === $request->user()->id && $request->user()->role !== 'HOTEL_OWNER', 403, 'Someone else must decide on your leave.');
+
         $leave->status = $validated['status'];
         $leave->approved_by_user_id = $request->user()->id ?? null;
         $leave->save();
 
-        return redirect()->back()->with('success', "Leave status updated to {$validated['status']}");
+        return redirect()->back()->with('success', $validated['status'] === 'APPROVED' ? 'Leave approved.' : 'Leave rejected.');
     }
 
     // 6. Payroll & Payslips
     public function payrolls(Request $request): View
     {
-        $hotel = $this->getActiveHotel($request);
-        $month = $request->get('month', date('Y-m'));
+        $request->validate(['month' => 'nullable|date_format:Y-m']);
+        $month = $request->query('month', now()->format('Y-m'));
 
-        $payrolls = Payroll::with('employee.department')
-            ->where('hotel_id', $hotel->id)
-            ->where('month_year', $month)
-            ->get();
-
-        $employees = User::where('hotel_id', $hotel->id)->where('is_active', true)->get();
-
-        return view('pages.payroll-employee-salary', compact('hotel', 'payrolls', 'employees', 'month'));
+        return view('pages.payroll', [
+            'month' => $month,
+            'payrolls' => Payroll::with('employee.department')->where('month_year', $month)->get()->sortBy('employee.name'),
+            'staffCount' => User::where('is_active', true)->count(),
+        ]);
     }
 
-    public function generatePayroll(Request $request): RedirectResponse
+    public function generatePayroll(Request $request, PayrollService $payroll): RedirectResponse
     {
-        $hotel = $this->getActiveHotel($request);
-        $month = $request->input('month_year', date('Y-m'));
+        $data = $request->validate(['month_year' => 'required|date_format:Y-m|before_or_equal:'.now()->format('Y-m')]);
+        $result = $payroll->draft($this->hotelId(), $data['month_year']);
 
-        $employees = User::where('hotel_id', $hotel->id)->where('is_active', true)->get();
+        return redirect()->route('hrms.payroll', ['month' => $data['month_year']])
+            ->with('success', __(':created salary rows made. Check them, then mark them paid.', ['created' => $result['created']]))
+            ->with('warning', $result['without_salary'] ? __('No salary is set for: :names', ['names' => implode(', ', $result['without_salary'])]) : null);
+    }
 
-        foreach ($employees as $emp) {
-            $base = $emp->salary > 0 ? $emp->salary : 25000.00;
-            $allowances = $base * 0.10; // 10% standard hotel allowance
-            $deductions = 0.00;
-            $net = $base + $allowances - $deductions;
+    public function updatePayroll(Request $request, PayrollService $service, Payroll $payroll): RedirectResponse
+    {
+        $data = $request->validate([
+            'allowances' => 'required|numeric|min:0', 'overtime_amount' => 'required|numeric|min:0', 'deductions' => 'required|numeric|min:0',
+        ]);
+        $service->adjust($payroll, (float) $data['allowances'], (float) $data['overtime_amount'], (float) $data['deductions']);
 
-            Payroll::updateOrCreate(
-                ['hotel_id' => $hotel->id, 'user_id' => $emp->id, 'month_year' => $month],
-                [
-                    'base_salary' => $base,
-                    'allowances' => $allowances,
-                    'overtime_amount' => 0.00,
-                    'deductions' => $deductions,
-                    'net_salary' => $net,
-                    'status' => 'PAID',
-                    'paid_at' => now(),
-                    'payment_method' => 'BANK_TRANSFER',
-                    'transaction_reference' => 'SAL-' . date('Ymd') . '-' . $emp->id,
-                ]
-            );
-        }
+        return back()->with('success', 'Salary changed.');
+    }
 
-        return redirect()->back()->with('success', "Payroll generated for all active staff for month: {$month}");
+    public function payPayroll(Request $request, PayrollService $service, Payroll $payroll): RedirectResponse
+    {
+        $data = $request->validate(['payment_method' => 'required|in:CASH,BANK_TRANSFER,BKASH,NAGAD', 'transaction_reference' => 'nullable|string|max:100']);
+        $service->markPaid($payroll, $data['payment_method'], $data['transaction_reference'] ?? null);
+
+        return back()->with('success', 'Marked as paid.');
     }
 
     public function payslip(int $id, Request $request): View
     {
-        $hotel = $this->getActiveHotel($request);
+        $hotel = $this->hotel();
         $payroll = Payroll::with(['employee.department'])->where('hotel_id', $hotel->id)->where('id', $id)->firstOrFail();
 
         return view('pages.payroll-payslip', compact('hotel', 'payroll'));
+    }
+
+    private function day(Request $request): string
+    {
+        return $request->validate(['date' => 'nullable|date_format:Y-m-d'])['date'] ?? today()->toDateString();
     }
 }

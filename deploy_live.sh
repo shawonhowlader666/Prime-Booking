@@ -47,7 +47,7 @@ ssh_live "cd $SITE_DIR && php artisan migrate --force"
 
 echo "[5/6] Rebuilding caches; updating the artisan checkout..."
 ssh_live "cd $SITE_DIR && php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan view:cache"
-ssh_live "cd $JOBS_DIR && git pull -q origin master" || echo "[WARN] prime-booking/ checkout not updated."
+ssh_live "cd $JOBS_DIR && git pull -q --ff-only origin master && composer install --prefer-dist --no-interaction --quiet && php artisan optimize:clear -q" || echo "[WARN] prime-booking/ checkout not updated."
 
 echo "[6/6] Smoke test..."
 for path in / /hotels /up /sitemap.xml; do

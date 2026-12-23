@@ -173,9 +173,12 @@ class LaunchReadiness
         $rows[] = $ssl
             ? $this->row('Payments', 'SSLCommerz (cards, Nagad, Rocket)', 'ok', 'Credentials are set.')
             : $this->row('Payments', 'SSLCommerz (cards, Nagad, Rocket)', 'fail', 'Not configured. Checkout offers card and wallet payment, and a guest who picks it cannot pay.', 'Admin > Payment Gateways: enter the store ID and store password, and switch it on.');
-        $rows[] = $bkash
-            ? $this->row('Payments', 'bKash', 'ok', 'Credentials are set.')
-            : $this->row('Payments', 'bKash', 'fail', 'Not configured. A guest who picks bKash at checkout cannot pay.', 'Admin > Payment Gateways > bKash: app key, app secret, username and password.');
+        // Without direct bKash credentials a bKash payment goes to SSLCommerz's hosted page, which offers bKash.
+        $rows[] = match (true) {
+            $bkash  => $this->row('Payments', 'bKash', 'ok', 'Direct bKash credentials are set.'),
+            $ssl    => $this->row('Payments', 'bKash', 'ok', 'No direct bKash account: a guest who picks bKash pays on the SSLCommerz page.'),
+            default => $this->row('Payments', 'bKash', 'fail', 'Not configured, and SSLCommerz is not either. A guest who picks bKash cannot pay.', 'Admin > Payment Gateways: set up SSLCommerz, or bKash with app key, app secret, username and password.'),
+        };
 
         foreach (PaymentGateway::query()->where('is_active', true)->get() as $gateway) {
             if ($gateway->is_sandbox && $this->live()) {

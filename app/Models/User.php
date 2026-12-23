@@ -201,6 +201,12 @@ class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVer
         return $this->hasOne(StaffMember::class)->withTrashed()->with('role');
     }
 
+    /** Trip Board profile and admin controls; exists once the member posted a trip. */
+    public function tripOrganizer(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(TripOrganizer::class);
+    }
+
     public function activityLogs(): HasMany
     {
         return $this->hasMany(ActivityLog::class);

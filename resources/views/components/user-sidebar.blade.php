@@ -36,6 +36,12 @@
             'route' => route('booking.history', ['tab' => 'packages']),
         ],
         [
+            'key'   => 'trip-board',
+            'label' => 'Trip Board',
+            'icon'  => 'fa-solid fa-route',
+            'route' => route('trip-board.mine'),
+        ],
+        [
             'key'   => 'messages',
             'label' => 'Property messages',
             'icon'  => 'fa-solid fa-comment-dots',

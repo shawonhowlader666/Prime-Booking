@@ -83,6 +83,29 @@ return [
         ],
     ],
 
+    'trips' => [
+        'label' => 'Trip Board', 'icon' => 'fa-route', 'section' => 'trips',
+        'items' => [
+            'trip-dashboard' => ['label' => 'Dashboard (sales & commission figures)', 'entry' => 'admin.trips.index', 'routes' => ['admin.trips.index'], 'abilities' => ['view' => 'View']],
+            'trips' => [
+                'label' => 'Trips', 'entry' => 'admin.trips.list', 'routes' => ['admin.trips.*'],
+                'abilities' => ['view' => 'View', 'edit' => 'Edit', 'approve' => 'Approve, hide, cancel', 'money' => 'Pin, boost, commission, discount'],
+                'rules' => [
+                    'admin.trips.approve' => 'approve', 'admin.trips.reject' => 'approve', 'admin.trips.visibility' => 'approve',
+                    'admin.trips.cancel' => 'approve', 'admin.trips.bulk' => 'approve', 'admin.trips.controls' => 'money',
+                ],
+            ],
+            'trip-bookings' => ['label' => 'Seat Bookings', 'entry' => 'admin.trips.bookings', 'routes' => ['admin.trips.bookings', 'admin.trips.bookings.*'], 'abilities' => ['view' => 'View', 'edit' => 'Cancel seats']],
+            'trip-payments' => ['label' => 'Payments & Refunds', 'entry' => 'admin.trips.payments', 'routes' => ['admin.trips.payments', 'admin.trips.payments.*'], 'abilities' => ['view' => 'View', 'money' => 'Record refund'],
+                'rules' => ['admin.trips.payments.refunded' => 'money']],
+            'trip-payouts' => ['label' => 'Organizer Payouts', 'entry' => 'admin.trips.payouts', 'routes' => ['admin.trips.payouts', 'admin.trips.payouts.*'], 'abilities' => ['view' => 'View', 'approve' => 'Approve / pay'],
+                'rules' => ['admin.trips.payouts.settle' => 'approve']],
+            'trip-organizers' => ['label' => 'Organizers & Commission', 'entry' => 'admin.trips.organizers', 'routes' => ['admin.trips.organizers', 'admin.trips.organizers.*'], 'abilities' => ['view' => 'View', 'edit' => 'Edit']],
+            'trip-feedback' => ['label' => 'Reports & Reviews', 'entry' => 'admin.trips.feedback', 'routes' => ['admin.trips.feedback', 'admin.trips.reports.*', 'admin.trips.reviews.*'], 'abilities' => ['view' => 'View', 'edit' => 'Close / hide']],
+            'trip-settings' => ['label' => 'Trip Settings', 'entry' => 'admin.trips.settings', 'routes' => ['admin.trips.settings', 'admin.trips.settings.*'], 'abilities' => ['view' => 'View', 'edit' => 'Edit']],
+        ],
+    ],
+
     'finance' => [
         'label' => 'Accounts & Finance', 'icon' => 'fa-scale-balanced', 'section' => 'finance',
         'items' => [

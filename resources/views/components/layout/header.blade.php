@@ -1,4 +1,13 @@
 {{-- Prime Booking 100% Identical Header Navigation — Single Row, Exact Spacing & Gaps --}}
+<style>
+    /* Sizes are in px on purpose: the site's root font size is 10px, so Bootstrap's rem sizes come out far too small here. */
+    .pb-nav-menu.dropdown-menu { min-width: 270px; padding: 8px !important; margin-top: 0 !important; border: 1px solid #e5e7eb; border-radius: 14px; box-shadow: 0 16px 40px -8px rgba(15, 23, 42, .22); }
+    .pb-nav-menu .dropdown-item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 9px 14px !important; border-radius: 9px; font-size: 15px; line-height: 1.35; color: #1f2937; }
+    .pb-nav-menu .dropdown-item i { flex: 0 0 22px; width: 22px; margin: 0 !important; font-size: 17px; text-align: center; }
+    .pb-nav-menu .dropdown-item:hover, .pb-nav-menu .dropdown-item:focus-visible { background: #eef4fe; color: #1a56c4; }
+    .pb-nav-menu .dropdown-item:active { background: #dbe8fd; color: #1a56c4; }
+    .pb-nav-menu .dropdown-divider { margin: 7px 10px !important; }
+</style>
 <header class="navbar navbar-expand-lg navbar-light bg-white border-bottom py-0" style="min-height: 60px; height: 60px; z-index: 1050; border-color: #e5e7eb !important; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
     <div class="container-fluid" style="height: 60px; width: 100%; margin: 0; padding-left: 20px; padding-right: 20px; display: flex; align-items: center;">
 
@@ -31,7 +40,7 @@
             <span>{{ __('Transport') }}</span>
             <span style="background-color: #d91b42; color: #ffffff; font-size: 9px; font-weight: 800; border-radius: 3px; padding: 1px 5px; line-height: 1.1;">New!</span>
         </a>
-        <ul class="dropdown-menu" style="min-width: 200px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15) !important;">
+        <ul class="dropdown-menu pb-nav-menu">
             <li><a class="dropdown-item py-2 fw-medium" href="{{ route('flights.index') }}"><i class="fa-solid fa-plane-departure text-primary me-2"></i> Domestic Flights</a></li>
             <li><a class="dropdown-item py-2 fw-medium" href="{{ route('services') }}#bus"><i class="fa-solid fa-bus text-success me-2"></i> Express Buses</a></li>
             <li><a class="dropdown-item py-2 fw-medium" href="{{ route('services') }}#train"><i class="fa-solid fa-train text-danger me-2"></i> Railway Trains</a></li>
@@ -44,6 +53,12 @@
                     <a class="nav-link px-1" href="{{ route('packages') }}"
                        style="color: #475569; height: 60px; display: flex; align-items: center; font-size: 14.5px; font-weight: 500;">{{ __('Things to do') }}</a>
                 </li>
+                @if(\App\Services\Trips\TripSettings::enabled())
+                <li class="nav-item">
+                    <a class="nav-link px-1" href="{{ route('trip-board.index') }}"
+                       style="color: {{ request()->routeIs('trip-board.*') ? '#2067e1' : '#475569' }}; height: 60px; display: flex; align-items: center; font-size: 14.5px; font-weight: {{ request()->routeIs('trip-board.*') ? 700 : 500 }};">{{ __('Trip Board') }}</a>
+                </li>
+                @endif
                 <li class="nav-item">
                     <a class="nav-link px-1" href="{{ route('services') }}"
                        style="color: #475569; height: 60px; display: flex; align-items: center; font-size: 14.5px; font-weight: 500;">{{ __('Coupons & Deals') }}</a>
@@ -59,7 +74,7 @@
                        style="color: #475569; height: 60px; display: flex; align-items: center; justify-content: center; cursor: pointer;">
                         <i class="fa-solid fa-ellipsis" style="font-size: 18px; color: #475569;"></i>
                     </a>
-                    <ul class="dropdown-menu border-0 shadow-lg p-2 mt-0" style="min-width: 220px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15) !important;">
+                    <ul class="dropdown-menu pb-nav-menu">
                         <li><a class="dropdown-item py-2 fw-medium" href="{{ route('properties.compare') }}"><i class="fa-solid fa-code-compare text-primary me-2"></i> {{ __('Compare Stays') }}</a></li>
                         <li><a class="dropdown-item py-2 fw-medium" href="{{ route('packages') }}"><i class="fa-solid fa-map-location-dot text-primary me-2"></i> {{ __('Activities & Tours') }}</a></li>
                         <li><a class="dropdown-item py-2 fw-medium" href="{{ route('transfers.index') }}"><i class="fa-solid fa-car-side text-success me-2"></i> {{ __('Airport Transfer') }}</a></li>
@@ -295,6 +310,12 @@
                         <span class="fw-semibold" style="font-size: 15px;"><i class="fa-solid fa-hotel me-3 text-primary"></i> Hotels &amp; Homes</span>
                         <i class="fa-solid fa-chevron-right small text-white-50"></i>
                     </a>
+                    @if(\App\Services\Trips\TripSettings::enabled())
+                    <a href="{{ route('trip-board.index') }}" class="text-decoration-none p-3 rounded-3 d-flex align-items-center justify-content-between text-white" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);">
+                        <span class="fw-semibold" style="font-size: 15px;"><i class="fa-solid fa-route me-3 text-success"></i> {{ __('Trip Board') }}</span>
+                        <i class="fa-solid fa-chevron-right small text-white-50"></i>
+                    </a>
+                    @endif
                     <a href="{{ route('packages') }}" class="text-decoration-none p-3 rounded-3 d-flex align-items-center justify-content-between text-white" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);">
                         <span class="fw-semibold" style="font-size: 15px;"><i class="fa-solid fa-plane-departure me-3 text-warning"></i> Tour &amp; Holiday Packages</span>
                         <i class="fa-solid fa-chevron-right small text-white-50"></i>

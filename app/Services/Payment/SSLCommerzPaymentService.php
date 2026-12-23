@@ -111,6 +111,52 @@ class SSLCommerzPaymentService
             'hotel_city'       => $booking->property?->city ?? 'Dhaka',
         ];
 
+        return $this->openSession($postData);
+    }
+
+    /**
+     * Open a hosted payment session for something that is not a hotel booking (Trip Board).
+     *
+     * @param  array{reference:string, amount:float, name:?string, email:?string, phone:?string, description:string}  $charge
+     * @return array{status:string,redirectUrl?:string,message?:string}
+     */
+    public function initiateCharge(array $charge, string $successUrl, string $failUrl, string $cancelUrl, string $ipnUrl): array
+    {
+        if (!$this->isConfigured()) {
+            return ['status' => 'unconfigured', 'message' => 'SSLCommerz is not configured.'];
+        }
+        if ($charge['amount'] <= 0) {
+            return ['status' => 'error', 'message' => 'Invalid payable amount.'];
+        }
+
+        return $this->openSession([
+            'store_id'         => $this->storeId,
+            'store_passwd'     => $this->storePassword,
+            'total_amount'     => number_format($charge['amount'], 2, '.', ''),
+            'currency'         => 'BDT',
+            'tran_id'          => $charge['reference'] . '_' . Str::upper(Str::random(6)),
+            'success_url'      => $successUrl,
+            'fail_url'         => $failUrl,
+            'cancel_url'       => $cancelUrl,
+            'ipn_url'          => $ipnUrl,
+            'value_a'          => $charge['reference'],
+            'cus_name'         => $charge['name'] ?: 'Guest',
+            'cus_email'        => $charge['email'] ?: 'guest@example.com',
+            'cus_add1'         => 'Dhaka',
+            'cus_city'         => 'Dhaka',
+            'cus_country'      => 'Bangladesh',
+            'cus_phone'        => $charge['phone'] ?: '01700000000',
+            'shipping_method'  => 'NO',
+            'num_of_item'      => 1,
+            'product_name'     => Str::limit($charge['description'], 250, ''),
+            'product_category' => 'Travel',
+            'product_profile'  => 'general',
+        ]);
+    }
+
+    /** @return array{status:string,redirectUrl?:string,message?:string} */
+    private function openSession(array $postData): array
+    {
         try {
             $response = Http::asForm()->timeout(15)->post("{$this->baseUrl}/gwprocess/v4/api.php", $postData);
             $data = $response->json() ?: [];

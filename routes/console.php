@@ -103,3 +103,8 @@ Schedule::command('pms:check')->everyTenMinutes()->withoutOverlapping(10);
 Schedule::call(function () {
     \Illuminate\Support\Facades\Cache::store('durable')->forever(\App\Services\System\LaunchReadiness::HEARTBEAT_KEY, time());
 })->everyMinute()->name('scheduler-heartbeat');
+
+/*
+ * Trip Board: free seats that were not paid or answered in time, close departed trips
+ */
+Schedule::command('trips:process')->everyFiveMinutes()->withoutOverlapping();

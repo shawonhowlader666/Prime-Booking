@@ -28,6 +28,11 @@ return [
         'hint'  => 'Promotions, packages, deals, coupons, transfers, price alerts and search insights',
         'paths' => ['promotions', 'packages', 'deals', 'coupons', 'transfers', 'price-alerts', 'search-insights'],
     ],
+    'trips' => [
+        'label' => 'Trip Board',
+        'hint'  => 'Member trips, seat bookings, boosts, refunds, organizer payouts and commission',
+        'paths' => ['trip-board'],
+    ],
     'finance' => [
         'label' => 'Accounts & Finance',
         'hint'  => 'Ledger, vendor settlements, payouts and payment transactions',

@@ -18,6 +18,7 @@ return [
         'name' => 'Operations Manager', 'color' => '#1890ff',
         'description' => 'Runs daily work: bookings, hotels, vendors, support. Sees money, does not pay it out.',
         'permissions' => [
+            'trip-dashboard' => $v, 'trips' => ['view', 'edit', 'approve'], 'trip-bookings' => '*', 'trip-payments' => $v, 'trip-payouts' => $v, 'trip-organizers' => $v, 'trip-feedback' => '*',
             'dashboard' => $v, 'bookings' => ['view', 'create', 'edit', 'money', 'export'], 'inquiries' => '*', 'reviews' => '*',
             'properties' => ['view', 'create', 'edit', 'approve'], 'rooms' => ['view', 'create', 'edit'], 'availability' => '*', 'listing-options' => ['view', 'create', 'edit'],
             'promotions' => $v, 'packages' => $v, 'deals' => $v, 'coupons' => $v, 'transfers' => ['view', 'create', 'edit'], 'search-insights' => $v,
@@ -46,6 +47,7 @@ return [
         'name' => 'Accountant', 'color' => '#ff9f43',
         'description' => 'Ledger, settlements, payouts and salary payment.',
         'permissions' => [
+            'trip-dashboard' => $v, 'trip-bookings' => $v, 'trip-payments' => '*', 'trip-payouts' => '*',
             'dashboard' => $v, 'bookings' => ['view', 'money', 'export'], 'accounts' => '*', 'ledger' => '*', 'settlements' => '*', 'transactions' => '*', 'payouts' => '*',
             'tenants' => $v, 'subscriptions' => $v, 'rewards' => ['view', 'approve'], 'staff' => $v, 'staff-payroll' => '*',
         ],
@@ -75,12 +77,13 @@ return [
     'support-agent' => [
         'name' => 'Support Agent', 'color' => '#597ef7',
         'description' => 'Answers tickets and inquiries. Sees bookings, changes nothing in them.',
-        'permissions' => ['support' => ['view', 'edit'], 'inquiries' => ['view', 'edit'], 'bookings' => $v, 'reviews' => ['view', 'edit'], 'users' => $v, 'properties' => $v],
+        'permissions' => ['trips' => $v, 'trip-bookings' => $v, 'trip-feedback' => $v, 'support' => ['view', 'edit'], 'inquiries' => ['view', 'edit'], 'bookings' => $v, 'reviews' => ['view', 'edit'], 'users' => $v, 'properties' => $v],
     ],
     'auditor' => [
         'name' => 'Auditor (view only)', 'color' => '#8c8c8c',
         'description' => 'Reads bookings, finance and the audit log. Changes nothing.',
         'permissions' => [
+            'trip-dashboard' => $v, 'trips' => $v, 'trip-bookings' => $v, 'trip-payments' => $v, 'trip-payouts' => $v,
             'dashboard' => $v, 'bookings' => ['view', 'export'], 'properties' => $v, 'accounts' => $v, 'ledger' => ['view', 'export'], 'settlements' => '*',
             'transactions' => $v, 'payouts' => $v, 'subscriptions' => $v, 'rewards' => $v, 'activity-log' => $v,
         ],

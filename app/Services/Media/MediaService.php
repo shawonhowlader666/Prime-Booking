@@ -147,6 +147,27 @@ class MediaService
         return "/storage/{$folder}/{$filename}";
     }
 
+    /** Audio types accepted for voice clips, by detected MIME type. Phones and browsers record speech in video containers too. */
+    public const AUDIO_TYPES = [
+        'audio/mpeg' => 'mp3', 'audio/mp4' => 'm4a', 'audio/x-m4a' => 'm4a', 'video/mp4' => 'm4a',
+        'audio/aac' => 'aac', 'audio/x-hx-aac-adts' => 'aac', 'audio/wav' => 'wav', 'audio/x-wav' => 'wav',
+        'audio/ogg' => 'ogg', 'application/ogg' => 'ogg', 'audio/webm' => 'webm', 'video/webm' => 'webm',
+        'audio/3gpp' => '3gp', 'video/3gpp' => '3gp',
+    ];
+
+    /**
+     * Upload a voice clip to the active storage disk.
+     */
+    public static function uploadAudio(UploadedFile $file, string $folder): string
+    {
+        $ext = self::AUDIO_TYPES[(string) $file->getMimeType()] ?? throw new \InvalidArgumentException('Unsupported audio type.');
+        $folder = trim($folder, '/');
+        $filename = Str::uuid()->toString() . '.' . $ext;
+
+        Storage::disk(self::disk())->putFileAs($folder, $file, $filename, 'public');
+        return "/storage/{$folder}/{$filename}";
+    }
+
     /**
      * Delete media from the active storage disk.
      */

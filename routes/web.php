@@ -246,6 +246,53 @@ Route::get('/packages/{slug}', [App\Http\Controllers\Web\TourPackageController::
 Route::post('/packages/book', [App\Http\Controllers\Web\TourPackageController::class, 'book'])->middleware('throttle:15,1,web-l244')->name('packages.book');
 Route::get('/packages/voucher/{reference}', [App\Http\Controllers\Web\TourPackageController::class, 'voucher'])->name('packages.voucher');
 
+// ── Trip Board: members post trips, others book the seats ──
+Route::prefix('trip-board')->name('trip-board.')->middleware(App\Http\Middleware\TripBoardEnabled::class)->group(function () {
+    Route::get('/', [App\Http\Controllers\Trips\TripBoardController::class, 'index'])->name('index');
+    Route::get('/organizer/{id}', [App\Http\Controllers\Trips\TripBoardController::class, 'organizer'])->whereNumber('id')->name('organizer');
+
+    Route::middleware('auth')->group(function () {
+        Route::controller(App\Http\Controllers\Trips\TripPostController::class)->group(function () {
+            Route::get('/my', 'mine')->name('mine');
+            Route::get('/post', 'create')->name('create');
+            Route::post('/post', 'store')->middleware('throttle:10,10,trip-post')->name('store');
+            Route::get('/post/{id}/edit', 'edit')->whereNumber('id')->name('edit');
+            Route::post('/post/{id}', 'update')->whereNumber('id')->middleware('throttle:20,10,trip-update')->name('update');
+            Route::get('/post/{id}/passengers.csv', 'passengers')->whereNumber('id')->name('passengers');
+            Route::post('/post/{id}/seats', 'seats')->whereNumber('id')->middleware('throttle:30,1,trip-seats')->name('seats');
+            Route::post('/post/{id}/visibility', 'visibility')->whereNumber('id')->middleware('throttle:30,1,trip-visibility')->name('visibility');
+            Route::post('/post/{id}/cancel', 'cancel')->whereNumber('id')->middleware('throttle:10,1,trip-cancel')->name('cancel');
+            Route::post('/post/{id}/boost', 'boost')->whereNumber('id')->middleware('throttle:10,1,trip-boost')->name('boost');
+            Route::post('/profile', 'profile')->middleware('throttle:10,1,trip-profile')->name('profile');
+            Route::post('/wallet/withdraw', 'payout')->middleware('throttle:10,1,trip-payout')->name('payout');
+            Route::post('/wallet/pay-commission', 'payCommission')->middleware('throttle:10,1,trip-commission')->name('commission');
+        });
+        Route::controller(App\Http\Controllers\Trips\TripBookingController::class)->group(function () {
+            Route::get('/booking/{reference}', 'show')->name('booking');
+            Route::post('/booking/{reference}/pay', 'pay')->middleware('throttle:10,1,trip-pay')->name('booking.pay');
+            Route::post('/booking/{reference}/cancel', 'cancel')->middleware('throttle:10,1,trip-booking-cancel')->name('booking.cancel');
+            Route::post('/booking/{reference}/accept', 'accept')->middleware('throttle:60,1,trip-booking-accept')->name('booking.accept');
+            Route::post('/booking/{reference}/decline', 'decline')->middleware('throttle:60,1,trip-booking-decline')->name('booking.decline');
+            Route::post('/booking/{reference}/review', 'review')->middleware('throttle:10,1,trip-review')->name('booking.review');
+            Route::post('/{slug}/book', 'store')->middleware('throttle:10,1,trip-book')->name('book');
+        });
+        Route::post('/{slug}/report', [App\Http\Controllers\Trips\TripBoardController::class, 'report'])->middleware('throttle:5,10,trip-report')->name('report');
+        Route::match(['get', 'post'], '/pay/test/{reference}', [App\Http\Controllers\Trips\TripPaymentController::class, 'simulate'])->name('pay.simulate');
+    });
+
+    Route::get('/{slug}', [App\Http\Controllers\Trips\TripBoardController::class, 'show'])->name('show');
+});
+
+// Gateway returns stay open even while the board is closed: money already on its way must be recorded.
+Route::prefix('trip-board/pay')->name('trip-board.pay.')->controller(App\Http\Controllers\Trips\TripPaymentController::class)->group(function () {
+    Route::get('/bkash', 'bkash')->middleware('throttle:60,1,trip-pay-bkash')->name('bkash');
+    Route::get('/result/{reference}', 'result')->middleware(['signed', 'throttle:60,1,trip-pay-result'])->name('result');
+    Route::middleware('throttle:120,1,trip-pay-ssl')->withoutMiddleware('web')->group(function () {
+        Route::post('/ssl/{result}', 'sslReturn')->whereIn('result', ['success', 'fail', 'cancel'])->name('ssl.return');
+        Route::post('/ssl-ipn', 'sslIpn')->name('ssl.ipn');
+    });
+});
+
 // Domestic Flight Booking Routes
 Route::get('/flights', [App\Http\Controllers\Web\FlightBookingController::class, 'index'])->name('flights.index');
 Route::post('/flights/book', [App\Http\Controllers\Web\FlightBookingController::class, 'book'])->middleware('throttle:15,1,web-l249')->name('flights.book');
@@ -847,6 +894,34 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
     Route::post('/site-settings/seed', [SiteSettingsController::class, 'seedDefaults'])->name('site-settings.seed');
 
     // Dynamic Content Managers (Tour Packages, Deals, CMS, Amenities)
+    // ── Trip Board ──
+    Route::prefix('trip-board')->name('trips.')->controller(App\Http\Controllers\Admin\TripBoardController::class)->group(function () {
+        Route::get('/', 'dashboard')->name('index');
+        Route::get('/trips', 'trips')->name('list');
+        Route::post('/trips/bulk', 'bulk')->name('bulk');
+        Route::get('/bookings', 'bookings')->name('bookings');
+        Route::post('/bookings/{id}/cancel', 'cancelBooking')->whereNumber('id')->name('bookings.cancel');
+        Route::get('/payments', 'payments')->name('payments');
+        Route::post('/payments/{id}/refunded', 'refunded')->whereNumber('id')->name('payments.refunded');
+        Route::get('/payouts', 'payouts')->name('payouts');
+        Route::post('/payouts/{id}', 'settlePayout')->whereNumber('id')->name('payouts.settle');
+        Route::get('/feedback', 'feedback')->name('feedback');
+        Route::post('/reports/{id}/close', 'closeReport')->whereNumber('id')->name('reports.close');
+        Route::post('/reviews/{id}/toggle', 'toggleReview')->whereNumber('id')->name('reviews.toggle');
+        Route::get('/organizers', 'organizers')->name('organizers');
+        Route::post('/organizers/{id}', 'updateOrganizer')->whereNumber('id')->name('organizers.update');
+        Route::get('/settings', 'settings')->name('settings');
+        Route::post('/settings', 'saveSettings')->name('settings.save');
+        Route::get('/{id}', 'show')->whereNumber('id')->name('show');
+        Route::get('/{id}/edit', 'edit')->whereNumber('id')->name('edit');
+        Route::post('/{id}/edit', 'update')->whereNumber('id')->name('update');
+        Route::post('/{id}/approve', 'approve')->whereNumber('id')->name('approve');
+        Route::post('/{id}/reject', 'reject')->whereNumber('id')->name('reject');
+        Route::post('/{id}/visibility', 'visibility')->whereNumber('id')->name('visibility');
+        Route::post('/{id}/controls', 'controls')->whereNumber('id')->name('controls');
+        Route::post('/{id}/cancel', 'cancel')->whereNumber('id')->name('cancel');
+    });
+
     Route::get('/packages', [App\Http\Controllers\Admin\AdminTourPackageController::class, 'index'])->name('packages.index');
     Route::get('/packages/bookings', [App\Http\Controllers\Admin\AdminTourPackageController::class, 'bookings'])->name('packages.bookings');
     Route::post('/packages/bookings/{id}/status', [App\Http\Controllers\Admin\AdminTourPackageController::class, 'updateBookingStatus'])->name('packages.bookings.status');

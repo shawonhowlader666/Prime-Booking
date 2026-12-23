@@ -72,6 +72,11 @@ class SidebarBadgeService
 
         $matchedKey = null;
 
+        // Trip Board pages have their own live counters; their names must not clear the hotel badges.
+        if (str_starts_with($route, 'admin.trips.')) {
+            return null;
+        }
+
         if (str_contains($route, 'bookings') || str_contains($path, 'bookings')) {
             $matchedKey = 'bookings';
         } elseif (str_contains($route, 'inquiries') || str_contains($path, 'inquiries')) {

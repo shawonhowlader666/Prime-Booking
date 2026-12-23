@@ -1,0 +1,503 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\Trips\SavesTripPosts;
+use App\Models\ActivityLog;
+use App\Models\SiteSetting;
+use App\Models\TripBooking;
+use App\Models\TripOrganizer;
+use App\Models\TripPayment;
+use App\Models\TripPayout;
+use App\Models\TripPost;
+use App\Models\TripReport;
+use App\Models\TripReview;
+use App\Models\User;
+use App\Notifications\TripBoardUpdate;
+use App\Services\Trips\TripActionException;
+use App\Services\Trips\TripBookingService;
+use App\Services\Trips\TripSettings;
+use App\Services\Trips\TripWallet;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/** Admin → Trip Board: check trips, seats, money, organizers and the rules. */
+class TripBoardController extends Controller
+{
+    use SavesTripPosts;
+
+    /** Tabs of the trip list. "Open", "sold out" and "boosted" follow from an approved trip's seats and dates. */
+    private const TABS = [
+        'waiting'   => 'Waiting for approval',
+        'open'      => 'Open on board',
+        'sold_out'  => 'Sold out',
+        'boosted'   => 'Boosted',
+        'hidden'    => 'Hidden',
+        'completed' => 'Completed',
+        'rejected'  => 'Rejected',
+        'cancelled' => 'Cancelled / expired',
+        'all'       => 'All',
+    ];
+
+    /** GET /admin/trip-board: what needs doing, how sales go, what leaves next. */
+    public function dashboard(): View
+    {
+        return view('admin.trips.dashboard', [
+            'money'   => $this->money(),
+            'counts'  => $this->counts(),
+            'tabs'    => self::TABS,
+            'days'    => $this->dailySales(30),
+            'waiting' => $this->tab('waiting')->with(['user', 'media'])->orderBy('departs_at')->limit(6)->get(),
+            'leaving' => TripPost::where('status', TripPost::APPROVED)->where('departs_at', '>', now())->orderBy('departs_at')->limit(6)->get(),
+            'recent'  => TripBooking::with(['trip', 'user'])->latest('id')->limit(8)->get(),
+            'top_organizers' => TripBooking::whereIn('status', [TripBooking::CONFIRMED, TripBooking::COMPLETED])->groupBy('organizer_id')
+                ->selectRaw('organizer_id, SUM(total_amount) AS sales, SUM(commission_amount) AS commission, SUM(seats) AS seats')
+                ->orderByDesc('sales')->limit(5)->with('organizer')->get(),
+        ]);
+    }
+
+    public function trips(Request $request): View
+    {
+        $tab    = isset(self::TABS[$request->query('tab')]) ? $request->query('tab') : 'waiting';
+        $search = trim((string) $request->query('search', ''));
+
+        $trips = $this->tab($tab)->with(['user', 'organizer', 'media'])
+            ->when($search !== '', function ($q) use ($search) {
+                $like = '%' . addcslashes($search, '%_\\') . '%';
+                $q->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('code', 'like', $like)->orWhere('destination', 'like', $like)
+                    ->orWhere('contact_phone', 'like', $like)->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like)->orWhere('email', 'like', $like)));
+            })
+            ->when($tab === 'open', fn ($q) => $q->boardOrder(), fn ($q) => $q->latest('id'))
+            ->paginate(per_page(15))->withQueryString();
+
+        return view('admin.trips.list', [
+            'trips'  => $trips, 'tab' => $tab, 'tabs' => self::TABS, 'search' => $search,
+            'counts' => $this->counts(),
+        ]);
+    }
+
+    public function show(int $id): View
+    {
+        $trip = TripPost::with(['user', 'organizer', 'media', 'bookings.user'])->findOrFail($id);
+
+        return view('admin.trips.show', ['trip' => $trip, 'payments' => TripPayment::where('trip_post_id', $id)->with('user')->latest('id')->limit(100)->get()]);
+    }
+
+    /** Any trip, with the same form its organizer uses. */
+    public function edit(int $id): View|RedirectResponse
+    {
+        $trip = TripPost::with(['media', 'user'])->findOrFail($id);
+        if (! $trip->isEditable()) {
+            return redirect()->route('admin.trips.show', $id)->with('error', 'A departed, completed or cancelled trip can no longer be edited.');
+        }
+
+        return view('admin.trips.edit', ['trip' => $trip, 'limits' => self::limits()]);
+    }
+
+    /** The status stays as it is. Passengers are told when their route or time moves. */
+    public function update(Request $request, int $id): RedirectResponse
+    {
+        $trip = TripPost::with('user')->findOrFail($id);
+        if (! $trip->isEditable()) {
+            return redirect()->route('admin.trips.show', $id)->with('error', 'A departed, completed or cancelled trip can no longer be edited.');
+        }
+
+        $trip->fill($this->validated($request, $trip, asAdmin: true));
+        $moved   = $trip->isDirty(['departs_at', 'from_place', 'destination']);
+        $changed = array_keys($trip->getDirty());
+        $this->saveWithMedia($request, $trip);
+        $this->log('updated', $trip, "Trip {$trip->code} edited by admin" . ($changed ? ': ' . implode(', ', $changed) : ''));
+
+        TripBoardUpdate::send($trip->user, 'Your trip was edited', "An admin changed \"{$trip->title}\". Please check it.", route('trip-board.show', $trip->slug));
+        if ($moved) {
+            $line = "\"{$trip->title}\" now leaves {$trip->from_place} for {$trip->destination} on " . $trip->departs_at->timezone(site_tz())->format('d M Y, h:i A') . '.';
+            $trip->bookings()->whereIn('status', TripBooking::HOLDS_SEATS)->with('user')->get()
+                ->each(fn (TripBooking $b) => TripBoardUpdate::send($b->user, 'Your trip has changed', $line, route('trip-board.booking', $b->reference)));
+        }
+
+        return redirect()->route('admin.trips.show', $id)->with('success', $moved ? 'Trip saved. Passengers were told about the new route or time.' : 'Trip saved.');
+    }
+
+    public function approve(int $id): RedirectResponse
+    {
+        return $this->change($id, $this->approveTrip(...), 'approved', 'Trip approved and live.');
+    }
+
+    /** One decision for many trips. A trip it does not fit is skipped and counted. */
+    public function bulk(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['do' => 'required|in:approve,hide,show', 'ids' => 'required|array|min:1|max:100', 'ids.*' => 'integer']);
+        $done = $skipped = 0;
+
+        foreach (array_unique($data['ids']) as $id) {
+            try {
+                $this->apply((int) $id, fn (TripPost $trip) => match ($data['do']) {
+                    'approve' => $this->approveTrip($trip),
+                    'hide'    => $trip->status === TripPost::APPROVED ? $this->toggleTrip($trip) : throw new TripActionException('Not live.'),
+                    'show'    => $trip->status === TripPost::HIDDEN ? $this->toggleTrip($trip) : throw new TripActionException('Not hidden.'),
+                }, 'bulk ' . $data['do']);
+                $done++;
+            } catch (TripActionException|\Illuminate\Database\Eloquent\ModelNotFoundException) {
+                $skipped++;
+            }
+        }
+
+        return back()->with($done ? 'success' : 'error', "{$done} trip(s) changed." . ($skipped ? " {$skipped} skipped: not in the right state for this." : ''));
+    }
+
+    public function reject(Request $request, int $id): RedirectResponse
+    {
+        $data = $request->validate(['reason' => 'required|string|min:3|max:400']);
+
+        return $this->change($id, function (TripPost $trip) use ($data) {
+            if ($trip->status !== TripPost::PENDING) {
+                throw new TripActionException('Only a waiting trip can be rejected. Hide or cancel a live one.');
+            }
+            if ($trip->seats_booked > 0) {
+                throw new TripActionException('People have already booked this trip. Cancel it instead, so they are told and refunded.');
+            }
+            $trip->update(['status' => TripPost::REJECTED, 'admin_note' => $data['reason']]);
+            TripBoardUpdate::send($trip->user, 'Your trip needs a change', "\"{$trip->title}\" was not approved. Reason: {$data['reason']}. You can edit it and send it again.", route('trip-board.edit', $trip->id));
+        }, 'rejected', 'Trip rejected and the organizer was told.');
+    }
+
+    public function visibility(int $id): RedirectResponse
+    {
+        return $this->change($id, $this->toggleTrip(...), 'visibility', 'Trip visibility changed.');
+    }
+
+    /** Position, commission, platform discount and free boost of one trip. */
+    public function controls(Request $request, int $id): RedirectResponse
+    {
+        $data = $request->validate([
+            'admin_priority'            => 'required|integer|min:0|max:999',
+            'commission_rate'           => 'nullable|numeric|min:0|max:100',
+            'platform_discount_percent' => 'required|numeric|min:0|max:100',
+            'boosted_until'             => 'nullable|date',
+        ]);
+        $data['commission_rate'] ??= null;
+        $data['boosted_until'] = ! empty($data['boosted_until']) ? \Illuminate\Support\Carbon::parse($data['boosted_until'], site_tz())->endOfDay()->utc() : null;
+
+        return $this->change($id, fn (TripPost $trip) => $trip->update($data), 'controls', 'Trip controls saved. New bookings use them.');
+    }
+
+    public function cancel(Request $request, TripBookingService $bookings, int $id): RedirectResponse
+    {
+        $data = $request->validate(['reason' => 'required|string|min:3|max:250']);
+
+        return $this->attempt(function () use ($bookings, $id, $data) {
+            $trip = TripPost::findOrFail($id);
+            $bookings->cancelTrip($trip, $data['reason']);
+            $this->log('cancelled', $trip, $data['reason']);
+        }, 'Trip cancelled. Paid seats are in the refund list.');
+    }
+
+    // ─── Bookings and money ───────────────────────────────────────────────
+
+    public function bookings(Request $request): View
+    {
+        $status = (string) $request->query('status', '');
+        $search = trim((string) $request->query('search', ''));
+
+        return view('admin.trips.bookings', [
+            'bookings' => TripBooking::with(['trip', 'user', 'organizer'])
+                ->when($status !== '', fn ($q) => $q->where('status', $status))
+                ->when($search !== '', function ($q) use ($search) {
+                    $like = '%' . addcslashes($search, '%_\\') . '%';
+                    $q->where(fn ($w) => $w->where('reference', 'like', $like)->orWhere('passenger_name', 'like', $like)->orWhere('passenger_phone', 'like', $like));
+                })
+                ->latest('id')->paginate(per_page(20))->withQueryString(),
+            'status' => $status, 'search' => $search,
+        ]);
+    }
+
+    public function cancelBooking(Request $request, TripBookingService $bookings, int $id): RedirectResponse
+    {
+        $data = $request->validate(['reason' => 'required|string|min:3|max:200']);
+
+        return $this->attempt(function () use ($bookings, $id, $data) {
+            $booking = TripBooking::with('trip')->findOrFail($id);
+            $bookings->cancel($booking, 'Admin: ' . $data['reason']);
+            $this->log('cancelled', $booking, $booking->reference);
+        }, 'Booking cancelled.');
+    }
+
+    public function payments(Request $request): View
+    {
+        $status  = (string) $request->query('status', '');
+        $purpose = in_array($request->query('purpose'), ['booking', 'boost', 'commission'], true) ? $request->query('purpose') : '';
+
+        return view('admin.trips.payments', [
+            'payments' => TripPayment::with(['user', 'trip', 'booking'])->when($status !== '', fn ($q) => $q->where('status', $status))
+                ->when($purpose !== '', fn ($q) => $q->where('purpose', $purpose))->latest('id')->paginate(per_page(20))->withQueryString(),
+            'status'   => $status, 'purpose' => $purpose,
+            'todo'     => TripPayment::whereIn('status', [TripPayment::REFUND_DUE, TripPayment::REVIEW])->count(),
+        ]);
+    }
+
+    /** The money was sent back in the gateway's merchant panel; record its reference here. */
+    public function refunded(Request $request, int $id): RedirectResponse
+    {
+        $data = $request->validate(['refund_reference' => 'required|string|min:4|max:100']);
+
+        return $this->attempt(fn () => DB::transaction(function () use ($id, $data) {
+            $payment = TripPayment::whereKey($id)->lockForUpdate()->firstOrFail();
+            if (! in_array($payment->status, [TripPayment::REFUND_DUE, TripPayment::REVIEW], true)) {
+                throw new TripActionException('This payment is not waiting for a refund.');
+            }
+            $payment->update(['status' => TripPayment::REFUNDED, 'refund_reference' => $data['refund_reference'], 'refunded_at' => now()]);
+            $payment->booking()->where('payment_status', 'refund_due')->update(['payment_status' => 'refunded']);
+            $this->log('refunded', $payment, "{$payment->reference} ৳{$payment->amount}, ref {$data['refund_reference']}");
+            TripBoardUpdate::send($payment->user, 'Refund sent', "৳" . number_format($payment->amount, 2) . " for {$payment->reference} was refunded. Reference: {$data['refund_reference']}.", route('trip-board.mine', ['tab' => 'bookings']));
+        }), 'Refund recorded.');
+    }
+
+    public function payouts(): View
+    {
+        $payouts = TripPayout::with('user')->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")->latest('id')->paginate(per_page(20))->withQueryString();
+
+        return view('admin.trips.payouts', ['payouts' => $payouts, 'wallets' => $payouts->pluck('user_id')->unique()->mapWithKeys(fn ($id) => [$id => TripWallet::of($id)])]);
+    }
+
+    public function settlePayout(Request $request, int $id): RedirectResponse
+    {
+        $data = $request->validate([
+            'status'           => 'required|in:paid,rejected',
+            'reference_number' => 'required_if:status,paid|nullable|string|min:4|max:100',
+            'note'             => 'required_if:status,rejected|nullable|string|max:300',
+        ]);
+
+        return $this->attempt(fn () => DB::transaction(function () use ($id, $data) {
+            $userId = TripPayout::whereKey($id)->value('user_id') ?? abort(404);
+            User::withTrashed()->whereKey($userId)->lockForUpdate()->first();
+            $payout = TripPayout::whereKey($id)->lockForUpdate()->firstOrFail();
+
+            if ($payout->status !== 'pending') {
+                throw new TripActionException('This withdrawal was already settled.');
+            }
+            if ($data['status'] === 'paid') {
+                // Same four-eyes limit as hotel payouts.
+                if ($payout->amount > (float) config('app.payout_super_admin_threshold', 100000) && ! auth()->user()->isSuperAdmin()) {
+                    throw new TripActionException('A payout this large needs a super admin.');
+                }
+                if ($payout->user->trashed() || $payout->user->isBlocked()) {
+                    throw new TripActionException('This member is archived, banned or suspended.');
+                }
+                // Commission can fall due after the request was made.
+                if (TripWallet::of($userId)['balance'] < 0) {
+                    throw new TripActionException('The organizer\'s balance no longer covers this withdrawal. Reject it.');
+                }
+                if (TripPayout::where('reference_number', $data['reference_number'])->where('status', 'paid')->exists()) {
+                    throw new TripActionException('This transfer reference is already used.');
+                }
+            }
+
+            $payout->update(['status' => $data['status'], 'reference_number' => $data['reference_number'] ?? null, 'note' => $data['note'] ?? null, 'processed_by' => auth()->id(), 'processed_at' => now()]);
+            $this->log('payout ' . $data['status'], $payout, "Trip withdrawal #{$payout->id} ৳{$payout->amount}");
+            TripBoardUpdate::send($payout->user, 'Withdrawal ' . $data['status'], 'Your withdrawal of ৳' . number_format($payout->amount, 2) . " is {$data['status']}." . ($data['status'] === 'paid' ? " Reference: {$data['reference_number']}." : " Note: {$data['note']}."), route('trip-board.mine', ['tab' => 'wallet']));
+        }), 'Withdrawal updated.');
+    }
+
+    /** Reports from members, and the reviews passengers wrote. */
+    public function feedback(): View
+    {
+        return view('admin.trips.feedback', [
+            'reports' => TripReport::with(['trip.user', 'user'])->orderByRaw("CASE WHEN status = 'open' THEN 0 ELSE 1 END")->latest('id')->paginate(per_page(20), ['*'], 'page')->withQueryString(),
+            'reviews' => TripReview::with(['trip', 'user', 'organizer'])->latest('id')->paginate(20, ['*'], 'reviews_page')->withQueryString(),
+        ]);
+    }
+
+    public function closeReport(int $id): RedirectResponse
+    {
+        TripReport::findOrFail($id)->update(['status' => 'closed']);
+
+        return back()->with('success', 'Report closed.');
+    }
+
+    public function toggleReview(int $id): RedirectResponse
+    {
+        $review = TripReview::findOrFail($id);
+        $review->update(['is_hidden' => ! $review->is_hidden]);
+        $this->log($review->is_hidden ? 'hidden' : 'shown', $review, "Trip review #{$review->id}");
+
+        return back()->with('success', $review->is_hidden ? 'Review hidden.' : 'Review shown.');
+    }
+
+    // ─── Organizers and rules ─────────────────────────────────────────────
+
+    public function organizers(Request $request): View
+    {
+        $search     = trim((string) $request->query('search', ''));
+        $organizers = TripOrganizer::with('user')->whereHas('user', function ($q) use ($search) {
+            if ($search !== '') {
+                $like = '%' . addcslashes($search, '%_\\') . '%';
+                $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like)->orWhere('phone', 'like', $like));
+            }
+        })->latest('id')->paginate(per_page(20))->withQueryString();
+
+        return view('admin.trips.organizers', [
+            'organizers' => $organizers, 'search' => $search,
+            'wallets'    => $organizers->pluck('user_id')->mapWithKeys(fn ($id) => [$id => TripWallet::of($id)]),
+            'tripCounts' => TripPost::whereIn('user_id', $organizers->pluck('user_id'))->groupBy('user_id')->selectRaw('user_id, COUNT(*) as n')->pluck('n', 'user_id'),
+        ]);
+    }
+
+    public function updateOrganizer(Request $request, int $id): RedirectResponse
+    {
+        $data      = $request->validate(['commission_rate' => 'nullable|numeric|min:0|max:100']);
+        $organizer = TripOrganizer::findOrFail($id);
+        $organizer->update([
+            'commission_rate' => $data['commission_rate'] ?? null, 'is_verified' => $request->boolean('is_verified'),
+            'auto_approve'    => $request->boolean('auto_approve'), 'is_blocked' => $request->boolean('is_blocked'),
+        ]);
+        $this->log('updated', $organizer, 'Trip organizer #' . $organizer->user_id . ': commission ' . ($organizer->commission_rate ?? 'default') . ($organizer->is_blocked ? ', blocked' : ''));
+
+        return back()->with('success', 'Organizer saved. New bookings use the new commission.');
+    }
+
+    public function settings(): View
+    {
+        return view('admin.trips.settings', ['s' => TripSettings::all()]);
+    }
+
+    public function saveSettings(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'trips_commission'        => 'required|numeric|min:0|max:100',
+            'trips_order'             => ['required', Rule::in(array_keys(TripSettings::ORDERS))],
+            'trips_beam'              => ['required', Rule::in(array_keys(TripSettings::BEAMS))],
+            'trips_hold_minutes'      => 'required|integer|min:5|max:1440',
+            'trips_free_cancel_hours' => 'required|integer|min:0|max:720',
+            'trips_max_due'           => 'required|numeric|min:0|max:1000000',
+            'trips_min_payout'        => 'required|numeric|min:1|max:100000',
+            'trips_boost_price'       => 'required|numeric|min:0|max:100000',
+            'trips_boost_max_days'    => 'required|integer|min:1|max:365',
+        ]);
+        foreach (['trips_enabled', 'trips_require_approval', 'trips_allow_pay_organizer', 'trips_boost_enabled'] as $switch) {
+            $data[$switch] = $request->boolean($switch) ? '1' : '0';
+        }
+        foreach ($data as $key => $value) {
+            SiteSetting::set($key, (string) $value);
+        }
+        ActivityLog::create(['user_id' => auth()->id(), 'user_name' => auth()->user()->name, 'action' => 'updated', 'model_type' => 'TripSettings', 'description' => "Trip Board settings saved (commission {$data['trips_commission']}%)", 'ip_address' => $request->ip()]);
+
+        return back()->with('success', 'Trip Board settings saved.');
+    }
+
+    // ─── Internals ────────────────────────────────────────────────────────
+
+    private function tab(string $tab)
+    {
+        $live = fn () => TripPost::where('status', TripPost::APPROVED)->where('departs_at', '>', now());
+
+        return match ($tab) {
+            'waiting'   => TripPost::where('status', TripPost::PENDING)->where('departs_at', '>', now()),
+            'open'      => TripPost::open(),
+            'sold_out'  => $live()->whereColumn('seats_booked', '>=', 'seats_total'),
+            'boosted'   => $live()->where('boosted_until', '>', now()),
+            'hidden'    => TripPost::where('status', TripPost::HIDDEN),
+            'completed' => TripPost::where('status', TripPost::COMPLETED),
+            'rejected'  => TripPost::where('status', TripPost::REJECTED),
+            'cancelled' => TripPost::whereIn('status', [TripPost::CANCELLED, TripPost::EXPIRED]),
+            default     => TripPost::query(),
+        };
+    }
+
+    /** @return array<string, int> */
+    private function counts(): array
+    {
+        return collect(self::TABS)->map(fn ($label, $key) => $this->tab($key)->count())->all();
+    }
+
+    /** Confirmed seat sales per local day, empty days included. @return list<array{day:\Illuminate\Support\Carbon, sales:float, commission:float, seats:int}> */
+    private function dailySales(int $days): array
+    {
+        $first = now(site_tz())->startOfDay()->subDays($days - 1);
+        // Grouped by UTC minute in the database, then put on the local day here: right for every time zone and database.
+        $rows  = TripBooking::whereIn('status', [TripBooking::CONFIRMED, TripBooking::COMPLETED])->where('confirmed_at', '>=', $first->copy()->utc())
+            ->selectRaw('SUBSTR(confirmed_at, 1, 16) AS minute, SUM(total_amount) AS sales, SUM(commission_amount) AS commission, SUM(seats) AS seats')
+            ->groupByRaw('SUBSTR(confirmed_at, 1, 16)')->toBase()->get()
+            ->groupBy(fn ($r) => \Illuminate\Support\Carbon::parse($r->minute, 'UTC')->timezone(site_tz())->toDateString());
+
+        return array_map(function (int $i) use ($first, $rows) {
+            $day = $first->copy()->addDays($i);
+            $of  = $rows->get($day->toDateString(), collect());
+
+            return ['day' => $day, 'sales' => (float) $of->sum('sales'), 'commission' => (float) $of->sum('commission'), 'seats' => (int) $of->sum('seats')];
+        }, range(0, $days - 1));
+    }
+
+    /** @return array{sales:float, commission:float, boosts:float, seats:int, refunds:int, payouts:int, reports:int} */
+    private function money(): array
+    {
+        $sold = TripBooking::whereIn('status', [TripBooking::CONFIRMED, TripBooking::COMPLETED])
+            ->selectRaw('COALESCE(SUM(total_amount),0) AS sales, COALESCE(SUM(commission_amount),0) AS commission, COALESCE(SUM(seats),0) AS seats')->toBase()->first();
+
+        return [
+            'sales'      => (float) $sold->sales,
+            'commission' => (float) $sold->commission,
+            'seats'      => (int) $sold->seats,
+            'boosts'     => (float) TripPayment::where('purpose', 'boost')->where('status', TripPayment::PAID)->sum('amount'),
+            'refunds'    => TripPayment::whereIn('status', [TripPayment::REFUND_DUE, TripPayment::REVIEW])->count(),
+            'payouts'    => TripPayout::where('status', 'pending')->count(),
+            'reports'    => TripReport::where('status', 'open')->count(),
+        ];
+    }
+
+    private function approveTrip(TripPost $trip): void
+    {
+        if (! in_array($trip->status, [TripPost::PENDING, TripPost::REJECTED], true) || $trip->hasDeparted()) {
+            throw new TripActionException('Only a waiting or rejected trip that has not departed can be approved.');
+        }
+        $trip->update(['status' => TripPost::APPROVED, 'approved_at' => $trip->approved_at ?? now(), 'admin_note' => null, 'hidden_by_admin' => false]);
+        TripBoardUpdate::send($trip->user, 'Your trip is live', "\"{$trip->title}\" was approved and is on the Trip Board now.", route('trip-board.show', $trip->slug));
+    }
+
+    private function toggleTrip(TripPost $trip): void
+    {
+        $trip->update(match ($trip->status) {
+            TripPost::APPROVED => ['status' => TripPost::HIDDEN, 'hidden_by_admin' => true],
+            TripPost::HIDDEN   => ['status' => TripPost::APPROVED, 'hidden_by_admin' => false, 'approved_at' => $trip->approved_at ?? now()],
+            default            => throw new TripActionException('Only an approved trip can be hidden or shown.'),
+        });
+    }
+
+    private function change(int $id, \Closure $change, string $action, string $done): RedirectResponse
+    {
+        return $this->attempt(fn () => $this->apply($id, $change, $action), $done);
+    }
+
+    private function apply(int $id, \Closure $change, string $action): void
+    {
+        DB::transaction(function () use ($id, $change, $action) {
+            $trip = TripPost::whereKey($id)->lockForUpdate()->firstOrFail();
+            $change($trip);
+            $this->log($action, $trip, "Trip {$trip->code}: {$trip->title}");
+        });
+    }
+
+    private function attempt(\Closure $action, string $done): RedirectResponse
+    {
+        try {
+            $action();
+        } catch (TripActionException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', $done);
+    }
+
+    private function log(string $action, \Illuminate\Database\Eloquent\Model $model, string $description): void
+    {
+        ActivityLog::create([
+            'user_id' => auth()->id(), 'user_name' => auth()->user()->name, 'action' => $action, 'model_type' => class_basename($model),
+            'model_id' => $model->getKey(), 'description' => mb_substr($description, 0, 250), 'ip_address' => request()->ip(), 'user_agent' => mb_substr((string) request()->userAgent(), 0, 250),
+        ]);
+    }
+}

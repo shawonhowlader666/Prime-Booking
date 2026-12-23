@@ -163,6 +163,12 @@ class SitemapController extends Controller
                     'priority' => '0.8',
                 ],
                 [
+                    'loc' => "{$baseUrl}/trip-board",
+                    'lastmod' => $now,
+                    'changefreq' => 'daily',
+                    'priority' => '0.8',
+                ],
+                [
                     'loc' => "{$baseUrl}/transfers",
                     'lastmod' => $now,
                     'changefreq' => 'weekly',

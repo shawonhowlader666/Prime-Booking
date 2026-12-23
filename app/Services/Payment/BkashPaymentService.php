@@ -105,12 +105,27 @@ class BkashPaymentService
      */
     public function createPayment(Booking $booking, string $callbackUrl): array
     {
+        return $this->createCharge([
+            'reference' => (string) $booking->booking_reference,
+            'amount'    => (float) ($booking->total_price ?? $booking->total_amount ?? 0),
+            'phone'     => $booking->guest_phone,
+        ], $callbackUrl);
+    }
+
+    /**
+     * Start a payment for any order: a hotel booking, or a Trip Board payment.
+     *
+     * @param  array{reference:string, amount:float, phone:?string}  $charge
+     * @return array{status:string,paymentID?:string,bkashURL?:string,message?:string}
+     */
+    public function createCharge(array $charge, string $callbackUrl): array
+    {
         $token = $this->getToken();
         if (!$token) {
             return ['status' => 'error', 'message' => 'bKash is not available right now.'];
         }
 
-        $amount = (float) ($booking->total_price ?? $booking->total_amount ?? 0);
+        $amount = $charge['amount'];
         if ($amount <= 0) {
             return ['status' => 'error', 'message' => 'Invalid payable amount.'];
         }
@@ -118,12 +133,12 @@ class BkashPaymentService
         try {
             $response = $this->authorized($token)->post("{$this->baseUrl}/create", [
                 'mode'                  => '0011',
-                'payerReference'        => preg_replace('/\D/', '', (string) $booking->guest_phone) ?: '01700000000',
+                'payerReference'        => preg_replace('/\D/', '', (string) $charge['phone']) ?: '01700000000',
                 'callbackURL'           => $callbackUrl,
                 'amount'                => number_format($amount, 2, '.', ''),
                 'currency'              => 'BDT',
                 'intent'                => 'sale',
-                'merchantInvoiceNumber' => $booking->booking_reference,
+                'merchantInvoiceNumber' => $charge['reference'],
             ]);
 
             if ($response->successful() && $response->json('bkashURL') && $response->json('paymentID')) {

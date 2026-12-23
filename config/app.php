@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Prime PMS'),
+    'name' => env('APP_NAME', 'Hotel Management'),
 
     /*
     |--------------------------------------------------------------------------

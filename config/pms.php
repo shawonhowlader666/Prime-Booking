@@ -146,6 +146,9 @@ return [
         ]],
     ],
 
+    // Phone or e-mail shown to hotels where they are told to contact support.
+    'support_contact' => env('PMS_SUPPORT_CONTACT'),
+
     /*
      | Connection with Prime Booking. Both applications hold the same secret and sign every
      | request with it. To rotate: put the old value in PREVIOUS on both sides, then change SECRET.

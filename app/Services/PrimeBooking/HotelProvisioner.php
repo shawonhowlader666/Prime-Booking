@@ -23,7 +23,7 @@ class HotelProvisioner
     private const PROFILE = [
         'name', 'email', 'phone', 'address', 'city', 'country', 'currency', 'tax_percentage', 'service_charge_percentage',
         'check_in_time', 'check_out_time', 'modules', 'menus_off', 'monthly_fee', 'subscription_plan', 'subscription_status',
-        'subscription_expires_at', 'prime_booking_property_id', 'star_rating',
+        'subscription_expires_at', 'prime_booking_property_id', 'star_rating', 'domain',
     ];
 
     public function __construct(
@@ -141,7 +141,7 @@ class HotelProvisioner
     /** One-time link for the owner to choose a password (valid as long as a normal reset link). */
     public function passwordLink(User $owner): string
     {
-        return route('password.reset', ['token' => Password::broker()->createToken($owner), 'email' => $owner->email]);
+        return $owner->hotel->link('password.reset', ['token' => Password::broker()->createToken($owner), 'email' => $owner->email]);
     }
 
     /** One-time link that opens the hotel's PMS for a named person. Expires in two minutes. */
@@ -160,7 +160,7 @@ class HotelProvisioner
             'expires_at' => now()->addMinutes(2),
         ]);
 
-        return route('support.enter', ['token' => $token]);
+        return $hotel->link('support.enter', ['token' => $token]);
     }
 
     /** @return list<string> */

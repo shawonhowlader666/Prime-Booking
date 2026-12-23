@@ -37,6 +37,7 @@ class Hotel extends Model
         'menus_off',
         'archived_at',
         'availability_synced_at',
+        'domain',
         'bin_number',
         'star_rating',
     ];
@@ -51,11 +52,30 @@ class Hotel extends Model
         'is_subscription_locked' => 'boolean',
         'subscription_expires_at' => 'datetime',
         'archived_at' => 'datetime',
+        'domain_ready_at' => 'datetime',
         'availability_synced_at' => 'datetime',
         'modules' => 'array',
         'menus_off' => 'array',
         'star_rating' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        // A new address has to prove itself first.
+        static::saving(function (Hotel $hotel) {
+            if ($hotel->isDirty('domain')) {
+                $hotel->domain_ready_at = null;
+            }
+        });
+    }
+
+    /** A full link for this hotel, on its own address when that works. Never taken from the request. */
+    public function link(string $route, array $parameters = []): string
+    {
+        $base = $this->domain && $this->domain_ready_at ? 'https://'.$this->domain : rtrim(config('app.url'), '/');
+
+        return $base.route($route, $parameters, false);
+    }
 
     /** Is this module switched on for the hotel? Prime Booking decides; no list means all. */
     public function hasModule(string $module): bool

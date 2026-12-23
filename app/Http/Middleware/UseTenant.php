@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\HotelDomain;
 use App\Support\Menus;
 use App\Tenancy\TenantContext;
 use Closure;
@@ -28,12 +29,15 @@ class UseTenant
         if (! $user->is_active || ! $hotel) {
             return $this->signOut($request, 'This account is not active. Please contact your hotel manager.');
         }
+        if (($here = HotelDomain::current()) && ! $here->is($hotel)) {
+            return $this->signOut($request, 'The email or password is wrong, or the account is off.');
+        }
         if ($hotel->archived_at) {
-            return $this->signOut($request, 'This hotel is closed. Please contact Prime Booking.');
+            return $this->signOut($request, 'This hotel is closed. Please contact support.');
         }
 
         if (! $hotel->isSubscriptionActive() && ! $request->is(...self::ALWAYS_OPEN)) {
-            $message = 'The hotel subscription has ended or is suspended. Please contact Prime Booking.';
+            $message = 'The plan has ended or is paused. Please contact support.';
 
             return $request->expectsJson() || $request->is('api/*')
                 ? response()->json([

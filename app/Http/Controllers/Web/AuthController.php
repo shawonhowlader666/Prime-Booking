@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SupportLogin;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Support\HotelDomain;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt([...$credentials, 'is_active' => true], $request->boolean('remember'))) {
+        if (! Auth::attempt([...$credentials, 'is_active' => true, ...HotelDomain::onlyItsPeople()], $request->boolean('remember'))) {
             return back()->withErrors([
                 'email' => 'The email or password is wrong, or the account is off.',
             ])->onlyInput('email');
@@ -58,7 +59,7 @@ class AuthController extends Controller
     public function sendResetLink(Request $request): RedirectResponse
     {
         $request->validate(['email' => 'required|email']);
-        Password::sendResetLink(['email' => $request->input('email'), 'is_active' => true]);
+        Password::sendResetLink(['email' => $request->input('email'), 'is_active' => true, ...HotelDomain::onlyItsPeople()]);
 
         // The same answer whether or not the address exists, so accounts cannot be guessed.
         return back()->with('success', 'If this email has an account, a reset link is on its way.');
@@ -78,7 +79,7 @@ class AuthController extends Controller
         ]);
 
         $status = Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
+            [...$request->only('email', 'password', 'password_confirmation', 'token'), ...HotelDomain::onlyItsPeople()],
             function (User $user, string $password) {
                 $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
                 $user->tokens()->delete();
@@ -101,7 +102,7 @@ class AuthController extends Controller
     public function supportLogin(Request $request, string $token): RedirectResponse
     {
         $login = DB::transaction(function () use ($token) {
-            $login = SupportLogin::where('token_hash', hash('sha256', $token))->whereNull('used_at')
+            $login = SupportLogin::where('token_hash', hash('sha256', $token))->where(HotelDomain::onlyItsPeople())->whereNull('used_at')
                 ->where('expires_at', '>', now())->lockForUpdate()->first();
             $login?->update(['used_at' => now()]);
 
@@ -111,7 +112,7 @@ class AuthController extends Controller
             ->where('is_active', true)->oldest('id')->first() : null;
 
         if (! $owner) {
-            return redirect()->route('login')->withErrors(['email' => 'This link has expired. Open the hotel again from Prime Booking.']);
+            return redirect()->route('login')->withErrors(['email' => 'This link has expired. Ask for a new one.']);
         }
 
         Auth::guard('web')->logout();

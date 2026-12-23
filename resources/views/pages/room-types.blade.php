@@ -8,7 +8,7 @@
             <td class="right"><button class="btn sm" data-open="edit" data-fill="{{ json_encode(['_action' => route('room-types.update', $t), 'name' => $t->name, 'code' => $t->code, 'base_price' => $t->base_price, 'max_adults' => $t->max_adults, 'max_children' => $t->max_children, 'bed_type_id' => $t->bed_type_id, 'room_size_id' => $t->room_size_id, 'amenities' => $t->amenities ?? [], 'description' => $t->description, 'is_active' => $t->is_active]) }}">{{ __('Change') }}</button></td></tr>
         @empty<tr><td colspan="6" class="none">{{ __('No room types yet. Example: Single, Double, Deluxe, Suite.') }}</td></tr>@endforelse
     </tbody></table></div></section>
-    <p class="muted small">{{ __('These prices are for walk-in and phone bookings. Online prices are set on Prime Booking.') }}</p>
+    @if($roomTypes->contains(fn ($t) => $t->prime_booking_room_id))<p class="muted small">{{ __('These prices are for walk-in and phone bookings. Online prices are set on Prime Booking.') }}</p>@endif
     @foreach([['add', 'Add room type', route('room-types.store'), 'POST'], ['edit', 'Change room type', '', 'PUT']] as [$id, $title, $action, $method])
         <x-modal :id="$id" :title="$title" :action="$action" :method="$method"><div class="fields">
             <x-field name="name" label="Name" required :form-id="$id" /><x-field name="code" label="Short code" required hint="Example: DLX" :form-id="$id" /><x-field name="base_price" label="Price per night" type="number" min="0" required hint="Before VAT and service charge" :form-id="$id" />

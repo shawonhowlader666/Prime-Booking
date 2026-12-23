@@ -4,6 +4,7 @@ use App\Exceptions\ActionNotAllowed;
 use App\Exceptions\NoRoomAvailable;
 use App\Http\Middleware\EnterpriseSecurityHeadersMiddleware;
 use App\Http\Middleware\ForensicActivityAuditMiddleware;
+use App\Http\Middleware\RecognizeAddress;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\UseTenant;
 use App\Http\Middleware\VerifyPlatformRequest;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(EnterpriseSecurityHeadersMiddleware::class);
+        $middleware->append(RecognizeAddress::class);
         $middleware->web(append: SetLocale::class);
         $middleware->alias([
             'tenant' => UseTenant::class,

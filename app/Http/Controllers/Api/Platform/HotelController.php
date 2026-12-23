@@ -9,6 +9,7 @@ use App\Models\Room;
 use App\Models\SyncEvent;
 use App\Models\User;
 use App\Services\PrimeBooking\HotelProvisioner;
+use App\Support\HotelDomain;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -31,6 +32,10 @@ class HotelController extends Controller
 
     public function show(Hotel $hotel): JsonResponse
     {
+        if (! $hotel->domain_ready_at) {
+            HotelDomain::check($hotel);
+        }
+
         return $this->answer($hotel);
     }
 
@@ -46,13 +51,19 @@ class HotelController extends Controller
         ], ['owner.email.unique' => 'This email already has a PMS account at another hotel. Use a different owner email.']);
 
         ['hotel' => $hotel, 'owner' => $owner] = $this->provisioner->create($data);
+        HotelDomain::check($hotel);
 
         return $this->answer($hotel->refresh(), ['password_link' => $this->provisioner->passwordLink($owner)], 201);
     }
 
     public function update(Request $request, Hotel $hotel): JsonResponse
     {
-        return $this->answer($this->provisioner->update($hotel, $request->validate($this->profileRules(hotel: $hotel))));
+        $hotel = $this->provisioner->update($hotel, $request->validate($this->profileRules(hotel: $hotel)));
+        if ($hotel->wasChanged('domain')) {
+            HotelDomain::check($hotel);
+        }
+
+        return $this->answer($hotel);
     }
 
     public function archive(Hotel $hotel): JsonResponse
@@ -124,6 +135,11 @@ class HotelController extends Controller
             'subscription_expires_at' => 'nullable|date',
             'monthly_fee' => "{$must}|numeric|min:0",
             'prime_booking_property_id' => ['nullable', 'string', 'max:50', Rule::unique('hotels')->ignore($hotel)],
+            'domain' => ['nullable', 'string', Rule::unique('hotels')->ignore($hotel), function ($attribute, $value, $fail) {
+                if (! HotelDomain::isValid($value) || HotelDomain::isOurs($value)) {
+                    $fail('This web address cannot be used. Example: hotelname.com');
+                }
+            }],
             'payment' => 'nullable|array',
             'payment.amount' => 'required_with:payment|numeric|min:0',
             'payment.method' => 'nullable|string|max:50',
@@ -165,6 +181,8 @@ class HotelController extends Controller
                 'monthly_fee' => (float) $hotel->monthly_fee,
                 'can_work' => $hotel->isSubscriptionActive(),
                 'archived_at' => $hotel->archived_at?->toIso8601String(),
+                'domain' => $hotel->domain,
+                'domain_ready' => $hotel->domain_ready_at !== null,
                 'star_rating' => $hotel->star_rating,
                 'modules' => $hotel->modules ?? array_keys(config('pms.modules')),
                 'menus_off' => $hotel->menus_off ?? [],

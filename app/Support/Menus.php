@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 /** Which menu a page or API address belongs to, so a menu that is off is closed and not only hidden. */
 class Menus
 {
-    public const REFUSED = 'This is not in your plan. Contact Prime Booking to add it.';
+    public const REFUSED = 'This is not in your plan. Contact support to add it.';
 
     /** Menu key of a route name, or null for pages every hotel has. */
     public static function forRoute(?string $name, ?string $list = null): ?string

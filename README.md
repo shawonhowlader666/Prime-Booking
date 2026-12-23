@@ -69,3 +69,7 @@ php vendor/bin/phpunit
 ## Demo
 
 `demo.bat` starts the PMS on this computer with a separate database (`prime_pms_demo`) and a 5 star hotel that has data on every page. `demo.bat fresh` makes the data again with today's dates.
+
+## A hotel's own web address
+
+Write the address in the hotel's PMS account on Prime Booking, add the domain as a website with SSL in hPanel, then run `bash connect_domain.sh hotelname.com`. The hotel sees its own name there and only its people can sign in. Links use the address after `pms:check-domains` (hourly) has seen it work; until then they use `APP_URL`.

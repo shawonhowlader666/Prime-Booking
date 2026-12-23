@@ -7,6 +7,8 @@ Schedule::command('pms:night-audit')->dailyAt('03:00')->withoutOverlapping();
 
 Schedule::command('pms:check-subscriptions')->hourly()->withoutOverlapping();
 
+Schedule::command('pms:check-domains')->hourly()->withoutOverlapping();
+
 // Changes are sent as they happen; this repairs anything that was missed.
 Schedule::command('pms:push-availability')->hourly()->withoutOverlapping();
 

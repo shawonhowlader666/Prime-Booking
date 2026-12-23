@@ -18,7 +18,7 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        $user = User::with('hotel')->where('email', $request->email)->first();
+        $user = User::with('hotel')->where('email', $request->email)->where(\App\Support\HotelDomain::onlyItsPeople())->first();
 
         if (!$user || !Hash::check($request->password, $user->password)) {
             throw ValidationException::withMessages([

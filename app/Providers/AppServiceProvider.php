@@ -9,8 +9,10 @@ use App\Observers\ReservationObserver;
 use App\Observers\RoomObserver;
 use App\Support\AccessControl;
 use App\Tenancy\TenantContext;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -55,6 +57,13 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Password::defaults(fn () => Password::min(8)->letters()->numbers());
+
+        // Sent in the hotel's name, with a link that is never built from the visitor's request.
+        ResetPassword::toMailUsing(fn (User $user, string $token) => (new MailMessage)
+            ->from(config('mail.from.address'), $user->hotel->name)
+            ->subject(__('Choose a new password').' - '.$user->hotel->name)
+            ->view('emails.reset', ['name' => $user->name, 'hotel' => $user->hotel->name, 'minutes' => config('auth.passwords.users.expire'),
+                'url' => $user->hotel->link('password.reset', ['token' => $token, 'email' => $user->email])]));
 
         RateLimiter::for('login', fn (Request $request) => [
             Limit::perMinute(5)->by(mb_strtolower((string) $request->input('email')).'|'.$request->ip()),

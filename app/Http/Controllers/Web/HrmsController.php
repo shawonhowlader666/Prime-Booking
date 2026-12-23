@@ -62,7 +62,7 @@ class HrmsController extends Controller
 
         return redirect()->route('hrms.employees')->with('success', __(':name added.', ['name' => $user->name]))
             ->with('password_link', filled($data['password'] ?? null) ? null
-                : route('password.reset', ['token' => Password::broker()->createToken($user), 'email' => $user->email]));
+                : $user->hotel->link('password.reset', ['token' => Password::broker()->createToken($user), 'email' => $user->email]));
     }
 
     public function updateEmployee(Request $request, AccessControl $access, int $id): RedirectResponse

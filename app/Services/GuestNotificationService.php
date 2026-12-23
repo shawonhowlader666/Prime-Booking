@@ -33,7 +33,7 @@ class GuestNotificationService
         $body = "Dear {$guest->full_name},\n\n{$text}\n\n{$hotel->name}\n{$hotel->phone}";
 
         return rescue(function () use ($guest, $hotel, $subject, $body) {
-            Mail::raw($body, fn ($mail) => $mail->to($guest->email)->subject("{$subject} - {$hotel->name}"));
+            Mail::raw($body, fn ($mail) => $mail->to($guest->email)->from(config('mail.from.address'), $hotel->name)->subject("{$subject} - {$hotel->name}"));
 
             return true;
         }, false);

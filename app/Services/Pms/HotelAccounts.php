@@ -124,7 +124,7 @@ class HotelAccounts
     public function supportUrl(PmsHotel $hotel, User $by, string $reason): string
     {
         return (string) $this->client->send('POST', "hotels/{$hotel->code}/support-login", [
-            'actor' => "{$by->name} (Prime Booking)", 'reason' => $reason,
+            'actor' => "{$by->name} (Support)", 'reason' => $reason,
         ])['url'];
     }
 
@@ -229,6 +229,7 @@ class HotelAccounts
             'subscription_status'       => $hotel->subscription_status,
             'subscription_expires_at'   => $this->expiry($hotel),
             'monthly_fee'               => (float) $hotel->monthly_fee,
+            'domain'                    => $hotel->domain,
             'prime_booking_property_id' => $hotel->property_id ? (string) $hotel->property_id : null,
         ];
     }

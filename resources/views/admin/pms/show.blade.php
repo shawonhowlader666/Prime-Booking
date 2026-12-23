@@ -66,6 +66,7 @@
                         'Hotel'         => $hotel->star_rating . '★ · ' . ($hotel->address ?: '—') . ', ' . ($hotel->city ?: '—'),
                         'Contact'       => ($hotel->phone ?: '—') . ' · ' . ($hotel->email ?: '—'),
                         'Owner'         => $hotel->owner_name . ' · ' . ($hotel->owner_phone ?: '—') . ' · ' . $hotel->owner_email,
+                        'Web address'   => $hotel->domain ? $hotel->domain . (! $isOpen ? '' : (($live['domain_ready'] ?? false) && ($live['domain'] ?? null) === $hotel->domain ? ' · works' : ' · not connected yet')) : 'Shared address',
                         'Prime Booking' => $hotel->property?->name ?? 'Not linked',
                         'Plan'          => $hotel->plan . ' · ৳' . number_format((float) $hotel->monthly_fee, 2) . '/month',
                         'Valid until'   => ($hotel->expires_on?->format('d M Y') ?? 'No end date') . ($hotel->daysLeft() === null ? '' : ($hotel->daysLeft() < 0 ? ' (locked)' : ' (' . $hotel->daysLeft() . ' days left)')),

@@ -20,7 +20,7 @@ class PmsHotel extends Model
         'code', 'property_id', 'state', 'name', 'star_rating', 'email', 'phone', 'address', 'city',
         'owner_name', 'owner_email', 'owner_phone', 'plan', 'subscription_status', 'monthly_fee', 'expires_on',
         'modules', 'tax_percentage', 'service_charge_percentage', 'notes', 'last_error', 'remote', 'remote_checked_at',
-        'package_id', 'menus_off', 'rooms_pending', 'availability_version', 'availability_received_at', 'opened_at', 'created_by',
+        'domain', 'package_id', 'menus_off', 'rooms_pending', 'availability_version', 'availability_received_at', 'opened_at', 'created_by',
     ];
 
     protected $casts = [
@@ -62,6 +62,18 @@ class PmsHotel extends Model
     public function package(): BelongsTo
     {
         return $this->belongsTo(PmsPackage::class);
+    }
+
+    /** "https://www.Hotel.com/login" typed or pasted by a person becomes "hotel.com". */
+    public static function cleanDomain(?string $typed): ?string
+    {
+        $host = mb_strtolower(trim((string) $typed));
+        $host = preg_replace(['#^[a-z]+://#', '#[/?\#].*$#s', '#^www\.#', '#\.$#'], '', $host);
+        if ($host !== '' && ! mb_check_encoding($host, 'ASCII') && function_exists('idn_to_ascii')) {
+            $host = idn_to_ascii($host) ?: $host;
+        }
+
+        return $host === '' ? null : $host;
     }
 
     /** Whole days left after today; 0 on the last day, below 0 when locked, null without an end date. */

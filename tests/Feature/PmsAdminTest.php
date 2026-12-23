@@ -285,6 +285,27 @@ class PmsAdminTest extends TestCase
         }
     }
 
+    public function test_a_hotel_can_have_its_own_web_address(): void
+    {
+        $hotel = $this->open(['domain' => ' https://www.HotelPospBilash.com/login ']);
+        $this->assertSame('hotelpospbilash.com', $hotel->domain);
+        Http::assertSent(fn (Sent $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/hotels') && $r['domain'] === 'hotelpospbilash.com');
+        $this->get(route('admin.pms.show', $hotel))->assertOk()->assertSee('hotelpospbilash.com · not connected yet');
+        $hotel->update(['remote' => ['domain' => 'hotelpospbilash.com', 'domain_ready' => true] + $hotel->remote]);
+        $this->get(route('admin.pms.show', $hotel))->assertOk()->assertSee('hotelpospbilash.com · works');
+        $this->get(route('admin.pms.edit', $hotel))->assertOk()->assertSee('value="hotelpospbilash.com"', false);
+
+        foreach (['hotelpospbilash.com', 'two words.com', 'nodot', '10.0.0.1', ['a']] as $bad) {
+            $this->post(route('admin.pms.store'), $this->form(['owner_email' => 'b@example.com', 'domain' => $bad]))->assertSessionHasErrors('domain');
+        }
+
+        $mail = (new \App\Notifications\PmsAccountOpened('Hotel Pospo Bilash', 'Rana', 'https://hotelpospbilash.com/x'))->toMail(new \stdClass());
+        $this->assertStringNotContainsStringIgnoringCase('prime', $mail->subject . $mail->render());
+
+        $this->put(route('admin.pms.update', $hotel), $this->form(['domain' => '']))->assertSessionHasNoErrors();
+        $this->assertNull($hotel->refresh()->domain);
+    }
+
     public function test_time_left_is_shown_and_the_end_date_can_move_both_ways(): void
     {
         $this->actingAs($this->super)->post(route('admin.pms.store'), $this->form(['expires_on' => null]))->assertSessionHasErrors('expires_on');

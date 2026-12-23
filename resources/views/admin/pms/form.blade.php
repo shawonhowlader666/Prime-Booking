@@ -48,6 +48,11 @@
                 <x-pms-field name="address" label="Address" :value="$hotel->address" required class="col-md-6" />
                 <x-pms-field name="city" label="City / district" :value="$hotel->city" required class="col-md-3" />
                 <x-pms-field name="email" label="Hotel e-mail" type="email" :value="$hotel->email" class="col-md-3" />
+                <div class="col-md-6">
+                    <label class="form-label" for="domain">Hotel's own web address (optional)</label>
+                    <input id="domain" name="domain" class="form-control @error('domain') is-invalid @enderror" value="{{ old('domain', $hotel->domain) }}" maxlength="191" placeholder="hotelpospbilash.com" autocapitalize="none" spellcheck="false">
+                    <small class="text-muted">The hotel signs in there and sees its own name. First buy the domain, add it as a website in hPanel, and connect it. Until it works, the shared address is used.</small>
+                </div>
                 @if($hotel->exists && ! $hotel->property_id)
                     <div class="col-md-6">
                         <label class="form-label" for="property_id">Link to a Prime Booking hotel</label>

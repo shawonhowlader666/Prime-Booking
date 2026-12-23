@@ -27,6 +27,11 @@ use Illuminate\Validation\Rule;
 /** Super admin: open and control hotels' accounts in Prime PMS. */
 class PmsHotelController extends Controller
 {
+    private const MESSAGES = [
+        'domain.regex'  => 'Write the web address like hotelname.com, without spaces.',
+        'domain.unique' => 'Another hotel already uses this web address.',
+    ];
+
     public function __construct(private readonly HotelAccounts $accounts, private readonly PmsClient $client)
     {
     }
@@ -85,7 +90,8 @@ class PmsHotelController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data  = $this->withMenus($request->validate($this->rules() + $this->documentRules('documents.*.')));
+        $this->cleanDomain($request);
+        $data  = $this->withMenus($request->validate($this->rules() + $this->documentRules('documents.*.'), self::MESSAGES));
         $files = $request->file('documents', []);
 
         $hotel = DB::transaction(function () use ($data, $files, $request) {
@@ -130,7 +136,8 @@ class PmsHotelController extends Controller
 
     public function update(Request $request, PmsHotel $hotel): RedirectResponse
     {
-        $data = $this->withMenus($request->validate($this->rules($hotel)));
+        $this->cleanDomain($request);
+        $data = $this->withMenus($request->validate($this->rules($hotel), self::MESSAGES));
 
         return $this->attempt($hotel, function () use ($hotel, $data) {
             $this->accounts->update($hotel, $data);
@@ -340,6 +347,13 @@ class PmsHotelController extends Controller
         ]);
     }
 
+    private function cleanDomain(Request $request): void
+    {
+        if ($request->has('domain') && (is_string($request->input('domain')) || $request->input('domain') === null)) {
+            $request->merge(['domain' => PmsHotel::cleanDomain($request->input('domain'))]);
+        }
+    }
+
     private function rules(?PmsHotel $hotel = null): array
     {
         $opened = $hotel && $hotel->state !== PmsHotel::DRAFT;
@@ -365,6 +379,7 @@ class PmsHotelController extends Controller
             'subscription_status'       => ['required', Rule::in(['ACTIVE', 'TRIAL', 'SUSPENDED', 'EXPIRED'])],
             'tax_percentage'            => 'required|numeric|min:0|max:100',
             'service_charge_percentage' => 'required|numeric|min:0|max:100',
+            'domain'                    => ['nullable', 'string', 'max:191', 'regex:/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/D', Rule::unique('pms_hotels')->ignore($hotel)],
             'notes'                     => 'nullable|string|max:2000',
         ] + self::menuRules();
     }

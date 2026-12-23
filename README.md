@@ -25,6 +25,12 @@ Add one cron line. It runs the night audit, availability messages, the queue and
 
 Keep `APP_KEY` safe and backed up with the database. Guest ID numbers and payment keys cannot be read without it.
 
+## Backups
+
+`php artisan pms:backup` runs every night at 02:30 and keeps 14 days. Set `PMS_BACKUP_PATH` to a folder outside the website, and copy that folder to another computer regularly: a copy on the same server does not survive losing the server. Room photos in `storage/app/public` are not in it.
+
+To restore: `gunzip < pms_DATE.sql.gz | mysql DATABASE`, with the same `APP_KEY`.
+
 ## Connection with Prime Booking
 
 Set the same `PRIME_BOOKING_SECRET` (32 characters or more) in both applications, and the address of the other one in each. Every request is signed with HMAC-SHA256 and accepted once, for five minutes.

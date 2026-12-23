@@ -28,12 +28,12 @@
         <div>
             <section class="card"><header><h2>{{ __('Bill') }}</h2>
                 @can('billing.manage')@if($open)<button class="btn sm" data-open="charge">{{ __('Add charge') }}</button>@endif
-                    @if($payable)<button class="btn sm go" data-open="pay">{{ __('Take payment') }}</button>@endif @endcan</header>
+                    @if($payable)<button class="btn sm go" data-open="pay">{{ __('Take payment') }}</button>@endif @if($refundable > 0) @can('reports.view')<button class="btn sm" data-open="refund">{{ __('Give money back') }}</button>@endcan @endif @endcan</header>
                 <div class="scroll"><table>
                     <thead><tr><th>{{ __('Item') }}</th><th>{{ __('Date') }}</th><th class="num">{{ __('Amount') }}</th></tr></thead>
                     <tbody>
                     @foreach($folio?->items ?? [] as $item)<tr><td>{{ $item->description }}@if($item->quantity > 1) × {{ $item->quantity }}@endif</td><td class="nowrap muted">{{ ($item->service_date ?? $item->posted_at)?->translatedFormat('d M Y') }}</td><td class="num">@taka($item->total_amount)</td></tr>@endforeach
-                    @foreach($folio?->payments ?? [] as $p)<tr><td class="good">{{ __('Payment') }}: {{ __($C::PAYMENTS[$p->payment_method] ?? ucwords(strtolower(str_replace('_', ' ', $p->payment_method)))) }} <span class="muted small">{{ $p->transaction_reference }}</span></td><td class="nowrap muted">{{ $p->created_at->translatedFormat('d M Y H:i') }}</td><td class="num good">@taka(-$p->amount)</td></tr>@endforeach
+                    @foreach($folio?->payments ?? [] as $p)<tr><td class="good">{{ $p->amount < 0 ? __('Refund') : __('Payment') }}: {{ __($C::PAYMENTS[$p->payment_method] ?? ucwords(strtolower(str_replace('_', ' ', $p->payment_method)))) }} <span class="muted small">{{ $p->transaction_reference }}</span></td><td class="nowrap muted">{{ $p->created_at->translatedFormat('d M Y H:i') }}</td><td class="num good">@taka(-$p->amount)</td></tr>@endforeach
                     </tbody>
                     <tfoot><tr><td colspan="2" class="right">{{ __('Total') }}</td><td class="num">@taka($folio?->total_charges ?? 0)</td></tr><tr><td colspan="2" class="right">{{ __('Paid') }}</td><td class="num">@taka($folio?->total_payments ?? 0)</td></tr><tr class="strong"><td colspan="2" class="right">{{ __('Due') }}</td><td class="num">@taka($folio?->balance ?? 0)</td></tr></tfoot>
                 </table></div></section>
@@ -57,6 +57,7 @@
                         <x-field name="room_id" :label="$r->room ? 'Move to room' : 'Give a room'" type="select" required :options="['' => '—'] + $rooms->mapWithKeys(fn ($room) => [$room->id => $room->room_number.' · '.$room->roomType->name.($room->status === 'AVAILABLE' ? '' : ' ('.strtolower($room->status).')')])->all()" />
                         <button class="btn">{{ __('Save') }}</button></form>
                 @endif @endcan</div></section>
+            @if($group->count() > 1)<section class="card"><header><h2>{{ __('Booked together') }}</h2><span class="strong">{{ __('Due') }} @taka($group->sum('balance_amount'))</span></header><div class="scroll"><table><tbody>@foreach($group as $g)<tr><td>@if($g->is($r))<span class="strong">{{ $g->reservation_code }}</span>@else<a href="{{ route('reservations.show', $g) }}">{{ $g->reservation_code }}</a>@endif</td><td>{{ $g->room?->room_number ?? '—' }}</td><td><x-status :value="$g->status" /></td><td class="num">@taka($g->balance_amount)</td></tr>@endforeach</tbody></table></div></section>@endif
             <section class="card"><header><h2>{{ __('Guest') }}</h2>@can('guests.view')<a href="{{ route('guests.show', $r->guest) }}">{{ __('Open') }}</a>@endcan</header>
                 <div class="body"><dl class="info"><dt>{{ __('Phone') }}</dt><dd>@if($r->guest->phone)<a href="tel:{{ $r->guest->phone }}">{{ $r->guest->phone }}</a>@else — @endif</dd><dt>{{ __('Email') }}</dt><dd>{{ $r->guest->email ?? '—' }}</dd></dl></div></section>
         </div>
@@ -71,6 +72,11 @@
     <x-modal id="pay" title="Take payment" :action="route('reservations.pay', $r)"><input type="hidden" name="idempotency_key" value="{{ \Illuminate\Support\Str::uuid() }}"><div class="fields">
         <x-field name="amount" label="Amount" type="number" step="0.01" min="0.01" :max="$folio->balance" :value="$folio->balance" required /><x-field name="payment_method" label="Paid by" type="select" :options="$C::PAYMENTS" />
         <x-field name="transaction_reference" label="Payment number" optional /></div></x-modal>
+    @endif
+    @if($refundable > 0)
+    <x-modal id="refund" title="Give money back" :action="route('reservations.refund', $r)"><input type="hidden" name="idempotency_key" value="{{ \Illuminate\Support\Str::uuid() }}"><div class="fields">
+        <x-field name="amount" label="Amount" type="number" step="0.01" min="0.01" :max="$refundable" :value="$refundable" required form-id="refund" /><x-field name="payment_method" label="Given by" type="select" :options="$C::PAYMENTS" form-id="refund" />
+        <x-field name="transaction_reference" label="Payment number" optional form-id="refund" /></div></x-modal>
     @endif
     @if($holds && ! $online)
     <x-modal id="change" title="Change stay" method="PUT" :action="route('reservations.update', $r)"><div class="fields">

@@ -10,6 +10,8 @@ Schedule::command('pms:check-subscriptions')->hourly()->withoutOverlapping();
 // Changes are sent as they happen; this repairs anything that was missed.
 Schedule::command('pms:push-availability')->hourly()->withoutOverlapping();
 
+Schedule::command('pms:backup')->dailyAt('02:30')->withoutOverlapping();
+
 Schedule::command('pms:prune')->dailyAt('04:00')->withoutOverlapping();
 Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('04:10');
 Schedule::command('queue:prune-failed --hours=720')->dailyAt('04:20');

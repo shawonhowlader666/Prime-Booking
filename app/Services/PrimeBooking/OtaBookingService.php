@@ -11,6 +11,7 @@ use App\Models\RoomType;
 use App\Services\AvailabilityService;
 use App\Services\FolioBillingService;
 use App\Services\ReservationService;
+use App\Support\Money;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -196,12 +197,7 @@ class OtaBookingService
     /** @return list<float> $units parts that add up to exactly $amount */
     private function split(float $amount, int $units): array
     {
-        $cents = (int) round($amount * 100);
-        $share = intdiv($cents, $units);
-        $parts = array_fill(0, $units, $share / 100);
-        $parts[$units - 1] = ($share + $cents - $share * $units) / 100;
-
-        return $parts;
+        return Money::split($amount, $units);
     }
 
     private function lockRoomType(Hotel $hotel, int $primeBookingRoomId): RoomType

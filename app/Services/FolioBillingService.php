@@ -8,6 +8,7 @@ use App\Models\FolioItem;
 use App\Models\Payment;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -55,6 +56,8 @@ class FolioBillingService
                 'posted_by_user_id' => $actor?->id,
                 'posted_at' => now(),
                 'service_date' => $data['service_date'] ?? null,
+                'service_charge_amount' => $data['service_charge_amount'] ?? 0,
+                'tax_amount' => $data['tax_amount'] ?? 0,
             ]);
 
             $this->refreshTotals($folio);
@@ -93,10 +96,67 @@ class FolioBillingService
             ]);
 
             $this->refreshTotals($folio);
+            $this->settleIfDone($folio);
             AuditService::log($folio->hotel_id, 'PAYMENT_COLLECTED', $payment, actor: $actor);
 
             return $payment;
         });
+    }
+
+    /**
+     * Most that can be given back: what the hotel owes the guest, but never more than the hotel itself
+     * received. Money Prime Booking collected is returned by Prime Booking.
+     */
+    public function refundable(Folio $folio): float
+    {
+        $received = (float) $folio->payments()->where('status', 'SUCCESS')
+            ->where('payment_method', '!=', PrimeBooking\OtaBookingService::PAYMENT_METHOD)->sum('amount');
+
+        return $folio->status === 'OPEN' ? max(0.0, round(min(-(float) $folio->balance, $received), 2)) : 0.0;
+    }
+
+    /**
+     * Record money given back to the guest, as a payment below zero: the first payment stays as it was.
+     */
+    public function refund(Folio $folio, array $data, ?User $actor = null): Payment
+    {
+        return DB::transaction(function () use ($folio, $data, $actor) {
+            $folio = Folio::whereKey($folio->id)->lockForUpdate()->firstOrFail();
+            if ($existing = Payment::where('hotel_id', $folio->hotel_id)->where('idempotency_key', $data['idempotency_key'])->first()) {
+                return $existing;
+            }
+            $amount = round((float) $data['amount'], 2);
+            if ($amount <= 0 || $amount > $this->refundable($folio)) {
+                throw new ActionNotAllowed(__('You can give back up to :amount.', ['amount' => Money::format($this->refundable($folio))]));
+            }
+
+            $payment = Payment::create([
+                'hotel_id' => $folio->hotel_id,
+                'folio_id' => $folio->id,
+                'reservation_id' => $folio->reservation_id,
+                'payment_method' => $data['payment_method'],
+                'amount' => -$amount,
+                'transaction_reference' => $data['transaction_reference'] ?? null,
+                'idempotency_key' => $data['idempotency_key'],
+                'status' => 'SUCCESS',
+                'processed_by_user_id' => $actor?->id,
+            ]);
+
+            $this->refreshTotals($folio);
+            $this->settleIfDone($folio);
+            AuditService::log($folio->hotel_id, 'PAYMENT_REFUNDED', $payment, actor: $actor);
+
+            return $payment;
+        });
+    }
+
+    /** A bill closes by itself when the stay is over and nobody owes anything. */
+    private function settleIfDone(Folio $folio): void
+    {
+        $over = Reservation::whereKey($folio->reservation_id)->whereNotIn('status', Reservation::HOLDS_ROOM)->exists();
+        if ($over && $folio->status === 'OPEN' && round((float) $folio->balance, 2) === 0.0) {
+            $folio->update(['status' => 'SETTLED', 'closed_at' => now()]);
+        }
     }
 
     /**
@@ -123,7 +183,10 @@ class FolioBillingService
             foreach ($openNights as $i => $night) {
                 // The last night carries the leftover paisa.
                 $amount = ($share + ($i === count($openNights) - 1 ? $rest : 0)) / 100;
+                $inside = PricingService::taxInside($reservation->hotel, $amount);
                 FolioItem::create([
+                    'service_charge_amount' => $inside['service'],
+                    'tax_amount' => $inside['tax'],
                     'hotel_id' => $folio->hotel_id,
                     'folio_id' => $folio->id,
                     'item_type' => 'ROOM_CHARGE',

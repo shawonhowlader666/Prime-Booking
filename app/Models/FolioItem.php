@@ -23,12 +23,16 @@ class FolioItem extends Model
         'posted_by_user_id',
         'posted_at',
         'service_date',
+        'service_charge_amount',
+        'tax_amount',
     ];
 
     protected $casts = [
         'unit_price' => 'decimal:2',
         'quantity' => 'integer',
         'total_amount' => 'decimal:2',
+        'service_charge_amount' => 'decimal:2',
+        'tax_amount' => 'decimal:2',
         'posted_at' => 'datetime',
         'service_date' => DateOnly::class,
     ];

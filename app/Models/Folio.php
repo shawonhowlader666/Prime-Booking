@@ -50,6 +50,15 @@ class Folio extends Model
         return $this->hasMany(Payment::class);
     }
 
+    /** Service charge and VAT on this bill: the part inside room prices, plus lines of their own. */
+    public function taxTotals(): array
+    {
+        return [
+            'service' => round((float) $this->items->sum('service_charge_amount') + (float) $this->items->where('item_type', 'SERVICE_CHARGE')->sum('total_amount'), 2),
+            'tax' => round((float) $this->items->sum('tax_amount') + (float) $this->items->where('item_type', 'TAX')->sum('total_amount'), 2),
+        ];
+    }
+
     public function recalculateBalance(): void
     {
         $this->total_charges = $this->items()->sum('total_amount');

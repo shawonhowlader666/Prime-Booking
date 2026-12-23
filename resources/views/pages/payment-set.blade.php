@@ -1,7 +1,0 @@
-<x-layout title="Online payment">
-    <p class="muted">{{ __('Keys are stored encrypted. A saved secret is never shown again; leave it empty to keep it.') }}</p>
-    <div class="grid">@foreach(\App\Http\Controllers\Web\FinancialBillingController::GATEWAYS as $key => $name)@php($g = $gateways[$key] ?? null)
-        <form class="card" method="POST" action="{{ route('settings.payments.save') }}">@csrf<input type="hidden" name="gateway" value="{{ $key }}"><header><h2>{{ $name }}</h2>@if($g?->is_enabled)<span class="tag ok">{{ __('On') }}</span>@endif</header><div class="body fields">
-            <x-field name="environment" label="Mode" type="select" :value="$g?->environment ?? 'sandbox'" :options="['sandbox' => 'Test', 'live' => 'Live']" :form-id="$key" /><x-field name="publishable_key" label="Store ID / public key" :value="$g?->publishable_key" :form-id="$key" autocomplete="off" /><x-field name="secret_key" label="Secret" type="password" :hint="$g?->secret_key ? 'Saved' : null" :form-id="$key" autocomplete="new-password" /><x-field name="webhook_secret" label="Webhook secret" type="password" :hint="$g?->webhook_secret ? 'Saved' : null" :form-id="$key" autocomplete="new-password" />
-            <label class="check wide"><input type="checkbox" name="is_enabled" value="1" @checked($g?->is_enabled)> {{ __('Use this') }}</label><button class="btn go">{{ __('Save') }}</button></div></form>@endforeach</div>
-</x-layout>

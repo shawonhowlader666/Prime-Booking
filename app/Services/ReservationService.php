@@ -83,6 +83,7 @@ class ReservationService
                 'agent_id' => $data['agent_id'] ?? null,
                 'promo_code' => $data['promo_code'] ?? null,
                 'discount_amount' => $data['discount_amount'] ?? 0,
+                'group_code' => $data['group_code'] ?? null,
             ]);
 
             $this->billing->setRoomCharges($reservation, $total, actor: $actor);
@@ -97,6 +98,37 @@ class ReservationService
             }
 
             return $this->finish($reservation, 'RESERVATION_CREATED', $actor);
+        });
+    }
+
+    /**
+     * Book several rooms of one type for one guest. All rooms are saved or none. Money is for the whole
+     * group and is shared out to the last paisa; each room has its own bill.
+     *
+     * @return \Illuminate\Support\Collection<int, Reservation>
+     */
+    public function createGroup(array $data, int $rooms, ?User $actor = null): \Illuminate\Support\Collection
+    {
+        $total = Money::split((float) $data['total_amount'], $rooms);
+        $paid = Money::split((float) ($data['paid_amount'] ?? 0), $rooms);
+        $discount = Money::split((float) ($data['discount_amount'] ?? 0), $rooms);
+
+        return DB::transaction(function () use ($data, $rooms, $actor, $total, $paid, $discount) {
+            $made = collect();
+            for ($i = 0; $i < $rooms; $i++) {
+                $made->push($this->createReservation([
+                    ...$data,
+                    'room_id' => null,
+                    'guest_id' => $made->first()?->guest_id ?? ($data['guest_id'] ?? null),
+                    'group_code' => $data['idempotency_key'],
+                    'idempotency_key' => $data['idempotency_key'].($i ? ":{$i}" : ''),
+                    'total_amount' => $total[$i],
+                    'paid_amount' => $paid[$i],
+                    'discount_amount' => $discount[$i],
+                ], $actor));
+            }
+
+            return $made;
         });
     }
 
@@ -299,6 +331,9 @@ class ReservationService
                     'item_type' => 'ADJUSTMENT',
                     'description' => ($status === 'CANCELLED' ? 'Cancelled' : 'No-show').($fee > 0 ? ', fee kept' : ''),
                     'unit_price' => -($charged - $fee),
+                    // The cancelled part of the price takes its VAT and service charge with it.
+                    'service_charge_amount' => -round((float) $folio->items()->sum('service_charge_amount') * ($charged - $fee) / $charged, 2),
+                    'tax_amount' => -round((float) $folio->items()->sum('tax_amount') * ($charged - $fee) / $charged, 2),
                 ], $actor);
             }
 

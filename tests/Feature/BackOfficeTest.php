@@ -7,7 +7,6 @@ use App\Models\CalendarEvent;
 use App\Models\Department;
 use App\Models\DutyRoster;
 use App\Models\EmployeeLeave;
-use App\Models\HotelPaymentGateway;
 use App\Models\HousekeepingTask;
 use App\Models\InternalEmail;
 use App\Models\InventoryItem;
@@ -179,10 +178,5 @@ class BackOfficeTest extends TestCase
         $this->actingAs($this->owner($hotel));
         $this->ok('settings.hotel.save', ['name' => 'New name', 'tax_percentage' => 0, 'service_charge_percentage' => 0, 'check_in_time' => '14:00', 'check_out_time' => '11:00', 'bin_number' => '000123']);
         $this->assertSame('New name', $hotel->refresh()->name);
-        $this->ok('settings.payments.save', ['gateway' => 'SSLCOMMERZ', 'environment' => 'sandbox', 'publishable_key' => 'store1', 'secret_key' => 'TopSecretKey']);
-        $this->ok('settings.payments.save', ['gateway' => 'SSLCOMMERZ', 'environment' => 'live', 'publishable_key' => 'store1', 'secret_key' => '']);
-        $this->assertSame('TopSecretKey', HotelPaymentGateway::sole()->secret_key);
-        $this->assertStringNotContainsString('TopSecretKey', DB::table('hotel_payment_gateways')->value('secret_key'));
-        $this->get(route('settings.payments'))->assertDontSee('TopSecretKey');
     }
 }

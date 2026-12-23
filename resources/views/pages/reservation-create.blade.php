@@ -7,6 +7,7 @@
             <section class="card"><header><h2>{{ __('Stay') }}</h2></header><div class="body fields">
                 <x-field name="room_type_id" label="Room type" type="select" required :value="$preset['room_type_id'] ?? ''" :options="$roomTypes->pluck('name', 'id')->all()" />
                 <x-field name="room_id" label="Room" type="select" :options="['' => 'Choose later']" data-want="{{ old('room_id', $preset['room_id'] ?? '') }}" />
+                <x-field name="rooms_count" label="How many rooms" type="number" step="1" min="1" max="30" value="1" required hint="For more than one, rooms are chosen at check-in. Prices are for all rooms, people are for each room." />
                 <x-field name="check_in_date" label="Check-in" type="date" required :value="$preset['check_in_date'] ?? today()->toDateString()" min="{{ today()->toDateString() }}" />
                 <x-field name="check_out_date" label="Check-out" type="date" required :value="$preset['check_out_date'] ?? \Carbon\Carbon::parse($preset['check_in_date'] ?? 'today')->addDay()->toDateString()" />
                 <x-field name="adults" label="Adults" type="number" step="1" min="1" value="1" required />
@@ -50,12 +51,13 @@
         async function quote() {
             const mine = ++turn, v = (n) => form.elements[n].value;
             if (!v('room_type_id') || !v('check_in_date') || !v('check_out_date')) return;
-            const query = new URLSearchParams({ room_type_id: v('room_type_id'), check_in_date: v('check_in_date'), check_out_date: v('check_out_date'), promo_code: v('promo_code') });
+            const query = new URLSearchParams({ room_type_id: v('room_type_id'), check_in_date: v('check_in_date'), check_out_date: v('check_out_date'), promo_code: v('promo_code'), rooms_count: v('rooms_count') || 1 });
             const answer = await fetch(form.dataset.quote + '?' + query, { headers: { Accept: 'application/json' } });
             if (mine !== turn) return;
             const q = await answer.json();
             if (!answer.ok) { out.className = 'danger'; out.textContent = q.message || text.bad; return; }
-            const want = room.value || room.dataset.want;
+            const many = Number(v('rooms_count')) > 1; room.disabled = many;
+            const want = many ? '' : room.value || room.dataset.want;
             room.replaceChildren(new Option(text.later, ''), ...q.rooms.map((r) => new Option(r.number + (r.status === 'AVAILABLE' ? '' : ' (' + r.status.toLowerCase() + ')'), r.id)));
             if ([...room.options].some((o) => o.value === want)) room.value = want;
             const lines = [[q.nights + ' ' + (q.nights === 1 ? text.night : text.nights), q.subtotal]];
@@ -65,10 +67,10 @@
             lines.push([text.pay, q.payable]);
             const list = document.createElement('dl'); list.className = 'info';
             lines.forEach(([k, n]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = money(n); b.className = 'right'; list.append(a, b); });
-            const free = document.createElement('p'); free.className = q.free ? 'good' : 'danger'; free.textContent = q.free ? q.free + ' ' + text.free : text.full;
+            const free = document.createElement('p'); free.className = q.free >= (Number(v('rooms_count')) || 1) ? 'good' : 'danger'; free.textContent = q.free ? q.free + ' ' + text.free : text.full;
             out.className = ''; out.replaceChildren(list, free);
         }
-        form.addEventListener('input', (e) => { if (['room_type_id', 'check_in_date', 'check_out_date', 'promo_code'].includes(e.target.name)) { clearTimeout(timer); timer = setTimeout(quote, 300); } });
+        form.addEventListener('input', (e) => { if (['room_type_id', 'rooms_count', 'check_in_date', 'check_out_date', 'promo_code'].includes(e.target.name)) { clearTimeout(timer); timer = setTimeout(quote, 300); } });
         form.elements.check_in_date.addEventListener('change', (e) => {
             const next = new Date(e.target.value + 'T00:00:00Z'); if (isNaN(next)) return; next.setUTCDate(next.getUTCDate() + 1);
             const day = next.toISOString().slice(0, 10), o = form.elements.check_out_date; o.min = day; if (o.value < day) o.value = day;

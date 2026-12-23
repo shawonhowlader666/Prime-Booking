@@ -76,6 +76,8 @@ Route::middleware(['auth', 'tenant', 'activity'])->group(function () {
     Route::middleware('can:billing.manage')->group(function () {
         Route::post('/reservations/{reservation}/charges', [ReservationController::class, 'charge'])->name('reservations.charge');
         Route::post('/reservations/{reservation}/payments', [ReservationController::class, 'pay'])->name('reservations.pay');
+        // Giving money back needs a manager or accountant, like check-out with due.
+        Route::post('/reservations/{reservation}/refunds', [ReservationController::class, 'refund'])->middleware('can:reports.view')->name('reservations.refund');
     });
     Route::get('/guests', [GuestController::class, 'index'])->middleware('can:guests.view')->name('guests');
     Route::get('/guests/{guest}', [GuestController::class, 'show'])->middleware('can:guests.view')->name('guests.show');
@@ -209,8 +211,6 @@ Route::middleware(['auth', 'tenant', 'activity'])->group(function () {
     Route::middleware('can:settings.manage')->group(function () {
         Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.hotel');
         Route::post('/settings', [SettingsController::class, 'save'])->name('settings.hotel.save');
-        Route::get('/settings/payments', [FinancialBillingController::class, 'paymentSettings'])->name('settings.payments');
-        Route::post('/settings/payments', [FinancialBillingController::class, 'saveGateway'])->name('settings.payments.save');
         Route::get('/activity', [SettingsController::class, 'activity'])->name('activity');
     });
     Route::get('/prime-booking', [SettingsController::class, 'sync'])->middleware('can:sync.view')->name('sync-hub');

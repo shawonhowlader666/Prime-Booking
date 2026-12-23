@@ -11,6 +11,9 @@ return [
 
     'timezone' => env('PMS_TIMEZONE', 'Asia/Dhaka'),
 
+    // Where database copies are kept. Best outside the website folder.
+    'backup_path' => env('PMS_BACKUP_PATH') ?: storage_path('app/backups'),
+
     // Load balancer or proxy addresses in front of the site: "*", or a list separated by commas.
     'trusted_proxies' => env('TRUSTED_PROXIES'),
 
@@ -43,7 +46,7 @@ return [
         'billing.view' => ['core', 'See bills and payments'],
         'billing.manage' => ['core', 'Add charges and take payments'],
         'reports.view' => ['core', 'See booking reports'],
-        'settings.manage' => ['core', 'Change hotel settings and payment gateways'],
+        'settings.manage' => ['core', 'Change hotel settings'],
         'staff.manage' => ['core', 'Manage staff accounts and roles'],
         'sync.view' => ['core', 'See Prime Booking connection'],
         'housekeeping.view' => ['housekeeping', 'See cleaning tasks'],

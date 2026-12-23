@@ -43,6 +43,7 @@ class Reservation extends Model
         'agent_id',
         'promo_code',
         'discount_amount',
+        'group_code',
     ];
 
     /** Bookings that occupy a room. */

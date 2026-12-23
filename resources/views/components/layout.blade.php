@@ -31,7 +31,7 @@
             ['Bed types', 'rooms.setup', $lists('beds')], ['Room sizes', 'rooms.setup', $lists('sizes')], ['Complimentary items', 'rooms.setup', $lists('complimentary')]]],
         ['Settings', 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2', null, [
             ['Hotel details', 'settings.manage', 'settings.hotel'], ['Staff accounts', 'staff.manage', 'admin.users'], ['Roles & permissions', 'staff.manage', 'admin.role.permission'],
-            ['Online payment', 'settings.manage', 'settings.payments'], ['Prime Booking', 'sync.view', 'sync-hub'], ['Activity log', 'settings.manage', 'activity'], ['My plan', null, 'subscription.show']]],
+            ['Prime Booking', 'sync.view', 'sync-hub'], ['Activity log', 'settings.manage', 'activity'], ['My plan', null, 'subscription.show']]],
     ];
     $link = fn ($route) => is_array($route) ? route(...$route) : route($route);
     $here = fn ($route) => is_array($route) ? request()->routeIs('lists.*') && request()->route('list') === $route[1] : request()->routeIs($route);

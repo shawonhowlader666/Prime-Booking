@@ -107,9 +107,10 @@ class ReservationController extends Controller
             'check_in_date' => 'required|date_format:Y-m-d',
             'check_out_date' => 'required|date_format:Y-m-d|after:check_in_date',
             'promo_code' => 'nullable|string|max:50',
+            'rooms_count' => 'nullable|integer|min:1|max:30',
         ]);
         $type = RoomType::findOrFail($data['room_type_id']);
-        $quote = $this->pricing->calculateStayPrice($this->hotel(), $type, $data['check_in_date'], $data['check_out_date']);
+        $quote = $this->pricing->calculateStayPrice($this->hotel(), $type, $data['check_in_date'], $data['check_out_date'], (int) ($data['rooms_count'] ?? 1));
         $discount = filled($data['promo_code'] ?? null)
             ? $this->pricing->promoDiscount($this->hotelId(), $data['promo_code'], $type->id, $quote['grand_total']) : 0;
 
@@ -150,22 +151,30 @@ class ReservationController extends Controller
             'payment_reference' => 'nullable|string|max:100',
             'special_requests' => 'nullable|string|max:2000',
             'check_in_now' => 'nullable|boolean',
+            'rooms_count' => 'nullable|integer|min:1|max:30',
         ], ['guest_first_name.required_without' => 'Enter the guest name.', 'guest_phone.required_without' => 'Enter the guest phone number.']);
 
         $type = RoomType::findOrFail($data['room_type_id']);
-        $price = $data['total_amount'] ?? $this->pricing->calculateStayPrice($this->hotel(), $type, $data['check_in_date'], $data['check_out_date'])['grand_total'];
+        $rooms = (int) ($data['rooms_count'] ?? 1);
+        $price = $data['total_amount'] ?? $this->pricing->calculateStayPrice($this->hotel(), $type, $data['check_in_date'], $data['check_out_date'], $rooms)['grand_total'];
         $discount = filled($data['promo_code'] ?? null) ? $this->pricing->promoDiscount($this->hotelId(), $data['promo_code'], $type->id, (float) $price) : 0;
 
-        $reservation = DB::transaction(function () use ($request, $data, $price, $discount) {
-            $reservation = $this->reservations->createReservation([
+        $reservation = DB::transaction(function () use ($request, $data, $price, $discount, $rooms) {
+            $booking = [
                 ...$data,
                 'hotel_id' => $this->hotelId(),
                 'total_amount' => round((float) $price - $discount, 2),
                 'discount_amount' => $discount,
-            ], $request->user());
+            ];
+            $made = $rooms > 1
+                ? $this->reservations->createGroup($booking, $rooms, $request->user())
+                : collect([$this->reservations->createReservation($booking, $request->user())]);
 
-            return $request->boolean('check_in_now') && $reservation->status === 'CONFIRMED'
-                ? $this->reservations->checkIn($reservation, $request->user()) : $reservation;
+            if ($request->boolean('check_in_now')) {
+                $made = $made->map(fn (Reservation $r) => $r->status === 'CONFIRMED' ? $this->reservations->checkIn($r, $request->user()) : $r);
+            }
+
+            return $made->first();
         });
 
         return redirect()->route('reservations.show', $reservation)->with('success', __('Booking :reservation_code saved.', ['reservation_code' => $reservation->reservation_code]));
@@ -181,6 +190,8 @@ class ReservationController extends Controller
 
         return view('pages.reservation-show', [
             'reservation' => $reservation,
+            'group' => $reservation->group_code ? Reservation::with('room')->where('group_code', $reservation->group_code)->orderBy('id')->get() : collect(),
+            'refundable' => $reservation->folio ? $this->billing->refundable($reservation->folio) : 0.0,
             'rooms' => $rooms->sortBy(fn ($room) => [$room->room_type_id !== $reservation->room_type_id, $room->room_number])->values(),
             'roomTypes' => RoomType::where('is_active', true)->orderBy('name')->get(),
         ]);
@@ -266,6 +277,19 @@ class ReservationController extends Controller
         $this->billing->recordPayment($this->billing->openFolio($reservation), $data, $request->user());
 
         return back()->with('success', 'Payment saved.');
+    }
+
+    public function refund(Request $request, Reservation $reservation): RedirectResponse
+    {
+        $data = $request->validate([
+            'payment_method' => ['required', Rule::in(array_keys(self::PAYMENTS))],
+            'amount' => 'required|numeric|min:0.01',
+            'transaction_reference' => 'nullable|string|max:100',
+            'idempotency_key' => 'required|uuid',
+        ]);
+        $this->billing->refund($this->billing->openFolio($reservation), $data, $request->user());
+
+        return back()->with('success', 'Refund saved.');
     }
 
     /** Dates and cancellation of an online booking are changed on Prime Booking, which holds the money. */

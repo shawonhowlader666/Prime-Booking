@@ -58,6 +58,20 @@ class PricingService
         ];
     }
 
+    /**
+     * How much of a price that already includes them is service charge and VAT.
+     * Both are a percentage of the room rent, the same as in calculateStayPrice().
+     *
+     * @return array{service: float, tax: float}
+     */
+    public static function taxInside(Hotel $hotel, float $price): array
+    {
+        [$service, $tax] = [(float) $hotel->service_charge_percentage, (float) $hotel->tax_percentage];
+        $rent = $price * 100 / (100 + $service + $tax);
+
+        return ['service' => round($rent * $service / 100, 2), 'tax' => round($rent * $tax / 100, 2)];
+    }
+
     /** Amount a promo code takes off the price. Refuses a code that is not valid for this stay. */
     public function promoDiscount(int $hotelId, string $code, int $roomTypeId, float $price): float
     {

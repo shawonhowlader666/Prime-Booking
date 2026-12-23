@@ -4,9 +4,10 @@ namespace App\Services;
 
 use App\Models\Folio;
 use App\Models\FolioItem;
-use App\Models\HotelPaymentGateway;
 use App\Models\Payment;
 use App\Models\Reservation;
+use App\Services\PrimeBooking\OtaBookingService;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -41,32 +42,18 @@ class FinancialLedgerService
     }
 
     /**
-     * Get all payment gateway records indexed by gateway code.
+     * Money each person took on one day, by method, less what they gave back: the sheet a shift is closed with.
+     *
+     * @return Collection<string, Collection<string, float>>
      */
-    public function getGatewaySettings(int $hotelId): Collection
+    public function collectedOn(int $hotelId, CarbonImmutable $day): Collection
     {
-        return HotelPaymentGateway::where('hotel_id', $hotelId)->get()->keyBy('gateway');
-    }
-
-    /**
-     * Update or create a payment gateway configuration.
-     */
-    public function saveGateway(int $hotelId, string $gateway, array $data): HotelPaymentGateway
-    {
-        // A secret left empty in the form keeps the saved one: it is never sent back to the browser.
-        $secrets = array_filter(['secret_key' => $data['secret_key'] ?? null, 'webhook_secret' => $data['webhook_secret'] ?? null], filled(...));
-
-        return HotelPaymentGateway::updateOrCreate(
-            ['hotel_id' => $hotelId, 'gateway' => strtoupper($gateway)],
-            [
-                'is_enabled' => $data['is_enabled'] ?? false,
-                'environment' => $data['environment'] ?? 'sandbox',
-                'currency_code' => $data['currency_code'] ?? 'BDT',
-                'endpoint_url' => $data['endpoint_url'] ?? null,
-                'publishable_key' => $data['publishable_key'] ?? null,
-                ...$secrets,
-            ]
-        );
+        return Payment::with('processedBy')->where('hotel_id', $hotelId)->where('status', 'SUCCESS')
+            ->where('payment_method', '!=', OtaBookingService::PAYMENT_METHOD)
+            ->where('created_at', '>=', $day->startOfDay())->where('created_at', '<', $day->addDay()->startOfDay())
+            ->selectRaw('processed_by_user_id, payment_method, SUM(amount) as total')->groupBy('processed_by_user_id', 'payment_method')->get()
+            ->groupBy(fn (Payment $p) => $p->processedBy?->name ?? '—')
+            ->map(fn (Collection $rows) => $rows->groupBy('payment_method')->map(fn (Collection $r) => round((float) $r->sum('total'), 2)));
     }
 
     /**

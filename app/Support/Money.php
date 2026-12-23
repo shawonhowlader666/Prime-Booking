@@ -18,4 +18,15 @@ class Money
 
         return ($amount < 0 ? '-' : '').'৳'.$grouped.($paisa === '00' ? '' : '.'.$paisa);
     }
+
+    /** @return list<float> $parts amounts that add up to exactly $amount; the last one carries the leftover paisa */
+    public static function split(float $amount, int $parts): array
+    {
+        $cents = (int) round($amount * 100);
+        $share = intdiv($cents, $parts);
+        $list = array_fill(0, $parts, $share / 100);
+        $list[$parts - 1] = ($share + $cents - $share * $parts) / 100;
+
+        return $list;
+    }
 }

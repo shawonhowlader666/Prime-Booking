@@ -260,7 +260,7 @@
                                         <span class="fw-bold text-dark">৳{{ number_format($tx->amount_value, 2) }}</span>
                                     </td>
                                     <td>
-                                        <small class="text-muted">{{ $tx->created_at->format('d M Y, h:i A') }}</small>
+                                        <small class="text-muted">{{ $tx->created_at->timezone(site_tz())->format('d M Y, h:i A') }}</small>
                                     </td>
                                     <td class="pe-4 text-end">
                                         @if($tx->status === 'completed')

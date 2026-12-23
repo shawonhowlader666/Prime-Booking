@@ -88,7 +88,7 @@
                                                 <small class="fw-bold text-dark"><i class="fa-solid fa-hotel me-1 text-primary"></i>{{ $msg->property->name }}</small>
                                             @endif
                                         </div>
-                                        <small class="text-secondary" title="{{ $msg->created_at->format('d M Y, h:i A') }}">{{ $fromMe ? 'You' : ($msg->property->name ?? $msg->sender->name ?? '—') }} &middot; {{ $msg->created_at->diffForHumans() }}</small>
+                                        <small class="text-secondary" title="{{ $msg->created_at->timezone(site_tz())->format('d M Y, h:i A') }}">{{ $fromMe ? 'You' : ($msg->property->name ?? $msg->sender->name ?? '—') }} &middot; {{ $msg->created_at->diffForHumans() }}</small>
                                     </div>
                                     <p class="text-dark mb-1" style="font-size: 14px; white-space: pre-line;">{{ $msg->message }}</p>
                                 </div>

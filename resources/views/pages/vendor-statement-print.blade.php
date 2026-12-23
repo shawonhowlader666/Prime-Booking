@@ -327,7 +327,7 @@
                             <div style="font-weight: 700; color: #0f172a;">{{ $l->property?->name ?? 'Hotel Stay' }}</div>
                             <small style="color: #64748b; display: block; font-size: 11px;">{{ $l->description }}</small>
                         </td>
-                        <td style="color: #475569;">{{ $l->created_at ? $l->created_at->format('d M Y') : 'N/A' }}</td>
+                        <td style="color: #475569;">{{ $l->created_at ? $l->created_at->timezone(site_tz())->format('d M Y') : 'N/A' }}</td>
                         <td class="font-mono text-right">৳{{ number_format($l->gross_amount, 2) }}</td>
                         <td class="font-mono text-right" style="color: #f59e0b;">-৳{{ number_format($l->commission_amount, 2) }}</td>
                         <td class="font-mono text-right" style="font-weight: 700; color: #00b074;">৳{{ number_format($l->net_amount, 2) }}</td>

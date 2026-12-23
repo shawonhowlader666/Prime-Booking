@@ -88,7 +88,7 @@
                                 </span>
                             </td>
                             <td class="text-muted small">
-                                {{ $b->created_at?->format('d M Y, h:i A') }}
+                                {{ $b->created_at?->timezone(site_tz())->format('d M Y, h:i A') }}
                             </td>
                             <td class="pe-3 text-end" style="white-space:nowrap;">
                                 <div class="dropdown action-gear-dropdown d-inline-block">

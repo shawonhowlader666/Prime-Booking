@@ -143,7 +143,7 @@
                 <tbody>
                 @forelse($transactions as $t)
                     <tr>
-                        <td style="font-size:11.5px; color:#595959;">{{ $t->created_at?->format('M d, Y, h:i A') }}</td>
+                        <td style="font-size:11.5px; color:#595959;">{{ $t->created_at?->timezone(site_tz())->format('M d, Y, h:i A') }}</td>
                         <td>
                             @if($t->booking)
                                 <a href="{{ route('admin.bookings.show', $t->booking->id) }}" style="font-weight:700; font-size:12.5px;">#{{ $t->booking->booking_reference }}</a>

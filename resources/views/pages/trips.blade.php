@@ -98,7 +98,7 @@
                                 {{ ucfirst($b->effective_status) }}
                             </span>
                         </div>
-                        <small class="text-secondary">Booked on {{ $b->created_at->format('d M Y') }}</small>
+                        <small class="text-secondary">Booked on {{ $b->created_at->timezone(site_tz())->format('d M Y') }}</small>
                     </div>
 
                     <div class="row g-3 align-items-center">

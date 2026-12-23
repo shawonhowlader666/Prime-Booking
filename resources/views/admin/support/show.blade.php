@@ -57,7 +57,7 @@
                         <span style="font-size:11.5px; color:#64748b;">
                             <i class="fa-regular fa-folder me-1"></i>{{ $ticket->category }}
                             <span class="mx-2">·</span>
-                            <i class="fa-regular fa-clock me-1"></i>{{ $ticket->created_at->format('d M Y, H:i') }}
+                            <i class="fa-regular fa-clock me-1"></i>{{ $ticket->created_at->timezone(site_tz())->format('d M Y, H:i') }}
                             ({{ $ticket->created_at->diffForHumans() }})
                         </span>
                     </div>
@@ -83,7 +83,7 @@
                             @else
                                 <span class="badge bg-light text-dark border" style="font-size:10px; padding:2px 7px; border-radius:3px;">Vendor</span>
                             @endif
-                            <span style="font-size:11px; color:#94a3b8; margin-left:auto;">{{ $reply->created_at->format('d M Y, H:i') }}</span>
+                            <span style="font-size:11px; color:#94a3b8; margin-left:auto;">{{ $reply->created_at->timezone(site_tz())->format('d M Y, H:i') }}</span>
                         </div>
                         <div style="font-size:12.5px; color:#334155; white-space:pre-wrap; line-height:1.7;">{{ $reply->message }}</div>
                     </div>
@@ -200,12 +200,12 @@
                     </div>
                     <div class="d-flex justify-content-between">
                         <span style="color:#64748b;">Submitted</span>
-                        <span style="color:#0f172a;">{{ $ticket->created_at->format('d M Y') }}</span>
+                        <span style="color:#0f172a;">{{ $ticket->created_at->timezone(site_tz())->format('d M Y') }}</span>
                     </div>
                     @if($ticket->resolved_at)
                     <div class="d-flex justify-content-between">
                         <span style="color:#64748b;">Resolved</span>
-                        <span style="color:#28c76f; font-weight:700;">{{ $ticket->resolved_at->format('d M Y') }}</span>
+                        <span style="color:#28c76f; font-weight:700;">{{ $ticket->resolved_at->timezone(site_tz())->format('d M Y') }}</span>
                     </div>
                     @endif
                     @if($ticket->assignedTo)

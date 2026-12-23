@@ -103,7 +103,7 @@
                                 </span>
                             </div>
                             <div class="text-muted" style="font-size:12px;">
-                                Booked on {{ $booking->created_at->format('d M Y, h:i A') }}
+                                Booked on {{ $booking->created_at->timezone(site_tz())->format('d M Y, h:i A') }}
                             </div>
                         </div>
 
@@ -198,7 +198,7 @@
                                 </span>
                             </div>
                             <div class="text-muted" style="font-size:12px;">
-                                Reserved on {{ $pkg->created_at->format('d M Y, h:i A') }}
+                                Reserved on {{ $pkg->created_at->timezone(site_tz())->format('d M Y, h:i A') }}
                             </div>
                         </div>
 
@@ -273,7 +273,7 @@
                                 </span>
                             </div>
                             <div class="text-muted" style="font-size:12px;">
-                                Booked on {{ $tr->created_at->format('d M Y, h:i A') }}
+                                Booked on {{ $tr->created_at->timezone(site_tz())->format('d M Y, h:i A') }}
                             </div>
                         </div>
 
@@ -352,7 +352,7 @@
                                 <span class="{{ $frClass }}">{{ $fr->statusLabel() }}</span>
                             </div>
                             <div class="text-muted" style="font-size:12px;">
-                                Requested on {{ $fr->created_at->format('d M Y, h:i A') }}
+                                Requested on {{ $fr->created_at->timezone(site_tz())->format('d M Y, h:i A') }}
                             </div>
                         </div>
 

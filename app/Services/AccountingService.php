@@ -508,7 +508,7 @@ class AccountingService
                 strtoupper($l->payment_method ?? 'N/A'),
                 ucfirst($l->status ?? ''),
                 $l->currency ?? 'BDT',
-                $l->created_at ? $l->created_at->format('Y-m-d H:i:s') : '',
+                $l->created_at ? $l->created_at->timezone(site_tz())->format('Y-m-d H:i:s') : '',
                 $l->description ?? '',
             ]));
         }

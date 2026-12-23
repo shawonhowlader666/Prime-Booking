@@ -37,7 +37,7 @@
                     <h5 style="font-size:15px; font-weight:700; color:#1e293b; margin:0 0 4px;">{{ $ticket->subject }}</h5>
                     <span style="font-size:11.5px; color:#64748b;">
                         @if($ticket->category)<i class="fa-regular fa-folder me-1"></i>{{ $ticket->category }}<span class="mx-2">·</span>@endif
-                        <i class="fa-regular fa-clock me-1"></i>{{ $ticket->created_at?->format('d M Y, H:i') }}
+                        <i class="fa-regular fa-clock me-1"></i>{{ $ticket->created_at?->timezone(site_tz())->format('d M Y, H:i') }}
                     </span>
                 </div>
                 <div class="p-3" style="background:#f8fafc;">
@@ -53,7 +53,7 @@
                         <strong style="font-size:12.5px; color:#0f172a;">
                             {{ $reply->is_admin_reply ? 'Prime Booking Support' : ($reply->user->name ?? 'You') }}
                         </strong>
-                        <span style="font-size:11px; color:#94a3b8; margin-left:auto;">{{ $reply->created_at?->format('d M Y, H:i') }}</span>
+                        <span style="font-size:11px; color:#94a3b8; margin-left:auto;">{{ $reply->created_at?->timezone(site_tz())->format('d M Y, H:i') }}</span>
                     </div>
                     <div style="font-size:12.5px; color:#334155; white-space:pre-wrap; line-height:1.7;">{{ $reply->message }}</div>
                 </div>
@@ -87,9 +87,9 @@
                     <div class="d-flex justify-content-between"><span style="color:#64748b;">Ticket #</span><code style="font-size:11.5px;">{{ $ticket->ticket_number }}</code></div>
                     <div class="d-flex justify-content-between"><span style="color:#64748b;">Status</span><strong>{{ ucwords(str_replace('_', ' ', $ticket->status)) }}</strong></div>
                     <div class="d-flex justify-content-between"><span style="color:#64748b;">Replies</span><strong>{{ $ticket->replies->count() }}</strong></div>
-                    <div class="d-flex justify-content-between"><span style="color:#64748b;">Opened</span><strong>{{ $ticket->created_at?->format('d M Y') }}</strong></div>
+                    <div class="d-flex justify-content-between"><span style="color:#64748b;">Opened</span><strong>{{ $ticket->created_at?->timezone(site_tz())->format('d M Y') }}</strong></div>
                     @if($ticket->resolved_at)
-                        <div class="d-flex justify-content-between"><span style="color:#64748b;">Resolved</span><strong>{{ $ticket->resolved_at->format('d M Y') }}</strong></div>
+                        <div class="d-flex justify-content-between"><span style="color:#64748b;">Resolved</span><strong>{{ $ticket->resolved_at->timezone(site_tz())->format('d M Y') }}</strong></div>
                     @endif
                 </div>
             </div>

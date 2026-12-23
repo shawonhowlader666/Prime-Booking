@@ -179,7 +179,7 @@
                     <tr>
                         <td class="ps-3">
                             <span class="fw-bold text-primary font-monospace">{{ $b->booking_reference ?? $b->booking_code ?? '#'.$b->id }}</span>
-                            <div class="text-muted" style="font-size:11px;">{{ $b->created_at->format('M d, Y') }}</div>
+                            <div class="text-muted" style="font-size:11px;">{{ $b->created_at->timezone(site_tz())->format('M d, Y') }}</div>
                         </td>
                         <td>
                             <div class="fw-semibold text-dark">{{ $b->guest_name }}</div>

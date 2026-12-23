@@ -120,7 +120,7 @@
                         <td style="font-size:12.5px; font-weight:700;">{{ $a->target_price ? '৳ ' . number_format((float) $a->target_price) : 'Any drop' }}</td>
                         <td><span class="badge bg-light text-{{ $a->status === 'active' ? 'success' : 'secondary' }} border" style="font-weight:700; font-size:11px;">{{ ucfirst((string) $a->status) }}</span></td>
                         <td style="font-size:11.5px; color:#8c8c8c;">{{ $a->last_notified_at ? \Illuminate\Support\Carbon::parse($a->last_notified_at)->format('M d, Y') : 'Never' }}</td>
-                        <td style="font-size:11.5px; color:#8c8c8c;">{{ $a->created_at?->format('M d, Y') }}</td>
+                        <td style="font-size:11.5px; color:#8c8c8c;">{{ $a->created_at?->timezone(site_tz())->format('M d, Y') }}</td>
                         <td style="text-align:right;">
                             <form action="{{ route('admin.price-alerts.destroy', $a->id) }}" method="POST" class="d-inline m-0" onsubmit="return confirm('Remove this price alert?')">
                                 @csrf @method('DELETE')

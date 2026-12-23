@@ -113,7 +113,7 @@
                             @endif
                         </td>
                         <td>
-                            <small class="text-muted">{{ $payout->created_at ? (is_string($payout->created_at) ? $payout->created_at : $payout->created_at->format('d M Y, h:i A')) : 'N/A' }}</small>
+                            <small class="text-muted">{{ $payout->created_at ? (is_string($payout->created_at) ? $payout->created_at : $payout->created_at->timezone(site_tz())->format('d M Y, h:i A')) : 'N/A' }}</small>
                         </td>
                         <td class="text-end pe-4">
                             @if($payout->status === 'pending')

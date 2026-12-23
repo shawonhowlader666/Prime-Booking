@@ -148,7 +148,7 @@
                             {{ $p->reference_number ?: 'N/A' }}
                         </td>
                         <td style="font-size:12.5px; color:#64748b;">
-                            {{ $p->created_at ? (is_string($p->created_at) ? $p->created_at : $p->created_at->format('M d, Y')) : 'N/A' }}
+                            {{ $p->created_at ? (is_string($p->created_at) ? $p->created_at : $p->created_at->timezone(site_tz())->format('M d, Y')) : 'N/A' }}
                         </td>
                         <td>
                             <span class="badge-status {{ strtolower($p->status) == 'paid' ? 'confirmed' : (strtolower($p->status) == 'pending' ? 'pending' : 'cancelled') }}">

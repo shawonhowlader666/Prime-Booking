@@ -212,7 +212,7 @@
                             <small class="text-success fw-bold" style="font-size: 11.5px;">৳ {{ number_format($u->bookings ? $u->bookings->sum('total_price') : 0) }} BDT</small>
                         </td>
                         <td style="font-size:12px; color:#64748b;">
-                            {{ $u->created_at ? $u->created_at->format('M d, Y') : 'N/A' }}
+                            {{ $u->created_at ? $u->created_at->timezone(site_tz())->format('M d, Y') : 'N/A' }}
                         </td>
                         <td>
                             <span class="badge-status {{ $u->status == 'banned' ? 'cancelled' : 'confirmed' }}">

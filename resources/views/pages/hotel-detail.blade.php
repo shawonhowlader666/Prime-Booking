@@ -1486,7 +1486,7 @@
                             </div>
                             <div class="d-flex align-items-center gap-1.5" style="font-size: 11px; white-space: nowrap; overflow: hidden;">
                                 <strong class="text-dark" style="font-weight: 700; color: #1e293b;">{{ $snip ? $shortName($snip) : 'Prime Booking' }}</strong>
-                                <span class="pb-slot-inline-note" style="color: #64748b;">{{ $snip ? $snip->created_at?->format('M Y') : 'Verified reviews' }}</span>
+                                <span class="pb-slot-inline-note" style="color: #64748b;">{{ $snip ? $snip->created_at?->timezone(site_tz())->format('M Y') : 'Verified reviews' }}</span>
                             </div>
                         </div>
                         @endforeach
@@ -4468,7 +4468,7 @@
 
                                 {{-- Review Date --}}
                                 <div class="text-secondary" style="font-size: 11.5px; color: #64748b;">
-                                    Reviewed {{ $rev->created_at?->format('F d, Y') }}
+                                    Reviewed {{ $rev->created_at?->timezone(site_tz())->format('F d, Y') }}
                                 </div>
                             </div>
 

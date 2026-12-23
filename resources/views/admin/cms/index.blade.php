@@ -112,7 +112,7 @@
                             </a>
                         </td>
                         <td style="font-size:12.5px; color:#64748b;">
-                            {{ $page->updated_at ? $page->updated_at->format('d M Y, H:i') : 'N/A' }}
+                            {{ $page->updated_at ? $page->updated_at->timezone(site_tz())->format('d M Y, H:i') : 'N/A' }}
                         </td>
                         <td style="text-align:right; white-space:nowrap;">
                             <div class="dropdown action-gear-dropdown d-inline-block">

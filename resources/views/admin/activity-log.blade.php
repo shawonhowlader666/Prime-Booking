@@ -128,8 +128,8 @@
                     @endphp
                     <tr>
                         <td style="font-size:12px; color:#64748b; white-space:nowrap;">
-                            <strong style="color:#0f172a; display:block;">{{ $log->created_at->format('d M Y') }}</strong>
-                            <span style="font-size:11px;">{{ $log->created_at->format('H:i:s') }}</span>
+                            <strong style="color:#0f172a; display:block;">{{ $log->created_at->timezone(site_tz())->format('d M Y') }}</strong>
+                            <span style="font-size:11px;">{{ $log->created_at->timezone(site_tz())->format('H:i:s') }}</span>
                         </td>
                         <td>
                             <strong style="font-size:13.5px; color:#0f172a; display:block;">{{ $log->user_name }}</strong>

@@ -312,7 +312,7 @@ class BookingController extends Controller
                     $b->amount ?? 0,
                     ucfirst($b->effective_status),
                     ucfirst($b->payment_status ?? 'pending'),
-                    $b->created_at?->format('Y-m-d H:i:s') ?? '',
+                    $b->created_at?->timezone(site_tz())->format('Y-m-d H:i:s') ?? '',
                 ]));
             }
             fclose($file);

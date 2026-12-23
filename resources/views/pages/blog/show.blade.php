@@ -30,7 +30,7 @@
                     <span class="fw-semibold text-dark">{{ $post->author_name }}</span>
                 </div>
                 <span>•</span>
-                <span><i class="fa-regular fa-calendar me-1"></i> {{ $post->created_at->format('M d, Y') }}</span>
+                <span><i class="fa-regular fa-calendar me-1"></i> {{ $post->created_at->timezone(site_tz())->format('M d, Y') }}</span>
                 <span>•</span>
                 <span><i class="fa-regular fa-eye me-1"></i> {{ number_format($post->views_count) }} views</span>
             </div>
@@ -97,7 +97,7 @@
                         <img src="{{ $rel->featured_image ?: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80' }}" alt="{{ $rel->title }}" class="w-100 h-100 object-fit-cover">
                     </a>
                     <div class="card-body p-3">
-                        <small class="text-muted d-block mb-1">{{ $rel->created_at->format('d M Y') }}</small>
+                        <small class="text-muted d-block mb-1">{{ $rel->created_at->timezone(site_tz())->format('d M Y') }}</small>
                         <h6 class="fw-bold mb-2">
                             <a href="{{ route('blog.show', $rel->slug) }}" class="text-dark text-decoration-none">
                                 {{ \Illuminate\Support\Str::limit($rel->title, 55) }}

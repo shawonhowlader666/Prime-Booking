@@ -205,7 +205,7 @@
                         {{-- Booking Ref --}}
                         <td>
                             <strong style="color:var(--primary); font-size:13px; font-family:monospace;">{{ $b->booking_reference ?? 'PRM-'.str_pad($b->id,4,'0',STR_PAD_LEFT) }}</strong>
-                            <span style="font-size:11px; color:#8c8c8c; display:block;">Booked: {{ $b->created_at ? $b->created_at->format('M d, Y') : 'N/A' }}</span>
+                            <span style="font-size:11px; color:#8c8c8c; display:block;">Booked: {{ $b->created_at ? $b->created_at->timezone(site_tz())->format('M d, Y') : 'N/A' }}</span>
                         </td>
 
                         {{-- Guest Name & Email --}}

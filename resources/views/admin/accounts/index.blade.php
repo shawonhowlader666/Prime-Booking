@@ -165,7 +165,7 @@
                             <tr>
                                 <td>
                                     <strong style="font-size:12.5px; color:#1e293b; display:block;">{{ $r->txn_reference }}</strong>
-                                    <span style="font-size:10.5px; color:#8c8c8c;">{{ $r->created_at ? $r->created_at->format('d M, h:i A') : '' }}</span>
+                                    <span style="font-size:10.5px; color:#8c8c8c;">{{ $r->created_at ? $r->created_at->timezone(site_tz())->format('d M, h:i A') : '' }}</span>
                                 </td>
                                 <td>
                                     <span class="badge-status {{ $r->type === 'credit' ? 'confirmed' : 'pending' }}" style="font-size:10px; font-weight:700;">

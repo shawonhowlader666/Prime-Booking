@@ -64,7 +64,7 @@
                                 Payment: {{ str_replace('_', ' ', (string) $b->payment_status) }}
                             </span>
                         </div>
-                        <small class="text-muted" style="font-size: 11.5px;">Booked on {{ $b->created_at->format('M d, Y') }}</small>
+                        <small class="text-muted" style="font-size: 11.5px;">Booked on {{ $b->created_at->timezone(site_tz())->format('M d, Y') }}</small>
                     </div>
 
                     <div class="card-body p-3">

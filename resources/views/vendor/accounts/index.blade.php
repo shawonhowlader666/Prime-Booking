@@ -170,7 +170,7 @@
                         </td>
                         <td style="padding:14px 16px;">
                             <strong style="font-size:13px; color:#1e293b; display:block;">{{ $l->txn_reference }}</strong>
-                            <span class="order-date">{{ $l->created_at ? $l->created_at->format('d M Y, h:i A') : '' }}</span>
+                            <span class="order-date">{{ $l->created_at ? $l->created_at->timezone(site_tz())->format('d M Y, h:i A') : '' }}</span>
                         </td>
                         <td style="padding:14px 16px;">
                             <strong style="font-size:13px; color:#1e293b; display:block;">{{ $l->property?->name ?? 'Hotel Reservation' }}</strong>

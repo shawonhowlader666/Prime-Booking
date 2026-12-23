@@ -132,7 +132,7 @@ class PayoutRequestController extends Controller
                     $b->check_out,
                     $b->total_price,
                     $b->booking_status,
-                    $b->created_at->format('Y-m-d H:i'),
+                    $b->created_at->timezone(site_tz())->format('Y-m-d H:i'),
                 ]));
             }
             fclose($file);

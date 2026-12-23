@@ -60,7 +60,7 @@
                                             <span class="badge" style="background-color: #1e2430; color: #ffffff; font-size: 11px; padding: 3px 6px;">
                                                 <i class="fa-solid fa-star text-warning me-1"></i>{{ $rev->rating !== null ? number_format((float) $rev->rating, 1) : '—' }} / 5.0
                                             </span>
-                                            <span class="text-muted" style="font-size: 11.5px;">Reviewed on {{ $rev->created_at ? $rev->created_at->format('d M Y') : '—' }}</span>
+                                            <span class="text-muted" style="font-size: 11.5px;">Reviewed on {{ $rev->created_at ? $rev->created_at->timezone(site_tz())->format('d M Y') : '—' }}</span>
                                             @if($rev->status !== 'approved')
                                             <span class="badge bg-warning-subtle text-warning-emphasis" style="font-size: 11px;">Awaiting moderation</span>
                                             @endif

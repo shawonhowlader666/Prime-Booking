@@ -170,7 +170,7 @@
                                         data-import-action="{{ route('vendor.rooms.ical.import', $r->id) }}"
                                         data-disconnect-action="{{ route('vendor.rooms.ical.disconnect', $r->id) }}"
                                         data-import-url="{{ $r->ical_import_url }}"
-                                        data-synced-at="{{ $r->ical_synced_at?->format('d M Y, h:i A') }}"
+                                        data-synced-at="{{ $r->ical_synced_at?->timezone(site_tz())->format('d M Y, h:i A') }}"
                                         data-sync-message="{{ $r->ical_sync_message }}">
                                     <i class="fa-solid fa-rotate"></i>
                                 </button>

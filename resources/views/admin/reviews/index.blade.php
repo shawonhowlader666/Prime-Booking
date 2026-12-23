@@ -168,7 +168,7 @@
                             "{{ Str::limit($r->comment ?? 'Great stay experience!', 90) }}"
                         </td>
                         <td style="font-size:11.5px; color:#8c8c8c;">
-                            {{ $r->created_at ? (is_string($r->created_at) ? $r->created_at : $r->created_at->format('M d, Y')) : 'N/A' }}
+                            {{ $r->created_at ? (is_string($r->created_at) ? $r->created_at : $r->created_at->timezone(site_tz())->format('M d, Y')) : 'N/A' }}
                         </td>
                         <td>
                             <span class="badge-status {{ strtolower($r->status ?? 'approved') == 'approved' ? 'confirmed' : 'pending' }}">

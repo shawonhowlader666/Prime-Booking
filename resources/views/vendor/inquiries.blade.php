@@ -82,7 +82,7 @@
                                 <div class="p-2 bg-light rounded border mt-1" style="font-size:11.5px;">
                                     <strong class="text-primary d-block"><i class="fa-solid fa-reply me-1"></i> Your Reply:</strong>
                                     <span class="text-muted">{{ $inq->reply }}</span>
-                                    <small class="text-muted d-block mt-0.5" style="font-size:10px;">{{ $inq->replied_at ? $inq->replied_at->format('d M Y, h:i A') : '' }}</small>
+                                    <small class="text-muted d-block mt-0.5" style="font-size:10px;">{{ $inq->replied_at ? $inq->replied_at->timezone(site_tz())->format('d M Y, h:i A') : '' }}</small>
                                 </div>
                             @endif
                             <small class="text-muted" style="font-size:10.5px;"><i class="fa-regular fa-clock me-1"></i> {{ $inq->created_at ? $inq->created_at->diffForHumans() : '' }}</small>

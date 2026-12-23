@@ -174,7 +174,7 @@
                         <td style="text-align:center;"><input type="checkbox" class="tbl-row-check tbl-select-checkbox" onchange="updateRowHighlight(this)"></td>
                         <td>
                             <a href="{{ route('vendor.bookings.show', $b->booking_reference) }}" style="color:var(--primary); font-weight:700; text-decoration:none;">{{ $b->booking_reference }}</a><br>
-                            <span style="font-size:11px; color:#8c8c8c;">{{ $b->created_at->format('M d, Y') }}</span>
+                            <span style="font-size:11px; color:#8c8c8c;">{{ $b->created_at->timezone(site_tz())->format('M d, Y') }}</span>
                         </td>
                         <td>
                             <strong style="font-size:13px; color:#1e293b;">{{ $b->guest_name }}</strong><br>

@@ -100,7 +100,7 @@
                 <tbody>
                 @forelse($recent as $s)
                     <tr>
-                        <td style="font-size:11.5px; color:#8c8c8c;">{{ $s->created_at?->format('M d, Y, h:i A') }}</td>
+                        <td style="font-size:11.5px; color:#8c8c8c;">{{ $s->created_at?->timezone(site_tz())->format('M d, Y, h:i A') }}</td>
                         <td style="font-size:12.5px; font-weight:700;">{{ $s->query ?: '—' }}</td>
                         <td style="font-size:12.5px;">{{ $s->resolved_city ?: '—' }}</td>
                         <td style="font-size:12px; color:#595959;">{{ $s->check_in ? \Illuminate\Support\Carbon::parse($s->check_in)->format('d M') . ' → ' . ($s->check_out ? \Illuminate\Support\Carbon::parse($s->check_out)->format('d M Y') : '—') : '—' }}</td>

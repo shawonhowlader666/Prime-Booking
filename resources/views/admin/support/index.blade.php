@@ -143,8 +143,8 @@
                             <span class="badge bg-light text-dark border" style="font-size:11px;">{{ $ticket->replies_count }}</span>
                         </td>
                         <td>
-                            <span style="font-size:12px; color:#64748b;">{{ $ticket->created_at->format('d M Y') }}</span><br>
-                            <span style="font-size:11px; color:#94a3b8;">{{ $ticket->created_at->format('H:i') }}</span>
+                            <span style="font-size:12px; color:#64748b;">{{ $ticket->created_at->timezone(site_tz())->format('d M Y') }}</span><br>
+                            <span style="font-size:11px; color:#94a3b8;">{{ $ticket->created_at->timezone(site_tz())->format('H:i') }}</span>
                         </td>
                         <td style="text-align:right; white-space:nowrap;">
                             <div class="dropdown action-gear-dropdown d-inline-block">

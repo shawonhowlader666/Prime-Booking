@@ -271,7 +271,7 @@ class VendorController extends Controller
             'total_properties' => Property::where('vendor_id', $vendorId)->count(),
             'total_bookings'   => Booking::whereIn('property_id', $propertyIds)->count(),
             'total_revenue'    => Booking::whereIn('property_id', $propertyIds)->whereNotIn('status', ['cancelled'])->sum(DB::raw('COALESCE(total_price, total_amount, 0)')),
-            'member_since'     => $user->created_at?->format('M Y') ?? 'N/A',
+            'member_since'     => $user->created_at?->timezone(site_tz())->format('M Y') ?? 'N/A',
         ];
 
         return view('vendor.profile', compact('user', 'stats'));
@@ -535,7 +535,7 @@ class VendorController extends Controller
                         $b->total_price ?? $b->total_amount ?? 0,
                         ucfirst($b->status ?? 'pending'),
                         ucfirst($b->payment_status ?? 'unpaid'),
-                        $b->created_at->format('Y-m-d H:i'),
+                        $b->created_at->timezone(site_tz())->format('Y-m-d H:i'),
                     ]));
                 }
                 fclose($file);

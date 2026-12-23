@@ -199,7 +199,7 @@ class AuthController extends Controller
             'avatar_url' => $user->avatar_url,
             'city'       => $user->city,
             'country'    => $user->country,
-            'member_since' => $user->created_at?->format('M Y'),
+            'member_since' => $user->created_at?->timezone(site_tz())->format('M Y'),
         ];
 
         if ($detailed) {

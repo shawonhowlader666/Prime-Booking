@@ -130,7 +130,7 @@
                             @php $tone = ['pending' => 'warning', 'active' => 'success'][$s->status] ?? 'secondary'; @endphp
                             <span class="badge bg-light text-{{ $tone }} border" style="font-weight:700; font-size:11px;">{{ ucfirst((string) $s->status) }}</span>
                         </td>
-                        <td style="font-size:11.5px; color:#8c8c8c;">{{ $s->created_at?->format('M d, Y, h:i A') }}</td>
+                        <td style="font-size:11.5px; color:#8c8c8c;">{{ $s->created_at?->timezone(site_tz())->format('M d, Y, h:i A') }}</td>
                         <td style="text-align:right; white-space:nowrap;">
                             @if($s->status === 'pending')
                                 <form action="{{ route('admin.subscriptions.approve', $s->id) }}" method="POST" class="d-inline m-0" onsubmit="return confirm('Activate this plan? Do this only after the plan fee has been received.')">

@@ -78,7 +78,7 @@
                         <p style="font-size:14px; font-weight:700; color:var(--primary); margin:0;">
                             {{ $booking->booking_reference ?? 'PRM-'.str_pad($booking->id,4,'0',STR_PAD_LEFT) }}
                         </p>
-                        <span style="font-size:11px; color:#8c8c8c;">Booked on: {{ $booking->created_at ? $booking->created_at->format('M d, Y, h:i A') : 'N/A' }}</span>
+                        <span style="font-size:11px; color:#8c8c8c;">Booked on: {{ $booking->created_at ? $booking->created_at->timezone(site_tz())->format('M d, Y, h:i A') : 'N/A' }}</span>
                     </div>
 
                     <div class="col-md-6">
@@ -249,9 +249,9 @@
                 </div>
                 <div style="padding:16px;">
                     @if($booking->checked_in_at)
-                        <div class="text-success fw-bold" style="font-size:12.5px;"><i class="fa-solid fa-circle-check me-1"></i> Checked in {{ $booking->checked_in_at->format('d M Y, h:i A') }}</div>
+                        <div class="text-success fw-bold" style="font-size:12.5px;"><i class="fa-solid fa-circle-check me-1"></i> Checked in {{ $booking->checked_in_at->timezone(site_tz())->format('d M Y, h:i A') }}</div>
                     @elseif($booking->no_show_at)
-                        <div class="text-danger fw-bold" style="font-size:12.5px;"><i class="fa-solid fa-user-slash me-1"></i> No-show recorded {{ $booking->no_show_at->format('d M Y, h:i A') }}</div>
+                        <div class="text-danger fw-bold" style="font-size:12.5px;"><i class="fa-solid fa-user-slash me-1"></i> No-show recorded {{ $booking->no_show_at->timezone(site_tz())->format('d M Y, h:i A') }}</div>
                     @else
                         <form action="{{ route('admin.bookings.front-desk', $booking->id) }}" method="POST" class="d-flex flex-column gap-2 m-0">
                             @csrf

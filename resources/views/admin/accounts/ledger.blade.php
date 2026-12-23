@@ -119,7 +119,7 @@
                     <tr>
                         <td>
                             <strong style="font-size:13px; color:#1e293b; display:block;">{{ $l->txn_reference }}</strong>
-                            <span style="font-size:11px; color:#64748b;">{{ $l->created_at ? $l->created_at->format('d M Y, h:i A') : 'N/A' }}</span>
+                            <span style="font-size:11px; color:#64748b;">{{ $l->created_at ? $l->created_at->timezone(site_tz())->format('d M Y, h:i A') : 'N/A' }}</span>
                         </td>
                         <td>
                             @if($l->type === 'credit')

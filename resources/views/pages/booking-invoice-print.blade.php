@@ -65,7 +65,7 @@
                 <h4 class="fw-bold text-dark mb-1">TAX INVOICE</h4>
                 <div class="mono small text-secondary">
                     Invoice No: <strong class="text-dark">INV-{{ $booking->booking_reference }}</strong><br>
-                    Date Issued: <span class="text-dark">{{ $booking->created_at ? $booking->created_at->format('d M Y') : now()->format('d M Y') }}</span>
+                    Date Issued: <span class="text-dark">{{ $booking->created_at ? $booking->created_at->timezone(site_tz())->format('d M Y') : now()->format('d M Y') }}</span>
                 </div>
             </div>
         </div>

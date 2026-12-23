@@ -180,7 +180,7 @@
                             @endif
                         </td>
                         <td style="font-size:11.5px; color:#8c8c8c;">
-                            {{ $inq->created_at ? (is_string($inq->created_at) ? $inq->created_at : $inq->created_at->format('M d, Y, h:i A')) : 'N/A' }}
+                            {{ $inq->created_at ? (is_string($inq->created_at) ? $inq->created_at : $inq->created_at->timezone(site_tz())->format('M d, Y, h:i A')) : 'N/A' }}
                         </td>
                         <td style="text-align:right;">
                             <div class="dropdown action-gear-dropdown d-inline-block">

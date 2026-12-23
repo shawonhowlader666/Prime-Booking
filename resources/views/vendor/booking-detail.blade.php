@@ -204,9 +204,9 @@
                     <i class="fa-solid fa-door-open text-primary me-2"></i> Front Desk
                 </h6>
                 @if($booking->checked_in_at)
-                    <div class="text-success fw-bold" style="font-size:12.5px;"><i class="fa-solid fa-circle-check me-1"></i> Checked in {{ $booking->checked_in_at->format('d M Y, h:i A') }}</div>
+                    <div class="text-success fw-bold" style="font-size:12.5px;"><i class="fa-solid fa-circle-check me-1"></i> Checked in {{ $booking->checked_in_at->timezone(site_tz())->format('d M Y, h:i A') }}</div>
                 @elseif($booking->no_show_at)
-                    <div class="text-danger fw-bold" style="font-size:12.5px;"><i class="fa-solid fa-user-slash me-1"></i> No-show recorded {{ $booking->no_show_at->format('d M Y, h:i A') }}</div>
+                    <div class="text-danger fw-bold" style="font-size:12.5px;"><i class="fa-solid fa-user-slash me-1"></i> No-show recorded {{ $booking->no_show_at->timezone(site_tz())->format('d M Y, h:i A') }}</div>
                 @else
                     <form action="{{ route('vendor.bookings.front-desk', $booking->booking_reference ?: $booking->id) }}" method="POST" class="d-flex flex-column gap-2 m-0">
                         @csrf

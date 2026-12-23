@@ -30,7 +30,7 @@
             @endif
 
             @if($enabled)
-                <p class="mb-1"><span class="badge text-bg-success">On</span> since {{ $user->two_factor_confirmed_at?->format('d M Y, H:i') }}</p>
+                <p class="mb-1"><span class="badge text-bg-success">On</span> since {{ $user->two_factor_confirmed_at?->timezone(site_tz())->format('d M Y, H:i') }}</p>
                 <p class="small text-secondary">{{ $recoveryLeft }} recovery {{ $recoveryLeft === 1 ? 'code' : 'codes' }} left.</p>
 
                 <h2 class="h6 fw-bold mt-4">Turn off</h2>

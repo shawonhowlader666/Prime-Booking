@@ -86,7 +86,7 @@
                         </div>
                         <div>
                             <div class="fw-bold small text-dark">{{ $heroPost->author_name }}</div>
-                            <small class="text-muted" style="font-size: 11px;">{{ $heroPost->created_at->format('M d, Y') }}</small>
+                            <small class="text-muted" style="font-size: 11px;">{{ $heroPost->created_at->timezone(site_tz())->format('M d, Y') }}</small>
                         </div>
                     </div>
                     <a href="{{ route('blog.show', $heroPost->slug) }}" class="btn btn-outline-primary btn-sm fw-semibold px-3" style="border-radius: 6px;">
@@ -111,7 +111,7 @@
                 </a>
                 <div class="card-body p-4 d-flex flex-column">
                     <div class="d-flex align-items-center justify-content-between mb-2 text-muted" style="font-size: 12px;">
-                        <span><i class="fa-regular fa-clock me-1"></i> {{ $post->created_at->format('d M Y') }}</span>
+                        <span><i class="fa-regular fa-clock me-1"></i> {{ $post->created_at->timezone(site_tz())->format('d M Y') }}</span>
                         <span><i class="fa-regular fa-eye me-1"></i> {{ number_format($post->views_count) }} views</span>
                     </div>
                     <h5 class="fw-bold mb-2" style="font-size: 16px; line-height: 1.4;">

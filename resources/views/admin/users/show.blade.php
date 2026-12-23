@@ -40,7 +40,7 @@
     @endif
     @if($user->trashed())
         <div class="alert alert-secondary mb-3 d-flex align-items-center justify-content-between" style="font-size:13px;">
-            <span><i class="fa-solid fa-box-archive me-1"></i> This account was archived on {{ $user->deleted_at->format('d M Y, h:i A') }}.</span>
+            <span><i class="fa-solid fa-box-archive me-1"></i> This account was archived on {{ $user->deleted_at->timezone(site_tz())->format('d M Y, h:i A') }}.</span>
             <form action="{{ route('admin.users.restore', $user->id) }}" method="POST" class="m-0">@csrf
                 <button class="btn btn-sm btn-success">Restore</button>
             </form>
@@ -101,7 +101,7 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" style="font-size:11.5px; color:#64748b; font-weight:600; text-transform:uppercase;">Registration Date</label>
-                        <p style="font-size:14px; font-weight:600; color:#334155; margin:0;">{{ $user->created_at ? $user->created_at->format('F d, Y, h:i A') : 'N/A' }}</p>
+                        <p style="font-size:14px; font-weight:600; color:#334155; margin:0;">{{ $user->created_at ? $user->created_at->timezone(site_tz())->format('F d, Y, h:i A') : 'N/A' }}</p>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" style="font-size:11.5px; color:#64748b; font-weight:600; text-transform:uppercase;">Last Login IP &amp; Activity</label>
@@ -218,7 +218,7 @@
                         <tbody>
                             @forelse($rewards['history'] as $t)
                                 <tr>
-                                    <td>{{ $t->created_at?->format('d M Y, H:i') }}</td>
+                                    <td>{{ $t->created_at?->timezone(site_tz())->format('d M Y, H:i') }}</td>
                                     <td>{{ ucfirst(str_replace('_', ' ', (string) $t->type)) }}</td>
                                     <td style="font-weight:700; color:{{ $t->points < 0 ? '#dc2626' : '#16a34a' }};">{{ $t->points > 0 ? '+' : '' }}{{ number_format($t->points) }}</td>
                                     <td>{{ $t->description ?: '—' }}</td>

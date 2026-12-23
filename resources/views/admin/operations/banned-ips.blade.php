@@ -51,7 +51,7 @@
                     <tr>
                         <td style="font-family:monospace; font-weight:700; font-size:12.5px;">{{ $ip->ip_address }}</td>
                         <td style="font-size:12.5px;">{{ $ip->reason ?: '—' }}</td>
-                        <td style="font-size:11.5px; color:#8c8c8c;">{{ $ip->created_at?->format('M d, Y, h:i A') }}</td>
+                        <td style="font-size:11.5px; color:#8c8c8c;">{{ $ip->created_at?->timezone(site_tz())->format('M d, Y, h:i A') }}</td>
                         <td style="text-align:right;">
                             <form action="{{ route('admin.banned-ips.destroy', $ip->id) }}" method="POST" class="d-inline m-0" onsubmit="return confirm('Unblock {{ $ip->ip_address }}?')">
                                 @csrf @method('DELETE')

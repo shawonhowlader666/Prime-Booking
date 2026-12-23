@@ -45,7 +45,7 @@
                         <small class="text-secondary" style="font-size: 11.5px;">
                             {{ $msg->property->name ?? '—' }}
                             @if($msg->booking) &bull; Booking #{{ $msg->booking->booking_reference }} @endif
-                            &bull; {{ $msg->created_at->format('d M Y, h:i A') }}
+                            &bull; {{ $msg->created_at->timezone(site_tz())->format('d M Y, h:i A') }}
                         </small>
                     </div>
                 </div>
@@ -59,7 +59,7 @@
 
             @foreach($thread as $reply)
             <div class="p-2 bg-light border-start border-4 border-primary mb-2" style="border-radius: 0 4px 4px 0;">
-                <small class="fw-bold text-primary d-block mb-1" style="font-size: 11.5px;"><i class="fa-solid fa-reply me-1"></i> Your reply &bull; {{ $reply->created_at->format('d M Y, h:i A') }}</small>
+                <small class="fw-bold text-primary d-block mb-1" style="font-size: 11.5px;"><i class="fa-solid fa-reply me-1"></i> Your reply &bull; {{ $reply->created_at->timezone(site_tz())->format('d M Y, h:i A') }}</small>
                 <p class="text-secondary mb-0" style="font-size: 12px; white-space: pre-line;">{{ $reply->message }}</p>
             </div>
             @endforeach

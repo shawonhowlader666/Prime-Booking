@@ -1106,7 +1106,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <div class="card-body p-3.5 d-flex flex-column">
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <span class="badge bg-light text-primary border" style="font-size:11px;">{{ $bPost->category }}</span>
-                            <small class="text-muted" style="font-size:11.5px;">{{ $bPost->created_at->format('d M Y') }}</small>
+                            <small class="text-muted" style="font-size:11.5px;">{{ $bPost->created_at->timezone(site_tz())->format('d M Y') }}</small>
                         </div>
                         <h6 class="fw-bold mb-2">
                             <a href="{{ route('blog.show', $bPost->slug) }}" class="text-dark text-decoration-none" style="line-height:1.4;">

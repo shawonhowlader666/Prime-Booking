@@ -46,7 +46,7 @@
                         <div style="min-width:0;">
                             <div class="fw-bold text-truncate" style="font-size:12.5px;color:#1e293b;">{{ $t->subject }}</div>
                             <div style="font-size:11px;color:#64748b;">
-                                {{ $t->ticket_number }} · {{ $t->created_at?->format('d M Y') }} · {{ $t->replies_count }} {{ \Illuminate\Support\Str::plural('reply', $t->replies_count) }}
+                                {{ $t->ticket_number }} · {{ $t->created_at?->timezone(site_tz())->format('d M Y') }} · {{ $t->replies_count }} {{ \Illuminate\Support\Str::plural('reply', $t->replies_count) }}
                             </div>
                         </div>
                         <span class="badge {{ $t->statusBadgeClass() }}" style="font-size:10.5px;padding:3px 9px;border-radius:4px;font-weight:700;flex-shrink:0;">{{ ucwords(str_replace('_', ' ', $t->status)) }}</span>

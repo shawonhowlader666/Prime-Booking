@@ -301,3 +301,16 @@ if (!function_exists('registrations_closed_message')) {
         return 'New account registration is closed at the moment. Please contact support.';
     }
 }
+
+if (!function_exists('site_tz')) {
+    /**
+     * The timezone times are shown in (Admin > Settings > Timezone). Times are stored in UTC;
+     * print them with ->timezone(site_tz()) so a 02:00 booking in Dhaka is not shown as 20:00 the day before.
+     */
+    function site_tz(): string
+    {
+        $zone = (string) \App\Models\SiteSetting::get('timezone', 'Asia/Dhaka');
+
+        return in_array($zone, timezone_identifiers_list(), true) ? $zone : 'Asia/Dhaka';
+    }
+}

@@ -165,7 +165,7 @@ class TourPackageController extends Controller
                 'guest_phone'  => $guestPhone,
                 'total_amount' => $dbBooking->total_amount,
                 'status'       => strtoupper($dbBooking->status),
-                'created_at'   => $dbBooking->created_at->format('d M Y, h:i A'),
+                'created_at'   => $dbBooking->created_at->timezone(site_tz())->format('d M Y, h:i A'),
             ];
         } else {
             $booking = session("pkg_booking_{$reference}");

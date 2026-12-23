@@ -87,7 +87,7 @@
                     </td>
                     <td>
                         <div class="fw-semibold text-dark">{{ $post->author_name }}</div>
-                        <small class="text-muted">{{ $post->created_at->format('d M Y') }}</small>
+                        <small class="text-muted">{{ $post->created_at->timezone(site_tz())->format('d M Y') }}</small>
                     </td>
                     <td class="text-center font-monospace fw-semibold text-muted">
                         {{ number_format($post->views_count) }}

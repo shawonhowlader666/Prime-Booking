@@ -1,26 +1,70 @@
 @extends('trips.layout')
 
-@section('title', __('Trip Board: find a trip, share a trip') . ' | Prime Booking')
-@section('meta_description', __('Open trips across Bangladesh with seats left, price per seat and departure time. Book a seat or post your own trip.'))
+@section('title', __('Trip Board: boat trips with seats left') . ' | Prime Booking')
+@section('meta_description', __('Boat trips across Bangladesh with seats left: nouka, trawler, speedboat, houseboat, launch and ship. Book a seat or post your own trip.'))
 @section('canonical_url', route('trip-board.index'))
 
 @section('trip_hero')
-<header class="tb-hero">
+<header class="tb-hero {{ $slides->isNotEmpty() ? 'has-slides' : '' }}" @if($slides->count() > 1) id="tbSlides" @endif>
+    @foreach($slides as $slide)
+        <div class="tb-slide {{ $loop->first ? 'on' : '' }}">
+            <img @if($loop->first) src="{{ $slide->url }}" fetchpriority="high" @else data-src="{{ $slide->url }}" @endif alt="{{ $slide->title }}">
+            @if($slide->title)
+                <div class="tb-wrap tb-slide-name">
+                    @if($slide->link)<a href="{{ $slide->link }}"><i class="fa-solid fa-location-dot"></i> {{ $slide->title }}</a>@else<span><i class="fa-solid fa-location-dot"></i> {{ $slide->title }}</span>@endif
+                </div>
+            @endif
+        </div>
+    @endforeach
     <div class="tb-wrap tb-hero-row">
         <div>
             <h1>{{ __('Trip Board') }}</h1>
-            <p>{{ __('See which trips still have seats, listen to the organizer, and book. Going somewhere with empty seats? Post your trip.') }}</p>
+            <p>{{ __('See which nouka, trawler, speedboat, launch or ship still has seats, and book. Leaving with empty seats? Post your boat trip.') }}</p>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
             @auth<a class="tb-btn tb-btn-line" href="{{ route('trip-board.mine') }}">{{ __('My trips') }}</a>@endauth
             <a class="tb-btn tb-btn-gold" href="{{ route('trip-board.create') }}"><i class="fa-solid fa-plus"></i> {{ __('Post a trip') }}</a>
         </div>
     </div>
+    @if($slides->count() > 1)
+        <div class="tb-wrap tb-dots">
+            <button type="button" class="tb-play" aria-label="{{ __('Pause slides') }}" data-play="{{ __('Play slides') }}" data-pause="{{ __('Pause slides') }}"><i class="fa-solid fa-pause" aria-hidden="true"></i></button>
+            @foreach($slides as $slide)<button type="button" class="tb-dot" aria-label="{{ __('Slide :n', ['n' => $loop->iteration]) }}{{ $slide->title ? ': ' . $slide->title : '' }}" @if($loop->first) aria-current="true" @endif></button>@endforeach
+        </div>
+        <script>
+        (function () {
+            const hero = document.getElementById('tbSlides'), slides = [...hero.querySelectorAll('.tb-slide')], dots = [...hero.querySelectorAll('.tb-dot')], play = hero.querySelector('.tb-play');
+            let now = 0, timer = null, paused = matchMedia('(prefers-reduced-motion: reduce)').matches, held = false;
+            const load = i => { const img = slides[i].querySelector('img'); if (img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; } };
+            const show = i => {
+                now = (i + slides.length) % slides.length; load(now); load((now + 1) % slides.length);
+                slides.forEach((s, k) => s.classList.toggle('on', k === now));
+                dots.forEach((d, k) => k === now ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'));
+            };
+            const run = () => {
+                clearInterval(timer);
+                if (!paused && !held && !document.hidden) timer = setInterval(() => show(now + 1), 5500);
+                play.firstElementChild.className = 'fa-solid fa-' + (paused ? 'play' : 'pause');
+                play.setAttribute('aria-label', paused ? play.dataset.play : play.dataset.pause);
+            };
+            const hold = on => () => { held = on; run(); };
+            dots.forEach((d, i) => d.addEventListener('click', () => { show(i); run(); }));
+            play.addEventListener('click', () => { paused = !paused; run(); });
+            hero.addEventListener('mouseenter', hold(true)); hero.addEventListener('mouseleave', hold(false));
+            hero.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) hold(true)(); }); hero.addEventListener('focusout', hold(false));
+            let x = null;
+            hero.addEventListener('touchstart', e => { x = e.touches[0].clientX; }, {passive: true});
+            hero.addEventListener('touchend', e => { const d = e.changedTouches[0].clientX - x; if (Math.abs(d) > 45) { show(now + (d < 0 ? 1 : -1)); run(); } }, {passive: true});
+            document.addEventListener('visibilitychange', run);
+            addEventListener('load', () => load(1)); run();
+        })();
+        </script>
+    @endif
 </header>
 <div class="tb-wrap">
     <form class="tb-filter" method="get" action="{{ route('trip-board.index') }}">
-        <div><label for="q">{{ __('Going to') }}</label><input class="tb-input" id="q" name="q" value="{{ $filters['q'] }}" placeholder="{{ __('Sajek, Cox\'s Bazar...') }}"></div>
-        <div><label for="from">{{ __('Leaving from') }}</label><input class="tb-input" id="from" name="from" value="{{ $filters['from'] }}" placeholder="{{ __('Dhaka') }}"></div>
+        <div><label for="q">{{ __('Going to') }}</label><input class="tb-input" id="q" name="q" maxlength="100" data-places="{{ route('geo.places') }}" value="{{ $filters['q'] }}" placeholder="{{ __('Sundarbans, Tanguar Haor...') }}"></div>
+        <div><label for="from">{{ __('Leaving from') }}</label><input class="tb-input" id="from" name="from" maxlength="100" data-places="{{ route('geo.places') }}" value="{{ $filters['from'] }}" placeholder="{{ __('Dhaka') }}"></div>
         <div><label for="date">{{ __('Date') }}</label><input class="tb-input" id="date" type="date" name="date" value="{{ $filters['date'] }}"></div>
         <div><label for="sort">{{ __('Sort by') }}</label>
             <select class="tb-input" id="sort" name="sort">
@@ -52,7 +96,7 @@
         <x-trips.card :trip="$trip" />
     @empty
         <div class="tb-empty">
-            <i class="fa-solid fa-route"></i>
+            <i class="fa-solid fa-sailboat"></i>
             <h3>{{ __('No open trip matches this') }}</h3>
             <p>{{ __('Try another place or date, or be the first to post one.') }}</p>
             <a class="tb-btn tb-btn-line" href="{{ route('trip-board.index') }}">{{ __('Show all trips') }}</a>

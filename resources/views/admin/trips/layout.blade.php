@@ -25,6 +25,7 @@
     .tba-bulk { justify-content:flex-end; align-items:center; margin-bottom:10px; } .tba-bulk > *:not(button) { flex:0 0 auto; width:190px; }
     .page-content-area .tba-table .btn-sm, .tba-bulk .btn-sm { font-size:13px; padding:5px 10px; }
     .tba-more { width:140px; } .tba-more summary { cursor:pointer; color:#b91c1c; font-weight:600; } .tba-more form { margin-top:6px; }
+    .tba-acts { display:grid; gap:4px; width:82px; } .tba-acts form { margin:0; } .tba-acts .btn { width:100%; }
     .tba-thumb { width:64px; height:46px; border-radius:6px; object-fit:cover; background:#f1f5f9; display:flex; align-items:center; justify-content:center; color:#64748b; }
     /* Trips waiting for a decision carry the same running light as on the board. */
     .tba-wait { position:relative; display:inline-block; padding:2px; border-radius:9px; overflow:hidden; isolation:isolate; }
@@ -38,7 +39,7 @@
 @section('content')
 <div class="page-header-card">
     <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
-        <h1 class="page-title m-0"><i class="fa-solid fa-route me-2 text-primary"></i>@yield('trip_title')</h1>
+        <h1 class="page-title m-0"><i class="fa-solid fa-sailboat me-2 text-primary"></i>@yield('trip_title')</h1>
         <a href="{{ route('trip-board.index') }}" target="_blank" class="btn-table-action" style="padding:6px 14px;"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Open Trip Board</a>
     </div>
     <div class="page-breadcrumb mt-2">

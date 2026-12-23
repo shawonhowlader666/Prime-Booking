@@ -57,7 +57,7 @@
                 </div>
             </x-trips.card>
         @empty
-            <div class="tb-empty"><i class="fa-solid fa-route"></i><h3>{{ __('You have not posted a trip yet') }}</h3><p>{{ __('Add the route, seats and price. Passengers book from the board.') }}</p><a class="tb-btn tb-btn-main" href="{{ route('trip-board.create') }}">{{ __('Post a trip') }}</a></div>
+            <div class="tb-empty"><i class="fa-solid fa-sailboat"></i><h3>{{ __('You have not posted a trip yet') }}</h3><p>{{ __('Add the route, seats and price. Passengers book from the board.') }}</p><a class="tb-btn tb-btn-main" href="{{ route('trip-board.create') }}">{{ __('Post a trip') }}</a></div>
         @endforelse
 
     @elseif($tab === 'passengers')

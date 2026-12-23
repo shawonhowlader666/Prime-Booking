@@ -38,7 +38,7 @@
         [
             'key'   => 'trip-board',
             'label' => 'Trip Board',
-            'icon'  => 'fa-solid fa-route',
+            'icon'  => 'fa-solid fa-sailboat',
             'route' => route('trip-board.mine'),
         ],
         [

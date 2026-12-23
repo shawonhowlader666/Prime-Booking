@@ -13,6 +13,7 @@ use App\Services\Media\MediaService;
 use App\Services\Trips\TripActionException;
 use App\Services\Trips\TripBookingService;
 use App\Services\Trips\TripPaymentService;
+use App\Services\Auth\AdminAccess;
 use App\Services\Trips\TripSettings;
 use App\Services\Trips\TripWallet;
 use Illuminate\Http\RedirectResponse;
@@ -64,7 +65,7 @@ class TripPostController extends Controller
         $copy = $request->integer('copy') ? TripPost::where('user_id', $request->user()->id)->find($request->integer('copy')) : null;
         $trip = new TripPost($copy
             ? $copy->only(['type', 'title', 'from_place', 'destination', 'meeting_point', 'description', 'inclusions', 'contact_phone', 'seats_total', 'price_per_seat', 'discount_percent', 'video_url'])
-            : ['type' => 'tour', 'contact_phone' => $request->user()->phone, 'discount_percent' => 0]);
+            : ['type' => 'nouka', 'contact_phone' => $request->user()->phone, 'discount_percent' => 0]);
 
         return view('trips.form', ['trip' => $trip, 'limits' => self::limits()]);
     }
@@ -76,14 +77,22 @@ class TripPostController extends Controller
             return redirect()->route('trip-board.mine', ['tab' => 'wallet'])->with('error', $error);
         }
 
-        $data      = $this->validated($request, new TripPost());
-        $organizer = TripOrganizer::for($request->user());
-        $live      = $organizer->auto_approve || ! TripSettings::requireApproval();
+        $data = $this->validated($request, new TripPost());
+        $live = $this->liveAtOnce($request);
 
         $trip = new TripPost($data + ['user_id' => $request->user()->id, 'status' => $live ? TripPost::APPROVED : TripPost::PENDING, 'approved_at' => $live ? now() : null]);
         $this->saveWithMedia($request, $trip);
 
         return redirect()->route('trip-board.mine')->with('success', $live ? __('Your trip is live on the board.') : __('Your trip was sent. It goes live after an admin approves it.'));
+    }
+
+    /** No waiting for a trusted organizer, or for an admin who could approve the trip anyway. */
+    private function liveAtOnce(Request $request): bool
+    {
+        $user = $request->user();
+
+        return TripOrganizer::for($user)->auto_approve || ! TripSettings::requireApproval()
+            || ($user->isAdmin() && AdminAccess::canRoute($user, 'admin.trips.approve'));
     }
 
     public function edit(Request $request, int $id): View|RedirectResponse
@@ -106,7 +115,7 @@ class TripPostController extends Controller
         $trip->fill($this->validated($request, $trip));
 
         // Changed content is checked again, unless this organizer is trusted. An admin's "hidden" stays.
-        $live = TripOrganizer::for($request->user())->auto_approve || ! TripSettings::requireApproval();
+        $live = $this->liveAtOnce($request);
         if (! $trip->hidden_by_admin) {
             if (! $live) {
                 $trip->status = TripPost::PENDING;

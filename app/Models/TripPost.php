@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 /**
- * A trip a member put on the Trip Board.
+ * A boat trip a member put on the Trip Board.
  *
  * "Sold out" is not a status: it follows from the seats, so a cancelled booking
  * puts the trip back on the board by itself.
@@ -28,13 +28,13 @@ class TripPost extends Model
     public const EXPIRED   = 'expired'; // departure passed before it was ever approved
 
     public const TYPES = [
-        'tour'  => ['label' => 'Group tour', 'icon' => 'fa-people-group'],
-        'bus'   => ['label' => 'Bus', 'icon' => 'fa-bus'],
-        'car'   => ['label' => 'Car / Microbus', 'icon' => 'fa-car-side'],
-        'boat'  => ['label' => 'Boat / Houseboat', 'icon' => 'fa-sailboat'],
-        'ship'  => ['label' => 'Ship / Launch', 'icon' => 'fa-ship'],
-        'bike'  => ['label' => 'Bike ride', 'icon' => 'fa-motorcycle'],
-        'other' => ['label' => 'Other', 'icon' => 'fa-compass'],
+        'nouka'     => ['label' => 'Nouka (country boat)', 'icon' => 'fa-sailboat'],
+        'trawler'   => ['label' => 'Trawler', 'icon' => 'fa-fish'],
+        'speedboat' => ['label' => 'Speedboat', 'icon' => 'fa-gauge-high'],
+        'houseboat' => ['label' => 'Houseboat', 'icon' => 'fa-house'],
+        'launch'    => ['label' => 'Launch', 'icon' => 'fa-ferry'],
+        'ship'      => ['label' => 'Ship', 'icon' => 'fa-ship'],
+        'other'     => ['label' => 'Other boat', 'icon' => 'fa-anchor'],
     ];
 
     protected $guarded = ['id'];
@@ -46,6 +46,7 @@ class TripPost extends Model
         'approved_at'               => 'datetime',
         'inclusions'                => 'array',
         'hidden_by_admin'           => 'boolean',
+        'is_demo'                   => 'boolean',
         'seats_total'               => 'integer',
         'seats_booked'              => 'integer',
         'price_per_seat'            => 'float',
@@ -93,11 +94,12 @@ class TripPost extends Model
                 ->where(fn ($s) => $s->whereNull('suspended_until')->orWhere('suspended_until', '<=', now())));
     }
 
-    /** Admin pins first, then paid boosts, then the order the admin chose for the rest. */
+    /** Admin pins first, then paid boosts, then the order the admin chose for the rest; demo trips after real ones. */
     public function scopeBoardOrder(Builder $query): Builder
     {
         $query->orderByDesc('admin_priority')
-            ->orderByRaw('CASE WHEN boosted_until > ? THEN 0 ELSE 1 END', [now()->toDateTimeString()]);
+            ->orderByRaw('CASE WHEN boosted_until > ? THEN 0 ELSE 1 END', [now()->toDateTimeString()])
+            ->orderBy('is_demo');
 
         match (TripSettings::order()) {
             'departure' => $query->orderBy('departs_at'),
@@ -128,10 +130,10 @@ class TripPost extends Model
         return $this->departs_at->isPast();
     }
 
-    /** Can a seat be booked right now (seat count aside)? */
+    /** Can a seat be booked right now (seat count aside)? Never on a demo trip: nobody would travel. */
     public function acceptsBookings(): bool
     {
-        return $this->status === self::APPROVED && ! $this->hasDeparted() && ! $this->organizer?->is_blocked;
+        return ! $this->is_demo && $this->status === self::APPROVED && ! $this->hasDeparted() && ! $this->organizer?->is_blocked;
     }
 
     public function isEditable(): bool
@@ -141,12 +143,12 @@ class TripPost extends Model
 
     public function typeLabel(): string
     {
-        return self::TYPES[$this->type]['label'] ?? 'Other';
+        return self::TYPES[$this->type]['label'] ?? 'Other boat';
     }
 
     public function typeIcon(): string
     {
-        return self::TYPES[$this->type]['icon'] ?? 'fa-compass';
+        return self::TYPES[$this->type]['icon'] ?? 'fa-anchor';
     }
 
     public function bannerUrl(): ?string

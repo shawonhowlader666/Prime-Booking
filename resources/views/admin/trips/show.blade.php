@@ -4,7 +4,7 @@
 @section('trip')
 <div class="row g-3">
     <div class="col-lg-8">
-        <div class="tba-card"><h3>{{ $trip->title }} <x-trips.admin-tag :status="$trip->status" /></h3><div class="tba-pad">
+        <div class="tba-card"><h3>{{ $trip->title }} <x-trips.admin-tag :status="$trip->status" />@if($trip->is_demo) <span class="tba-tag blue">Demo, cannot be booked</span>@endif</h3><div class="tba-pad">
             @if($trip->mentionsContact())<div class="alert alert-danger py-2">The public text has a phone number, e-mail or link. People could book outside the site.</div>@endif
             @if($trip->admin_note)<div class="alert alert-warning py-2">{{ $trip->admin_note }}</div>@endif
             @if($trip->banner)<img src="{{ media_url($trip->banner) }}" alt="" style="width:100%; max-height:280px; object-fit:cover; border-radius:8px; margin-bottom:14px;">@endif
@@ -34,6 +34,7 @@
             @if(in_array($trip->status, ['approved', 'hidden'], true))<form method="post" action="{{ route('admin.trips.visibility', $trip->id) }}">@csrf<button class="btn btn-light border w-100">{{ $trip->status === 'hidden' ? 'Show on board' : 'Hide from board' }}</button></form>@endif
             @if(in_array($trip->status, ['pending', 'approved', 'hidden'], true) && ! $trip->hasDeparted())<form method="post" action="{{ route('admin.trips.cancel', $trip->id) }}" onsubmit="return confirm('Cancel this trip and all its bookings? This cannot be undone.')">@csrf<label class="form-label" for="cn">Cancel reason</label><input class="form-control mb-2" id="cn" name="reason" minlength="3" maxlength="250" required><button class="btn btn-outline-danger w-100">Cancel trip</button></form>@endif
             @if($trip->isEditable())<a class="btn btn-primary w-100" href="{{ route('admin.trips.edit', $trip->id) }}">Edit everything</a>@endif
+            @if($trip->bookings->isEmpty() && \App\Services\Auth\AdminAccess::canRoute(auth()->user(), 'admin.trips.destroy', 'DELETE'))<form method="post" action="{{ route('admin.trips.destroy', $trip->id) }}" onsubmit="return confirm('Delete this trip and its files? This cannot be undone.')">@csrf @method('DELETE')<button class="btn btn-outline-danger w-100">Delete for good</button></form>@endif
             <a href="{{ route('trip-board.show', $trip->slug) }}" target="_blank">See the public page</a>
         </div></div>
         <div class="tba-card"><h3>Position, commission and discount</h3><div class="tba-pad"><form method="post" action="{{ route('admin.trips.controls', $trip->id) }}">@csrf

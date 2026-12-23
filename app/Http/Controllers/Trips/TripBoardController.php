@@ -10,7 +10,9 @@ use App\Models\TripOrganizer;
 use App\Models\TripPost;
 use App\Models\TripReport;
 use App\Models\TripReview;
+use App\Models\TripSlide;
 use App\Models\User;
+use App\Services\Geo\BangladeshPlaceSearch;
 use App\Services\Trips\TripPaymentService;
 use App\Services\Trips\TripPricing;
 use App\Services\Trips\TripSettings;
@@ -30,10 +32,21 @@ class TripBoardController extends Controller
         $text = fn (string $key) => is_string($request->query($key)) ? trim(mb_substr($request->query($key), 0, 100)) : '';
         $filters = ['q' => $text('q'), 'from' => $text('from'), 'type' => $text('type'), 'date' => filter_date('date'), 'seats' => max(0, min(50, (int) $text('seats'))), 'sort' => $text('sort')];
         $like = fn (string $value) => '%' . addcslashes($value, '%_\\') . '%';
+        // "Durgapur, Netrokona" also finds a trip that only says "Durgapur"; a name typed in Bangla finds its English one.
+        $place = function ($query, string $column, string $value) use ($like) {
+            if (preg_match('/[\x{0980}-\x{09FF}]/u', $value)) {
+                $query->where($column, 'like', $like($value));
+                $value = app(BangladeshPlaceSearch::class)->search($value, 1)[0]['name'] ?? $value;
+            }
+            $first = trim(explode(',', $value)[0]);
+
+            return $query->orWhere($column, 'like', $like($value))
+                ->when($first !== $value && $first !== '', fn ($q) => $q->orWhere(fn ($w) => $w->where($column, 'like', $like($first))->where($column, 'not like', '%,%')));
+        };
 
         $query = TripPost::open()->with(['user', 'organizer', 'media'])
-            ->when($filters['q'] !== '', fn ($q) => $q->where(fn ($w) => $w->where('destination', 'like', $like($filters['q']))->orWhere('title', 'like', $like($filters['q']))->orWhere('code', $filters['q'])))
-            ->when($filters['from'] !== '', fn ($q) => $q->where('from_place', 'like', $like($filters['from'])))
+            ->when($filters['q'] !== '', fn ($q) => $q->where(fn ($w) => $place($w, 'destination', $filters['q'])->orWhere('title', 'like', $like($filters['q']))->orWhere('code', $filters['q'])))
+            ->when($filters['from'] !== '', fn ($q) => $q->where(fn ($w) => $place($w, 'from_place', $filters['from'])))
             ->when(isset(TripPost::TYPES[$filters['type']]), fn ($q) => $q->where('type', $filters['type']))
             ->when($filters['date'], fn ($q, $date) => $q->whereBetween('departs_at', [
                 \Illuminate\Support\Carbon::parse($date, site_tz())->startOfDay()->utc(), \Illuminate\Support\Carbon::parse($date, site_tz())->endOfDay()->utc(),
@@ -48,7 +61,7 @@ class TripBoardController extends Controller
             default      => $query->boardOrder(),
         };
 
-        return view('trips.index', ['trips' => $query->paginate(10)->withQueryString(), 'filters' => $filters]);
+        return view('trips.index', ['trips' => $query->paginate(10)->withQueryString(), 'filters' => $filters, 'slides' => TripSlide::where('is_active', true)->inOrder()->get()]);
     }
 
     /** GET /trip-board/{slug} — sold-out and past trips stay readable by link; unapproved ones only for their owner and admins. */

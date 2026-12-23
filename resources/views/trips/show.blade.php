@@ -15,6 +15,8 @@
 @section('og_title', $trip->title)
 @if($trip->bannerUrl()) @section('og_image', $trip->bannerUrl()) @endif
 
+@if($trip->is_demo) @section('robots', 'noindex, follow') @endif
+
 @section('trip')
 <div style="padding-top:22px;">
     <p style="margin-bottom:14px;"><a href="{{ route('trip-board.index') }}" style="color:#047857; font-weight:600;"><i class="fa-solid fa-arrow-left"></i> {{ __('Trip Board') }}</a></p>
@@ -27,6 +29,7 @@
             <section class="tb-panel cream">
                 <div class="tb-tags">
                     <span class="tb-tag"><i class="fa-solid {{ $trip->typeIcon() }}"></i> {{ __($trip->typeLabel()) }}</span>
+                    @if($trip->is_demo)<span class="tb-tag blue">{{ __('Demo') }}</span>@endif
                     @if($trip->isBoosted())<span class="tb-tag gold"><i class="fa-solid fa-bolt"></i> {{ __('Boosted') }}</span>@endif
                     @if($trip->isSoldOut())<span class="tb-tag red">{{ __('All seats booked') }}</span>@endif
                 </div>
@@ -69,7 +72,10 @@
                     <div class="tb-meter" aria-hidden="true"><span style="width:{{ round($trip->seats_booked / max(1, $trip->seats_total) * 100) }}%"></span></div>
                 </div>
 
-                @if(! $open)
+                @if($trip->is_demo)
+                    <div class="tb-note" style="margin:0;">{{ __('This is a demo trip. It shows how a trip looks here, so it cannot be booked.') }}</div>
+                    <a class="tb-btn tb-btn-main w-100" style="margin-top:12px;" href="{{ route('trip-board.create') }}">{{ __('Post a trip') }}</a>
+                @elseif(! $open)
                     <div class="tb-note" style="margin:0;">{{ $trip->isSoldOut() && ! $trip->hasDeparted() ? __('Every seat is booked. If someone cancels, this trip opens again.') : __('This trip is not taking bookings now.') }}</div>
                 @elseif($own)
                     <a class="tb-btn tb-btn-dark w-100" href="{{ route('trip-board.mine') }}">{{ __('Manage your trip') }}</a>
@@ -123,7 +129,7 @@
                     <a class="tb-btn tb-btn-line tb-btn-sm" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u={{ rawurlencode($shareUrl) }}"><i class="fa-brands fa-facebook" style="color:#1d4ed8;"></i> Facebook</a>
                     <button type="button" class="tb-btn tb-btn-line tb-btn-sm" data-url="{{ $shareUrl }}" data-done="{{ __('Copied') }}" onclick="navigator.clipboard.writeText(this.dataset.url).then(() => { this.textContent = this.dataset.done; })"><i class="fa-regular fa-copy"></i> {{ __('Copy link') }}</button>
                 </div>
-                @auth @unless($own)
+                @auth @unless($own || $trip->is_demo)
                 <details style="margin-top:14px;">
                     <summary style="cursor:pointer; font-size:13.5px; color:#b91c1c;">{{ __('Report this trip') }}</summary>
                     <form method="post" action="{{ route('trip-board.report', $trip->slug) }}" style="margin-top:10px;">

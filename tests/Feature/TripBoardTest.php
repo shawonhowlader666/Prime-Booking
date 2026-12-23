@@ -13,6 +13,7 @@ use App\Models\TripPayment;
 use App\Models\TripPayout;
 use App\Models\TripPost;
 use App\Models\TripReview;
+use App\Models\TripSlide;
 use App\Models\User;
 use App\Notifications\TripBoardUpdate;
 use App\Services\Payment\SSLCommerzPaymentService;
@@ -46,7 +47,7 @@ class TripBoardTest extends TestCase
         TripOrganizer::for($owner);
 
         return TripPost::create($with + [
-            'user_id' => $owner->id, 'type' => 'tour', 'title' => 'Sajek two nights ' . ++$this->n, 'from_place' => 'Dhaka', 'destination' => 'Sajek', 'departs_at' => now()->addDays(5),
+            'user_id' => $owner->id, 'type' => 'houseboat', 'title' => 'Sajek two nights ' . ++$this->n, 'from_place' => 'Dhaka', 'destination' => 'Sajek', 'departs_at' => now()->addDays(5),
             'description' => 'Two nights in Sajek with bus and food.', 'contact_phone' => '01799999999', 'seats_total' => 10, 'price_per_seat' => 1000, 'status' => 'approved', 'approved_at' => now(),
         ])->refresh();
     }
@@ -54,7 +55,7 @@ class TripBoardTest extends TestCase
     private function form(array $with = []): array
     {
         return $with + [
-            'type' => 'tour', 'title' => 'Bandarban weekend', 'from_place' => 'Dhaka', 'destination' => 'Bandarban', 'departs_at' => now(site_tz())->addDays(4)->format('Y-m-d\TH:i'),
+            'type' => 'houseboat', 'title' => 'Bandarban weekend', 'from_place' => 'Dhaka', 'destination' => 'Bandarban', 'departs_at' => now(site_tz())->addDays(4)->format('Y-m-d\TH:i'),
             'description' => 'A weekend in the hills with guide and jeep.', 'contact_phone' => '01711111111', 'seats_total' => 12, 'price_per_seat' => 3500, 'discount_percent' => 10, 'inclusions' => 'Jeep, Guide',
         ];
     }
@@ -365,7 +366,7 @@ class TripBoardTest extends TestCase
         $this->get("/trip-board/post/{$trip->id}/edit")->assertOk()->assertHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(self)');
         $this->get("/trip-board/{$trip->slug}")->assertOk()->assertSee('youtube-nocookie');
         $this->assertStringContainsString($b->reference, $this->get("/trip-board/post/{$trip->id}/passengers.csv")->streamedContent());
-        foreach (['q=Sajek&seats=2&type=tour&sort=price_low', 'date=2020-01-01', 'q[]=x&seats[]=1&sort=zzz'] as $query) {
+        foreach (['q=Sajek&seats=2&type=houseboat&sort=price_low', 'date=2020-01-01', 'q[]=x&seats[]=1&sort=zzz'] as $query) {
             $this->get("/trip-board?{$query}")->assertOk();
         }
 
@@ -438,5 +439,106 @@ class TripBoardTest extends TestCase
         $this->get('/trip-board')->assertNotFound();
         SiteSetting::set('trips_enabled', '1');
         $this->get('/trip-board')->assertOk();
+    }
+
+    public function test_demo_trips_are_marked_and_cannot_be_booked_or_boosted(): void
+    {
+        Storage::fake('public');
+        $real = $this->trip();
+        $this->artisan('trips:demo')->assertSuccessful();
+        $this->artisan('trips:demo')->assertSuccessful();
+        $this->assertSame(5, TripPost::where('is_demo', true)->count());
+        $this->assertSame(5, TripSlide::count());
+
+        $page = $this->get('/trip-board')->assertOk()->assertSee('Demo')->assertSee('id="tbSlides"', false)->assertSee('Lalakhal, Sylhet');
+        $page->assertSeeInOrder([$real->title, 'Maheshkhali island by speedboat']);
+
+        $demo = TripPost::where('is_demo', true)->firstOrFail();
+        $this->assertGreaterThan(0, $demo->seatsLeft());
+        Storage::disk('public')->assertExists(substr($demo->banner, 9));
+        $this->get("/trip-board/{$demo->slug}")->assertOk()->assertSee('This is a demo trip')->assertSee('noindex')->assertDontSee('id="tbBook"', false);
+        $this->actingAs($this->member())->post("/trip-board/{$demo->slug}/book", ['seats' => 1, 'passenger_name' => 'A Person', 'passenger_phone' => '01711111111', 'pay' => 'pay_organizer']);
+        $this->assertSame(0, TripBooking::count());
+        $this->expectException(\App\Services\Trips\TripActionException::class);
+        app(TripPaymentService::class)->forBoost($demo, 1, 'sslcommerz');
+    }
+
+    public function test_admin_edits_and_deletes_trips_but_not_booked_ones(): void
+    {
+        Storage::fake('public');
+        $this->artisan('trips:demo');
+        $demo = TripPost::where('is_demo', true)->firstOrFail();
+        $this->actingAs($this->member('admin'));
+        $this->get('/admin/trip-board/trips?tab=all')->assertOk()->assertSee('Demo');
+        $this->post("/admin/trip-board/{$demo->id}/edit", $this->form(['type' => 'trawler', 'title' => 'Changed demo title', 'seats_total' => 30]))->assertSessionHasNoErrors();
+        $this->assertSame('Changed demo title', $demo->refresh()->title);
+        $this->assertTrue($demo->is_demo);
+
+        $this->delete("/admin/trip-board/{$demo->id}")->assertRedirect()->assertSessionHas('success');
+        $this->assertNull(TripPost::find($demo->id));
+        Storage::disk('public')->assertMissing(substr($demo->banner, 9));
+
+        $trip = $this->trip();
+        $this->book($trip, $this->member());
+        $this->delete("/admin/trip-board/{$trip->id}")->assertSessionHas('error');
+        $this->assertNotNull(TripPost::find($trip->id));
+
+        $this->actingAs($this->member())->delete("/admin/trip-board/{$trip->id}");
+        $this->assertNotNull(TripPost::find($trip->id));
+    }
+
+    public function test_admin_manages_slides(): void
+    {
+        Storage::fake('public');
+        $this->get('/trip-board')->assertOk()->assertDontSee('has-slides');
+        $this->actingAs($this->member('admin'));
+        $this->get('/admin/trip-board/slides')->assertOk()->assertSee('No slides');
+
+        $this->post('/admin/trip-board/slides', ['title' => 'x'])->assertSessionHasErrors('image');
+        $this->post('/admin/trip-board/slides', ['image' => UploadedFile::fake()->image('a.jpg', 1200, 600), 'link' => 'javascript:alert(1)'])->assertSessionHasErrors('link');
+        $this->post('/admin/trip-board/slides', ['image' => UploadedFile::fake()->image('a.jpg', 1200, 600), 'link' => '//evil.test'])->assertSessionHasErrors('link');
+        $this->post('/admin/trip-board/slides', ['image' => UploadedFile::fake()->image('a.jpg', 1200, 600), 'title' => 'Bhola', 'link' => '/trip-board?q=Bhola'])->assertSessionHasNoErrors();
+        $slide = TripSlide::firstOrFail();
+        $first = substr($slide->image, 9);
+        Storage::disk('public')->assertExists($first);
+        $this->get('/trip-board')->assertSee('Bhola')->assertSee('has-slides')->assertDontSee('id="tbSlides"', false);
+
+        $this->put("/admin/trip-board/slides/{$slide->id}", ['image' => UploadedFile::fake()->image('b.png', 900, 500), 'title' => 'Hatiya', 'sort_order' => 4])->assertSessionHasNoErrors();
+        $slide->refresh();
+        $this->assertSame(['Hatiya', 4, false], [$slide->title, $slide->sort_order, $slide->is_active]);
+        Storage::disk('public')->assertMissing($first);
+        $this->get('/trip-board')->assertDontSee('Hatiya');
+
+        $this->delete("/admin/trip-board/slides/{$slide->id}")->assertSessionHas('success');
+        $this->assertSame(0, TripSlide::count());
+        Storage::disk('public')->assertMissing(substr($slide->image, 9));
+    }
+
+    public function test_places_are_suggested_down_to_the_village_and_found_on_the_board(): void
+    {
+        $names = fn (string $q) => array_column($this->getJson('/api/geo/places?q=' . urlencode($q))->assertOk()->json('data'), 'value');
+        $this->assertContains('Tahirpur, Sunamganj', $names('tahir'));
+        $this->assertContains('Tahirpur, Sunamganj', $names('তাহিরপুর'));
+        $this->assertContains('Gobindapur, Kalmakanda, Netrokona', $names('gobindopur netrokona'));
+        $this->assertContains('Sreemangal', $names('Sreemongol'));
+        $this->assertSame([], $names('a'));
+        $this->assertSame([], $names('||\t.*'));
+        $this->getJson('/api/geo/places?q[]=x')->assertOk()->assertExactJson(['data' => []]);
+        $this->getJson('/api/geo/places?q=%ff%fe%fd')->assertOk();
+
+        $village = $this->trip(null, ['destination' => 'Gobindapur, Kalmakanda, Netrokona']);
+        $plain   = $this->trip(null, ['destination' => 'Tahirpur']);
+        $this->get('/trip-board?q=' . urlencode('Kalmakanda, Netrokona'))->assertSee($village->title)->assertDontSee($plain->title);
+        $this->get('/trip-board?q=' . urlencode('Tahirpur, Sunamganj'))->assertSee($plain->title)->assertDontSee($village->title);
+        $this->get('/trip-board?q=' . urlencode('তাহিরপুর'))->assertSee($plain->title)->assertDontSee($village->title);
+        $this->get('/trip-board?from=Dhaka')->assertSee($plain->title);
+        $this->get('/trip-board?from=Khulna')->assertDontSee($plain->title);
+    }
+
+    public function test_a_trip_posted_by_an_admin_goes_live_at_once(): void
+    {
+        $this->actingAs($this->member('super_admin'))->post('/trip-board/post', $this->form())->assertSessionHasNoErrors();
+        $this->assertSame('approved', TripPost::firstOrFail()->status);
+        $this->get('/trip-board')->assertSee('Bandarban weekend');
     }
 }

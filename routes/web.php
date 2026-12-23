@@ -153,6 +153,7 @@ Route::middleware(['throttle:120,1,web-l152'])->group(function () {
     Route::post('/api/search/log-query', [App\Http\Controllers\Web\AutocompleteController::class, 'logSelection'])->name('search.log.selection');
     Route::get('/api/geo/locations', [App\Http\Controllers\Web\AutocompleteController::class, 'geoLocations'])->name('geo.locations');
 });
+Route::get('/api/geo/places', [App\Http\Controllers\Web\AutocompleteController::class, 'places'])->middleware('throttle:300,1,geo-places')->name('geo.places');
 
 // Dynamic XML Sitemap for Googlebot & Search Engine Indexing
 Route::get('/sitemap.xml', [\App\Http\Controllers\Web\SitemapController::class, 'index'])->name('sitemap.xml');
@@ -912,7 +913,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
         Route::post('/organizers/{id}', 'updateOrganizer')->whereNumber('id')->name('organizers.update');
         Route::get('/settings', 'settings')->name('settings');
         Route::post('/settings', 'saveSettings')->name('settings.save');
+        Route::prefix('slides')->controller(App\Http\Controllers\Admin\TripSlideController::class)->group(function () {
+            Route::get('/', 'index')->name('slides');
+            Route::post('/', 'store')->name('slides.store');
+            Route::put('/{id}', 'update')->whereNumber('id')->name('slides.update');
+            Route::delete('/{id}', 'destroy')->whereNumber('id')->name('slides.destroy');
+        });
         Route::get('/{id}', 'show')->whereNumber('id')->name('show');
+        Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
         Route::get('/{id}/edit', 'edit')->whereNumber('id')->name('edit');
         Route::post('/{id}/edit', 'update')->whereNumber('id')->name('update');
         Route::post('/{id}/approve', 'approve')->whereNumber('id')->name('approve');

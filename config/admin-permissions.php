@@ -89,7 +89,7 @@ return [
             'trip-dashboard' => ['label' => 'Dashboard (sales & commission figures)', 'entry' => 'admin.trips.index', 'routes' => ['admin.trips.index'], 'abilities' => ['view' => 'View']],
             'trips' => [
                 'label' => 'Trips', 'entry' => 'admin.trips.list', 'routes' => ['admin.trips.*'],
-                'abilities' => ['view' => 'View', 'edit' => 'Edit', 'approve' => 'Approve, hide, cancel', 'money' => 'Pin, boost, commission, discount'],
+                'abilities' => ['view' => 'View', 'edit' => 'Edit', 'approve' => 'Approve, hide, cancel', 'money' => 'Pin, boost, commission, discount', 'delete' => 'Delete'],
                 'rules' => [
                     'admin.trips.approve' => 'approve', 'admin.trips.reject' => 'approve', 'admin.trips.visibility' => 'approve',
                     'admin.trips.cancel' => 'approve', 'admin.trips.bulk' => 'approve', 'admin.trips.controls' => 'money',
@@ -102,6 +102,7 @@ return [
                 'rules' => ['admin.trips.payouts.settle' => 'approve']],
             'trip-organizers' => ['label' => 'Organizers & Commission', 'entry' => 'admin.trips.organizers', 'routes' => ['admin.trips.organizers', 'admin.trips.organizers.*'], 'abilities' => ['view' => 'View', 'edit' => 'Edit']],
             'trip-feedback' => ['label' => 'Reports & Reviews', 'entry' => 'admin.trips.feedback', 'routes' => ['admin.trips.feedback', 'admin.trips.reports.*', 'admin.trips.reviews.*'], 'abilities' => ['view' => 'View', 'edit' => 'Close / hide']],
+            'trip-slides' => ['label' => 'Slides', 'entry' => 'admin.trips.slides', 'routes' => ['admin.trips.slides', 'admin.trips.slides.*'], 'abilities' => $crud],
             'trip-settings' => ['label' => 'Trip Settings', 'entry' => 'admin.trips.settings', 'routes' => ['admin.trips.settings', 'admin.trips.settings.*'], 'abilities' => ['view' => 'View', 'edit' => 'Edit']],
         ],
     ],

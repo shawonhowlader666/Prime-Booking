@@ -8,4 +8,5 @@
         @if($trip->seats_booked > 0)<strong>{{ $trip->seats_booked }} seat(s) are booked: passengers are told if you change the route or the time.</strong> Seats already booked keep their price.@endif</p>
     @include('trips._form', ['action' => route('admin.trips.update', $trip->id), 'back' => route('admin.trips.show', $trip->id)])
 </div>
+<script src="{{ asset('js/place-suggest.js') }}?v={{ @filemtime(public_path('js/place-suggest.js')) }}" defer></script>
 @endsection

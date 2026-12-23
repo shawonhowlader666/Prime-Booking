@@ -46,6 +46,9 @@
             <li><a class="dropdown-item py-2 fw-medium" href="{{ route('services') }}#train"><i class="fa-solid fa-train text-danger me-2"></i> Railway Trains</a></li>
             <li><a class="dropdown-item py-2 fw-medium" href="{{ route('services') }}#ferry"><i class="fa-solid fa-ship text-info me-2"></i> Launch &amp; Ferries</a></li>
             <li><a class="dropdown-item py-2 fw-medium" href="{{ route('transfers.index') }}"><i class="fa-solid fa-car text-warning me-2"></i> Airport Transfer</a></li>
+            @if(\App\Services\Trips\TripSettings::enabled())
+            <li><a class="dropdown-item py-2 fw-medium" href="{{ route('trip-board.index') }}"><i class="fa-solid fa-sailboat text-success me-2"></i> {{ __('Trip Board') }}</a></li>
+            @endif
         </ul>
     </li>
 
@@ -312,7 +315,7 @@
                     </a>
                     @if(\App\Services\Trips\TripSettings::enabled())
                     <a href="{{ route('trip-board.index') }}" class="text-decoration-none p-3 rounded-3 d-flex align-items-center justify-content-between text-white" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);">
-                        <span class="fw-semibold" style="font-size: 15px;"><i class="fa-solid fa-route me-3 text-success"></i> {{ __('Trip Board') }}</span>
+                        <span class="fw-semibold" style="font-size: 15px;"><i class="fa-solid fa-sailboat me-3 text-success"></i> {{ __('Trip Board') }}</span>
                         <i class="fa-solid fa-chevron-right small text-white-50"></i>
                     </a>
                     @endif

@@ -20,6 +20,7 @@
                 <div style="min-width:0;">
                     <div class="tb-tags">
                         <span class="tb-tag"><i class="fa-solid {{ $trip->typeIcon() }}"></i> {{ __($trip->typeLabel()) }}</span>
+                        @if($trip->is_demo)<span class="tb-tag blue">{{ __('Demo') }}</span>@endif
                         @if($trip->isBoosted())<span class="tb-tag gold"><i class="fa-solid fa-bolt"></i> {{ __('Boosted') }}</span>@endif
                         @if($off > 0)<span class="tb-tag red">{{ rtrim(rtrim(number_format($off / max(0.01, $quote['list_total']) * 100, 1), '0'), '.') }}% {{ __('off') }}</span>@endif
                         @if($manage)<x-trips.status :status="$trip->status" />@endif
@@ -70,7 +71,7 @@
                     <a class="tb-btn tb-btn-line" href="{{ $link }}"><i class="fa-solid fa-eye"></i> {{ __('View trip') }}</a>
                     @if($trip->isEditable())<a class="tb-btn tb-btn-dark" href="{{ route('trip-board.edit', $trip->id) }}"><i class="fa-solid fa-pen"></i> {{ __('Edit') }}</a>@endif
                 @else
-                    <a class="tb-btn tb-btn-main" href="{{ $link }}#book">{{ $live ? __('Book seats') : __('View trip') }}</a>
+                    <a class="tb-btn tb-btn-main" href="{{ $link }}#book">{{ $live && ! $trip->is_demo ? __('Book seats') : __('View trip') }}</a>
                     <a class="tb-btn tb-btn-dark" href="{{ route('trip-board.organizer', $trip->user_id) }}"><i class="fa-solid fa-user" style="color:#fbbf24;"></i> {{ __('Organizer profile') }}</a>
                 @endif
             </div>

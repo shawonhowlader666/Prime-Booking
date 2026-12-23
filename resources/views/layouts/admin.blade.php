@@ -2274,7 +2274,7 @@
                 $tripsReports  = $pbMay('admin.trips.feedback') ? \App\Models\TripReport::where('status', 'open')->count() : 0;
                 $tripsTotal    = $tripsWaiting + $tripsRefunds + $tripsPayouts + $tripsReports;
             @endphp
-            @if($pbMayAny(['admin.trips.index', 'admin.trips.list', 'admin.trips.bookings', 'admin.trips.payments', 'admin.trips.payouts', 'admin.trips.organizers', 'admin.trips.feedback', 'admin.trips.settings']))
+            @if($pbMayAny(['admin.trips.index', 'admin.trips.list', 'admin.trips.bookings', 'admin.trips.payments', 'admin.trips.payouts', 'admin.trips.organizers', 'admin.trips.feedback', 'admin.trips.slides', 'admin.trips.settings']))
             <div class="sb-nav-group">
                 <button class="sb-nav-toggle {{ $isTripsActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuTrips" aria-expanded="{{ $isTripsActive ? 'true' : 'false' }}" data-label="Trip Board">
                     <div class="d-flex align-items-center gap-2">
@@ -2292,7 +2292,7 @@
                             ['index', null, 'Dashboard', 0], ['list', 'waiting', 'Waiting Approval', $tripsWaiting], ['list', 'open', 'Open Trips', 0], ['list', 'sold_out', 'Sold Out', 0],
                             ['list', 'boosted', 'Boosted Trips', 0], ['list', 'hidden', 'Hidden Trips', 0], ['list', 'completed', 'Completed Trips', 0], ['list', 'all', 'All Trips', 0],
                             ['bookings', null, 'Seat Bookings', 0], ['payments', null, 'Payments & Refunds', $tripsRefunds], ['payouts', null, 'Organizer Payouts', $tripsPayouts],
-                            ['organizers', null, 'Organizers & Commission', 0], ['feedback', null, 'Reports & Reviews', $tripsReports], ['settings', null, 'Trip Settings', 0],
+                            ['organizers', null, 'Organizers & Commission', 0], ['feedback', null, 'Reports & Reviews', $tripsReports], ['slides', null, 'Slides', 0], ['settings', null, 'Trip Settings', 0],
                         ] as [$tripRoute, $tripTab, $tripLabel, $tripCount])
                             @continue(! $pbMay('admin.trips.' . $tripRoute))
                             <a href="{{ route('admin.trips.' . $tripRoute, array_filter(['tab' => $tripTab])) }}" class="sb-sub-item {{ request()->routeIs('admin.trips.' . $tripRoute) && $tripTab === $tripsTab ? 'active' : '' }}">

@@ -16,6 +16,7 @@ use App\Models\TripPost;
 use App\Models\TripReport;
 use App\Models\TripReview;
 use App\Models\User;
+use App\Services\Media\MediaService;
 use App\Notifications\TripBoardUpdate;
 use App\Services\Trips\TripActionException;
 use App\Services\Trips\TripBookingService;
@@ -67,7 +68,7 @@ class TripBoardController extends Controller
         $tab    = isset(self::TABS[$request->query('tab')]) ? $request->query('tab') : 'waiting';
         $search = trim((string) $request->query('search', ''));
 
-        $trips = $this->tab($tab)->with(['user', 'organizer', 'media'])
+        $trips = $this->tab($tab)->with(['user', 'organizer', 'media'])->withCount('bookings')
             ->when($search !== '', function ($q) use ($search) {
                 $like = '%' . addcslashes($search, '%_\\') . '%';
                 $q->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('code', 'like', $like)->orWhere('destination', 'like', $like)
@@ -196,6 +197,29 @@ class TripBoardController extends Controller
             $bookings->cancelTrip($trip, $data['reason']);
             $this->log('cancelled', $trip, $data['reason']);
         }, 'Trip cancelled. Paid seats are in the refund list.');
+    }
+
+    /** For good, with its files. A trip that people booked or paid for is a record: it can only be cancelled. */
+    public function destroy(int $id): RedirectResponse
+    {
+        try {
+            $files = DB::transaction(function () use ($id) {
+                $trip = TripPost::whereKey($id)->lockForUpdate()->firstOrFail();
+                if ($trip->bookings()->exists() || TripPayment::where('trip_post_id', $id)->exists()) {
+                    throw new TripActionException('This trip has bookings or payments, so it stays in the records. Hide or cancel it instead.');
+                }
+                $files = $trip->media()->pluck('path')->push($trip->banner)->filter()->all();
+                $this->log('deleted', $trip, "Trip {$trip->code}: {$trip->title}");
+                $trip->delete();
+
+                return $files;
+            });
+        } catch (TripActionException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        array_map(MediaService::delete(...), $files);
+
+        return redirect()->route('admin.trips.list', ['tab' => 'all'])->with('success', 'Trip deleted.');
     }
 
     // ─── Bookings and money ───────────────────────────────────────────────

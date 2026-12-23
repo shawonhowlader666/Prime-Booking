@@ -183,7 +183,7 @@ class TripBookingService
                 DB::transaction(function () use ($id) {
                     $trip = TripPost::whereKey($id)->lockForUpdate()->firstOrFail();
                     $trip->bookings()->where('status', TripBooking::CONFIRMED)->update(['status' => TripBooking::COMPLETED]);
-                    $trip->update(['status' => $trip->approved_at ? TripPost::COMPLETED : TripPost::EXPIRED]);
+                    $trip->update(['status' => $trip->approved_at && ! $trip->is_demo ? TripPost::COMPLETED : TripPost::EXPIRED]);
                 }, 3);
                 $closed++;
             });

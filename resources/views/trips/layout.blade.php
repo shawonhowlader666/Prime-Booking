@@ -13,4 +13,5 @@
         @yield('trip')
     </div>
 </div>
+<script src="{{ asset('js/place-suggest.js') }}?v={{ @filemtime(public_path('js/place-suggest.js')) }}" defer></script>
 @endsection

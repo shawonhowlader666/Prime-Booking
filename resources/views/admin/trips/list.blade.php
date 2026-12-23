@@ -2,6 +2,7 @@
 @section('trip_title', $tab === 'all' ? 'All trips' : $tabs[$tab])
 
 @section('trip')
+@php $mayDelete = \App\Services\Auth\AdminAccess::canRoute(auth()->user(), 'admin.trips.destroy', 'DELETE'); @endphp
 <nav class="tba-tabs">
     @foreach($tabs as $key => $label)<a class="{{ $tab === $key ? 'on' : '' }}" href="{{ route('admin.trips.list', ['tab' => $key]) }}">{{ $label }} <b>({{ $counts[$key] }})</b></a>@endforeach
 </nav>
@@ -25,12 +26,13 @@
                 <td style="white-space:nowrap;">{{ $trip->departs_at->timezone(site_tz())->format('d M Y') }}<small>{{ $trip->departs_at->timezone(site_tz())->format('h:i A') }}</small></td>
                 <td><strong>{{ $trip->seatsLeft() }}</strong> left<small>{{ $trip->seats_booked }}/{{ $trip->seats_total }} booked</small></td>
                 <td>৳{{ number_format($trip->price_per_seat) }}<small>{{ \App\Services\Trips\TripPricing::commissionRate($trip) }}% commission</small>@if($trip->discount_percent + $trip->platform_discount_percent > 0)<small>off: -{{ $trip->discount_percent + 0 }}% / -{{ $trip->platform_discount_percent + 0 }}%</small>@endif</td>
-                <td><x-trips.admin-tag :status="$trip->status" />@if($trip->isBoosted()) <span class="tba-tag gold">Boosted</span>@endif @if($trip->admin_priority) <span class="tba-tag blue">Pin {{ $trip->admin_priority }}</span>@endif</td>
-                <td class="text-end" style="white-space:nowrap;">
-                    @if($trip->status === 'pending' && ! $trip->hasDeparted())<form method="post" action="{{ route('admin.trips.approve', $trip->id) }}" class="d-inline">@csrf<button class="btn btn-success btn-sm">Approve</button></form>@endif
-                    @if(in_array($trip->status, ['approved', 'hidden'], true))<form method="post" action="{{ route('admin.trips.visibility', $trip->id) }}" class="d-inline">@csrf<button class="btn btn-light border btn-sm">{{ $trip->status === 'hidden' ? 'Show' : 'Hide' }}</button></form>@endif
+                <td><div class="tba-acts" style="width:auto; justify-items:start;"><x-trips.admin-tag :status="$trip->status" />@if($trip->is_demo) <span class="tba-tag blue">Demo</span>@endif @if($trip->isBoosted()) <span class="tba-tag gold">Boosted</span>@endif @if($trip->admin_priority) <span class="tba-tag blue">Pin {{ $trip->admin_priority }}</span>@endif</div></td>
+                <td><div class="tba-acts">
+                    @if($trip->status === 'pending' && ! $trip->hasDeparted())<form method="post" action="{{ route('admin.trips.approve', $trip->id) }}" >@csrf<button class="btn btn-success btn-sm">Approve</button></form>@endif
+                    @if(in_array($trip->status, ['approved', 'hidden'], true))<form method="post" action="{{ route('admin.trips.visibility', $trip->id) }}" >@csrf<button class="btn btn-light border btn-sm">{{ $trip->status === 'hidden' ? 'Show' : 'Hide' }}</button></form>@endif
                     @if($trip->isEditable())<a class="btn btn-light border btn-sm" href="{{ route('admin.trips.edit', $trip->id) }}">Edit</a>@endif
-                </td>
+                    @if($mayDelete && ! $trip->bookings_count)<form method="post" action="{{ route('admin.trips.destroy', $trip->id) }}"  onsubmit="return confirm('Delete this trip and its files? This cannot be undone.')">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm">Delete</button></form>@endif
+                </div></td>
             </tr>
         @empty
             <tr><td colspan="9" class="text-center text-muted py-5">No trips here.</td></tr>

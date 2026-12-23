@@ -10,16 +10,16 @@
         @csrf
         <section class="tb-panel"><h2>{{ __('The trip') }}</h2>
             <div class="tb-grid">
-                <div class="full"><label for="title">{{ __('Title') }}</label><input class="tb-input" id="title" name="title" maxlength="150" required value="{{ old('title', $trip->title) }}" placeholder="{{ __('Sajek Valley, 2 nights 3 days') }}"></div>
+                <div class="full"><label for="title">{{ __('Title') }}</label><input class="tb-input" id="title" name="title" maxlength="150" required value="{{ old('title', $trip->title) }}" placeholder="{{ __('Tanguar Haor by houseboat, 2 days') }}"></div>
                 <div><label for="type">{{ __('Type') }}</label><select class="tb-input" id="type" name="type">@foreach(\App\Models\TripPost::TYPES as $key => $type)<option value="{{ $key }}" @selected(old('type', $trip->type) === $key)>{{ __($type['label']) }}</option>@endforeach</select></div>
-                <div><label for="meeting_point">{{ __('Meeting point (optional)') }}</label><input class="tb-input" id="meeting_point" name="meeting_point" maxlength="200" value="{{ old('meeting_point', $trip->meeting_point) }}" placeholder="{{ __('Fakirapool bus counter') }}"></div>
-                <div><label for="from_place">{{ __('Leaving from') }}</label><input class="tb-input" id="from_place" name="from_place" maxlength="100" required value="{{ old('from_place', $trip->from_place) }}"></div>
-                <div><label for="destination">{{ __('Going to') }}</label><input class="tb-input" id="destination" name="destination" maxlength="100" required value="{{ old('destination', $trip->destination) }}"></div>
+                <div><label for="meeting_point">{{ __('Meeting point (optional)') }}</label><input class="tb-input" id="meeting_point" name="meeting_point" data-places="{{ route('geo.places') }}" maxlength="200" value="{{ old('meeting_point', $trip->meeting_point) }}" placeholder="{{ __('Sadarghat, Dhaka') }}"></div>
+                <div><label for="from_place">{{ __('Leaving from') }}</label><input class="tb-input" id="from_place" name="from_place" data-places="{{ route('geo.places') }}" maxlength="100" required value="{{ old('from_place', $trip->from_place) }}"></div>
+                <div><label for="destination">{{ __('Going to') }}</label><input class="tb-input" id="destination" name="destination" data-places="{{ route('geo.places') }}" maxlength="100" required value="{{ old('destination', $trip->destination) }}"></div>
                 <div><label for="departs_at">{{ __('Departure') }}</label><input class="tb-input" id="departs_at" type="datetime-local" name="departs_at" required value="{{ old('departs_at', $local($trip->departs_at)) }}"></div>
                 <div><label for="returns_at">{{ __('Return (optional)') }}</label><input class="tb-input" id="returns_at" type="datetime-local" name="returns_at" value="{{ old('returns_at', $local($trip->returns_at)) }}"></div>
                 <div class="full"><label for="description">{{ __('Details') }}</label><textarea class="tb-input" id="description" name="description" rows="6" minlength="20" maxlength="5000" required placeholder="{{ __('Plan, stay, food, rules, what to bring') }}">{{ old('description', $trip->description) }}</textarea>
                     <p class="tb-help">{{ __('Do not write a phone number or link here. Passengers get your number after their seats are confirmed.') }}</p></div>
-                <div class="full"><label for="inclusions">{{ __('What is included (separate with commas)') }}</label><input class="tb-input" id="inclusions" name="inclusions" maxlength="1000" value="{{ old('inclusions', implode(', ', $trip->inclusions ?? [])) }}" placeholder="{{ __('AC bus, hotel, breakfast, guide') }}"></div>
+                <div class="full"><label for="inclusions">{{ __('What is included (separate with commas)') }}</label><input class="tb-input" id="inclusions" name="inclusions" maxlength="1000" value="{{ old('inclusions', implode(', ', $trip->inclusions ?? [])) }}" placeholder="{{ __('Cabin, meals, life jacket, guide') }}"></div>
             </div>
         </section>
 
@@ -49,7 +49,9 @@
                     <div class="tb-rec">
                         <button type="button" class="tb-btn tb-btn-dark tb-btn-sm" id="tbRec" data-start="{{ __('Record') }}" data-stop="{{ __('Stop') }}" hidden><i class="fa-solid fa-microphone"></i> <span>{{ __('Record') }}</span></button>
                         <input class="tb-input" style="width:auto; flex:1 1 220px;" id="voice" type="file" name="voice" accept="audio/*" data-max="{{ $limits['voice'] }}">
+                        <span class="tb-rec-time" id="tbRecTime" role="timer" hidden>0:00 / 3:00</span>
                         <audio id="tbRecPlay" controls hidden></audio>
+                        <button type="button" class="tb-btn tb-btn-red tb-btn-sm" id="tbRecDel" hidden><i class="fa-solid fa-trash"></i> {{ __('Delete recording') }}</button>
                     </div>
                     <p class="tb-help" id="tbRecMsg" aria-live="polite">{{ __('Tell people about the trip in your own voice. Up to 3 minutes.') }}</p></div>
             </div>
@@ -79,34 +81,41 @@
     });
     window.addEventListener('pageshow', () => { send.disabled = false; });
 
-    const button = document.getElementById('tbRec'), voice = document.getElementById('voice'), play = document.getElementById('tbRecPlay'), msg = document.getElementById('tbRecMsg');
+    const button = document.getElementById('tbRec'), voice = document.getElementById('voice'), play = document.getElementById('tbRecPlay'), msg = document.getElementById('tbRecMsg'), time = document.getElementById('tbRecTime'), del = document.getElementById('tbRecDel');
+    const listen = (file) => { if (play.src) URL.revokeObjectURL(play.src); play.hidden = del.hidden = !file; if (file) play.src = URL.createObjectURL(file); else play.removeAttribute('src'); };
+    voice.addEventListener('change', () => listen(voice.files[0]));
+    del.addEventListener('click', () => { voice.value = ''; listen(null); });
     if (!navigator.mediaDevices || !window.MediaRecorder || !window.DataTransfer) return;
     button.hidden = false;
-    let recorder = null, timer = null;
+    let recorder = null, timer = null, clock = null, busy = false;
     const label = button.querySelector('span');
     button.addEventListener('click', async function () {
         if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
+        if (busy) return; // the browser is still asking for permission
+        busy = true;
         try {
             const stream = await navigator.mediaDevices.getUserMedia({audio: true});
             const parts = [];
             recorder = new MediaRecorder(stream);
             recorder.ondataavailable = (e) => parts.push(e.data);
             recorder.onstop = function () {
-                clearTimeout(timer);
+                clearTimeout(timer); clearInterval(clock);
+                time.hidden = true; send.disabled = false; button.classList.remove('rec');
                 stream.getTracks().forEach((t) => t.stop());
                 label.textContent = button.dataset.start;
                 const type = (recorder.mimeType || 'audio/webm').split(';')[0], blob = new Blob(parts, {type});
                 const files = new DataTransfer();
                 files.items.add(new File([blob], 'voice.' + (type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm'), {type}));
                 voice.files = files.files;
-                play.src = URL.createObjectURL(blob);
-                play.hidden = false;
+                listen(blob);
             };
             recorder.start();
-            label.textContent = button.dataset.stop;
+            label.textContent = button.dataset.stop; button.classList.add('rec');
+            listen(null); send.disabled = true; // a half-made recording cannot be sent
+            const began = Date.now(), tick = () => { const s = Math.min(180, Math.floor((Date.now() - began) / 1000)); time.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' / 3:00'; };
+            tick(); time.hidden = false; clock = setInterval(tick, 500);
             timer = setTimeout(() => recorder.state === 'recording' && recorder.stop(), 180000);
-        } catch (e) { msg.textContent = denied; }
+        } catch (e) { msg.textContent = denied; } finally { busy = false; }
     });
-    voice.addEventListener('change', () => { play.hidden = !voice.files[0]; if (voice.files[0]) play.src = URL.createObjectURL(voice.files[0]); });
 })();
 </script>

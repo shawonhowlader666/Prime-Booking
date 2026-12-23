@@ -13,7 +13,7 @@
         content="@yield('meta_description', \App\Models\SiteSetting::get('seo_meta_description', '') ?: 'Book hotels, resorts, ship cruises, houseboats and transfers across Bangladesh.')">
     <meta name="keywords"
         content="@yield('meta_keywords', 'hotel booking bangladesh, online hotel booking bd, cheap hotels coxs bazar, sajek valley resort, sundarban cruise booking, sundarbans ship booking, tanguar haor houseboat, tanguar haor luxury houseboat, sylhet hotel booking, dhaka 5 star hotel, air ticket booking bangladesh, হোটেল বুকিং বাংলাদেশ, সুন্দরবন শিপ বুকিং, টাঙ্গুয়ার হাওর হাউসবোট, কক্সবাজার হোটেল, সাজেক রিসোর্ট, প্রাইম বুকিং')">
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <meta name="robots" content="@yield('robots', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1')">
     <link rel="canonical" href="@yield('canonical_url', url()->current())">
     @if(!empty($siteSettings['google_search_console'] ?? null))
         <meta name="google-site-verification" content="{{ $siteSettings['google_search_console'] }}">

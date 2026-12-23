@@ -97,4 +97,17 @@ class AutocompleteController extends Controller
             'data'    => $results,
         ]);
     }
+
+    /** Every place of Bangladesh down to the village, for a box where people type an address. GET /api/geo/places?q=tahirpur */
+    public function places(Request $request, \App\Services\Geo\BangladeshPlaceSearch $places): JsonResponse
+    {
+        $text   = is_string($request->query('q')) ? mb_scrub(mb_substr($request->query('q'), 0, 80)) : '';
+        $labels = [
+            'district' => __('District'), 'upazila' => __('Upazila'), 'union' => __('Union'), 'village' => __('Village'), 'ghat' => __('Ghat'),
+            'island' => __('Island'), 'haor' => __('Haor / lake'), 'bazar' => __('Bazar'), 'spot' => __('Tourist spot'),
+        ];
+
+        return response()->json(['data' => array_map(fn (array $p) => $p + ['label' => $labels[$p['kind']]], $places->search($text))])
+            ->header('Cache-Control', 'private, max-age=3600');
+    }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Booking;
+use App\Models\PmsAvailability;
 use App\Models\Room;
 use App\Models\RoomAvailability;
 use App\Models\RoomHold;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * Room inventory: availability, checkout holds and cache invalidation.
  *
- * Availability for a night = capacity for that night
+ * Availability for a night = capacity for that night (a hotel that uses the PMS: at most what its desk has left)
  *                            - rooms in active bookings covering the night
  *                            - rooms in unexpired checkout holds (other sessions).
  *
@@ -81,7 +82,7 @@ class InventoryService
     }
 
     /**
-     * Free units per night for [start, end). Three queries total, regardless of stay length.
+     * Free units per night for [start, end). Four queries total, regardless of stay length.
      *
      * @return array<string,int> date (Y-m-d) => free units
      */
@@ -105,11 +106,16 @@ class InventoryService
             ->when($ignoreHoldToken, fn ($q) => $q->where('token', '!=', $ignoreHoldToken))
             ->get(['check_in', 'check_out', 'rooms_count']);
 
-        return $this->freeUnitsByNight((int) ($room->total_rooms ?? 1), $overrides, $bookings, $holds, $startDate, $endDate);
+        $desk = PmsAvailability::where('room_id', $room->id)
+            ->where('date', '>=', $from)
+            ->where('date', '<', $to)
+            ->get();
+
+        return $this->freeUnitsByNight((int) ($room->total_rooms ?? 1), $overrides, $bookings, $holds, $startDate, $endDate, $desk);
     }
 
     /**
-     * Fewest free units on any night of [start, end) for many rooms at once — three queries
+     * Fewest free units on any night of [start, end) for many rooms at once — four queries
      * in total however many rooms are passed. Used by search to flag sold-out hotels.
      *
      * @param iterable<Room> $rooms
@@ -143,6 +149,12 @@ class InventoryService
             ->get(['room_id', 'check_in', 'check_out', 'rooms_count'])
             ->groupBy('room_id');
 
+        $desk = PmsAvailability::whereIn('room_id', $ids)
+            ->where('date', '>=', $from)
+            ->where('date', '<', $to)
+            ->get()
+            ->groupBy('room_id');
+
         $result = [];
         foreach ($rooms as $id => $room) {
             if (($room->status ?? 'active') !== 'active') {
@@ -155,7 +167,8 @@ class InventoryService
                 $bookings->get($id, collect()),
                 $holds->get($id, collect()),
                 $startDate,
-                $endDate
+                $endDate,
+                $desk->get($id, collect())
             );
             $result[(int) $id] = $nights === [] ? 0 : min($nights);
         }
@@ -167,11 +180,13 @@ class InventoryService
      * @param iterable<object> $overrides rows with date, available_qty, is_blocked
      * @param iterable<object> $bookings  rows with check_in, check_out, rooms_count
      * @param iterable<object> $holds     rows with check_in, check_out, rooms_count
+     * @param iterable<object> $desk      rows with date, available_qty: what the hotel's PMS has left
      * @return array<string,int>
      */
-    private function freeUnitsByNight(int $capacity, iterable $overrides, iterable $bookings, iterable $holds, Carbon $startDate, Carbon $endDate): array
+    private function freeUnitsByNight(int $capacity, iterable $overrides, iterable $bookings, iterable $holds, Carbon $startDate, Carbon $endDate, iterable $desk = []): array
     {
         $capacity = max(0, $capacity);
+        $deskByDate = collect($desk)->keyBy(fn ($row) => substr((string) $row->date, 0, 10));
         $byDate = collect($overrides)->keyBy(fn ($row) => Carbon::parse($row->date)->format('Y-m-d'));
 
         $occupying = [];
@@ -196,6 +211,9 @@ class InventoryService
             }
 
             $base = $override ? min($capacity, max(0, (int) $override->available_qty)) : $capacity;
+            if ($deskNight = $deskByDate->get($dateStr)) {
+                $base = min($base, (int) $deskNight->available_qty);
+            }
 
             $taken = 0;
             foreach ($occupying as [$in, $out, $count]) {

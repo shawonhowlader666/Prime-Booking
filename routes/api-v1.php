@@ -24,5 +24,6 @@ Route::prefix('v1')->group(function () {
     require __DIR__ . '/api/v1/inquiries.php';
     require __DIR__ . '/api/v1/content.php';
     require __DIR__ . '/api/v1/accounts.php';
+    require __DIR__ . '/api/v1/pms.php';
 
 });

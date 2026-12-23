@@ -90,3 +90,9 @@ Schedule::command('rewards:process')->dailyAt('04:00')->withoutOverlapping();
  * drain the queue once a minute. A supervisor-run worker makes this a harmless no-op.
  */
 Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping(2);
+
+/*
+ * Hotels that use the PMS: send what it has not confirmed yet, and read each hotel's live status
+ */
+Schedule::command('pms:deliver')->everyMinute()->withoutOverlapping(5);
+Schedule::command('pms:check')->everyTenMinutes()->withoutOverlapping(10);

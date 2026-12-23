@@ -11,6 +11,8 @@ use App\Models\Room;
 use App\Models\User;
 use App\Services\AccountingService;
 use App\Services\InventoryService;
+use App\Services\Pms\BookingSync;
+use App\Services\Pms\RoomGuard;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -28,6 +30,8 @@ class ManualBookingService
         private readonly BookingPriceCalculator $calculator,
         private readonly InventoryService $inventory,
         private readonly BookingLifecycleService $lifecycle,
+        private readonly RoomGuard $guard,
+        private readonly BookingSync $pms,
     ) {
     }
 
@@ -76,7 +80,14 @@ class ManualBookingService
         $guests   = max(1, (int) $data['guests']);
         $paid     = (bool) ($data['payment_received'] ?? false);
 
-        $booking = DB::transaction(function () use ($property, $room, $data, $checkIn, $checkOut, $rooms, $guests, $paid) {
+        // Answered from here when it can be; the hotel's PMS is asked only for a stay that looks free.
+        $check = $this->quote($property, $room, $checkIn, $checkOut, $rooms, $guests);
+        if (! $check['ok']) {
+            throw new \DomainException((string) $check['message']);
+        }
+        $pmsHold = $this->guard->hold($room, $checkIn, $checkOut, $rooms);
+
+        $save = fn () => DB::transaction(function () use ($property, $room, $data, $checkIn, $checkOut, $rooms, $guests, $paid, $pmsHold) {
             // Serialise with website checkouts for this room type; availability is read under the lock.
             Room::whereKey($room->id)->lockForUpdate()->first();
 
@@ -88,7 +99,7 @@ class ManualBookingService
 
             $email = strtolower(trim((string) ($data['guest_email'] ?? '')));
 
-            return Booking::create([
+            $booking = Booking::create([
                 'booking_reference'     => $this->reference(),
                 'property_id'           => $property->id,
                 'room_id'               => $room->id,
@@ -120,7 +131,20 @@ class ManualBookingService
                 'vendor_payout_amount'  => $quote['vendor_payout'],
                 'vendor_discount_amount' => $quote['vendor_discount'],
             ]);
+
+            if ($pmsHold) {
+                $this->pms->touch($booking, $pmsHold);
+            }
+
+            return $booking;
         });
+
+        try {
+            $booking = $save();
+        } catch (\Throwable $e) {
+            $this->guard->release($room, $pmsHold);
+            throw $e;
+        }
 
         $this->inventory->lockAndDeduct($booking);
 

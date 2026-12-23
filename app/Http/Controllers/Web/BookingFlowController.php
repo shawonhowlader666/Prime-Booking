@@ -303,8 +303,13 @@ class BookingFlowController extends Controller
         $paymentStatus = $isOffline ? 'unpaid' : 'pending';
         $bookingStatus = $isOffline ? 'confirmed' : 'pending';
 
+        // A hotel that runs its desk in the PMS keeps the rooms aside there first.
+        $guard   = app(\App\Services\Pms\RoomGuard::class);
+        $pmsHold = null;
+
         try {
-            $booking = DB::transaction(function () use ($request, $property, $room, $rooms, $guests, $checkIn, $checkOut, $quote, $user, $isOffline, $paymentStatus, $bookingStatus, $holdToken) {
+            $pmsHold = $room ? $guard->hold($room, $checkIn, $checkOut, $rooms) : null;
+            $booking = DB::transaction(function () use ($request, $property, $room, $rooms, $guests, $checkIn, $checkOut, $quote, $user, $isOffline, $paymentStatus, $bookingStatus, $holdToken, $pmsHold) {
                 if ($room) {
                     // Serialise all checkouts for this room type; availability is re-read under the lock.
                     Room::whereKey($room->id)->lockForUpdate()->first();
@@ -376,13 +381,19 @@ class BookingFlowController extends Controller
                     $this->inventory->releaseHold($holdToken);
                 }
 
+                if ($pmsHold) {
+                    app(\App\Services\Pms\BookingSync::class)->touch($booking, $pmsHold);
+                }
+
                 return $booking;
             });
         } catch (\DomainException | \RuntimeException $e) {
+            $guard->release($room, $pmsHold);
             $this->unlock($lockKey);
             return $this->fail($request, $e->getMessage());
         } catch (\Throwable $e) {
             report($e);
+            $guard->release($room, $pmsHold);
             $this->unlock($lockKey);
             return $this->fail($request, 'Booking could not be finalized. Please try again.', 500);
         }

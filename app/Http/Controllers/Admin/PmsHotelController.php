@@ -1,0 +1,396 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin;
+
+use App\Exceptions\PmsRefused;
+use App\Exceptions\PmsUnreachable;
+use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\PmsBooking;
+use App\Models\PmsDocument;
+use App\Models\PmsHotel;
+use App\Models\Property;
+use App\Services\Pms\BookingSync;
+use App\Services\Pms\HotelAccounts;
+use App\Services\Pms\PmsClient;
+use Closure;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+
+/** Super admin: open and control hotels' accounts in Prime PMS. */
+class PmsHotelController extends Controller
+{
+    public function __construct(private readonly HotelAccounts $accounts, private readonly PmsClient $client)
+    {
+    }
+
+    public function index(Request $request)
+    {
+        $search = trim((string) $request->query('search', ''));
+        $state  = in_array($request->query('state'), [PmsHotel::DRAFT, PmsHotel::OPEN, PmsHotel::CLOSED], true) ? $request->query('state') : null;
+
+        $hotels = PmsHotel::with('property:id,name', 'documents')
+            ->withCount(['bookings as unsent_count' => fn ($q) => $q->whereIn('state', [PmsBooking::DUE, PmsBooking::REFUSED])])
+            ->when($state, fn ($q) => $q->where('state', $state))
+            ->when($search !== '', fn ($q) => $q->where(fn ($q) => collect(['name', 'code', 'city', 'phone', 'owner_name', 'owner_email', 'owner_phone'])
+                ->each(fn ($column) => $q->orWhere($column, 'like', '%' . addcslashes($search, '%_\\') . '%'))))
+            ->latest('id')->paginate(per_page(15))->withQueryString();
+
+        return view('admin.pms.index', [
+            'hotels'     => $hotels,
+            'search'     => $search,
+            'state'      => $state,
+            'configured' => $this->client->isConfigured(),
+            'totals'     => [
+                'open'    => PmsHotel::open()->count(),
+                'stopped' => PmsHotel::open()->where(fn ($q) => $q->whereIn('subscription_status', ['SUSPENDED', 'EXPIRED'])->orWhere('expires_on', '<', site_today()))->count(),
+                'papers'  => PmsDocument::where('status', PmsDocument::PENDING)->count(),
+                'unsent'  => PmsBooking::whereIn('state', [PmsBooking::DUE, PmsBooking::REFUSED])->count(),
+            ],
+        ]);
+    }
+
+    public function create(Request $request)
+    {
+        $property = $request->filled('property') ? $this->freeProperties()->with('vendor')->find((int) $request->query('property')) : null;
+
+        // Only what the hotel already gave Prime Booking; everything else stays empty.
+        $hotel = new PmsHotel([
+            'property_id' => $property?->id,
+            'name'        => $property?->name,
+            'star_rating' => $property?->star_rating,
+            'phone'       => $property?->contact_phone,
+            'email'       => $property?->contact_email,
+            'address'     => $property?->address,
+            'city'        => $property?->city,
+            'owner_name'  => $property?->vendor?->name,
+            'owner_email' => $property?->vendor?->email,
+            'owner_phone' => $property?->vendor?->phone,
+            'modules'     => $this->suggestedModules((int) $property?->star_rating),
+        ]);
+
+        return view('admin.pms.form', $this->formData($hotel));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data  = $request->validate($this->rules() + $this->documentRules('documents.*.'));
+        $files = $request->file('documents', []);
+
+        $hotel = DB::transaction(function () use ($data, $files, $request) {
+            $hotel = $this->accounts->draft(collect($data)->except('documents')->all(), $request->user());
+            foreach ($files as $type => $entry) {
+                $this->storeDocument($hotel, (string) $type, $entry['file'], $data['documents'][$type], $request);
+            }
+
+            return $hotel;
+        });
+        $this->log('pms_hotel_created', $hotel, "PMS account {$hotel->code} saved for {$hotel->name}");
+
+        return $this->openAccount($hotel);
+    }
+
+    /** Try again for an account that is saved here but not opened in the PMS yet. */
+    public function open(PmsHotel $hotel): RedirectResponse
+    {
+        abort_unless($hotel->state === PmsHotel::DRAFT, 404);
+
+        return $this->openAccount($hotel);
+    }
+
+    public function show(PmsHotel $hotel)
+    {
+        $hotel->load(['property:id,name,slug,status', 'documents.reviewer:id,name', 'payments.recorder:id,name']);
+
+        return view('admin.pms.show', [
+            'hotel'      => $hotel,
+            'configured' => $this->client->isConfigured(),
+            'problems'   => $hotel->bookings()->with('booking:id,booking_reference,guest_name,check_in,check_out,status')
+                ->where(fn ($q) => $q->whereIn('state', [PmsBooking::DUE, PmsBooking::REFUSED])->orWhere('overbooked', true))
+                ->latest('updated_at')->limit(50)->get(),
+            'sent'       => $hotel->bookings()->where('state', PmsBooking::SENT)->count(),
+        ]);
+    }
+
+    public function edit(PmsHotel $hotel)
+    {
+        return view('admin.pms.form', $this->formData($hotel));
+    }
+
+    public function update(Request $request, PmsHotel $hotel): RedirectResponse
+    {
+        $data = $request->validate($this->rules($hotel));
+
+        return $this->attempt($hotel, function () use ($hotel, $data) {
+            $this->accounts->update($hotel, $data);
+            $this->log('pms_hotel_updated', $hotel, "PMS account {$hotel->code} changed");
+
+            return 'Changes saved.';
+        }, back: false);
+    }
+
+    public function suspend(Request $request, PmsHotel $hotel): RedirectResponse
+    {
+        abort_unless($hotel->state === PmsHotel::OPEN, 404);
+        $stop = $request->validate(['suspended' => 'required|boolean'])['suspended'];
+
+        return $this->attempt($hotel, function () use ($hotel, $stop) {
+            $this->accounts->setSuspended($hotel, (bool) $stop);
+            $this->log($stop ? 'pms_hotel_suspended' : 'pms_hotel_resumed', $hotel, "PMS account {$hotel->code} " . ($stop ? 'suspended' : 'allowed again'));
+
+            return $stop ? 'The hotel cannot work in the PMS now.' : 'The hotel can work in the PMS again.';
+        });
+    }
+
+    public function close(PmsHotel $hotel): RedirectResponse
+    {
+        abort_unless($hotel->state === PmsHotel::OPEN, 404);
+
+        return $this->attempt($hotel, function () use ($hotel) {
+            $this->accounts->close($hotel);
+            $this->log('pms_hotel_closed', $hotel, "PMS account {$hotel->code} closed");
+
+            return 'The account is closed. Its bills and history are kept.';
+        });
+    }
+
+    public function reopen(PmsHotel $hotel): RedirectResponse
+    {
+        abort_unless($hotel->state === PmsHotel::CLOSED, 404);
+
+        return $this->attempt($hotel, function () use ($hotel) {
+            $this->accounts->reopen($hotel);
+            $this->log('pms_hotel_reopened', $hotel, "PMS account {$hotel->code} opened again");
+
+            return 'The account is open again.';
+        });
+    }
+
+    public function payment(Request $request, PmsHotel $hotel): RedirectResponse
+    {
+        abort_unless($hotel->state === PmsHotel::OPEN, 404);
+        $data = $request->validate([
+            'amount'     => 'required|numeric|min:1|max:99999999',
+            'method'     => 'required|string|max:50',
+            'reference'  => 'nullable|string|max:100',
+            'paid_until' => 'nullable|date|after_or_equal:' . site_today(),
+        ]);
+
+        return $this->attempt($hotel, function () use ($hotel, $data, $request) {
+            $this->accounts->recordPayment($hotel, $data, $request->user());
+            $this->log('pms_payment_recorded', $hotel, "PMS payment of {$data['amount']} BDT recorded for {$hotel->code}");
+
+            return 'Payment recorded.';
+        });
+    }
+
+    public function passwordLink(PmsHotel $hotel): RedirectResponse
+    {
+        abort_unless($hotel->state === PmsHotel::OPEN, 404);
+
+        return $this->attempt($hotel, function () use ($hotel) {
+            session()->flash('password_link', $this->accounts->newPasswordLink($hotel));
+            $this->log('pms_password_link', $hotel, "New owner password link made for {$hotel->code}");
+
+            return "A new link was sent to {$hotel->owner_email}.";
+        });
+    }
+
+    /** Opens the hotel's PMS in this browser. The PMS records who came in and why. */
+    public function supportLogin(Request $request, PmsHotel $hotel): RedirectResponse
+    {
+        abort_unless($hotel->state === PmsHotel::OPEN, 404);
+        $reason = $request->validate(['reason' => 'required|string|min:5|max:255'])['reason'];
+
+        try {
+            $url = $this->accounts->supportUrl($hotel, $request->user(), $reason);
+        } catch (PmsRefused | PmsUnreachable $e) {
+            return redirect()->route('admin.pms.show', $hotel)->with('error', $e->getMessage());
+        }
+        $this->log('pms_support_login', $hotel, "Opened the PMS of {$hotel->code}: {$reason}");
+
+        return redirect()->away($url);
+    }
+
+    /** Send the room types and every booking the PMS did not take, now. */
+    public function resend(PmsHotel $hotel, BookingSync $bookings): RedirectResponse
+    {
+        abort_unless($hotel->state === PmsHotel::OPEN && $hotel->property_id, 404);
+
+        return $this->attempt($hotel, function () use ($hotel, $bookings) {
+            $hotel->bookings()->where('state', PmsBooking::REFUSED)->update(['state' => PmsBooking::DUE]);
+            $hotel->bookings()->where('state', PmsBooking::DUE)->update(['next_attempt_at' => null, 'attempts' => 0]);
+            $this->accounts->sendRooms($hotel);
+            if ($hotel->rooms_pending) {
+                throw new PmsUnreachable((string) $hotel->last_error);
+            }
+            // The rest follows within a minute, see pms:deliver.
+            $hotel->bookings()->where('state', PmsBooking::DUE)->orderBy('id')->limit(20)->pluck('booking_id')->each(fn ($id) => $bookings->deliver((int) $id));
+            $left = $hotel->bookings()->whereIn('state', [PmsBooking::DUE, PmsBooking::REFUSED])->count();
+
+            return $left === 0 ? 'Rooms and bookings are up to date in the PMS.' : "Sent. {$left} booking(s) are still waiting; see the list below.";
+        });
+    }
+
+    public function refresh(): RedirectResponse
+    {
+        try {
+            $count = $this->accounts->refreshAll();
+        } catch (PmsRefused | PmsUnreachable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Live status read for {$count} hotel(s).");
+    }
+
+    public function storeDocumentFor(Request $request, PmsHotel $hotel): RedirectResponse
+    {
+        $data = $request->validate(['type' => ['required', Rule::in(array_keys(config('pms.documents')))]] + $this->documentRules('', required: true));
+        $this->storeDocument($hotel, $data['type'], $request->file('file'), $data, $request);
+        $this->log('pms_document_added', $hotel, config("pms.documents.{$data['type']}.label") . " added for {$hotel->code}");
+
+        return redirect()->route('admin.pms.show', $hotel)->with('success', 'Paper added.');
+    }
+
+    public function document(PmsDocument $document)
+    {
+        abort_unless(Storage::disk(PmsDocument::DISK)->exists($document->path), 404);
+        $this->log('pms_document_viewed', $document->hotel, "{$document->label} of {$document->hotel->code} opened");
+
+        return Storage::disk(PmsDocument::DISK)->response($document->path, $document->original_name, [
+            'Content-Type'  => $document->mime,
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    public function reviewDocument(Request $request, PmsDocument $document): RedirectResponse
+    {
+        $data = $request->validate([
+            'status'      => ['required', Rule::in([PmsDocument::APPROVED, PmsDocument::REJECTED])],
+            'review_note' => 'nullable|string|max:500|required_if:status,' . PmsDocument::REJECTED,
+        ], ['review_note.required_if' => 'Write why the paper is rejected.']);
+
+        $document->update($data + ['reviewed_by' => $request->user()->id, 'reviewed_at' => now()]);
+        $this->log('pms_document_' . $data['status'], $document->hotel, "{$document->label} of {$document->hotel->code} {$data['status']}");
+
+        return redirect()->route('admin.pms.show', $document->pms_hotel_id)->with('success', "{$document->label}: {$data['status']}.");
+    }
+
+    private function openAccount(PmsHotel $hotel): RedirectResponse
+    {
+        return $this->attempt($hotel, function () use ($hotel) {
+            session()->flash('password_link', $this->accounts->open($hotel));
+            $this->log('pms_hotel_opened', $hotel, "PMS account {$hotel->code} opened for {$hotel->name}");
+
+            return "The account is open. The password link was sent to {$hotel->owner_email}.";
+        }, back: false);
+    }
+
+    /** Run a change that needs the PMS and show its answer. */
+    private function attempt(PmsHotel $hotel, Closure $change, bool $back = true): RedirectResponse
+    {
+        try {
+            $message = $change();
+        } catch (PmsRefused | PmsUnreachable $e) {
+            $to = $back || $hotel->state === PmsHotel::DRAFT ? redirect()->route('admin.pms.show', $hotel) : back()->withInput();
+
+            return $to->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('admin.pms.show', $hotel)->with('success', $message);
+    }
+
+    private function storeDocument(PmsHotel $hotel, string $type, UploadedFile $file, array $data, Request $request): void
+    {
+        $hotel->documents()->create([
+            'type'          => $type,
+            'number'        => $data['number'] ?? null,
+            'expires_on'    => $data['expires_on'] ?? null,
+            'path'          => $file->store("pms-documents/{$hotel->id}", PmsDocument::DISK),
+            'original_name' => mb_substr($file->getClientOriginalName(), -200),
+            'mime'          => (string) $file->getMimeType(),
+            'size'          => (int) $file->getSize(),
+            'uploaded_by'   => $request->user()->id,
+        ]);
+    }
+
+    private function rules(?PmsHotel $hotel = null): array
+    {
+        $opened = $hotel && $hotel->state !== PmsHotel::DRAFT;
+
+        return [
+            'name'        => 'required|string|max:255',
+            'star_rating' => 'required|integer|min:0|max:7',
+            'phone'       => 'required|string|max:50',
+            'email'       => 'nullable|email|max:255',
+            'address'     => 'required|string|max:500',
+            'city'        => 'required|string|max:100',
+            // Once linked, bookings belong to that hotel, so the link stays.
+            'property_id' => $hotel?->property_id ? 'exclude' : ['nullable', 'integer', Rule::exists('properties', 'id'), Rule::unique('pms_hotels')->ignore($hotel)],
+            // The owner's sign-in belongs to the owner after opening.
+            'owner_name'  => $opened ? 'exclude' : 'required|string|max:255',
+            'owner_email' => $opened ? 'exclude' : 'required|email|max:255',
+            'owner_phone' => $opened ? 'exclude' : 'required|string|max:30',
+            'plan'                      => 'required|string|max:50',
+            'monthly_fee'               => 'required|numeric|min:0|max:99999999',
+            'expires_on'                => 'nullable|date',
+            'subscription_status'       => ['required', Rule::in(['ACTIVE', 'TRIAL', 'SUSPENDED', 'EXPIRED'])],
+            'tax_percentage'            => 'required|numeric|min:0|max:100',
+            'service_charge_percentage' => 'required|numeric|min:0|max:100',
+            'modules'                   => 'required|array|min:1',
+            'modules.*'                 => ['string', 'distinct', Rule::in(array_keys(config('pms.modules')))],
+            'notes'                     => 'nullable|string|max:2000',
+        ];
+    }
+
+    private function documentRules(string $prefix, bool $required = false): array
+    {
+        $rules = [
+            $prefix . 'number'     => 'nullable|string|max:100',
+            $prefix . 'expires_on' => 'nullable|date',
+            $prefix . 'file'       => [$required ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
+        ];
+
+        return $required ? $rules : ['documents' => 'nullable|array:' . implode(',', array_keys(config('pms.documents')))] + $rules;
+    }
+
+    private function formData(PmsHotel $hotel): array
+    {
+        return [
+            'hotel'      => $hotel,
+            'properties' => $hotel->exists && $hotel->property_id ? collect() : $this->freeProperties()->orderBy('name')->get(['id', 'name', 'city']),
+            'plans'      => PmsHotel::distinct()->orderBy('plan')->pluck('plan'),
+            'configured' => $this->client->isConfigured(),
+        ];
+    }
+
+    private function freeProperties()
+    {
+        return Property::whereNotIn('id', PmsHotel::whereNotNull('property_id')->select('property_id'));
+    }
+
+    /** @return list<string> */
+    private function suggestedModules(int $stars): array
+    {
+        return collect(config('pms.modules_by_stars'))->filter(fn ($m, int $from) => $from <= $stars)->last();
+    }
+
+    private function log(string $action, PmsHotel $hotel, string $description): void
+    {
+        ActivityLog::create([
+            'user_id'     => auth()->id(),
+            'user_name'   => auth()->user()?->name,
+            'action'      => $action,
+            'model_type'  => 'PmsHotel',
+            'model_id'    => $hotel->id,
+            'description' => mb_substr($description, 0, 250),
+            'ip_address'  => request()->ip(),
+        ]);
+    }
+}

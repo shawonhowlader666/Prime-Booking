@@ -151,16 +151,14 @@
                                         <i class="fa-solid fa-ellipsis-vertical"></i>
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="border-radius:4px; font-size:12.5px; border:1px solid #e2e8f0; padding:4px 0; z-index:1050;">
-                                            <a href="http://127.0.0.1:8080/" target="_blank" class="dropdown-item py-1.5 px-3 text-primary fw-bold">
-                                                <i class="fa-solid fa-desktop text-primary me-2"></i> 🚀 Launch HotelAir PMS
-                                            </a>
-                                        </li>
+@if(auth()->user()?->isSuperAdmin())
                                         <li>
-                                            <a href="http://127.0.0.1:8080/sync-hub" target="_blank" class="dropdown-item py-1.5 px-3 text-danger">
-                                                <i class="fa-solid fa-rotate text-danger me-2"></i> Prime OTA Sync Hub
+                                            <a href="{{ route('admin.pms.index', ['search' => $tenant->email]) }}" class="dropdown-item py-1.5 px-3">
+                                                <i class="fa-solid fa-desktop text-primary me-2"></i> Hotel PMS account
                                             </a>
                                         </li>
                                         <li><hr class="dropdown-divider my-1"></li>
+@endif
                                         <li>
                                             <button type="button" class="dropdown-item py-1.5 px-3" data-bs-toggle="modal" data-bs-target="#viewTenantModal{{ $tenant->id }}">
                                                 <i class="fa-solid fa-id-card text-primary me-2"></i> Profile &amp; Inventory Details

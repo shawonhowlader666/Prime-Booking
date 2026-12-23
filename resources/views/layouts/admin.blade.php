@@ -2256,7 +2256,7 @@
             </div>
 
             {{-- 5. Users & Vendors --}}
-            @php $isAccountsActive = request()->routeIs('admin.users.*', 'admin.tenants.*', 'admin.subscriptions.*'); @endphp
+            @php $isAccountsActive = request()->routeIs('admin.users.*', 'admin.tenants.*', 'admin.subscriptions.*', 'admin.pms.*'); @endphp
             <div class="sb-nav-group">
                 <button class="sb-nav-toggle {{ $isAccountsActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuAccounts" aria-expanded="{{ $isAccountsActive ? 'true' : 'false' }}" data-label="Users &amp; Vendors">
                     <div class="d-flex align-items-center gap-2">
@@ -2270,19 +2270,18 @@
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> User Directory
                         </a>
                         <a href="{{ route('admin.tenants.index') }}" class="sb-sub-item {{ request()->routeIs('admin.tenants.*') ? 'active' : '' }}">
-                            <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Vendor Tenants &amp; PMS
+                            <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Vendor Tenants
                         </a>
                         <a href="{{ route('admin.subscriptions.index') }}" class="sb-sub-item {{ request()->routeIs('admin.subscriptions.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Partner Plan Requests
                             @php $pbPendingPlans = \App\Models\VendorSubscription::where('status', 'pending')->count(); @endphp
                             @if($pbPendingPlans > 0)<span class="sb-menu-badge sb-badge-warning ms-auto">{{ $pbPendingPlans }}</span>@endif
                         </a>
-                        <a href="http://127.0.0.1:8080/" target="_blank" class="sb-sub-item text-warning fw-bold">
-                            <i class="fa-solid fa-desktop me-1" style="font-size:10px;"></i> 🚀 Launch HotelAir PMS
+                        @if(auth()->user()?->isSuperAdmin())
+                        <a href="{{ route('admin.pms.index') }}" class="sb-sub-item {{ request()->routeIs('admin.pms.*') ? 'active' : '' }}">
+                            <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Hotel PMS Accounts
                         </a>
-                        <a href="http://127.0.0.1:8080/sync-hub" target="_blank" class="sb-sub-item text-danger">
-                            <i class="fa-solid fa-rotate me-1" style="font-size:10px;"></i> Prime OTA Sync Hub
-                        </a>
+                        @endif
                     </div>
                 </div>
             </div>

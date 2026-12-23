@@ -36,7 +36,7 @@ return [
     'users' => [
         'label' => 'Users & Vendors',
         'hint'  => 'User directory, vendors and partner plan requests',
-        'paths' => ['users', 'tenants', 'subscriptions'],
+        'paths' => ['users', 'tenants', 'subscriptions', 'pms'],
     ],
     'loyalty' => [
         'label' => 'VIP & Loyalty',

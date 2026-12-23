@@ -240,11 +240,12 @@ class BookingLifecycleService
             return ['ok' => false, 'message' => 'A no-show can be recorded on or after the check-in date.'];
         }
 
-        if (! $this->cancel($booking, 'Guest did not arrive (no-show)', false)) {
+        // Both or neither: a no-show must never be seen as an ordinary cancellation.
+        $done = DB::transaction(fn () => $this->cancel($booking, 'Guest did not arrive (no-show)', false)
+            && $booking->forceFill(['no_show_at' => now()])->save());
+        if (! $done) {
             return ['ok' => false, 'message' => 'The reservation could not be updated. Please try again.'];
         }
-
-        $booking->forceFill(['no_show_at' => now()])->save();
 
         return ['ok' => true, 'message' => "Booking #{$booking->booking_reference} marked as a no-show and the room released."];
     }

@@ -45,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
         // ── Register Model Observers ────────────────────────────────────
         Property::observe(PropertyObserver::class);
         \App\Models\Booking::observe(\App\Observers\BookingObserver::class);
+        \App\Models\Room::observe(\App\Observers\PmsRoomObserver::class);
         \App\Models\Payout::observe(\App\Observers\PayoutObserver::class);
 
         // ── Configure Rate Limiters ─────────────────────────────────────

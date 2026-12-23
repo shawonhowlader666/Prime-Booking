@@ -759,6 +759,30 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
     Route::post('/tenants/{id}/toggle', [TenantManagementController::class, 'toggleStatus'])->name('tenants.toggle');
     Route::delete('/tenants/{id}', [TenantManagementController::class, 'destroy'])->name('tenants.destroy');
 
+    // Hotel PMS accounts (super admin only)
+    Route::prefix('pms')->name('pms.')->middleware('role:super_admin')->controller(App\Http\Controllers\Admin\PmsHotelController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/refresh', 'refresh')->middleware('throttle:10,1,pms-refresh')->name('refresh');
+        Route::get('/documents/{document}', 'document')->whereNumber('document')->name('documents.show');
+        Route::post('/documents/{document}/review', 'reviewDocument')->whereNumber('document')->name('documents.review');
+        Route::prefix('{hotel}')->whereNumber('hotel')->group(function () {
+            Route::get('/', 'show')->name('show');
+            Route::put('/', 'update')->name('update');
+            Route::get('/edit', 'edit')->name('edit');
+            Route::post('/open', 'open')->name('open');
+            Route::post('/suspend', 'suspend')->name('suspend');
+            Route::post('/close', 'close')->name('close');
+            Route::post('/reopen', 'reopen')->name('reopen');
+            Route::post('/payment', 'payment')->name('payment');
+            Route::post('/password-link', 'passwordLink')->middleware('throttle:10,1,pms-password-link')->name('password-link');
+            Route::post('/support-login', 'supportLogin')->middleware('throttle:20,1,pms-support-login')->name('support-login');
+            Route::post('/resend', 'resend')->middleware('throttle:10,1,pms-resend')->name('resend');
+            Route::post('/documents', 'storeDocumentFor')->name('documents.store');
+        });
+    });
+
     // ── Master Financial Accounts & General Ledger ─────────────────────
     Route::get('/accounts', [App\Http\Controllers\Admin\AccountingController::class, 'index'])->name('accounts.index');
     Route::get('/accounts/ledger', [App\Http\Controllers\Admin\AccountingController::class, 'ledger'])->name('accounts.ledger');

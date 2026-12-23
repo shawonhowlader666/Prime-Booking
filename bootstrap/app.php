@@ -57,6 +57,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // ── Named Middleware Aliases ──────────────────────────────────────
         $middleware->alias([
             'role'     => \App\Http\Middleware\RoleMiddleware::class,
+            'pms' => \App\Http\Middleware\VerifyPmsRequest::class,
             'admin.section' => \App\Http\Middleware\AdminSectionAccess::class,
             'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         ]);

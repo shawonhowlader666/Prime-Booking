@@ -1447,6 +1447,12 @@
                 <span class="sb-menu-badge sb-badge-danger ms-auto {{ $vTickCount > 0 ? '' : 'd-none' }}" id="badgeVendorTickets" data-count="{{ $vTickCount }}" style="{{ $vTickCount > 0 ? '' : 'display: none !important;' }}">{{ $vTickCount > 0 ? $vTickCount : '' }}</span>
             </a>
 
+            @if(config('pms.url') !== '' && \App\Models\PmsHotel::open()->whereIn('property_id', \App\Models\Property::where('vendor_id', auth()->id())->select('id'))->exists())
+            <a href="{{ config('pms.url') }}/login" target="_blank" rel="noopener" class="sb-nav-item">
+                <i class="fa-solid fa-desktop"></i> <span>Hotel PMS</span>
+            </a>
+            @endif
+
             {{-- LIVE SITE --}}
             <div class="sb-section-header">Live Site</div>
             <a href="{{ route('home') }}" target="_blank" class="sb-nav-item" style="color:rgba(80,210,255,0.8);">

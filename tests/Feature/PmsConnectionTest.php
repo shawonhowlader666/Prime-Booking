@@ -235,6 +235,18 @@ class PmsConnectionTest extends TestCase
         $this->assertSame(0, PmsBooking::count());
     }
 
+    public function test_the_desk_is_asked_before_its_first_numbers_arrive(): void
+    {
+        $this->answers['POST holds'] = [409, ['success' => false, 'reason' => 'sold_out', 'message' => 'Full']];
+        $this->book()->assertStatus(422);
+        $this->assertSame(0, Booking::count());
+
+        // A hotel that has not set up this room type yet keeps selling online.
+        $this->answers['POST holds'] = [409, ['success' => false, 'reason' => 'not_set_up', 'message' => 'Full']];
+        $this->book()->assertOk();
+        $this->assertSame(1, Booking::count());
+    }
+
     public function test_the_hold_is_given_back_when_the_booking_fails(): void
     {
         $this->numbers(3);

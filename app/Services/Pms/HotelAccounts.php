@@ -92,6 +92,12 @@ class HotelAccounts
         });
     }
 
+    /** Give more or less time without a payment. A suspended hotel stays suspended. */
+    public function setExpiry(PmsHotel $hotel, string $date): void
+    {
+        $this->update($hotel, ['expires_on' => $date] + ($hotel->subscription_status === 'EXPIRED' ? ['subscription_status' => 'ACTIVE'] : []));
+    }
+
     /** Stop or allow work in the PMS. Bookings from Prime Booking still arrive while suspended. */
     public function setSuspended(PmsHotel $hotel, bool $suspended): void
     {
@@ -218,6 +224,7 @@ class HotelAccounts
             'tax_percentage'            => (float) $hotel->tax_percentage,
             'service_charge_percentage' => (float) $hotel->service_charge_percentage,
             'modules'                   => array_values($hotel->modules),
+            'menus_off'                 => array_values($hotel->menus_off ?? []),
             'subscription_plan'         => $hotel->plan,
             'subscription_status'       => $hotel->subscription_status,
             'subscription_expires_at'   => $this->expiry($hotel),

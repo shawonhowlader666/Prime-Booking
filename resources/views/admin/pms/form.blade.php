@@ -77,10 +77,16 @@
         <div class="form-card mb-3">
             <div class="form-section-title"><i class="fa-solid fa-layer-group me-1"></i> Plan and rates</div>
             <div class="row g-3">
-                <x-pms-field name="plan" label="Plan name" :value="$hotel->plan" required class="col-md-3" list="planNames" maxlength="50" />
-                <datalist id="planNames">@foreach($plans as $plan)<option value="{{ $plan }}">@endforeach</datalist>
+                <div class="col-md-3">
+                    <label class="form-label" for="package_id">Package</label>
+                    <select id="package_id" name="package_id" class="form-select">
+                        <option value="">Custom (own name and price)</option>
+                        @foreach($packages as $package)<option value="{{ $package->id }}" @selected((int) old('package_id', $hotel->package_id) === $package->id) data-fee="{{ (float) $package->monthly_fee }}" data-modules="{{ json_encode($package->modules) }}" data-off="{{ json_encode($package->menus_off) }}">{{ $package->name }}, ৳{{ number_format((float) $package->monthly_fee) }}</option>@endforeach
+                    </select>
+                </div>
+                <x-pms-field name="plan" label="Name of the custom plan" :value="$hotel->plan" class="col-md-3" maxlength="50" />
                 <x-pms-field name="monthly_fee" label="Monthly fee (BDT)" type="number" :value="$hotel->monthly_fee" required min="0" step="0.01" class="col-md-3" />
-                <x-pms-field name="expires_on" label="Valid until (empty = no end)" type="date" :value="$hotel->expires_on?->toDateString()" class="col-md-3" />
+                <x-pms-field name="expires_on" label="Valid until (locked after this day)" type="date" :value="$hotel->expires_on?->toDateString()" class="col-md-3" />
                 <div class="col-md-3">
                     <label class="form-label" for="subscription_status">Subscription *</label>
                     <select id="subscription_status" name="subscription_status" class="form-select">
@@ -92,16 +98,8 @@
                 <x-pms-field name="tax_percentage" label="VAT % (0 if none)" type="number" :value="$hotel->tax_percentage" required min="0" max="100" step="0.01" class="col-md-3" />
                 <x-pms-field name="service_charge_percentage" label="Service charge % (0 if none)" type="number" :value="$hotel->service_charge_percentage" required min="0" max="100" step="0.01" class="col-md-3" />
                 <div class="col-12">
-                    <span class="form-label d-block">Modules *</span>
-                    <div class="d-flex flex-wrap gap-3" id="moduleList">
-                        @foreach(config('pms.modules') as $key => $label)
-                            <label class="d-inline-flex align-items-center gap-2" style="font-size:13px; color:#334155; min-height:28px;">
-                                @if($key === 'core')<input type="hidden" name="modules[]" value="core"><input type="checkbox" checked disabled>
-                                @else<input type="checkbox" name="modules[]" value="{{ $key }}" @checked(in_array($key, (array) old('modules', $hotel->modules ?? []), true))>@endif
-                                {{ $label }}
-                            </label>
-                        @endforeach
-                    </div>
+                    <span class="form-label d-block">Menus of this hotel. A package fills them in; you can still change them for this hotel alone.</span>
+                    @include('admin.pms._menus', ['modules' => $hotel->modules ?? ['core'], 'off' => $hotel->menus_off ?? []])
                 </div>
                 <div class="col-12">
                     <label class="form-label" for="notes">Private note</label>
@@ -140,15 +138,27 @@
     </form>
 </div>
 
+<script>
+    (() => {
+        const pick = document.getElementById('package_id'), plan = document.getElementById('plan');
+        const own = () => { plan.closest('.col-md-3').classList.toggle('d-none', !!pick.value); plan.required = !pick.value; };
+        pick.addEventListener('change', () => {
+            own();
+            const d = pick.selectedOptions[0].dataset;
+            if (!pick.value) return;
+            document.getElementById('monthly_fee').value = d.fee;
+            window.pmsSetMenus(JSON.parse(d.modules), JSON.parse(d.off));
+        });
+        own();
+    })();
+</script>
 @if(! $hotel->exists)
     <script>
         // Suggest modules that fit the hotel's size; the admin can still change them.
         document.getElementById('star_rating').addEventListener('change', function () {
             const presets = @json(config('pms.modules_by_stars'));
             const from = Math.max(...Object.keys(presets).map(Number).filter((star) => star <= Number(this.value)));
-            document.querySelectorAll('#moduleList input[type=checkbox]:not([disabled])').forEach((box) => {
-                box.checked = presets[from].includes(box.value);
-            });
+            if (!document.getElementById('package_id').value) window.pmsSetMenus(presets[from], []);
         });
     </script>
 @endif

@@ -20,7 +20,7 @@ class PmsHotel extends Model
         'code', 'property_id', 'state', 'name', 'star_rating', 'email', 'phone', 'address', 'city',
         'owner_name', 'owner_email', 'owner_phone', 'plan', 'subscription_status', 'monthly_fee', 'expires_on',
         'modules', 'tax_percentage', 'service_charge_percentage', 'notes', 'last_error', 'remote', 'remote_checked_at',
-        'rooms_pending', 'availability_version', 'availability_received_at', 'opened_at', 'created_by',
+        'package_id', 'menus_off', 'rooms_pending', 'availability_version', 'availability_received_at', 'opened_at', 'created_by',
     ];
 
     protected $casts = [
@@ -28,6 +28,7 @@ class PmsHotel extends Model
         'monthly_fee'               => 'decimal:2',
         'expires_on'                => 'date',
         'modules'                   => 'array',
+        'menus_off'                 => 'array',
         'tax_percentage'            => 'decimal:2',
         'service_charge_percentage' => 'decimal:2',
         'remote'                    => 'array',
@@ -56,6 +57,17 @@ class PmsHotel extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(PmsBooking::class);
+    }
+
+    public function package(): BelongsTo
+    {
+        return $this->belongsTo(PmsPackage::class);
+    }
+
+    /** Whole days left after today; 0 on the last day, below 0 when locked, null without an end date. */
+    public function daysLeft(): ?int
+    {
+        return $this->expires_on ? (int) \Illuminate\Support\Carbon::parse(site_today())->diffInDays($this->expires_on->toDateString(), false) : null;
     }
 
     public function scopeOpen(Builder $query): Builder

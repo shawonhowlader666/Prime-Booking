@@ -33,6 +33,68 @@ return [
         'communication' => 'Calendar, chat & inbox',
     ],
 
+    // Single menus that can be switched off, per module. Same keys as "menus" in config/pms.php of the PMS.
+    'menus' => [
+        'core' => [
+            'desk' => 'Arrivals & departures',
+            'board' => 'Booking board',
+            'room-status' => 'Room status',
+            'guests' => 'Guests',
+            'payments' => 'Payments',
+            'booking-report' => 'Booking report',
+            'floors' => 'Floors',
+            'photos' => 'Photos',
+            'offers' => 'Offer codes',
+            'agents' => 'Agents',
+            'facilities' => 'Facilities',
+            'beds' => 'Bed types',
+            'sizes' => 'Room sizes',
+            'complimentary' => 'Complimentary items',
+            'staff' => 'Staff accounts',
+            'roles' => 'Roles & permissions',
+            'prime-booking' => 'Prime Booking',
+            'activity' => 'Activity log',
+        ],
+        'housekeeping' => [
+            'assign-rooms' => 'Assign rooms',
+            'checklist' => 'Checklist',
+            'qr-codes' => 'Room QR codes',
+            'cleaning-report' => 'Work report',
+            'cleaning' => 'Cleaning tasks',
+        ],
+        'hrms' => [
+            'employees' => 'Employees',
+            'attendance' => 'Attendance',
+            'roster' => 'Duty roster',
+            'shifts' => 'Shifts',
+            'leave' => 'Leave',
+            'salary' => 'Salary',
+            'departments' => 'Departments',
+        ],
+        'inventory' => [
+            'stock-categories' => 'Categories',
+            'stock-units' => 'Units',
+            'suppliers' => 'Suppliers',
+            'damaged' => 'Damaged',
+            'purchases' => 'Purchases',
+            'stock-report' => 'Stock report',
+            'items' => 'Items',
+        ],
+        'amenities' => [
+            'service-setup' => 'Services & prices',
+            'sell-service' => 'Sell a service',
+        ],
+        'transport' => [
+            'trips' => 'Trips',
+            'cars' => 'Cars',
+        ],
+        'communication' => [
+            'chat' => 'Chat',
+            'inbox' => 'Inbox',
+            'calendar' => 'Calendar',
+        ],
+    ],
+
     // Suggested modules by star rating; the highest matching row is used.
     'modules_by_stars' => [
         0 => ['core', 'housekeeping'],

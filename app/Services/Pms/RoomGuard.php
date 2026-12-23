@@ -6,7 +6,6 @@ namespace App\Services\Pms;
 
 use App\Exceptions\PmsRefused;
 use App\Exceptions\PmsUnreachable;
-use App\Models\PmsAvailability;
 use App\Models\PmsHotel;
 use App\Models\Room;
 use Illuminate\Support\Facades\Cache;
@@ -36,8 +35,8 @@ class RoomGuard
     public function hold(Room $room, string $checkIn, string $checkOut, int $units): ?string
     {
         $hotel = PmsHotel::forProperty((int) $room->property_id);
-        // No numbers yet: the hotel has not set up its rooms in the PMS, so it cannot answer.
-        if (! $hotel || ! PmsAvailability::where('room_id', $room->id)->exists() || Cache::has(self::PAUSED)) {
+        // Also asked before the hotel's first room numbers arrive: the desk may already be selling.
+        if (! $hotel || $hotel->rooms_pending || Cache::has(self::PAUSED)) {
             return null;
         }
 
@@ -50,6 +49,9 @@ class RoomGuard
         } catch (PmsRefused $e) {
             if ($e->reason === 'sold_out') {
                 throw new \DomainException('Sorry! The last room was just taken for these dates. Please select another date or room.');
+            }
+            if ($e->reason === 'not_set_up') {
+                return null; // the desk does not sell this type yet
             }
             Log::error("The PMS refused a hold for hotel {$hotel->code}: {$e->getMessage()}");
 

@@ -11,6 +11,7 @@ use App\Models\ActivityLog;
 use App\Models\PmsBooking;
 use App\Models\PmsDocument;
 use App\Models\PmsHotel;
+use App\Models\PmsPackage;
 use App\Models\Property;
 use App\Services\Pms\BookingSync;
 use App\Services\Pms\HotelAccounts;
@@ -33,11 +34,13 @@ class PmsHotelController extends Controller
     public function index(Request $request)
     {
         $search = trim((string) $request->query('search', ''));
+        $ending = $request->query('state') === 'ending';
         $state  = in_array($request->query('state'), [PmsHotel::DRAFT, PmsHotel::OPEN, PmsHotel::CLOSED], true) ? $request->query('state') : null;
 
         $hotels = PmsHotel::with('property:id,name', 'documents')
             ->withCount(['bookings as unsent_count' => fn ($q) => $q->whereIn('state', [PmsBooking::DUE, PmsBooking::REFUSED])])
             ->when($state, fn ($q) => $q->where('state', $state))
+            ->when($ending, fn ($q) => $q->open()->where('expires_on', '<=', site_today(7)))
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => collect(['name', 'code', 'city', 'phone', 'owner_name', 'owner_email', 'owner_phone'])
                 ->each(fn ($column) => $q->orWhere($column, 'like', '%' . addcslashes($search, '%_\\') . '%'))))
             ->latest('id')->paginate(per_page(15))->withQueryString();
@@ -46,10 +49,12 @@ class PmsHotelController extends Controller
             'hotels'     => $hotels,
             'search'     => $search,
             'state'      => $state,
+            'ending'     => $ending,
             'configured' => $this->client->isConfigured(),
             'totals'     => [
                 'open'    => PmsHotel::open()->count(),
                 'stopped' => PmsHotel::open()->where(fn ($q) => $q->whereIn('subscription_status', ['SUSPENDED', 'EXPIRED'])->orWhere('expires_on', '<', site_today()))->count(),
+                'ending'  => PmsHotel::open()->whereBetween('expires_on', [site_today(), site_today(7)])->count(),
                 'papers'  => PmsDocument::where('status', PmsDocument::PENDING)->count(),
                 'unsent'  => PmsBooking::whereIn('state', [PmsBooking::DUE, PmsBooking::REFUSED])->count(),
             ],
@@ -80,7 +85,7 @@ class PmsHotelController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data  = $request->validate($this->rules() + $this->documentRules('documents.*.'));
+        $data  = $this->withMenus($request->validate($this->rules() + $this->documentRules('documents.*.')));
         $files = $request->file('documents', []);
 
         $hotel = DB::transaction(function () use ($data, $files, $request) {
@@ -125,7 +130,7 @@ class PmsHotelController extends Controller
 
     public function update(Request $request, PmsHotel $hotel): RedirectResponse
     {
-        $data = $request->validate($this->rules($hotel));
+        $data = $this->withMenus($request->validate($this->rules($hotel)));
 
         return $this->attempt($hotel, function () use ($hotel, $data) {
             $this->accounts->update($hotel, $data);
@@ -187,6 +192,21 @@ class PmsHotelController extends Controller
             $this->log('pms_payment_recorded', $hotel, "PMS payment of {$data['amount']} BDT recorded for {$hotel->code}");
 
             return 'Payment recorded.';
+        });
+    }
+
+    /** More or less time without a payment, for example until the owner can pay. */
+    public function extend(Request $request, PmsHotel $hotel): RedirectResponse
+    {
+        abort_unless($hotel->state === PmsHotel::OPEN, 404);
+        $data = $request->validate(['expires_on' => 'required|date_format:Y-m-d|after_or_equal:' . site_today(), 'reason' => 'required|string|min:3|max:150']);
+        $old  = $hotel->expires_on?->toDateString() ?? 'no end date';
+
+        return $this->attempt($hotel, function () use ($hotel, $data, $old) {
+            $this->accounts->setExpiry($hotel, $data['expires_on']);
+            $this->log('pms_hotel_extended', $hotel, "PMS account {$hotel->code} end date {$old} to {$data['expires_on']}: {$data['reason']}");
+
+            return "{$hotel->name} is valid until " . $hotel->expires_on->format('d M Y') . '.' . ($hotel->subscription_status === 'SUSPENDED' ? ' It is still suspended.' : '');
         });
     }
 
@@ -337,16 +357,41 @@ class PmsHotelController extends Controller
             'owner_name'  => $opened ? 'exclude' : 'required|string|max:255',
             'owner_email' => $opened ? 'exclude' : 'required|email|max:255',
             'owner_phone' => $opened ? 'exclude' : 'required|string|max:30',
-            'plan'                      => 'required|string|max:50',
+            'package_id'                => ['nullable', 'integer', Rule::exists('pms_packages', 'id')],
+            'plan'                      => 'nullable|required_without:package_id|string|max:50',
             'monthly_fee'               => 'required|numeric|min:0|max:99999999',
-            'expires_on'                => 'nullable|date',
+            // Without an end date a hotel is never locked, so only a free one may have none.
+            'expires_on'                => [Rule::requiredIf((float) request('monthly_fee') > 0), 'nullable', 'date'],
             'subscription_status'       => ['required', Rule::in(['ACTIVE', 'TRIAL', 'SUSPENDED', 'EXPIRED'])],
             'tax_percentage'            => 'required|numeric|min:0|max:100',
             'service_charge_percentage' => 'required|numeric|min:0|max:100',
-            'modules'                   => 'required|array|min:1',
-            'modules.*'                 => ['string', 'distinct', Rule::in(array_keys(config('pms.modules')))],
             'notes'                     => 'nullable|string|max:2000',
+        ] + self::menuRules();
+    }
+
+    public static function menuRules(): array
+    {
+        return [
+            'modules'    => 'required|array|min:1',
+            'modules.*'  => ['string', 'distinct', Rule::in(array_keys(config('pms.modules')))],
+            'menus_sent' => 'nullable|boolean',
+            'menus'      => 'nullable|array',
+            'menus.*'    => ['string', Rule::in(collect(config('pms.menus'))->flatMap(fn (array $list) => array_keys($list))->all())],
         ];
+    }
+
+    /** Turn the menu tick boxes into the menus that are off, and name the plan after its package. */
+    private function withMenus(array $data): array
+    {
+        if (! empty($data['menus_sent'])) {
+            $data = PmsPackage::menusFrom($data['modules'], $data['menus'] ?? []) + $data;
+        }
+        if (! empty($data['package_id'])) {
+            $data['plan'] = PmsPackage::whereKey($data['package_id'])->value('name');
+        }
+        unset($data['menus'], $data['menus_sent']);
+
+        return $data;
     }
 
     private function documentRules(string $prefix, bool $required = false): array
@@ -365,7 +410,7 @@ class PmsHotelController extends Controller
         return [
             'hotel'      => $hotel,
             'properties' => $hotel->exists && $hotel->property_id ? collect() : $this->freeProperties()->orderBy('name')->get(['id', 'name', 'city']),
-            'plans'      => PmsHotel::distinct()->orderBy('plan')->pluck('plan'),
+            'packages'   => PmsPackage::where('is_active', true)->orWhere('id', $hotel->package_id)->orderBy('monthly_fee')->get(),
             'configured' => $this->client->isConfigured(),
         ];
     }

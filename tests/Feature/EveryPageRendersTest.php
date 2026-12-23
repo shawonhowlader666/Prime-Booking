@@ -217,6 +217,9 @@ class EveryPageRendersTest extends TestCase
      */
     public function test_no_form_submission_crashes_for_any_role(): void
     {
+        // Without a secret the PMS routes answer 503 on purpose: the PMS then sends the message again later.
+        config(['pms.secret' => str_repeat('s', 40)]);
+
         $skip = ['auth/{provider}/redirect', 'auth/{provider}/callback', 'admin/system/cache-clear', 'logout', 'auth/logout', 'api/v1/auth/logout'];
         $junk = [
             'name' => str_repeat('x', 300), 'email' => 'not-an-email', 'status' => 'nonsense', 'amount' => 'abc', 'price' => -5,

@@ -10,6 +10,7 @@ use App\Models\PmsAvailability;
 use App\Models\PmsBooking;
 use App\Models\PmsDocument;
 use App\Models\PmsHotel;
+use App\Models\PmsPackage;
 use App\Models\Property;
 use App\Models\Room;
 use App\Models\User;
@@ -239,6 +240,75 @@ class PmsAdminTest extends TestCase
 
         $this->post(route('admin.pms.reopen', $hotel))->assertSessionHas('success');
         $this->assertSame('open', $hotel->refresh()->state);
+    }
+
+    public function test_packages_fill_a_hotel_and_a_hotel_can_differ(): void
+    {
+        $menus = collect(config('pms.menus'));
+        $on    = $menus->only('core', 'housekeeping')->flatMap(fn ($l) => array_keys($l))->diff(['qr-codes'])->values()->all();
+        $form  = ['name' => 'Basic', 'monthly_fee' => 1000, 'is_active' => 1, 'modules' => ['core', 'housekeeping'], 'menus_sent' => 1, 'menus' => $on];
+        $this->actingAs($this->super)->post(route('admin.pms.packages.store'), $form)->assertSessionHasNoErrors();
+        $this->post(route('admin.pms.packages.store'), $form)->assertSessionHasErrors('name');
+        $this->post(route('admin.pms.packages.store'), ['name' => 'X', 'menus' => ['nonsense']] + $form)->assertSessionHasErrors('menus.0');
+        $package = PmsPackage::sole();
+        $this->assertSame(['qr-codes'], $package->menus_off);
+        $this->get(route('admin.pms.settings'))->assertOk()->assertSee('Basic')->assertSee('1 single menu off');
+        $this->get(route('admin.pms.create'))->assertOk()->assertSee('Basic, ৳1,000');
+
+        // Chosen for a hotel, with the staff's Guests menu taken off for this hotel only.
+        $hotel = $this->open(['package_id' => $package->id, 'plan' => 'ignored', 'monthly_fee' => 800, 'menus_sent' => 1, 'menus' => array_values(array_diff($on, ['guests']))]);
+        $this->assertSame(['Basic', '800.00'], [$hotel->plan, $hotel->monthly_fee]);
+        $this->assertEqualsCanonicalizing(['guests', 'qr-codes'], $hotel->menus_off);
+        Http::assertSent(fn (Sent $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/hotels') && in_array('guests', $r['menus_off'], true) && $r['subscription_plan'] === 'Basic');
+        $this->get(route('admin.pms.show', $hotel))->assertOk()->assertSee('Guests, Room QR codes');
+        $this->get(route('admin.pms.edit', $hotel))->assertOk();
+
+        // A new package price reaches existing hotels only when asked.
+        $url = route('admin.pms.packages.update', $package);
+        $this->get(route('admin.pms.packages.edit', $package))->assertOk()->assertSee('the 1 hotel that already has it');
+        $this->put($url, ['monthly_fee' => 1200] + $form)->assertSessionHasNoErrors();
+        $this->assertSame('800.00', $hotel->refresh()->monthly_fee);
+        $this->down = true;
+        $this->put($url, ['monthly_fee' => 1200, 'apply' => 1] + $form)->assertSessionHas('error');
+        $this->assertSame('800.00', $hotel->refresh()->monthly_fee);
+        $this->down = false;
+        $this->put($url, ['monthly_fee' => 1200, 'apply' => 1] + $form)->assertSessionMissing('error');
+        $this->assertSame(['1200.00', ['qr-codes']], [$hotel->refresh()->monthly_fee, $hotel->menus_off]);
+
+        $this->delete(route('admin.pms.packages.destroy', $package))->assertSessionHas('error');
+        $this->assertSame(1, PmsPackage::count());
+        foreach (['admin', 'vendor'] as $role) {
+            $user = $this->user($role);
+            $this->actingAs($user)->get(route('admin.pms.settings'))->assertNotFound();
+            $this->actingAs($user)->put($url, $form)->assertNotFound();
+            $this->actingAs($user)->post(route('admin.pms.extend', $hotel), ['expires_on' => '2030-01-01', 'reason' => 'free'])->assertNotFound();
+        }
+    }
+
+    public function test_time_left_is_shown_and_the_end_date_can_move_both_ways(): void
+    {
+        $this->actingAs($this->super)->post(route('admin.pms.store'), $this->form(['expires_on' => null]))->assertSessionHasErrors('expires_on');
+        $hotel = $this->open(['expires_on' => site_today(5)]);
+        $this->assertSame(5, $hotel->daysLeft());
+        $this->get(route('admin.pms.index'))->assertOk()->assertSee('5 days left');
+
+        $url = route('admin.pms.extend', $hotel);
+        $this->post($url, ['expires_on' => site_today(40), 'reason' => 'Will pay Sunday'])->assertSessionHas('success');
+        $this->post($url, ['expires_on' => site_today(2), 'reason' => 'Less time'])->assertSessionHas('success');
+        $this->assertSame(2, $hotel->refresh()->daysLeft());
+        Http::assertSent(fn (Sent $r) => $r->method() === 'PATCH' && $r['subscription_expires_at'] === site_today(2) . 'T23:59:59+06:00');
+        $this->assertTrue(ActivityLog::where('action', 'pms_hotel_extended')->where('description', 'like', '%Will pay Sunday%')->exists());
+        $this->post($url, ['expires_on' => site_today(-1), 'reason' => 'past'])->assertSessionHasErrors('expires_on');
+        $this->post($url, ['expires_on' => site_today(9)])->assertSessionHasErrors('reason');
+
+        $hotel->update(['expires_on' => site_today(-3), 'subscription_status' => 'EXPIRED']);
+        $this->get(route('admin.pms.index', ['state' => 'ending']))->assertOk()->assertSee('Locked 3 days ago');
+        $this->get(route('admin.pms.settings', ['tab' => 'expiry']))->assertOk()->assertSee('Locked 3 days ago');
+        $this->post($url, ['expires_on' => site_today(), 'reason' => 'One more day'])->assertSessionHas('success');
+        $this->assertSame(['ACTIVE', 0], [$hotel->refresh()->subscription_status, $hotel->daysLeft()]);
+        $this->post(route('admin.pms.suspend', $hotel), ['suspended' => 1]);
+        $this->post($url, ['expires_on' => site_today(30), 'reason' => 'Still stopped'])->assertSessionHas('success');
+        $this->assertSame('SUSPENDED', $hotel->refresh()->subscription_status);
     }
 
     public function test_entering_a_hotel_needs_a_reason_and_is_recorded(): void

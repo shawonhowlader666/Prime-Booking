@@ -15,6 +15,7 @@
             @elseif($isOpen)
                 <button type="button" class="btn-table-action primary" data-bs-toggle="modal" data-bs-target="#supportModal"><i class="fa-solid fa-right-to-bracket"></i> Enter hotel PMS</button>
                 <button type="button" class="btn-table-action success" data-bs-toggle="modal" data-bs-target="#paymentModal"><i class="fa-solid fa-money-bill"></i> Record payment</button>
+                @include('admin.pms._extend_button')
                 <form action="{{ route('admin.pms.password-link', $hotel) }}" method="POST" class="m-0">@csrf
                     <button class="btn-table-action"><i class="fa-solid fa-key"></i> New password link</button>
                 </form>
@@ -67,9 +68,10 @@
                         'Owner'         => $hotel->owner_name . ' · ' . ($hotel->owner_phone ?: '—') . ' · ' . $hotel->owner_email,
                         'Prime Booking' => $hotel->property?->name ?? 'Not linked',
                         'Plan'          => $hotel->plan . ' · ৳' . number_format((float) $hotel->monthly_fee, 2) . '/month',
-                        'Valid until'   => $hotel->expires_on?->format('d M Y') ?? 'No end date',
+                        'Valid until'   => ($hotel->expires_on?->format('d M Y') ?? 'No end date') . ($hotel->daysLeft() === null ? '' : ($hotel->daysLeft() < 0 ? ' (locked)' : ' (' . $hotel->daysLeft() . ' days left)')),
                         'VAT / service' => (float) $hotel->tax_percentage . '% / ' . (float) $hotel->service_charge_percentage . '%',
                         'Modules'       => collect($hotel->modules)->map(fn ($m) => config("pms.modules.$m", $m))->implode(', '),
+                        'Menus off'     => collect(config('pms.menus'))->collapse()->only($hotel->menus_off ?? [])->implode(', ') ?: 'None',
                         'Opened'        => $hotel->opened_at?->timezone('Asia/Dhaka')->format('d M Y, h:i A') ?? '—',
                         'Note'          => $hotel->notes ?: '—',
                     ] as $label => $value)
@@ -211,11 +213,11 @@
                         <input type="hidden" name="status" value="rejected">
                         <x-pms-field name="review_note" label="Why is it rejected?" required class="col-12" />
                     @elseif($id === 'paymentModal')
-                        <x-pms-field name="amount" label="Amount (BDT)" type="number" min="1" step="0.01" required class="col-6" />
+                        <x-pms-field name="amount" label="Amount (BDT)" type="number" min="1" step="0.01" :value="(float) $hotel->monthly_fee ?: null" required class="col-6" />
                         <div class="col-6"><label class="form-label" for="method">Method *</label>
                             <select id="method" name="method" class="form-select" required>@foreach(['Cash', 'bKash', 'Nagad', 'Rocket', 'Bank transfer', 'Card', 'Cheque'] as $method)<option>{{ $method }}</option>@endforeach</select></div>
                         <x-pms-field name="reference" label="Reference" class="col-6" maxlength="100" />
-                        <x-pms-field name="paid_until" label="Paid until" type="date" class="col-6" />
+                        <x-pms-field name="paid_until" label="Paid until (the hotel is locked after this day)" type="date" :value="\Illuminate\Support\Carbon::parse(max(site_today(), $hotel->expires_on?->toDateString() ?? ''))->addMonthNoOverflow()->toDateString()" required class="col-6" />
                     @else
                         <p class="mb-0" style="font-size:13px; color:#64748b;">The hotel sees your name and this reason in its activity log.</p>
                         <x-pms-field name="reason" label="Reason" required class="col-12" minlength="5" />
@@ -227,6 +229,8 @@
     </div>
 @endforeach
 
+@include('admin.pms._add_time')
+@include('admin.pms._extend')
 <script>
     document.getElementById('rejectModal').addEventListener('show.bs.modal', function (event) {
         this.querySelector('form').action = event.relatedTarget.dataset.action;

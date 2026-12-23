@@ -764,6 +764,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
         Route::get('/create', 'create')->name('create');
+        Route::controller(App\Http\Controllers\Admin\PmsSettingController::class)->group(function () {
+            Route::get('/settings', 'index')->name('settings');
+            Route::prefix('packages')->name('packages.')->group(function () {
+                Route::post('/', 'store')->name('store');
+                Route::get('/create', 'create')->name('create');
+                Route::get('/{package}/edit', 'edit')->whereNumber('package')->name('edit');
+                Route::put('/{package}', 'update')->whereNumber('package')->name('update');
+                Route::delete('/{package}', 'destroy')->whereNumber('package')->name('destroy');
+            });
+        });
         Route::post('/refresh', 'refresh')->middleware('throttle:10,1,pms-refresh')->name('refresh');
         Route::get('/documents/{document}', 'document')->whereNumber('document')->name('documents.show');
         Route::post('/documents/{document}/review', 'reviewDocument')->whereNumber('document')->name('documents.review');
@@ -776,6 +786,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
             Route::post('/close', 'close')->name('close');
             Route::post('/reopen', 'reopen')->name('reopen');
             Route::post('/payment', 'payment')->name('payment');
+            Route::post('/extend', 'extend')->name('extend');
             Route::post('/password-link', 'passwordLink')->middleware('throttle:10,1,pms-password-link')->name('password-link');
             Route::post('/support-login', 'supportLogin')->middleware('throttle:20,1,pms-support-login')->name('support-login');
             Route::post('/resend', 'resend')->middleware('throttle:10,1,pms-resend')->name('resend');

@@ -61,6 +61,10 @@ class SettingsController extends Controller
             'vip_platinum_discount'    => SiteSetting::get('vip_platinum_discount', '12'),
             'vip_diamond_discount'     => SiteSetting::get('vip_diamond_discount', '18'),
 
+ // Friday/Saturday price rule (the percentage is stored as a multiplier: 15% = 1.15)
+            'dynamic_weekend_pricing_enabled' => SiteSetting::get('dynamic_weekend_pricing_enabled', '1'),
+            'weekend_surge_percent'           => (string) round(((float) SiteSetting::get('dynamic_weekend_multiplier', '1.15') - 1) * 100, 2),
+
             // Payments & Gateway Toggles
             'enable_bkash'              => SiteSetting::get('payment_bkash_enabled', '1'),
             'enable_nagad'              => SiteSetting::get('payment_nagad_enabled', '1'),
@@ -167,7 +171,27 @@ class SettingsController extends Controller
             // Default commission of new listings and the booking tax: real percentages only.
             'platform_commission' => 'nullable|numeric|min:0|max:100',
             'tax_rate'            => 'nullable|numeric|min:0|max:100',
-        ], [], ['platform_commission' => 'platform commission', 'tax_rate' => 'tax rate']);
+            'weekend_surge_percent'  => 'nullable|numeric|min:0|max:200',
+            'timezone'               => 'nullable|timezone',
+            // These go into a <script> on every public page: only the real ID formats are accepted.
+            'google_analytics_id'    => ['nullable', 'string', 'regex:/^G-[A-Z0-9]{4,20}$/'],
+            'google_tag_manager_id'  => ['nullable', 'string', 'regex:/^GTM-[A-Z0-9]{4,12}$/'],
+            'facebook_pixel_id'      => ['nullable', 'string', 'regex:/^[0-9]{6,20}$/'],
+            'google_search_console'  => ['nullable', 'string', 'regex:/^[A-Za-z0-9_\-]{10,100}$/'],
+            'seo_meta_title'         => 'nullable|string|max:160',
+            'seo_meta_description'   => 'nullable|string|max:300',
+            'min_booking_nights'     => 'nullable|integer|min:1|max:365',
+            'max_booking_nights'     => 'nullable|integer|min:1|max:365|gte:min_booking_nights',
+            'max_guests_per_booking' => 'nullable|integer|min:1|max:500',
+            'cancellation_free_hours' => 'nullable|integer|min:0|max:8760',
+            'support_email'          => 'nullable|email|max:150',
+            'mail_from_address'      => 'nullable|email|max:150',
+            'mail_port'              => 'nullable|integer|min:1|max:65535',
+        ], [], [
+            'platform_commission' => 'platform commission', 'tax_rate' => 'tax rate', 'weekend_surge_percent' => 'weekend increase',
+            'google_analytics_id' => 'Google Analytics ID', 'google_tag_manager_id' => 'Google Tag Manager ID', 'facebook_pixel_id' => 'Facebook Pixel ID',
+            'min_booking_nights' => 'minimum nights', 'max_booking_nights' => 'maximum nights', 'max_guests_per_booking' => 'maximum guests',
+        ]);
 
         // Profile Avatar Upload
         if ($request->hasFile('avatar') && $request->file('avatar')->isValid()) {
@@ -188,6 +212,8 @@ class SettingsController extends Controller
 
         // 2. All SiteSettings text keys
         $keys = [
+            // 'timezone' decides what "today" is for bookings (site_today()); the box was shown but never saved.
+            'timezone',
             'site_name', 'site_tagline', 'primary_color', 'support_phone', 'support_email', 'support_address',
             'company_legal_name', 'company_founded_year', 'company_trade_license', 'company_city',
             'support_hours', 'transfer_hours', 'developer_name', 'developer_title', 'developer_phone',
@@ -215,9 +241,25 @@ class SettingsController extends Controller
             'sms_template_guest_confirmed', 'sms_template_vendor_alert', 'sms_template_payment_paid',
         ];
 
+        // Passwords and API secrets are never printed into the page: a blank box keeps what is saved.
+        $secretKeys = ['bkash_app_secret', 'bkash_password', 'sslcommerz_store_passwd', 'stripe_secret', 'paypal_secret', 'mail_password', 'sms_api_key', 'sms_api_secret'];
+
         foreach ($keys as $k) {
-            if ($request->has($k)) {
-                SiteSetting::set($k, $request->input($k));
+            if (! $request->has($k)) {
+                continue;
+            }
+            if (in_array($k, $secretKeys, true) && ! $request->filled($k)) {
+                continue;
+            }
+            SiteSetting::set($k, $request->input($k));
+        }
+
+        // Friday/Saturday price rule. Only written when the Booking tab was part of the form,
+        // so saving from elsewhere can never switch the rule off by accident.
+        if ($request->has('weekend_surge_percent')) {
+            SiteSetting::set('dynamic_weekend_pricing_enabled', $request->has('dynamic_weekend_pricing_enabled') ? '1' : '0');
+            if ($request->filled('weekend_surge_percent')) {
+                SiteSetting::set('dynamic_weekend_multiplier', (string) round(1 + ((float) $request->input('weekend_surge_percent')) / 100, 4));
             }
         }
 
@@ -233,11 +275,8 @@ class SettingsController extends Controller
         SiteSetting::set('payment_bkash_enabled', $request->has('enable_bkash') ? '1' : '0');
         SiteSetting::set('payment_nagad_enabled', $request->has('enable_nagad') ? '1' : '0');
         SiteSetting::set('payment_card_enabled', $request->has('enable_card') ? '1' : '0');
-        SiteSetting::set('payment_stripe_enabled', $request->has('enable_stripe') ? '1' : '0');
-        SiteSetting::set('payment_paypal_enabled', $request->has('enable_paypal') ? '1' : '0');
         SiteSetting::set('sms_on_booking', $request->has('sms_on_booking') ? '1' : '0');
         SiteSetting::set('sms_on_cancelled', $request->has('sms_on_cancelled') ? '1' : '0');
-        SiteSetting::set('sms_on_payment', $request->has('sms_on_payment') ? '1' : '0');
 
         Cache::flush();
 

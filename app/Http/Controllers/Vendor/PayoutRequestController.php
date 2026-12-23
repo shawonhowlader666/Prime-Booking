@@ -39,7 +39,7 @@ class PayoutRequestController extends Controller
 
         $payouts = Payout::where('vendor_id', $vendorId)
             ->latest()
-            ->paginate(10);
+            ->paginate(10)->withQueryString();
 
         return view('vendor.payouts.index', compact(
             'totalRevenue',
@@ -123,7 +123,7 @@ class PayoutRequestController extends Controller
             fputcsv($file, ['Booking Reference', 'Property', 'Room', 'Guest Name', 'Check In', 'Check Out', 'Total BDT', 'Status', 'Booking Date']);
 
             foreach ($bookings as $b) {
-                fputcsv($file, [
+                fputcsv($file, csv_row([
                     $b->booking_reference,
                     $b->property->name ?? 'Property',
                     $b->room->name ?? 'Standard',
@@ -133,7 +133,7 @@ class PayoutRequestController extends Controller
                     $b->total_price,
                     $b->booking_status,
                     $b->created_at->format('Y-m-d H:i'),
-                ]);
+                ]));
             }
             fclose($file);
         };

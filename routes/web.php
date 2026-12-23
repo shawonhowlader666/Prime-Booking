@@ -660,25 +660,35 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
         })->name('system.cache-clear');
 
         Route::get('/system/backup/download', function () {
-            $tables = ['users', 'properties', 'rooms', 'bookings', 'accounting_ledgers', 'inquiries', 'coupons', 'payouts', 'site_settings'];
+            // Every table of the database (it used to be nine of them), except throw-away runtime tables.
+            $skip   = ['cache', 'cache_locks', 'sessions', 'jobs', 'job_batches', 'failed_jobs'];
+            // SHOW TABLES reads this database only (the schema builder's listing walks every database on the server).
+            $conn   = \Illuminate\Support\Facades\DB::connection();
+            $names  = in_array($conn->getDriverName(), ['mysql', 'mariadb'], true)
+                ? array_map(fn ($row) => (string) array_values((array) $row)[0], $conn->select("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'"))
+                : array_column(\Illuminate\Support\Facades\Schema::getTables(), 'name');
+            $tables = array_values(array_diff($names, $skip));
             $filename = 'primebooking_backup_' . date('Y_m_d_His') . '.sql';
 
             $callback = function () use ($tables) {
                 $out = fopen('php://output', 'w');
+                @set_time_limit(0);
                 fwrite($out, "-- Prime Booking Master Database Backup\n");
+                fwrite($out, "-- Data only (INSERT rows of " . count($tables) . " tables). Restore into a database whose tables exist (php artisan migrate).\n");
                 fwrite($out, "-- Generated: " . date('Y-m-d H:i:s') . "\n\n");
                 fwrite($out, "SET FOREIGN_KEY_CHECKS=0;\n\n");
 
                 foreach ($tables as $table) {
                     if (!\Illuminate\Support\Facades\Schema::hasTable($table)) continue;
-                    $rows = \Illuminate\Support\Facades\DB::table($table)->get();
-                    if ($rows->isNotEmpty()) {
+                    // cursor(): one row in memory at a time, so a large table cannot exhaust it.
+                    $rows = \Illuminate\Support\Facades\DB::table($table)->cursor();
+                    if (true) {
                         foreach ($rows as $row) {
                             $rowArray = (array) $row;
                             $keys = array_map(fn($k) => "`$k`", array_keys($rowArray));
                             $vals = array_map(function ($v) {
                                 if (is_null($v)) return 'NULL';
-                                return "'" . addslashes((string)$v) . "'";
+                                return \Illuminate\Support\Facades\DB::getPdo()->quote((string) $v);
                             }, array_values($rowArray));
 
                             fwrite($out, "INSERT INTO `$table` (" . implode(', ', $keys) . ") VALUES (" . implode(', ', $vals) . ");\n");
@@ -1083,7 +1093,7 @@ Route::prefix('vendor')->name('vendor.')->middleware(['auth', 'role:vendor,admin
     // ── Channel Manager iCal Calendar Sync (.ics) ───────────────
     Route::get('/rooms/{roomId}/calendar.ics', function ($roomId, \App\Services\ICalSyncService $iCalService) {
         $room = \App\Models\Room::with('property')->findOrFail($roomId);
-        abort_unless(auth()->user()->isAdmin() || (int) $room->property?->vendor_id === (int) auth()->id(), 403);
+        abort_unless(\App\Services\Auth\AdminAccess::holds(auth()->user(), 'properties') || (int) $room->property?->vendor_id === (int) auth()->id(), 403);
 
         return response($iCalService->generateIcsForRoom($room), 200, [
             'Content-Type'        => 'text/calendar; charset=utf-8',
@@ -1095,7 +1105,7 @@ Route::prefix('vendor')->name('vendor.')->middleware(['auth', 'role:vendor,admin
         $request->validate(['ics_url' => 'required|url:https|max:500']);
 
         $room = \App\Models\Room::with('property')->findOrFail($roomId);
-        abort_unless(auth()->user()->isAdmin() || (int) $room->property?->vendor_id === (int) auth()->id(), 403);
+        abort_unless(\App\Services\Auth\AdminAccess::holds(auth()->user(), 'properties') || (int) $room->property?->vendor_id === (int) auth()->id(), 403);
 
         // The service refuses private and reserved hosts (the feed is fetched by the server)
         // and saves the address so the scheduler repeats the import.
@@ -1105,7 +1115,7 @@ Route::prefix('vendor')->name('vendor.')->middleware(['auth', 'role:vendor,admin
 
     Route::post('/rooms/{roomId}/ical-disconnect', function ($roomId, \App\Services\ICalSyncService $iCalService) {
         $room = \App\Models\Room::with('property')->findOrFail($roomId);
-        abort_unless(auth()->user()->isAdmin() || (int) $room->property?->vendor_id === (int) auth()->id(), 403);
+        abort_unless(\App\Services\Auth\AdminAccess::holds(auth()->user(), 'properties') || (int) $room->property?->vendor_id === (int) auth()->id(), 403);
 
         $iCalService->disconnect($room);
         return back()->with('success', 'Calendar sync stopped. The nights it had closed are open again.');

@@ -145,7 +145,7 @@ class PropertyDetailController extends Controller
         $stayed = \App\Models\Booking::where('property_id', $property->id)
             ->where('user_id', $user->id)
             ->whereIn('status', ['confirmed', 'completed'])
-            ->where('check_in', '<=', now()->toDateString())
+            ->where('check_in', '<=', site_today())
             ->exists();
 
         if (! $stayed) {

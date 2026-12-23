@@ -119,11 +119,15 @@ class VendorRoomController extends Controller
         // Security Guard: Prevent deleting room types with active or upcoming reservations
         $activeBookingsCount = Booking::where('room_id', $room->id)
             ->whereIn('status', ['confirmed', 'pending'])
-            ->where('check_out', '>=', now()->toDateString())
+            ->where('check_out', '>=', site_today())
             ->count();
 
         if ($activeBookingsCount > 0) {
             return back()->with('error', "Cannot delete room category \"{$room->name}\". There are {$activeBookingsCount} active or upcoming reservation(s) booked for this room. Please reassign or fulfill the reservations first.");
+        }
+
+        if ($reason = $room->deletionBlocker()) {
+            return back()->with('error', $reason);
         }
 
         $name = $room->name;

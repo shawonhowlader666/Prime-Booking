@@ -439,7 +439,8 @@ class AccountingService
     {
         $this->ensureLedgerPopulated();
         $query = AccountingLedger::with([
-            'booking:id,booking_reference', 'vendor:id,name', 'property:id,name',
+            // The ledger page falls back to the booking's hotel when the entry has none of its own.
+            'booking:id,booking_reference,property_id', 'booking.property:id,name', 'vendor:id,name', 'property:id,name',
         ])->latest('id');
 
         if (!empty($filters['type']) && $filters['type'] !== 'all') {
@@ -451,20 +452,29 @@ class AccountingService
         if (!empty($filters['vendor_id'])) {
             $query->where('vendor_id', (int) $filters['vendor_id']);
         }
-        if (!empty($filters['start_date']) && !empty($filters['end_date'])) {
-            $query->whereBetween('created_at', [
-                $filters['start_date'] . ' 00:00:00',
-                $filters['end_date']   . ' 23:59:59',
-            ]);
+        $this->applyLedgerDateAndSearch($query, $filters);
+        return $query->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * Date range and text search shared by the ledger page and its CSV export, so the file
+     * always holds the rows the page shows. Either date works on its own.
+     */
+    private function applyLedgerDateAndSearch($query, array $filters): void
+    {
+        if (!empty($filters['start_date'])) {
+            $query->where('created_at', '>=', $filters['start_date'] . ' 00:00:00');
+        }
+        if (!empty($filters['end_date'])) {
+            $query->where('created_at', '<=', $filters['end_date'] . ' 23:59:59');
         }
         if (!empty($filters['search'])) {
-            $s = $filters['search'];
+            $s = addcslashes((string) $filters['search'], '%_\\');
             $query->where(fn ($q) => $q
                 ->where('txn_reference', 'like', "%{$s}%")
                 ->orWhere('description',  'like', "%{$s}%")
             );
         }
-        return $query->paginate($perPage)->withQueryString();
     }
 
     /**
@@ -484,14 +494,9 @@ class AccountingService
         if (!empty($filters['payment_method']) && $filters['payment_method'] !== 'all') {
             $query->where('payment_method', $filters['payment_method']);
         }
-        if (!empty($filters['start_date']) && !empty($filters['end_date'])) {
-            $query->whereBetween('created_at', [
-                $filters['start_date'] . ' 00:00:00',
-                $filters['end_date']   . ' 23:59:59',
-            ]);
-        }
+        $this->applyLedgerDateAndSearch($query, $filters);
         foreach ($query->cursor() as $l) {
-            fputcsv($handle, [
+            fputcsv($handle, csv_row([
                 $l->txn_reference,
                 strtoupper($l->type ?? ''),
                 $l->category ?? '',
@@ -505,7 +510,7 @@ class AccountingService
                 $l->currency ?? 'BDT',
                 $l->created_at ? $l->created_at->format('Y-m-d H:i:s') : '',
                 $l->description ?? '',
-            ]);
+            ]));
         }
     }
 

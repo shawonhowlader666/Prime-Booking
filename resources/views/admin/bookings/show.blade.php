@@ -276,17 +276,29 @@
                     <form action="{{ route('admin.bookings.update-status', $booking->id) }}" method="POST">
                         @csrf
                         <label class="form-label mb-1" style="font-size:11px; font-weight:600; color:#8c8c8c;">CURRENT STATUS</label>
-                        <select name="status" class="form-select mb-3" style="height:36px; font-size:13px;">
-                            <option value="confirmed" {{ ($booking->booking_status ?? $booking->status) == 'confirmed' ? 'selected' : '' }}>Confirmed</option>
-                            <option value="pending" {{ ($booking->booking_status ?? $booking->status) == 'pending' ? 'selected' : '' }}>Pending</option>
-                            <option value="completed" {{ ($booking->booking_status ?? $booking->status) == 'completed' ? 'selected' : '' }}>Completed</option>
-                            <option value="cancelled" {{ ($booking->booking_status ?? $booking->status) == 'cancelled' ? 'selected' : '' }}>Cancelled / Rejected</option>
+                        {{-- `status` is what availability and accounting read; the box must show that value,
+                             also when it is one the list does not offer (refunded, no-show ...). --}}
+                        @php
+                            $pbStatusNow     = strtolower((string) ($booking->status ?: $booking->booking_status));
+                            // Only the moves the server accepts are offered (a booking never goes backwards).
+                            $pbStatusLabels  = ['pending' => 'Pending', 'confirmed' => 'Confirmed', 'completed' => 'Completed', 'cancelled' => 'Cancelled / Rejected', 'refunded' => 'Refunded'];
+                            $pbStatusMoves   = ['pending' => ['pending', 'confirmed', 'cancelled'], 'confirmed' => ['confirmed', 'completed', 'cancelled']];
+                            $pbStatusChoices = array_intersect_key($pbStatusLabels, array_flip($pbStatusMoves[$pbStatusNow] ?? []));
+                            $pbStatusFinal   = ! isset($pbStatusMoves[$pbStatusNow]);
+                        @endphp
+                        <select name="status" class="form-select mb-3" style="height:36px; font-size:13px;" required @disabled($pbStatusFinal)>
+                            @unless(isset($pbStatusChoices[$pbStatusNow]))
+                                <option value="" selected disabled>{{ $pbStatusNow !== '' ? ucwords(str_replace('_', ' ', $pbStatusNow)) : '—' }}</option>
+                            @endunless
+                            @foreach($pbStatusChoices as $pbValue => $pbLabel)
+                                <option value="{{ $pbValue }}" @selected($pbStatusNow === $pbValue)>{{ $pbLabel }}</option>
+                            @endforeach
                         </select>
                         <div class="d-flex flex-column gap-2">
-                            <button type="submit" class="btn-add-primary w-100 style-btn" style="justify-content:center; padding:8px;">
+                            <button type="submit" class="btn-add-primary w-100 style-btn" style="justify-content:center; padding:8px;" @disabled($pbStatusFinal) @if($pbStatusFinal) title="This booking is closed. Its status can no longer change." @endif>
                                 Update Status <i class="fa-solid fa-check ms-1"></i>
                             </button>
-                            @if(!in_array(strtolower($booking->booking_status ?? $booking->status ?? ''), ['cancelled', 'rejected']))
+                            @if(! $pbStatusFinal)
                                 <button type="submit" name="status" value="cancelled" class="btn btn-danger btn-sm w-100 fw-bold" style="padding:7px; background:#dc2626; border:none;" onclick="return confirm('Are you sure you want to REJECT / CANCEL this reservation? Room inventory will be automatically released back.')">
                                     <i class="fa-solid fa-ban me-1"></i> Reject / Cancel Reservation
                                 </button>
@@ -305,14 +317,19 @@
                     <form action="{{ route('admin.bookings.update-payment', $booking->id) }}" method="POST">
                         @csrf
                         <label class="form-label mb-1" style="font-size:11px; font-weight:600; color:#8c8c8c;">PAYMENT STATUS</label>
-                        <select name="payment_status" class="form-select mb-3" style="height:36px; font-size:13px;">
-                            <option value="paid" {{ ($booking->payment_status) == 'paid' ? 'selected' : '' }}>Paid</option>
-                            <option value="pending" {{ ($booking->payment_status) == 'pending' ? 'selected' : '' }}>Pending</option>
-                            @if($booking->payment_status === 'refund_pending')
-                            <option value="refund_pending" selected disabled>Refund Pending</option>
-                            @endif
-                            <option value="refunded" {{ ($booking->payment_status) == 'refunded' ? 'selected' : '' }}>Refunded</option>
-                            <option value="failed" {{ ($booking->payment_status) == 'failed' ? 'selected' : '' }}>Failed</option>
+                        {{-- The box opens on the payment's real state. "Paid" used to be preselected for unpaid
+                             and cancelled bookings, so one click on the button below recorded money that never came. --}}
+                        @php
+                            $pbPayNow     = strtolower((string) $booking->payment_status);
+                            $pbPayChoices = ['paid' => 'Paid', 'pending' => 'Pending', 'refunded' => 'Refunded', 'failed' => 'Failed'];
+                        @endphp
+                        <select name="payment_status" class="form-select mb-3" style="height:36px; font-size:13px;" required>
+                            @unless(isset($pbPayChoices[$pbPayNow]))
+                                <option value="" selected disabled>{{ $pbPayNow !== '' ? ucwords(str_replace('_', ' ', $pbPayNow)) : '—' }}</option>
+                            @endunless
+                            @foreach($pbPayChoices as $pbValue => $pbLabel)
+                                <option value="{{ $pbValue }}" @selected($pbPayNow === $pbValue)>{{ $pbLabel }}</option>
+                            @endforeach
                         </select>
                         <label class="form-label mb-1" style="font-size:11px; font-weight:600; color:#8c8c8c;">REFUND REFERENCE</label>
                         <input type="text" name="refund_reference" maxlength="100" class="form-control mb-1" style="height:36px; font-size:13px;"

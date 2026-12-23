@@ -130,14 +130,12 @@
                                 </td>
                                 <td>
                                     @if(!$o->isBuiltInGalleryTab() && $others->count() > 1)
-                                        <form method="POST" action="{{ route('admin.catalog.merge', $o->id) }}" class="d-flex gap-1" onsubmit="return confirm('Replace &quot;{{ addslashes($o->label) }}&quot; with the chosen option on every listing, then delete it?')">
+                                        <form method="POST" action="{{ route('admin.catalog.merge', $o->id) }}" class="d-flex gap-1" onsubmit="return confirm({{ Js::from('Replace "' . $o->label . '" with the chosen option on every listing, then delete it?') }})">
                                             @csrf
-                                            <select name="into" class="form-select form-select-sm" required aria-label="Merge into">
+                                            {{-- The choices are written once (template below) and copied in when the box is opened:
+                                                 writing the whole list into every row made this page grow with the square of the list. --}}
+                                            <select name="into" class="form-select form-select-sm" required aria-label="Merge into" data-merge-self="{{ $o->id }}">
                                                 <option value="">Choose…</option>
-                                                @foreach($others as $id => $lbl)
-                                                    @continue($id === $o->id)
-                                                    <option value="{{ $id }}">{{ $lbl }}</option>
-                                                @endforeach
                                             </select>
                                             <button class="btn btn-sm btn-outline-secondary py-0">Merge</button>
                                         </form>
@@ -156,6 +154,7 @@
                         </tbody>
                     </table>
                 </div>
+                <template id="pbMergeChoices">@foreach($others as $id => $lbl)<option value="{{ $id }}">{{ $lbl }}</option>@endforeach</template>
                 @if($isType)<p class="form-text mt-2 mb-0">Search: the search-bar tabs that list this type (the Hotels tab lists every property), and whether the "Entire homes" box includes it. The search sidebar lists every type its results contain.</p>@endif
                 <p class="form-text mt-2 mb-0">Renaming changes the value on every listing that uses it. Hidden options are no longer offered in forms but stay on listings. Options in use cannot be deleted — merge them instead.</p>
                 @endif
@@ -163,4 +162,30 @@
         </div>
     </div>
 </div>
+@endsection
+
+@section('scripts')
+<script>
+// "Merge into": fill a row's box from the shared list the first time it is used, leaving out the row's own option.
+(function () {
+    var source = document.getElementById('pbMergeChoices');
+    if (!source) return;
+    function fill(select) {
+        if (select.dataset.mergeFilled) return;
+        select.dataset.mergeFilled = '1';
+        var own = select.dataset.mergeSelf;
+        var choices = source.content.cloneNode(true);
+        Array.prototype.forEach.call(choices.querySelectorAll('option'), function (option) {
+            if (option.value === own) option.remove();
+        });
+        select.appendChild(choices);
+    }
+    ['focusin', 'pointerdown', 'touchstart'].forEach(function (eventName) {
+        document.addEventListener(eventName, function (e) {
+            var select = e.target && e.target.closest ? e.target.closest('select[data-merge-self]') : null;
+            if (select) fill(select);
+        }, true);
+    });
+})();
+</script>
 @endsection

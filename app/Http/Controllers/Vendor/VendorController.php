@@ -202,11 +202,15 @@ class VendorController extends Controller
         // Security Guard: Prevent deleting properties with active or upcoming reservations
         $activeBookingsCount = Booking::where('property_id', $property->id)
             ->whereIn('status', ['confirmed', 'pending'])
-            ->where('check_out', '>=', now()->toDateString())
+            ->where('check_out', '>=', site_today())
             ->count();
 
         if ($activeBookingsCount > 0) {
             return back()->with('error', "Cannot delete \"{$property->name}\". There are {$activeBookingsCount} active or upcoming reservation(s) associated with this hotel. Please fulfill or resolve the reservations first.");
+        }
+
+        if ($reason = $property->deletionBlocker()) {
+            return back()->with('error', $reason);
         }
 
         $name     = $property->name;
@@ -227,7 +231,7 @@ class VendorController extends Controller
             })
             ->with('property:id,name,city')
             ->latest('id')
-            ->paginate(20);
+            ->paginate(20)->withQueryString();
 
         return view('vendor.inquiries', compact('inquiries'));
     }
@@ -331,7 +335,7 @@ class VendorController extends Controller
         $tickets = SupportTicket::where('user_id', $userId)
             ->withCount('replies')
             ->orderByDesc('created_at')
-            ->paginate(10);
+            ->paginate(10)->withQueryString();
 
         return view('vendor.support', compact('tickets'));
     }
@@ -521,7 +525,7 @@ class VendorController extends Controller
                 fputcsv($file, ['Ref #', 'Guest Name', 'Property', 'Room', 'Check-in', 'Check-out', 'Amount (BDT)', 'Status', 'Payment Status', 'Created At']);
 
                 foreach ($exportBookings as $b) {
-                    fputcsv($file, [
+                    fputcsv($file, csv_row([
                         $b->booking_reference ?? $b->booking_code ?? $b->id,
                         $b->guest_name,
                         $b->property->name ?? 'N/A',
@@ -532,7 +536,7 @@ class VendorController extends Controller
                         ucfirst($b->status ?? 'pending'),
                         ucfirst($b->payment_status ?? 'unpaid'),
                         $b->created_at->format('Y-m-d H:i'),
-                    ]);
+                    ]));
                 }
                 fclose($file);
             };

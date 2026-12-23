@@ -136,7 +136,7 @@
 </form>
 @if(isset($destination))
 <form id="adminDeleteDestinationForm" action="{{ route('admin.destinations.destroy', $destination) }}" method="POST" class="d-none"
-      onsubmit="return confirm('Remove {{ $destination->city }}?')">
+      onsubmit="return confirm({{ Js::from('Remove ' . $destination->city . '?') }})">
     @csrf @method('DELETE')
 </form>
 @endif

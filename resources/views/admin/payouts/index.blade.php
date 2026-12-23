@@ -292,7 +292,13 @@
                 <div class="modal-body" style="padding:20px;">
                     <div class="mb-3">
                         <label class="form-label" style="font-size:12px; font-weight:600; color:#1e293b; margin-bottom:6px;">Vendor Partner Name <span style="color:#ff4d4f;">*</span></label>
-                        <input type="text" name="vendor_name" class="form-control" placeholder="e.g. Ocean Paradise Resort & Spa" required style="font-size:13px; height:38px; border-radius:4px;">
+                        {{-- Chosen from the accounts, not typed: the payout is taken off this account's balance. --}}
+                        <select name="vendor_id" class="form-select" required style="font-size:13px; height:38px; border-radius:4px;">
+                            <option value="">Choose the vendor to pay…</option>
+                            @foreach($payees as $payee)
+                                <option value="{{ $payee->id }}" @selected((string) old('vendor_id') === (string) $payee->id)>{{ $payee->name }} — {{ $payee->email }}</option>
+                            @endforeach
+                        </select>
                     </div>
                     <div class="row g-2.5 mb-3">
                         <div class="col-6">

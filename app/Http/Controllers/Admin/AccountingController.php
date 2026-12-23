@@ -41,9 +41,9 @@ class AccountingController extends Controller
         $filters = [
             'type'           => $request->query('type', 'all'),
             'payment_method' => $request->query('payment_method', 'all'),
-            'start_date'     => $request->query('start_date'),
-            'end_date'       => $request->query('end_date'),
-            'search'         => $request->query('search'),
+            'start_date'     => filter_date('start_date'),
+            'end_date'       => filter_date('end_date'),
+            'search'         => is_string($request->query('search')) ? trim($request->query('search')) : null,
         ];
 
         $ledgers     = $this->accountingService->getGeneralLedger($filters, 25);
@@ -90,7 +90,9 @@ class AccountingController extends Controller
      */
     public function printVendorStatement($vendorId): View
     {
-        $vendor     = \App\Models\User::where('role', 'vendor')->findOrFail($vendorId);
+        // A hotel's owner is usually a vendor, but hotels run by the platform belong to a staff
+        // account: its statement must open as well, or the ledger's statement link leads to a 404.
+        $vendor     = \App\Models\User::where(fn ($q) => $q->where('role', 'vendor')->orWhereHas('properties'))->findOrFail($vendorId);
         $properties = \App\Models\Property::where('vendor_id', $vendorId)->get();
         $finance    = $this->accountingService->getSingleVendorAccounting((int)$vendorId);
         $ledgers    = \App\Models\AccountingLedger::where('vendor_id', $vendorId)->with(['property', 'booking.property'])->where('created_at', '>=', now()->subMonths(12))->latest('id')->limit(2000)->get();
@@ -106,8 +108,9 @@ class AccountingController extends Controller
         $filters = [
             'type'           => $request->query('type', 'all'),
             'payment_method' => $request->query('payment_method', 'all'),
-            'start_date'     => $request->query('start_date'),
-            'end_date'       => $request->query('end_date'),
+            'start_date'     => filter_date('start_date'),
+            'end_date'       => filter_date('end_date'),
+            'search'         => is_string($request->query('search')) ? trim($request->query('search')) : null,
         ];
 
         $headers = [

@@ -286,7 +286,7 @@
                                             class="btn btn-sm btn-outline-danger me-1" 
                                             style="width:30px; height:30px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:4px; font-size:12px;" 
                                             data-id="{{ $p->id }}" 
-                                            data-name="{{ e($p->name) }}" 
+                                            data-name="{{ $p->name }}" 
                                             onclick="openRejectPropertyModal(this)" 
                                             title="Reject with Feedback">
                                         <i class="fa-solid fa-xmark"></i>

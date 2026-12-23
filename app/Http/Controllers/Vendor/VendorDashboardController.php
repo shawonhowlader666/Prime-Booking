@@ -43,7 +43,7 @@ class VendorDashboardController extends Controller
                 'pending_payout'   => max(0, round($statement['net_earnings'] - $statement['commission_due_at_hotel'] - $statement['payouts_paid'], 2)),
                 'active_bookings'  => Booking::whereHas('property', fn ($q) => $q->where('vendor_id', $vendorId))
                     ->where('status', 'confirmed')
-                    ->whereDate('check_out', '>=', now()->toDateString())
+                    ->whereDate('check_out', '>=', site_today())
                     ->count(),
                 'total_properties' => Property::where('vendor_id', $vendorId)->count(),
             ];
@@ -86,11 +86,11 @@ class VendorDashboardController extends Controller
             $query->where(fn($q) => $q->where('status', $status)->orWhere('booking_status', $status));
         }
         // Booking date (when it was made), like the admin booking filter.
-        if ($request->filled('start_date')) {
-            $query->whereDate('created_at', '>=', $request->date('start_date'));
+        if ($from = filter_date('start_date')) {
+            $query->whereDate('created_at', '>=', $from);
         }
-        if ($request->filled('end_date')) {
-            $query->whereDate('created_at', '<=', $request->date('end_date'));
+        if ($to = filter_date('end_date')) {
+            $query->whereDate('created_at', '<=', $to);
         }
         if ($search = $request->search) {
             $query->where(fn($q) => $q

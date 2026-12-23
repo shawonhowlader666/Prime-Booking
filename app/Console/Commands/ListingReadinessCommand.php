@@ -36,6 +36,7 @@ class ListingReadinessCommand extends Command
 
                 foreach ($property->rooms as $room) {
                     /** @var Room $room */
+                    $room->setRelation('property', $property);   // the room's check reads its hotel
                     if ($room->status === 'active' && ($missing = $room->sellingBlockers()) !== []) {
                         if ($apply) {
                             $room->update(['status' => 'inactive']);

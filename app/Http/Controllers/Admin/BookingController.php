@@ -11,17 +11,41 @@ use Illuminate\Support\Facades\DB;
 
 class BookingController extends Controller
 {
-    public function index(Request $request)
+    /** A pending or confirmed stay that has not ended yet: its rooms are off sale for those nights. */
+    private function stillHoldsRooms(Booking $booking): bool
     {
-        $query = Booking::with(['property', 'user', 'room'])->latest();
+        return in_array($booking->status, ['pending', 'confirmed'], true)
+            && $booking->check_out !== null
+            && $booking->check_out->toDateString() > site_today();
+    }
 
-        // ── Fail-safe Status Filter (checks both booking_status & status columns)
+    /**
+     * The guest gets the whole payment back, so a stay that still holds rooms is cancelled with
+     * it: otherwise the guest would have the money and the booking, and the nights would stay
+     * off sale. Returns true when the cancellation wrote the refund's ledger entry.
+     */
+    private function cancelWithRefund(Booking $booking, string $reason): bool
+    {
+        if (! $this->stillHoldsRooms($booking)) {
+            return false;
+        }
+
+        $wasPaid = $booking->payment_status === 'paid';
+        $done = app(\App\Services\Booking\BookingLifecycleService::class)->cancel($booking, $reason, true);
+
+        return $done && $wasPaid;
+    }
+
+    /**
+     * The list as the filter bar shows it. The page, the CSV and the printable report all
+     * read it from here, so a download holds exactly the rows that are on the screen.
+     */
+    private function filtered(Request $request, $query)
+    {
+        // `status` is the reservation's state (availability, cancellation and accounting read it).
+        // Matching the old twin column as well listed a cancelled booking under "confirmed" too.
         if ($request->filled('status') && $request->status !== 'all') {
-            $status = strtolower($request->status);
-            $query->where(function ($q) use ($status) {
-                $q->where('booking_status', $status)
-                  ->orWhere('status', $status);
-            });
+            $query->where('status', strtolower($request->status));
         }
 
         // ── Payment Status Filter
@@ -32,10 +56,10 @@ class BookingController extends Controller
 
         // ── Date Range Filters
         if ($request->filled('start_date')) {
-            $query->whereDate('created_at', '>=', $request->start_date);
+            $query->whereDate('created_at', '>=', filter_date('start_date') ?? '0001-01-01');
         }
         if ($request->filled('end_date')) {
-            $query->whereDate('created_at', '<=', $request->end_date);
+            $query->whereDate('created_at', '<=', filter_date('end_date') ?? '9999-12-31');
         }
 
         // ── Deep Omni-Search (Reference, Guest, Phone, Email, Property, User)
@@ -57,21 +81,22 @@ class BookingController extends Controller
             });
         }
 
+        return $query;
+    }
+
+    public function index(Request $request)
+    {
+        $query = $this->filtered($request, Booking::with(['property', 'user', 'room'])->latest());
+
         $perPage = per_page(20);
         $bookings = $query->paginate($perPage)->withQueryString();
 
         // ── Fail-Safe Real Time Financial & Booking KPI Statistics
         $stats = [
             'total'     => Booking::count(),
-            'confirmed' => Booking::where(function ($q) {
-                $q->where('booking_status', 'confirmed')->orWhere('status', 'confirmed');
-            })->count(),
-            'pending'   => Booking::where(function ($q) {
-                $q->where('booking_status', 'pending')->orWhere('status', 'pending');
-            })->count(),
-            'cancelled' => Booking::where(function ($q) {
-                $q->where('booking_status', 'cancelled')->orWhere('status', 'cancelled');
-            })->count(),
+            'confirmed' => Booking::where('status', 'confirmed')->count(),
+            'pending'   => Booking::where('status', 'pending')->count(),
+            'cancelled' => Booking::where('status', 'cancelled')->count(),
             'revenue'   => (float) Booking::whereIn('payment_status', ['paid', 'completed'])
                 ->sum(DB::raw('COALESCE(total_price, total_amount, 0)')),
         ];
@@ -102,32 +127,57 @@ class BookingController extends Controller
         if (in_array($oldStatus, ['cancelled', 'refunded', 'failed'], true)) {
             return back()->with('error', 'A cancelled reservation cannot be changed. Ask the guest to make a new booking.');
         }
+        // A reservation only moves forward. Going back (completed → pending, confirmed → pending)
+        // would leave payments and ledger entries that no longer match the booking.
+        $nextSteps = match ($oldStatus) {
+            'pending'   => ['confirmed', 'cancelled', 'refunded'],
+            'confirmed' => ['completed', 'cancelled', 'refunded'],
+            default     => [],
+        };
+        if (! in_array($request->status, $nextSteps, true)) {
+            return back()->with('error', $oldStatus === 'completed'
+                ? 'A completed stay stays completed. To give money back, set the payment to Refunded with the refund reference.'
+                : 'A ' . str_replace('_', ' ', (string) $oldStatus) . ' reservation cannot be changed to ' . $request->status . '.');
+        }
         if ($request->status === 'confirmed' && $booking->isAwaitingPayment()) {
             return back()->with('error', 'This booking is waiting for the guest\'s online payment. Record the payment first.');
         }
-        if ($request->status === 'completed' && $booking->check_in && $booking->check_in->isFuture()) {
-            return back()->with('error', 'A stay can only be marked completed on or after its check-in date.');
+        // Only reservations that are pending or confirmed hold their rooms. Completing a stay before
+        // its last night would put the remaining nights back on sale while the guest is still in the room.
+        if ($request->status === 'completed' && $booking->check_out && $booking->check_out->toDateString() > site_today()) {
+            return back()->with('error', 'A stay can be marked completed on or after its check-out date (' . $booking->check_out->format('d M Y') . '). Until then use "Check Guest In".');
         }
 
-        $cancelling = in_array($request->status, ['cancelled', 'refunded'], true) && !in_array($oldStatus, ['cancelled', 'refunded'], true);
+        $cancelling = in_array($request->status, ['cancelled', 'refunded'], true);
+        // "Refunded" needs money that was received; an unpaid reservation is simply cancelled.
+        $newStatus = $request->status === 'refunded' && $booking->payment_status !== 'paid' ? 'cancelled' : $request->status;
 
         if ($cancelling) {
             // "refunded" always returns the guest's money; "cancelled" follows the booking's cancellation policy.
-            app(\App\Services\Booking\BookingLifecycleService::class)
+            $cancelled = app(\App\Services\Booking\BookingLifecycleService::class)
                 ->cancel($booking, 'Cancelled by administrator', $request->status === 'refunded' ? true : null);
+            if (! $cancelled) {
+                return back()->with('error', 'This reservation was changed by someone else a moment ago. Reload the page and check its status.');
+            }
             $booking->refresh();
         }
 
-        DB::transaction(function () use ($booking, $request, $oldStatus, $cancelling) {
+        $changed = DB::transaction(function () use ($booking, $request, $oldStatus, $cancelling, $newStatus) {
+            // Re-read under a lock: two admins acting together must not overwrite each other.
+            $locked = Booking::whereKey($booking->id)->lockForUpdate()->first();
+            if (! $locked || $locked->status !== ($cancelling ? 'cancelled' : $oldStatus)) {
+                return false;
+            }
+
             // Synchronize both column aliases to prevent legacy view mismatches
             $booking->update([
-                'booking_status' => $request->status,
-                'status'         => $request->status,
+                'booking_status' => $newStatus,
+                'status'         => $newStatus,
             ]);
 
             if ($cancelling) {
                 // Inventory, coupon, points and the refund ledger were handled above.
-            } elseif (in_array($request->status, ['confirmed', 'completed']) && in_array($booking->payment_status, ['paid', 'completed'])) {
+            } elseif (in_array($newStatus, ['confirmed', 'completed']) && in_array($booking->payment_status, ['paid', 'completed'])) {
                 \App\Services\AccountingService::recordBookingLedger($booking, $booking->payment_method ?? 'bkash');
             }
 
@@ -139,13 +189,19 @@ class BookingController extends Controller
                     'action'      => 'booking_status_changed',
                     'model_type'  => 'Booking',
                     'model_id'    => $booking->id,
-                    'description' => "Booking #{$booking->booking_reference} status changed: {$oldStatus} → {$request->status}",
+                    'description' => "Booking #{$booking->booking_reference} status changed: {$oldStatus} → {$newStatus}",
                     'ip_address'  => request()->ip(),
                 ]);
             } catch (\Exception $e) {}
+
+            return true;
         });
 
-        return back()->with('success', 'Reservation status updated to ' . ucfirst($request->status) . ' and ledger synced successfully.');
+        if (! $changed) {
+            return back()->with('error', 'This reservation was changed by someone else a moment ago. Reload the page and check its status.');
+        }
+
+        return back()->with('success', 'Reservation status updated to ' . ucfirst($newStatus) . ' and ledger synced successfully.');
     }
 
     public function updatePayment(Request $request, $id)
@@ -181,15 +237,18 @@ class BookingController extends Controller
             }
 
             $update = ['payment_status' => $new];
+            $refundAlreadyInLedger = false;
             if ($new === 'refunded') {
                 $update['refund_reference'] = trim((string) $request->refund_reference);
                 $update['refunded_at'] = now();
+                $refundAlreadyInLedger = $this->cancelWithRefund($booking, 'Refunded by administrator');
+                $booking->refresh();
             }
             $booking->update($update);
 
             if ($new === 'paid') {
                 \App\Services\AccountingService::recordBookingLedger($booking, $booking->payment_method ?? 'cash');
-            } elseif ($new === 'refunded' && $old === 'paid') {
+            } elseif ($new === 'refunded' && $old === 'paid' && ! $refundAlreadyInLedger) {
                 // A refund_pending booking already had its refund entry written when it was cancelled.
                 \App\Services\AccountingService::recordRefundLedger($booking, null, 'Refund sent: ' . $update['refund_reference']);
             }
@@ -222,7 +281,7 @@ class BookingController extends Controller
 
     public function exportCsv(Request $request)
     {
-        $bookings = Booking::with(['property', 'user'])->orderByDesc('id')->lazyById(500, 'id');
+        $bookings = $this->filtered($request, Booking::with(['property', 'user']))->orderByDesc('id')->lazyById(500, 'id');
 
         $filename = "prime_booking_reservations_" . date('Y_m_d_H_i_s') . ".csv";
         $headers = [
@@ -240,7 +299,7 @@ class BookingController extends Controller
             fputcsv($file, ['Booking Reference', 'Guest Name', 'Phone', 'Email', 'Property Name', 'Check-In', 'Check-Out', 'Nights', 'Guests', 'Amount (BDT)', 'Booking Status', 'Payment Status', 'Date Booked']);
 
             foreach ($bookings as $b) {
-                fputcsv($file, [
+                fputcsv($file, csv_row([
                     $b->booking_reference ?? 'PRM-'.$b->id,
                     $b->guest_name ?? optional($b->user)->name ?? 'Guest User',
                     $b->guest_phone ?? optional($b->user)->phone ?? 'N/A',
@@ -254,7 +313,7 @@ class BookingController extends Controller
                     ucfirst($b->effective_status),
                     ucfirst($b->payment_status ?? 'pending'),
                     $b->created_at?->format('Y-m-d H:i:s') ?? '',
-                ]);
+                ]));
             }
             fclose($file);
         };
@@ -265,7 +324,7 @@ class BookingController extends Controller
     public function exportPdf(Request $request)
     {
         // A printable report is capped; use the CSV export for the full history.
-        $bookings = Booking::with(['property', 'user'])->latest()->limit(1000)->get();
+        $bookings = $this->filtered($request, Booking::with(['property', 'user']))->latest()->limit(1000)->get();
         return view('admin.bookings.pdf-report', compact('bookings'));
     }
 
@@ -327,6 +386,9 @@ class BookingController extends Controller
             DB::transaction(function () use ($booking, $result) {
                 $locked = Booking::with('property')->lockForUpdate()->findOrFail($booking->id);
                 $old    = $locked->payment_status;
+                // The gateway has sent the money back: an active stay ends here and frees its rooms.
+                $refundAlreadyInLedger = $this->cancelWithRefund($locked, 'Refunded through SSLCommerz by administrator');
+                $locked->refresh();
 
                 $locked->update([
                     'payment_status'   => 'refunded',
@@ -335,7 +397,7 @@ class BookingController extends Controller
                 ]);
 
                 // A refund_pending booking already had its refund entry written when it was cancelled.
-                if ($old === 'paid') {
+                if ($old === 'paid' && ! $refundAlreadyInLedger) {
                     \App\Services\AccountingService::recordRefundLedger($locked, null, 'Refund sent via SSLCommerz: ' . $result['reference']);
                 }
             });

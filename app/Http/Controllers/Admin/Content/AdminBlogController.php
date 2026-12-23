@@ -67,6 +67,8 @@ class AdminBlogController extends Controller
             $path = $request->file('image_file')->store('uploads/blog', 'public');
             $validated['featured_image'] = asset('storage/' . $path);
         }
+        // The upload itself is not a column: only its saved address (featured_image) is stored.
+        unset($validated['image_file']);
 
         BlogPost::create($validated);
 
@@ -108,6 +110,8 @@ class AdminBlogController extends Controller
             $path = $request->file('image_file')->store('uploads/blog', 'public');
             $validated['featured_image'] = asset('storage/' . $path);
         }
+        // The upload itself is not a column: only its saved address (featured_image) is stored.
+        unset($validated['image_file']);
 
         $post->update($validated);
 

@@ -168,6 +168,12 @@ class AdminVendorValidSubmitTest extends TestCase
         $this->assertSame('Banani', DB::table('airport_transfers')->where('id', $trId)->value('dropoff_location'));
         $this->asAdmin('POST', route('admin.transfers.toggle', $trId), [], 'transfer toggle');
 
+        // A payout is recorded against money the vendor has really earned: a finished stay paid online.
+        $earned = $this->booking('completed', 'paid');
+        DB::table('bookings')->where('id', $earned->id)->update([
+            'payment_method' => 'sslcommerz', 'check_in' => now()->subDays(5)->toDateString(), 'check_out' => now()->subDays(3)->toDateString(),
+            'commission_amount' => 1000, 'vendor_payout_amount' => 9000,
+        ]);
         $this->asAdmin('POST', route('admin.payouts.store'), ['vendor_id' => $this->vendor->id, 'vendor_name' => 'Vendor User', 'amount' => 2500, 'payment_method' => 'bkash', 'account_details' => '01700000000'], 'payout store');
         $payoutId = (int) DB::table('payouts')->where('vendor_id', $this->vendor->id)->value('id');
         $this->assertGreaterThan(0, $payoutId);

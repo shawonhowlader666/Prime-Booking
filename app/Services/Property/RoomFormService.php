@@ -254,7 +254,7 @@ class RoomFormService
         $property = $room->property;
         $note = '';
         if ($property && in_array($property->status, Property::LIVE_STATUSES, true)
-            && !$property->rooms()->get()->contains(fn (Room $r) => $r->status === 'active' && $r->sellingBlockers() === [])) {
+            && !$property->hasSellableRoom()) {
             $property->update(['status' => 'inactive']);
             $note = ' The property has no other room on sale, so it is offline too.';
         }

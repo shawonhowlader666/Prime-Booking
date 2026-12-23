@@ -78,7 +78,7 @@
                 <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
                     <div>
                         <p class="kpi-label mb-1" style="color:#ff9f43; font-size:10.5px; font-weight:700;">AVERAGE RATING SCORE</p>
-                        <p class="kpi-value" style="font-size:20px; font-weight:800; color:#ff9f43; margin:0;">{{ $stats['avg'] ?? '4.8' }} / 5.0 ★</p>
+                        <p class="kpi-value" style="font-size:20px; font-weight:800; color:#ff9f43; margin:0;">{{ isset($stats['avg']) ? $stats['avg'] . ' / 5.0 ★' : 'No reviews yet' }}</p>
                     </div>
                     <div style="width:36px; height:36px; border-radius:50%; background:#fff7e6; color:#ff9f43; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;">
                         <i class="fa-solid fa-award"></i>

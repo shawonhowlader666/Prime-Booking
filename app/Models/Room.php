@@ -147,6 +147,19 @@ class Room extends Model
         return array_keys(array_filter($checks, fn ($ok) => !$ok));
     }
 
+    /**
+     * Why this room type must not be deleted, or null when it may be. A room that has been
+     * booked keeps its reservations readable; it is set to inactive instead.
+     */
+    public function deletionBlocker(): ?string
+    {
+        $bookings = Booking::where('room_id', $this->id)->count();
+
+        return $bookings > 0
+            ? "\"{$this->name}\" has {$bookings} reservation(s) on record, so it cannot be deleted. Set the room to inactive instead: it is no longer sold and its bookings stay complete."
+            : null;
+    }
+
     public function ratePlans()
     {
         return $this->hasMany(RoomRatePlan::class)->orderBy('sort_order')->orderBy('id');

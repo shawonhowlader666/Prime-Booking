@@ -239,6 +239,12 @@ class BookingFlowController extends Controller
             return $this->fail($request, "A single booking can be at most {$maxNights} nights.");
         }
 
+        // Admin > Settings > Booking > Minimum Nights (capped at the maximum so the two can never contradict).
+        $minNights = min($maxNights, max(1, (int) SiteSetting::get('min_booking_nights', 1)));
+        if (Carbon::parse($checkIn)->diffInDays(Carbon::parse($checkOut)) < $minNights) {
+            return $this->fail($request, "A booking must be at least {$minNights} nights.");
+        }
+
         if ($room && ($limit = $this->roomGuestLimit($room, $rooms)) !== null && $guests > $limit) {
             return $this->fail($request, "This room sleeps {$limit} guest(s) for {$rooms} room(s). Please add another room or reduce guests.");
         }

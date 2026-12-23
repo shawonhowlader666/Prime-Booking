@@ -97,7 +97,7 @@ class RoomAvailabilityController extends Controller
 
         $validated = $request->validate([
             'room_id'    => 'required|exists:rooms,id',
-            'start_date' => 'required|date|after_or_equal:today',
+            'start_date' => 'required|date|after_or_equal:' . site_today(),
             'end_date'   => 'required|date|after_or_equal:start_date|before:' . now()->addDays(731)->toDateString(),
             'price'      => 'nullable|numeric|min:1|max:99999999',
             'is_blocked' => 'nullable|boolean',
@@ -170,7 +170,7 @@ class RoomAvailabilityController extends Controller
 
         $validated = $request->validate([
             'room_id'          => 'required|exists:rooms,id',
-            'start_date'       => 'required|date|after_or_equal:today',
+            'start_date'       => 'required|date|after_or_equal:' . site_today(),
             'end_date'         => 'required|date|after_or_equal:start_date|before:' . now()->addDays(731)->toDateString(),
             'surge_percentage' => 'required|numeric|min:1|max:100',
         ]);

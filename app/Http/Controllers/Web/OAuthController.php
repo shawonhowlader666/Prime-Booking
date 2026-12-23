@@ -86,6 +86,7 @@ class OAuthController extends Controller
                         $user = User::where('email', $email)->first();
 
                         if (! $user) {
+                            abort_unless(registrations_open(), 403, registrations_closed_message());
                             $user = User::create([
                                 'name'              => $name,
                                 'email'             => $email,
@@ -298,6 +299,10 @@ class OAuthController extends Controller
      */
     public function registerWithPassword(Request $request): RedirectResponse
     {
+        if (! registrations_open()) {
+            return back()->withInput($request->only('name', 'email'))->with('error', registrations_closed_message());
+        }
+
         $data = $request->validate([
             'name'     => ['required', 'string', 'max:255'],
             'email'    => ['required', 'email', 'max:255', 'unique:users,email'],
@@ -539,6 +544,9 @@ class OAuthController extends Controller
         }
 
         if (! $user) {
+            if (! registrations_open()) {
+                throw new \DomainException(registrations_closed_message());
+            }
             $user = User::create([
                 'name'              => $socialUser->getName() ?? explode('@', $email)[0],
                 'email'             => $email,

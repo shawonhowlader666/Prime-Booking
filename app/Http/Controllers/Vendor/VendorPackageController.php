@@ -12,7 +12,7 @@ class VendorPackageController extends Controller
     public function index()
     {
         $vendorId = auth()->id();
-        $packages = TourPackage::where('vendor_id', $vendorId)->latest()->paginate(10);
+        $packages = TourPackage::where('vendor_id', $vendorId)->latest()->paginate(10)->withQueryString();
         return view('vendor.packages.index', compact('packages'));
     }
 

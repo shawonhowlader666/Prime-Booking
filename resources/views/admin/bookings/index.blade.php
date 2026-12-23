@@ -11,8 +11,8 @@
             <a href="{{ route('admin.bookings.create') }}" class="btn-add-primary" style="height:32px; font-size:12px;"><i class="fa-solid fa-plus me-1"></i> New Reservation</a>
             <button type="button" class="btn-tbl-copy" onclick="copyTableToClipboard('bookingsTable')" title="Copy Table to Clipboard"><i class="fa-regular fa-copy"></i> Copy</button>
             <button type="button" class="btn-tbl-excel" onclick="exportTableExcel('bookingsTable', 'bookings')" title="Export to Excel"><i class="fa-solid fa-file-excel"></i> XL</button>
-            <a href="{{ route('admin.bookings.export') }}" class="btn-export-csv" title="Export CSV"><i class="fa-solid fa-file-csv"></i> CSV</a>
-            <a href="{{ route('admin.bookings.export-pdf') }}" target="_blank" class="btn-export-pdf" title="Export PDF"><i class="fa-solid fa-file-pdf"></i> PDF</a>
+            <a href="{{ route('admin.bookings.export', request()->only(['status', 'payment_status', 'start_date', 'end_date', 'search'])) }}" class="btn-export-csv" title="Export CSV"><i class="fa-solid fa-file-csv"></i> CSV</a>
+            <a href="{{ route('admin.bookings.export-pdf', request()->only(['status', 'payment_status', 'start_date', 'end_date', 'search'])) }}" target="_blank" class="btn-export-pdf" title="Export PDF"><i class="fa-solid fa-file-pdf"></i> PDF</a>
             <button type="button" class="btn-tbl-print" onclick="printTable('bookingsTable')" title="Print Table"><i class="fa-solid fa-print"></i> Print</button>
         </div>
     </div>

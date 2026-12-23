@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\Cache;
  */
 class PromotionController extends Controller
 {
+    /** #rgb, #rrggbb or #rrggbbaa */
+    private const HEX_COLOUR = '/^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/';
+
     // ─── List ─────────────────────────────────────────────────────────────
 
     public function index(Request $request)
@@ -79,10 +82,12 @@ class PromotionController extends Controller
             'highlight'    => 'nullable|string|max:120',
             'fine_print'   => 'nullable|string|max:80',
             'extra'        => 'nullable|json|max:2000',
-            'bg_color'     => 'required|string|max:20',
-            'bg_color_end' => 'nullable|string|max:20',
-            'text_color'   => 'required|string|max:20',
-            'badge_bg'     => 'required|string|max:20',
+            // Colours are printed into the card's style, so only a hex colour is accepted.
+            // The quick "New Promotion" box has no colour pickers: left out, the card gets the standard colours.
+            'bg_color'     => ['nullable', 'string', 'regex:' . self::HEX_COLOUR],
+            'bg_color_end' => ['nullable', 'string', 'regex:' . self::HEX_COLOUR],
+            'text_color'   => ['nullable', 'string', 'regex:' . self::HEX_COLOUR],
+            'badge_bg'     => ['nullable', 'string', 'regex:' . self::HEX_COLOUR],
             'type'         => 'required|in:accommodation,flights,activities,destination,general',
             'target_type'  => 'nullable|string|max:50',
             'target_city'  => 'nullable|string|max:80',
@@ -94,6 +99,12 @@ class PromotionController extends Controller
         ]);
 
         $validated['extra'] = isset($validated['extra']) && $validated['extra'] !== '' ? json_decode($validated['extra'], true) : null;
+        // A colour that was not chosen is left to the table's standard colour (a NULL would be refused there).
+        foreach (['bg_color', 'text_color', 'badge_bg'] as $colour) {
+            if (blank($validated[$colour] ?? null)) {
+                unset($validated[$colour]);
+            }
+        }
         $promotion = Promotion::create($validated);
 
         $this->clearPromotionCache();
@@ -127,10 +138,10 @@ class PromotionController extends Controller
             'highlight'    => 'nullable|string|max:120',
             'fine_print'   => 'nullable|string|max:80',
             'extra'        => 'nullable|json|max:2000',
-            'bg_color'     => 'required|string|max:20',
-            'bg_color_end' => 'nullable|string|max:20',
-            'text_color'   => 'required|string|max:20',
-            'badge_bg'     => 'required|string|max:20',
+            'bg_color'     => ['required', 'string', 'regex:' . self::HEX_COLOUR],
+            'bg_color_end' => ['nullable', 'string', 'regex:' . self::HEX_COLOUR],
+            'text_color'   => ['required', 'string', 'regex:' . self::HEX_COLOUR],
+            'badge_bg'     => ['required', 'string', 'regex:' . self::HEX_COLOUR],
             'type'         => 'required|in:accommodation,flights,activities,destination,general',
             'target_type'  => 'nullable|string|max:50',
             'target_city'  => 'nullable|string|max:80',
@@ -142,6 +153,8 @@ class PromotionController extends Controller
         ]);
 
         $validated['extra'] = isset($validated['extra']) && $validated['extra'] !== '' ? json_decode($validated['extra'], true) : null;
+        // No end colour sent = a solid card.
+        $validated['bg_color_end'] = filled($validated['bg_color_end'] ?? null) ? $validated['bg_color_end'] : null;
         $promotion->update($validated);
 
         $this->clearPromotionCache();

@@ -248,10 +248,44 @@ class Property extends Model
             'Cover photo'                                     => !empty($this->primary_image),
             'At least ' . self::MIN_LIVE_PHOTOS . " photos (now {$photoCount})" => $photoCount >= self::MIN_LIVE_PHOTOS,
             'At least one room ready to sell (price, guests, number of rooms, bed type and a photo)'
-                                                              => $this->rooms()->get()->contains(fn (Room $r) => $r->status === 'active' && $r->sellingBlockers() === []),
+                                                              => $this->hasSellableRoom(),
         ];
 
         return array_keys(array_filter($checks, fn ($ok) => !$ok));
+    }
+
+    /**
+     * At least one active room passes Room::sellingBlockers().
+     *
+     * Each room is handed this very property, so the room's check reads the hotel's
+     * settings as they are on this instance (also an unsaved preview) and does not
+     * run one more query per room.
+     */
+    public function hasSellableRoom(): bool
+    {
+        return $this->rooms()->get()
+            ->each(fn (Room $r) => $r->setRelation('property', $this))
+            ->contains(fn (Room $r) => $r->status === 'active' && $r->sellingBlockers() === []);
+    }
+
+    /**
+     * Why this property must not be deleted, or null when it may be.
+     *
+     * Deleting is permanent: its reservations lose their hotel (the link becomes empty) and
+     * drop out of the owner's statement and balance, while payouts already made stay. A
+     * property that has ever been booked, or has ledger entries, is switched off instead.
+     */
+    public function deletionBlocker(): ?string
+    {
+        $bookings = Booking::where('property_id', $this->id)->count();
+        if ($bookings > 0) {
+            return "\"{$this->name}\" has {$bookings} reservation(s) on record. Deleting it would remove them from the accounts and from the owner's statement. Deactivate the property instead: it leaves the website and keeps its history.";
+        }
+        if (AccountingLedger::where('property_id', $this->id)->exists()) {
+            return "\"{$this->name}\" has entries in the accounting ledger. Deactivate the property instead of deleting it.";
+        }
+
+        return null;
     }
 
     public function canGoLive(): bool

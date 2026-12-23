@@ -13,7 +13,7 @@ class TourPackageController extends Controller
 {
     public function index()
     {
-        $packages = TourPackage::with('vendor')->ordered()->paginate(per_page(15));
+        $packages = TourPackage::with('vendor')->ordered()->paginate(per_page(15))->withQueryString();
         return view('admin.packages.index', compact('packages'));
     }
 
@@ -187,14 +187,14 @@ class TourPackageController extends Controller
             'duration_nights'  => $durationNights,
             'price'            => (float)$price,
             'price_per_person' => (float)$price,
-            'discount_price'   => isset($validated['discount_price']) ? (float)$validated['discount_price'] : $package->discount_price,
-            'badge'            => $validated['badge'] ?? $package->badge,
+            'discount_price'   => $request->has('discount_price') ? ($request->filled('discount_price') ? (float) $validated['discount_price'] : null) : $package->discount_price,
+            'badge'            => $request->has('badge') ? ($validated['badge'] ?? null) : $package->badge,
             'image_url'        => $imageUrl,
             'featured_image'   => $imageUrl,
             'includes'         => $includesArr,
             'inclusions'       => $includesArr,
             'highlights'       => $highlightsArr,
-            'description'      => $validated['description'] ?? $package->description,
+            'description'      => $request->has('description') ? ($validated['description'] ?? null) : $package->description,
             'is_active'        => $isActive,
             'status'           => $status,
             'is_featured'      => $request->has('is_featured'),
@@ -218,7 +218,7 @@ class TourPackageController extends Controller
         // Security Guard: Prevent deleting tour packages with active or upcoming traveler bookings
         $hasActive = \App\Models\PackageBooking::where('package_id', $package->id)
             ->whereIn('status', ['confirmed', 'pending'])
-            ->where('travel_date', '>=', now()->toDateString())
+            ->where('travel_date', '>=', site_today())
             ->exists();
 
         if ($hasActive) {

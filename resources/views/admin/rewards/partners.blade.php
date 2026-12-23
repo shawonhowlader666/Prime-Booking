@@ -68,7 +68,7 @@
                                 </td>
                                 <td class="text-end text-nowrap">
                                     <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#edit-partner-{{ $p->id }}" aria-expanded="false" aria-controls="edit-partner-{{ $p->id }}">Edit</button>
-                                    <form method="POST" action="{{ route('admin.reward-partners.destroy', $p) }}" class="d-inline" onsubmit="return confirm('Remove {{ e(addslashes($p->name)) }} from the rewards list?')">
+                                    <form method="POST" action="{{ route('admin.reward-partners.destroy', $p) }}" class="d-inline" onsubmit="return confirm({{ Js::from('Remove ' . $p->name . ' from the rewards list?') }})">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
                                     </form>

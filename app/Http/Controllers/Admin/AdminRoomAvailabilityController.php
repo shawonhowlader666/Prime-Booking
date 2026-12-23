@@ -73,7 +73,8 @@ class AdminRoomAvailabilityController extends Controller
 
         if ($selectedRoom) {
             $baseRate  = (float) $selectedRoom->price_per_night;
-            $capacity  = (int) ($selectedRoom->total_rooms ?? 10);
+            // The same figure the booking engine sells against (no invented stock of 10).
+            $capacity  = (int) ($selectedRoom->total_rooms ?? 1);
 
             // Fetch custom availability records in one query
             $overrides = RoomAvailability::where('room_id', $selectedRoom->id)
@@ -81,17 +82,20 @@ class AdminRoomAvailabilityController extends Controller
                 ->get()
                 ->keyBy(fn($r) => is_string($r->date) ? $r->date : $r->date->format('Y-m-d'));
 
-            // Fetch all active bookings in date range in one query
-            $bookings = Booking::where('room_id', $selectedRoom->id)
-                ->where(function ($q) {
-                    $q->where('status', 'confirmed')
-                      ->orWhere('booking_status', 'confirmed')
-                      ->orWhere('status', 'pending');
-                })
-                ->where('check_in', '<=', $endDate->format('Y-m-d'))
-                ->where('check_out', '>=', $startDate->format('Y-m-d'))
-                ->select(['id', 'booking_reference', 'guest_name', 'check_in', 'check_out', 'status'])
+            // Exactly the bookings the booking engine counts as occupying the room: an unpaid online
+            // booking whose payment time has run out no longer holds anything.
+            $inventory = app(\App\Services\InventoryService::class);
+            $windowEnd = $endDate->copy()->addDay();
+            $bookings  = $inventory->activeBookingsQuery($selectedRoom->id, $startDate->format('Y-m-d'), $windowEnd->format('Y-m-d'))
+                ->select(['id', 'booking_reference', 'guest_name', 'check_in', 'check_out', 'status', 'rooms_count'])
                 ->get();
+            // Free rooms per night as a guest would be offered them (bookings, checkout holds, closed days).
+            $freeByNight = $inventory->nightlyAvailability($selectedRoom, $startDate->copy(), $windowEnd);
+
+            // Friday and Saturday nights cost more only when the weekend rule is on (Settings → Booking).
+            $weekendMultiplier = \App\Models\SiteSetting::get('dynamic_weekend_pricing_enabled', '1') === '1'
+                ? (float) \App\Models\SiteSetting::get('dynamic_weekend_multiplier', '1.15')
+                : 1.0;
 
             $period = CarbonPeriod::create($startDate, $endDate);
             $totalRateSum = 0.0;
@@ -105,11 +109,15 @@ class AdminRoomAvailabilityController extends Controller
                 $override = $overrides->get($dateStr);
                 $isBlocked = $override && ($override->is_blocked || $override->status === 'blocked');
                 
-                // Count bookings on this specific day
+                // A stay occupies the night of check-in up to, not including, the check-out date.
+                // Dates are compared as dates (the columns are date objects, $dateStr is text).
                 $dayBookings = $bookings->filter(function ($b) use ($dateStr) {
-                    return $b->check_in <= $dateStr && $b->check_out > $dateStr;
+                    return $b->check_in && $b->check_out
+                        && $b->check_in->toDateString() <= $dateStr
+                        && $b->check_out->toDateString() > $dateStr;
                 });
-                $bookedCount = $dayBookings->count();
+                // One reservation can take several rooms of this type.
+                $bookedCount = (int) $dayBookings->sum(fn ($b) => max(1, (int) $b->rooms_count));
 
                 // Dynamic pricing breakdown
                 $dayPrice = $baseRate;
@@ -119,12 +127,12 @@ class AdminRoomAvailabilityController extends Controller
                     $dayPrice = (float) $override->price;
                     $pricingNote = 'Custom Override';
                     $customCount++;
-                } elseif ($isWeekend) {
-                    $dayPrice = round($baseRate * 1.15, 2);
-                    $pricingNote = 'Weekend Surge (+15%)';
+                } elseif ($isWeekend && $weekendMultiplier > 1.0) {
+                    $dayPrice = round($baseRate * $weekendMultiplier, 2);
+                    $pricingNote = 'Weekend Surge (+' . round(($weekendMultiplier - 1.0) * 100) . '%)';
                 }
 
-                $availableUnits = $isBlocked ? 0 : max(0, $capacity - $bookedCount);
+                $availableUnits = $isBlocked ? 0 : (int) ($freeByNight[$dateStr] ?? max(0, $capacity - $bookedCount));
                 if ($isBlocked) $blockedCount++;
 
                 $totalRateSum += $dayPrice;

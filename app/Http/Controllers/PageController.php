@@ -313,7 +313,7 @@ class PageController extends Controller
         $userBookings = $user
             ? Booking::where(fn ($q) => $this->ownedBy($q, $user, 'guest_email'))
                 ->whereIn('status', ['pending', 'confirmed'])
-                ->whereDate('check_out', '>=', now()->toDateString())
+                ->whereDate('check_out', '>=', site_today())
                 ->with('property:id,name,city,primary_image,slug')
                 ->orderBy('check_in')
                 ->limit(50)
@@ -679,7 +679,7 @@ class PageController extends Controller
 
             $pendingBookings = Booking::where('user_id', $user->id)
                 ->whereIn('status', ['confirmed', 'completed'])
-                ->whereDate('check_in', '<=', now()->toDateString())
+                ->whereDate('check_in', '<=', site_today())
                 ->whereNotIn('property_id', $reviewed)
                 ->whereHas('property')
                 ->with('property:id,name,city,primary_image,slug')

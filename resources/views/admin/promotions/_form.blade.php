@@ -116,10 +116,13 @@
                 <div class="col-md-4">
                     <label class="form-label" style="font-size:12.5px; font-weight:600; color:#1e293b; margin-bottom:5px;">Gradient End Color</label>
                     <div class="d-flex gap-2 align-items-center">
+                        {{-- A saved promotion with no end colour is a solid card: the text box stays empty and
+                             nothing is sent for the picker (a colour picker can never be empty by itself). --}}
+                        @php $pbEndColour = old('bg_color_end', $promotion ? (string) $promotion->bg_color_end : '#096dd9'); @endphp
                         <input type="color" name="bg_color_end" class="form-control form-control-color"
-                            value="{{ old('bg_color_end', $promotion?->bg_color_end ?? '#096dd9') }}" style="height:38px; width:45px; border-radius:4px; cursor:pointer;">
-                        <input type="text" class="form-control"
-                            value="{{ old('bg_color_end', $promotion?->bg_color_end ?? '#096dd9') }}" oninput="document.querySelector('[name=bg_color_end]').value=this.value" style="font-size:12.5px; border-radius:4px; height:38px; padding:0 10px;">
+                            value="{{ $pbEndColour !== '' ? $pbEndColour : old('bg_color', $promotion?->bg_color ?? '#1890ff') }}" style="height:38px; width:45px; border-radius:4px; cursor:pointer;">
+                        <input type="text" id="bg_color_end_hex" class="form-control"
+                            value="{{ $pbEndColour }}" oninput="if (this.value.trim() !== '') document.querySelector('[name=bg_color_end]').value=this.value" style="font-size:12.5px; border-radius:4px; height:38px; padding:0 10px;">
                     </div>
                     <small class="text-muted" style="font-size:11px; margin-top:3px; display:block;">Leave empty for solid color</small>
                 </div>
@@ -221,6 +224,8 @@
 
             <div class="p-3 bg-light border d-flex flex-column gap-2.5 mt-3" style="border-radius:4px;">
                 <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+                    {{-- An unticked box sends nothing; the 0 makes "switched off" reach the server. --}}
+                    <input type="hidden" name="is_active" value="0">
                     <input class="form-check-input" type="checkbox" name="is_active" value="1" id="is_active"
                         {{ old('is_active', $promotion?->is_active ?? true) ? 'checked' : '' }} style="cursor:pointer; margin-top:0;">
                     <label class="form-check-label fw-bold text-dark mb-0" for="is_active" style="font-size:12.5px; cursor:pointer;">
@@ -228,6 +233,7 @@
                     </label>
                 </div>
                 <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+                    <input type="hidden" name="is_featured" value="0">
                     <input class="form-check-input" type="checkbox" name="is_featured" value="1" id="is_featured"
                         {{ old('is_featured', $promotion?->is_featured ?? false) ? 'checked' : '' }} style="cursor:pointer; margin-top:0;">
                     <label class="form-check-label fw-bold text-warning mb-0" for="is_featured" style="font-size:12.5px; cursor:pointer;">
@@ -285,7 +291,8 @@ function updatePreview() {
     const preview = document.getElementById('promoPreview');
     if (!preview) return;
     const bg = inputs.bg_color?.value || '#1890ff';
-    const bgEnd = inputs.bg_color_end?.value;
+    const endHex = document.getElementById('bg_color_end_hex');
+    const bgEnd = endHex && endHex.value.trim() === '' ? '' : inputs.bg_color_end?.value;
     const tc = inputs.text_color?.value || '#fff';
     const bb = inputs.badge_bg?.value || '#f5c518';
 
@@ -304,9 +311,33 @@ function updatePreview() {
 Object.values(inputs).forEach(i => i?.addEventListener('input', updatePreview));
 document.addEventListener('DOMContentLoaded', updatePreview);
 
+// Each colour has a picker and a text box: keep the text box in step with the picker.
+['bg_color', 'bg_color_end', 'text_color', 'badge_bg'].forEach(name => {
+    const picker = inputs[name];
+    const text = picker?.parentElement?.querySelector('input[type=text]');
+    if (picker && text) picker.addEventListener('input', () => { text.value = picker.value; });
+});
+(function () {
+    const endHex = document.getElementById('bg_color_end_hex');
+    if (!endHex) return;
+    endHex.addEventListener('input', updatePreview);
+    // Empty end colour = solid card: send an empty value instead of the picker's colour.
+    endHex.form?.addEventListener('submit', () => {
+        if (endHex.value.trim() !== '' || !inputs.bg_color_end) return;
+        inputs.bg_color_end.disabled = true;
+        const empty = document.createElement('input');
+        empty.type = 'hidden'; empty.name = 'bg_color_end'; empty.value = '';
+        endHex.form.appendChild(empty);
+    });
+})();
+
 function applyPreset(start, end) {
     if (inputs.bg_color) inputs.bg_color.value = start;
     if (inputs.bg_color_end) inputs.bg_color_end.value = end;
+    ['bg_color', 'bg_color_end'].forEach(name => {
+        const text = inputs[name]?.parentElement?.querySelector('input[type=text]');
+        if (text) text.value = inputs[name].value;
+    });
     updatePreview();
 }
 </script>

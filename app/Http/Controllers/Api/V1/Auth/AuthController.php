@@ -29,6 +29,10 @@ class AuthController extends Controller
             ], 403);
         }
 
+        if (! registrations_open()) {
+            return response()->json(['success' => false, 'message' => registrations_closed_message()], 403);
+        }
+
         $validator = Validator::make($request->all(), [
             'name'     => 'required|string|max:100',
             'email'    => 'required|email|unique:users,email',

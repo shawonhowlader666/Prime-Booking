@@ -54,6 +54,53 @@ if (!function_exists('per_page')) {
     }
 }
 
+if (!function_exists('filter_date')) {
+    /**
+     * A date typed into a list filter (?from=…), as Y-m-d, or null when it is missing or
+     * not a date. A filter is a convenience: a mistyped or tampered value means
+     * "no filter", never an error page.
+     */
+    function filter_date(string $key): ?string
+    {
+        $value = request()->query($key);
+        if (!is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        try {
+            return \Illuminate\Support\Carbon::parse(trim($value))->toDateString();
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+}
+
+if (!function_exists('csv_row')) {
+    /**
+     * One row for a CSV download, safe to open in Excel or Google Sheets.
+     *
+     * A cell that starts with = + - or @ is run as a formula by the spreadsheet. Guest names,
+     * hotel names and notes are typed by other people, so such a cell gets a leading
+     * apostrophe (shown as text). Plain numbers, also negative ones, are left alone.
+     *
+     * @param  array<int|string, mixed>  $cells
+     * @return array<int|string, mixed>
+     */
+    function csv_row(array $cells): array
+    {
+        return array_map(static function ($cell) {
+            if ($cell instanceof \DateTimeInterface) {
+                return $cell->format('Y-m-d H:i:s');
+            }
+            if (!is_string($cell) || $cell === '' || is_numeric($cell)) {
+                return $cell;
+            }
+
+            return preg_match('/^[=+\-@\t\r]/', $cell) ? "'" . $cell : $cell;
+        }, $cells);
+    }
+}
+
 if (!function_exists('safe_html')) {
     /**
      * Rich text entered by vendors or admins, reduced to safe formatting tags.
@@ -237,5 +284,20 @@ if (!function_exists('booking_date')) {
         } catch (\Throwable) {
             return (string) $date;
         }
+    }
+}
+
+if (!function_exists('registrations_open')) {
+    /** Admin > Settings > "Allow Public User Registrations". Accounts made by an admin are not affected. */
+    function registrations_open(): bool
+    {
+        return (string) \App\Models\SiteSetting::get('new_registrations', '1') !== '0';
+    }
+}
+
+if (!function_exists('registrations_closed_message')) {
+    function registrations_closed_message(): string
+    {
+        return 'New account registration is closed at the moment. Please contact support.';
     }
 }

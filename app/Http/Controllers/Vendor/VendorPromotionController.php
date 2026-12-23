@@ -20,7 +20,7 @@ class VendorPromotionController extends Controller
     public function index(): View
     {
         $vendorId = auth()->id();
-        $coupons = Coupon::where('vendor_id', $vendorId)->latest()->paginate(10);
+        $coupons = Coupon::where('vendor_id', $vendorId)->latest()->paginate(10)->withQueryString();
         $properties = Property::where('vendor_id', $vendorId)->get();
 
         return view('vendor.promotions.index', compact('coupons', 'properties'));
@@ -48,7 +48,7 @@ class VendorPromotionController extends Controller
             'type'           => 'required|in:percent,fixed',
             'value'          => 'required|numeric|min:1',
             'min_spend'      => 'nullable|numeric|min:0',
-            'expires_at'     => 'required|date|after:today',
+            'expires_at'     => 'required|date|after:' . site_today(),
             'property_id'    => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('properties', 'id')->where('vendor_id', auth()->id())],
         ]);
 

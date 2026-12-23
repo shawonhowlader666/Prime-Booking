@@ -22,7 +22,7 @@ class RewardManagementController extends Controller
             $query->where('status', $status);
         }
 
-        $payouts = $query->paginate(per_page(15));
+        $payouts = $query->paginate(per_page(15))->withQueryString();
 
         $stats = [
             'total_points_in_circulation' => (int) UserReward::sum('points_balance'),

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('accounts')->group(function () {
     // ── Platform Financial Administration (Admin & Super Admin Only) ──────
-    Route::middleware(['auth:sanctum', 'role:admin,super_admin'])->group(function () {
+    Route::middleware(['auth:sanctum', 'role:admin,super_admin', 'admin.section:finance'])->group(function () {
         Route::get('/overview',                   [AccountingApiController::class, 'overview'])->name('api.v1.accounts.overview');
         Route::get('/ledger',                     [AccountingApiController::class, 'ledger'])->name('api.v1.accounts.ledger');
         Route::get('/pnl',                        [AccountingApiController::class, 'pnl'])->name('api.v1.accounts.pnl');
@@ -25,7 +25,7 @@ Route::prefix('accounts')->group(function () {
     });
 
     // ── Vendor Financial & Settlement Endpoints ────────────────────────────
-    Route::middleware(['auth:sanctum', 'role:vendor,admin,super_admin'])->group(function () {
+    Route::middleware(['auth:sanctum', 'role:vendor,admin,super_admin', 'admin.section:finance'])->group(function () {
         Route::get('/vendor/statement',       [AccountingApiController::class, 'vendorStatement'])->name('api.v1.accounts.vendor.statement');
         Route::post('/vendor/payout-request', [AccountingApiController::class, 'requestPayout'])->name('api.v1.accounts.vendor.payout-request');
         Route::get('/vendor/tax-certificate', [AccountingApiController::class, 'taxCertificate'])->name('api.v1.accounts.vendor.tax-certificate');

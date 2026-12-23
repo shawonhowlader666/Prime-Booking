@@ -71,7 +71,7 @@ class TourPackageController extends Controller
     {
         $validated = $request->validate([
             'package_id'  => 'required|exists:tour_packages,id',
-            'travel_date' => 'required|date|after_or_equal:today',
+            'travel_date' => 'required|date|after_or_equal:' . site_today(),
             'guests'      => 'required|integer|min:1|max:20',
             'guest_name'  => [auth()->check() ? 'nullable' : 'required', 'string', 'min:2', 'max:100'],
             'guest_email' => [auth()->check() ? 'nullable' : 'required', 'email', 'max:100'],

@@ -37,10 +37,10 @@ class BkashPaymentService
 
         $settings = is_array($gateway?->settings) ? $gateway->settings : [];
 
-        $dbKey    = PaymentGateway::realCredential($gateway?->api_key);
-        $dbSecret = PaymentGateway::realCredential($gateway?->api_secret);
+        $dbKey    = PaymentGateway::realCredential($gateway?->credential('api_key'));
+        $dbSecret = PaymentGateway::realCredential($gateway?->credential('api_secret'));
         $dbUser   = PaymentGateway::realCredential($settings['username'] ?? $gateway?->merchant_id);
-        $dbPass   = PaymentGateway::realCredential($settings['password'] ?? '');
+        $dbPass   = PaymentGateway::realCredential($gateway?->secretSetting('password') ?? '');
         $fromVault = $dbKey !== '' && $dbSecret !== '' && $dbUser !== '' && $dbPass !== '';
 
         // Vault credentials win when complete; otherwise the BKASH_* environment values are used.

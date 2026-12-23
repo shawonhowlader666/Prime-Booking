@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Prime Booking | Hotels, Flights & Ship Cruise Booking in Bangladesh | হোটেল বুকিং বিডি')
+    <title>@yield('title', \App\Models\SiteSetting::get('seo_meta_title', '') ?: 'Prime Booking | Hotels, Flights & Ship Cruise Booking in Bangladesh | হোটেল বুকিং বিডি')
     </title>
 
     <!-- Comprehensive SEO Meta Tags (Bilingual English & Bangla for BD Market) -->
@@ -19,6 +19,26 @@
         <meta name="google-site-verification" content="{{ $siteSettings['google_search_console'] }}">
     @endif
     @yield('extra_meta')
+    {{-- Admin > Settings > SEO: tracking tags. Nothing is printed until an ID is saved; the IDs are
+         format-checked when saved and again here, because they are written into a script. --}}
+    @php
+        $pbGa    = (string) \App\Models\SiteSetting::get('google_analytics_id', '');
+        $pbGtm   = (string) \App\Models\SiteSetting::get('google_tag_manager_id', '');
+        $pbPixel = (string) \App\Models\SiteSetting::get('facebook_pixel_id', '');
+        $pbGa    = preg_match('/^G-[A-Z0-9]{4,20}$/', $pbGa) ? $pbGa : '';
+        $pbGtm   = preg_match('/^GTM-[A-Z0-9]{4,12}$/', $pbGtm) ? $pbGtm : '';
+        $pbPixel = preg_match('/^[0-9]{6,20}$/', $pbPixel) ? $pbPixel : '';
+    @endphp
+    @if($pbGtm !== '')
+        <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','{{ $pbGtm }}');</script>
+    @endif
+    @if($pbGa !== '')
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ $pbGa }}"></script>
+        <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','{{ $pbGa }}');</script>
+    @endif
+    @if($pbPixel !== '')
+        <script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','{{ $pbPixel }}');fbq('track','PageView');</script>
+    @endif
 
     <!-- Geo-Location Meta Tags for Bangladesh SEO ranking -->
     <meta name="geo.region" content="BD-13">

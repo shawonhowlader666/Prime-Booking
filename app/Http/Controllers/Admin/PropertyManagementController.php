@@ -332,20 +332,15 @@ class PropertyManagementController extends Controller
         }
 
         if ($action === 'delete') {
-            $today = now()->toDateString();
             $blocked = [];
             $canDelete = [];
 
             foreach ($ids as $id) {
-                $hasActive = Booking::where('property_id', $id)
-                    ->whereIn('status', ['confirmed', 'pending'])
-                    ->where('check_out', '>=', $today)
-                    ->exists();
-
-                if ($hasActive) {
-                    $prop = Property::find($id);
-                    $blocked[] = $prop ? $prop->name : "#{$id}";
-                } else {
+                // Same rule as the single delete: a property with reservations or ledger entries is kept.
+                $prop = Property::find($id);
+                if ($prop && $prop->deletionBlocker() !== null) {
+                    $blocked[] = $prop->name;
+                } elseif ($prop) {
                     $canDelete[] = $id;
                 }
             }
@@ -356,14 +351,14 @@ class PropertyManagementController extends Controller
             }
 
             if (!empty($blocked)) {
-                $msg = 'The following properties cannot be deleted because they have active or upcoming reservations: ' . implode(', ', $blocked);
+                $msg = 'These properties have reservations or ledger entries on record and were not deleted (deactivate them instead): ' . implode(', ', $blocked);
                 if (!empty($canDelete)) {
                     $msg .= '. (Other ' . count($canDelete) . ' properties deleted successfully).';
                 }
                 return back()->with('error', $msg);
             }
 
-            return back()->with('success', 'Selected ' . count($ids) . ' properties deleted permanently.');
+            return back()->with('success', 'Selected ' . count($canDelete) . ' properties deleted permanently.');
         }
 
         return back()->with('error', 'Invalid bulk action selected.');
@@ -376,11 +371,15 @@ class PropertyManagementController extends Controller
         // Security Guard: Prevent deleting properties with active or upcoming reservations
         $activeBookingsCount = Booking::where('property_id', $property->id)
             ->whereIn('status', ['confirmed', 'pending'])
-            ->where('check_out', '>=', now()->toDateString())
+            ->where('check_out', '>=', site_today())
             ->count();
 
         if ($activeBookingsCount > 0) {
             return back()->with('error', "Cannot delete \"{$property->name}\". There are {$activeBookingsCount} active or upcoming reservation(s) associated with this hotel. Please fulfill or reassign the reservations first.");
+        }
+
+        if ($reason = $property->deletionBlocker()) {
+            return back()->with('error', $reason);
         }
 
         $name = $property->name;

@@ -24,7 +24,7 @@ class VendorReviewController extends Controller
         $reviews = Review::whereHas('property', fn($q) => $q->where('vendor_id', $vendorId))
             ->with(['property:id,name,city,primary_image', 'user:id,name'])
             ->latest()
-            ->paginate(10);
+            ->paginate(10)->withQueryString();
 
         return view('vendor.reviews.index', compact('reviews'));
     }

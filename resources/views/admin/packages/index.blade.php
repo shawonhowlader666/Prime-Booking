@@ -154,7 +154,7 @@
                                     </li>
                                     <li><hr class="dropdown-divider my-1"></li>
                                     <li>
-                                        <form action="{{ route('admin.packages.destroy', $pkg->id) }}" method="POST" class="m-0" onsubmit="return confirm('Delete package {{ $pkg->title }}?')">
+                                        <form action="{{ route('admin.packages.destroy', $pkg->id) }}" method="POST" class="m-0" onsubmit="return confirm({{ Js::from('Delete package ' . $pkg->title . '?') }})">
                                             @csrf @method('DELETE')
                                             <button type="submit" class="dropdown-item py-1.5 px-3 text-danger">
                                                 <i class="fa-solid fa-trash me-2"></i> Delete Package

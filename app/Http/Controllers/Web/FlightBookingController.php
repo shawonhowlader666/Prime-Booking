@@ -97,7 +97,7 @@ class FlightBookingController extends Controller
             'origin'         => 'required|string|max:100',
             'destination'    => 'required|string|max:100',
             'departure_time' => 'required|string|max:30',
-            'flight_date'    => 'required|date|after_or_equal:today',
+            'flight_date'    => 'required|date|after_or_equal:' . site_today(),
             'passenger_name' => 'required|string|min:2|max:100',
             'passenger_phone'=> ['required', 'string', 'max:20', 'regex:/^\+?[0-9\s\-()]{7,20}$/'],
             'passenger_email'=> 'required|email|max:150',

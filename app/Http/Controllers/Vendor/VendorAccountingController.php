@@ -28,7 +28,7 @@ class VendorAccountingController extends Controller
         $ledgers  = AccountingLedger::where('vendor_id', $vendorId)
             ->with(['property:id,name', 'booking'])
             ->latest('id')
-            ->paginate(15);
+            ->paginate(15)->withQueryString();
 
         $recentPayouts = Payout::where('vendor_id', $vendorId)
             ->latest('id')

@@ -47,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\EnsureAccountIsActive::class,
             \App\Http\Middleware\TrackLastLogin::class,
+            \App\Http\Middleware\PublicMaintenanceMode::class,
         ]);
 
         $middleware->api(append: [

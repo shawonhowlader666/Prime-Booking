@@ -114,25 +114,18 @@ class ContentController extends Controller
         return back()->with('success', 'Banner Slide deleted successfully!');
     }
 
+    /**
+     * The old page here listed six hardcoded destinations and saved nothing.
+     * Destinations are managed in one place: Admin > Destinations.
+     */
     public function destinations()
     {
-        $destinations = \App\Models\FeaturedDestination::all();
-        return view('admin.content.destinations', compact('destinations'));
+        return redirect()->route('admin.destinations.index');
     }
 
     public function updateDestinations(Request $request)
     {
-        $dest = $request->input('destinations', []);
-        foreach ($dest as $id => $data) {
-            $item = \App\Models\FeaturedDestination::find($id);
-            if ($item) {
-                $item->update([
-                    'name'        => $data['name'] ?? $item->name,
-                    'is_featured' => isset($data['is_featured']),
-                ]);
-            }
-        }
-        Cache::flush();
-        return back()->with('success', 'Featured Tourist Destinations updated successfully in DB!');
+        return redirect()->route('admin.destinations.index')
+            ->with('error', 'Nothing was saved. Destinations are edited on this page.');
     }
 }

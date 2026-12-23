@@ -63,7 +63,7 @@ class VendorTourPackageController extends Controller
     public function index(): View
     {
         $vendorId = auth()->id();
-        $packages = TourPackage::where('vendor_id', $vendorId)->latest()->paginate(10);
+        $packages = TourPackage::where('vendor_id', $vendorId)->latest()->paginate(10)->withQueryString();
 
         return view('vendor.packages.index', compact('packages'));
     }
@@ -188,7 +188,7 @@ class VendorTourPackageController extends Controller
         // Security Guard: Prevent deleting tour packages with active or upcoming traveler bookings
         $hasActive = \App\Models\PackageBooking::where('package_id', $package->id)
             ->whereIn('status', ['confirmed', 'pending'])
-            ->where('travel_date', '>=', now()->toDateString())
+            ->where('travel_date', '>=', site_today())
             ->exists();
 
         if ($hasActive) {

@@ -252,9 +252,9 @@
                                         <li>
                                             <button type="button" class="dropdown-item py-1.5 px-3 text-dark"
                                                 data-id="{{ $u->id }}"
-                                                data-name="{{ e($u->name) }}"
-                                                data-email="{{ e($u->email) }}"
-                                                data-phone="{{ e($u->phone ?? '') }}"
+                                                data-name="{{ $u->name }}"
+                                                data-email="{{ $u->email }}"
+                                                data-phone="{{ $u->phone ?? '' }}"
                                                 data-role="{{ $u->role }}"
                                                 data-status="{{ $u->status ?? 'active' }}"
                                                 onclick="openEditUserModal(this)">
@@ -306,7 +306,7 @@
                                                 </button>
                                             </form>
                                             @else
-                                            <form action="{{ route('admin.users.ban', $u->id) }}" method="POST" class="m-0" onsubmit="return confirm('Are you sure you want to BAN user {{ addslashes($u->name) }} ({{ $u->email }})?')">
+                                            <form action="{{ route('admin.users.ban', $u->id) }}" method="POST" class="m-0" onsubmit="return confirm({{ Js::from('Are you sure you want to BAN user ' . $u->name . ' (' . $u->email . ')?') }})">
                                                 @csrf
                                                 <button type="submit" class="dropdown-item py-1.5 px-3 text-danger fw-bold">
                                                     <i class="fa-solid fa-ban me-2"></i> Ban &amp; Block Account
@@ -373,7 +373,10 @@
                             <select name="role" class="form-select" style="font-size:13px; height:38px; border-radius:4px;">
                                 <option value="customer">Guest / Customer</option>
                                 <option value="vendor">Vendor Partner</option>
-                                <option value="admin">Administrator</option>
+                                {{-- Only a super admin may create staff accounts; others were offered the choice and then refused. --}}
+                                @if(auth()->user()->isSuperAdmin())
+                                    <option value="admin">Administrator</option>
+                                @endif
                             </select>
                         </div>
                         <div class="col-6">
@@ -423,6 +426,10 @@
                                 <option value="customer">Guest / Customer</option>
                                 <option value="vendor">Vendor Partner</option>
                                 <option value="admin">Administrator</option>
+                                {{-- Without this choice a super admin's row opened with a blank role, and saving forced a demotion. --}}
+                                @if(auth()->user()->isSuperAdmin())
+                                    <option value="super_admin">Super Administrator</option>
+                                @endif
                             </select>
                         </div>
                     </div>

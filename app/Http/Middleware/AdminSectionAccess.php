@@ -11,12 +11,23 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Keeps an administrator whose access was limited to some panel sections out of the others.
- * Runs after the role check, on every /admin route.
+ * Runs after the role check, on every /admin route; with a section name, on routes elsewhere.
  */
 class AdminSectionAccess
 {
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, ?string $section = null): Response
     {
+        // "admin.section:finance" — a route outside /admin that needs one named section.
+        // Non-admin accounts pass through: their own role rules apply.
+        if ($section !== null) {
+            $user = $request->user();
+            if ($user && in_array($user->role, ['admin', 'super_admin'], true) && ! AdminAccess::holds($user, $section)) {
+                return response()->json(['success' => false, 'message' => 'Your account does not have access to this section.'], 403);
+            }
+
+            return $next($request);
+        }
+
         $segment = (string) $request->segment(2);
 
         if ($segment !== '' && ! AdminAccess::canOpenPath($request->user(), $segment)) {

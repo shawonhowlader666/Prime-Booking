@@ -81,6 +81,12 @@ class NotificationService
     public function sendBookingCancellation(Booking $booking): array
     {
         $results = ['sms_guest' => false, 'sms_vendor' => false];
+
+        // Admin > Settings > SMS > "SMS on cancellation"
+        if (SiteSetting::get('sms_on_cancelled', '1') !== '1') {
+            return $results;
+        }
+
         $msg = "Dear {$booking->guest_name}, your booking #{$booking->booking_reference} for {$booking->property?->name} has been CANCELLED. For refunds or inquiries, please contact PRIME BOOKING support.";
         
         if (!empty($booking->guest_phone)) {

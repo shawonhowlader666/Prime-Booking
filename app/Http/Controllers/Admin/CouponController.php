@@ -10,7 +10,7 @@ class CouponController extends Controller
 {
     public function index()
     {
-        $coupons = Coupon::latest()->paginate(per_page(20));
+        $coupons = Coupon::latest()->paginate(per_page(20))->withQueryString();
 
         return view('admin.coupons.index', compact('coupons'));
     }
@@ -73,11 +73,10 @@ class CouponController extends Controller
 
     public function toggle($id)
     {
-        try {
-            $coupon = Coupon::findOrFail($id);
-            $coupon->update(['status' => $coupon->status === 'active' ? 'inactive' : 'active']);
-        } catch (\Exception $e) {}
-        return back()->with('success', 'Coupon status toggled.');
+        $coupon = Coupon::findOrFail($id);
+        $coupon->update(['status' => $coupon->status === 'active' ? 'inactive' : 'active']);
+
+        return back()->with('success', 'Coupon "' . $coupon->code . '" is now ' . $coupon->status . '.');
     }
 
     public function destroy($id)

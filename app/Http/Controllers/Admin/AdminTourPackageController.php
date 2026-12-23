@@ -21,7 +21,7 @@ class AdminTourPackageController extends Controller
      */
     public function index(): View
     {
-        $packages = TourPackage::with('vendor')->latest()->paginate(per_page(15));
+        $packages = TourPackage::with('vendor')->latest()->paginate(per_page(15))->withQueryString();
         $totalCount = TourPackage::count();
         $activeCount = TourPackage::where('status', 'active')->count();
 
@@ -34,7 +34,7 @@ class AdminTourPackageController extends Controller
      */
     public function bookings(): View
     {
-        $bookings = \App\Models\PackageBooking::with('package', 'user')->latest()->paginate(per_page(20));
+        $bookings = \App\Models\PackageBooking::with('package', 'user')->latest()->paginate(per_page(20))->withQueryString();
         return view('admin.packages.bookings', compact('bookings'));
     }
 
@@ -82,7 +82,7 @@ class AdminTourPackageController extends Controller
         // Security Guard: Prevent deleting tour packages with active or upcoming traveler bookings
         $hasActive = \App\Models\PackageBooking::where('package_id', $package->id)
             ->whereIn('status', ['confirmed', 'pending'])
-            ->where('travel_date', '>=', now()->toDateString())
+            ->where('travel_date', '>=', site_today())
             ->exists();
 
         if ($hasActive) {

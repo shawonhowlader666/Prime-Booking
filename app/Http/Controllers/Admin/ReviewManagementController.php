@@ -37,7 +37,7 @@ class ReviewManagementController extends Controller
             'total'    => Review::count(),
             'approved' => Review::where('status', 'approved')->count(),
             'pending'  => Review::where('status', 'pending')->orWhereNull('status')->count(),
-            'avg'      => round((float) (Review::avg('rating') ?: 4.8), 1),
+            'avg'      => ($avg = Review::avg('rating')) !== null ? round((float) $avg, 1) : null,
         ];
 
         return view('admin.reviews.index', compact('reviews', 'stats'));
@@ -45,24 +45,21 @@ class ReviewManagementController extends Controller
 
     public function toggleStatus(Request $request, $id)
     {
-        try {
-            $review = Review::findOrFail($id);
-            $newStatus = $review->status === 'approved' ? 'pending' : 'approved';
-            $review->update(['status' => $newStatus]);
-            Review::syncPropertyRating($review->property_id);
-        } catch (\Exception $e) {}
+        // No catch-all here: a failure must not be reported to the admin as a success.
+        $review = Review::findOrFail($id);
+        $newStatus = $review->status === 'approved' ? 'pending' : 'approved';
+        $review->update(['status' => $newStatus]);
+        Review::syncPropertyRating($review->property_id);
 
         return back()->with('success', 'Review status updated successfully and property rating synchronized.');
     }
 
     public function destroy($id)
     {
-        try {
-            $review = Review::findOrFail($id);
-            $propertyId = $review->property_id;
-            $review->delete();
-            Review::syncPropertyRating($propertyId);
-        } catch (\Exception $e) {}
+        $review = Review::findOrFail($id);
+        $propertyId = $review->property_id;
+        $review->delete();
+        Review::syncPropertyRating($propertyId);
         return back()->with('success', 'Review deleted successfully and property rating recalculated.');
     }
 }

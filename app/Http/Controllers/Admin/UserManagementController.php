@@ -27,7 +27,10 @@ class UserManagementController extends Controller
         $query = User::with(['bookings:id,user_id,total_price', 'socialAccounts'])->withCount(['bookings','properties'])->latest();
 
         if ($role = $request->role and $role !== 'all') {
-            $query->where('role', $role);
+            // "Admins" lists every staff account, the same accounts its counter card counts.
+            $role === 'admin'
+                ? $query->whereIn('role', ['admin', 'super_admin'])
+                : $query->where('role', $role);
         }
         if ($status = $request->status and $status !== 'all') {
             match ($status) {
@@ -67,7 +70,7 @@ class UserManagementController extends Controller
         $bookings = Booking::with('property:id,name,city,primary_image')
             ->where('user_id', $id)
             ->latest()
-            ->paginate(per_page(10));
+            ->paginate(per_page(10))->withQueryString();
         $properties = Property::where('vendor_id', $id)->withCount('rooms')->latest()->get();
         $vendor360  = $user->isVendor() || $properties->isNotEmpty() ? $this->vendorOverview($user) : null;
 
@@ -243,6 +246,13 @@ class UserManagementController extends Controller
             'password' => ['nullable', 'string', Password::defaults()],
         ]);
 
+        // A new e-mail or password hands the account to whoever sets it. That is the same power as
+        // "sign in as this user", which only a super admin has, so it follows the same rule.
+        $takesOverLogin = $request->filled('password') || strcasecmp((string) $request->input('email'), (string) $user->email) !== 0;
+        if ($takesOverLogin && ! auth()->user()->isSuperAdmin() && auth()->id() !== $user->id) {
+            return back()->withInput($request->except('password'))->with('error', 'Only a Super Admin can change another account\'s e-mail or password. Ask the user to use "Forgot password", or ask a Super Admin.');
+        }
+
         $statusChanges = $request->input('status') !== $user->status;
         if ($statusChanges && ! $this->moderation->canModerate(auth()->user(), $user)) {
             return back()->withInput()->with('error', 'You are not allowed to change the status of this account.');
@@ -259,10 +269,24 @@ class UserManagementController extends Controller
         }
         $roleChanged = $roleToSet !== $user->role;
 
-        DB::transaction(function () use ($request, $user, $roleToSet): void {
+        // The same rules as the "Update User Role" button: nobody takes their own super-admin
+        // role away, and the panel is never left without a super admin.
+        if ($roleChanged && $user->isSuperAdmin()) {
+            if ($user->id === auth()->id()) {
+                return back()->withInput()->with('error', 'You cannot remove your own Super Admin role. Another Super Admin has to do it.');
+            }
+            if (! User::where('role', 'super_admin')->whereKeyNot($user->id)->where('status', 'active')->exists()) {
+                return back()->withInput()->with('error', 'This is the only active Super Admin. Make another account Super Admin first.');
+            }
+        }
+
+        $oldEmail        = $user->email;
+        $passwordChanged = $request->filled('password');
+
+        DB::transaction(function () use ($request, $user, $roleToSet, $passwordChanged): void {
             $user->update($request->only(['name', 'email', 'phone']) + ['role' => $roleToSet]);
 
-            if ($request->filled('password')) {
+            if ($passwordChanged) {
                 $user->update(['password' => Hash::make($request->password)]);
             }
         });
@@ -276,7 +300,15 @@ class UserManagementController extends Controller
             $this->moderation->applyStatus($user, $request->input('status'), auth()->user(), $request->ip());
         }
 
-        $this->log('updated', $user, "Updated user profile: {$user->email}");
+        // What was changed is written down: a new sign-in e-mail or password set by staff
+        // gives access to the account, so the log must show who did it.
+        $changes = array_filter([
+            $user->email !== $oldEmail ? "sign-in e-mail {$oldEmail} → {$user->email}" : null,
+            $passwordChanged ? 'password reset by staff' : null,
+            $roleChanged ? "role → {$roleToSet}" : null,
+            $statusChanges ? 'status → ' . $request->input('status') : null,
+        ]);
+        $this->log('updated', $user, "Updated user profile: {$user->email}" . ($changes ? ' (' . implode('; ', $changes) . ')' : ''));
 
         return back()->with('success', "User \"{$user->name}\" updated successfully.");
     }

@@ -43,6 +43,21 @@ class AdminAccess
         return (array) config('admin-sections', []);
     }
 
+    /**
+     * Is this an administrator who holds the given section (config/admin-sections.php key)?
+     * For admin powers used outside /admin/... URLs (the finance API, vendor-side tools).
+     */
+    public static function holds(?User $user, string $section): bool
+    {
+        if (! $user || ! in_array($user->role, ['admin', 'super_admin'], true)) {
+            return false;
+        }
+
+        $limit = self::limitOf($user);
+
+        return $limit === null || in_array($section, $limit, true);
+    }
+
     /** May this account open /admin/{segment}/... ? */
     public static function canOpenPath(?User $user, string $segment): bool
     {

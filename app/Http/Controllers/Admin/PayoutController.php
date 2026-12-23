@@ -19,31 +19,59 @@ class PayoutController extends Controller
         }
 
         if ($request->filled('start_date')) {
-            $query->whereDate('created_at', '>=', $request->start_date);
+            $query->whereDate('created_at', '>=', filter_date('start_date') ?? '0001-01-01');
         }
 
         if ($request->filled('end_date')) {
-            $query->whereDate('created_at', '<=', $request->end_date);
+            $query->whereDate('created_at', '<=', filter_date('end_date') ?? '9999-12-31');
         }
 
         $payouts = $query->paginate(per_page(15))->withQueryString();
 
-        return view('admin.payouts.index', compact('payouts'));
+        // Whoever owns a hotel can be paid: vendors, and staff accounts that run platform hotels.
+        $payees = User::where(fn ($q) => $q->where('role', 'vendor')->orWhereHas('properties'))
+            ->orderBy('name')->get(['id', 'name', 'email']);
+
+        return view('admin.payouts.index', compact('payouts', 'payees'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'vendor_id'        => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('users', 'id')->where('role', 'vendor')],
-            'vendor_name'      => 'required|string|max:255',
+            // A payout always belongs to an account. Without one it was never taken off anybody's
+            // balance, so the same money could be asked for and paid again.
+            'vendor_id'        => 'required|integer|exists:users,id',
             'amount'           => 'required|numeric|min:1|max:99999999',
             'payment_method'   => 'required|string|max:100',
             'account_details'  => 'required|string|max:255',
             'reference_number' => 'nullable|string|max:100',
             'notes'            => 'nullable|string|max:2000',
-        ]);
+        ], [], ['vendor_id' => 'vendor']);
 
-        Payout::create($validated + ['status' => 'pending']);
+        $accounting = app(\App\Services\AccountingService::class);
+
+        $error = DB::transaction(function () use ($validated, $accounting): ?string {
+            // Lock the payee so two payouts recorded together cannot both pass the balance check.
+            $payee = User::whereKey($validated['vendor_id'])->lockForUpdate()->first();
+            if (! $payee || ! ($payee->role === 'vendor' || $payee->properties()->exists())) {
+                return 'Choose an account that owns at least one property.';
+            }
+
+            $available = (float) $accounting->getSingleVendorAccounting((int) $payee->id)['withdrawable_balance'];
+            if ((float) $validated['amount'] > $available) {
+                return "\"{$payee->name}\" can be paid at most ৳" . number_format($available, 2)
+                    . ' now (earnings of finished stays, less payouts already paid or waiting). Requested: ৳'
+                    . number_format((float) $validated['amount'], 2) . '.';
+            }
+
+            Payout::create($validated + ['vendor_name' => $payee->name, 'status' => 'pending']);
+
+            return null;
+        });
+
+        if ($error !== null) {
+            return back()->withInput()->with('error', $error);
+        }
 
         return back()->with('success', 'Direct Vendor Payout request recorded successfully!');
     }
@@ -65,6 +93,16 @@ class PayoutController extends Controller
 
         $payout = Payout::findOrFail($id);
         $oldStatus = $payout->status;
+
+        // The transfer reference becomes the ledger entry's number, and that number is unique.
+        // A reference that is already in the ledger means this transfer was recorded before.
+        $reference = trim((string) $request->reference_number);
+        if ($request->status === 'paid' && (
+            \App\Models\AccountingLedger::where('txn_reference', $reference)->exists()
+            || Payout::where('reference_number', $reference)->where('status', 'paid')->whereKeyNot($payout->id)->exists()
+        )) {
+            return back()->withInput()->with('error', "Reference \"{$reference}\" is already recorded for another transaction. Enter this transfer's own reference number.");
+        }
 
         // A payout is settled exactly once. Re-opening a paid or rejected payout would let the
         // same money be recorded in the ledger twice.
@@ -97,11 +135,11 @@ class PayoutController extends Controller
             $updateData['processed_at'] = now();
         }
 
-        DB::transaction(function () use ($payout, $updateData, $request, $oldStatus) {
+        $settled = DB::transaction(function () use ($payout, $updateData, $request, $oldStatus) {
             // Re-read under a lock so two admins clicking "paid" together settle it once.
             $locked = Payout::whereKey($payout->id)->lockForUpdate()->first();
             if (!$locked || $locked->status !== 'pending') {
-                return;
+                return false;
             }
             $payout->update($updateData);
 
@@ -121,7 +159,13 @@ class PayoutController extends Controller
                     'notes'             => "Account: {$payout->account_details} | Ref: " . ($request->reference_number ?? $payout->reference_number),
                 ]);
             }
+
+            return true;
         });
+
+        if (! $settled) {
+            return back()->with('error', "Payout #{$payout->id} was already settled by someone else a moment ago. Nothing was changed.");
+        }
 
         return back()->with('success', "Payout #{$payout->id} status updated to " . strtoupper($request->status) . " and ledger synced successfully!");
     }

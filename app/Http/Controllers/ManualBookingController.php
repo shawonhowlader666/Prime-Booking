@@ -96,7 +96,7 @@ class ManualBookingController extends Controller
         return [
             'property_id' => 'required|integer',
             'room_id'     => 'required|integer',
-            'check_in'    => 'required|date|after_or_equal:today',
+            'check_in'    => 'required|date|after_or_equal:' . site_today(),
             'check_out'   => 'required|date|after:check_in',
             'guests'      => 'required|integer|min:1|max:40',
             'rooms'       => 'nullable|integer|min:1|max:' . BookingPriceCalculator::MAX_ROOMS_PER_BOOKING,

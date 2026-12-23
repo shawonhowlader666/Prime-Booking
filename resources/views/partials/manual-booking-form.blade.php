@@ -31,11 +31,11 @@
         </div>
         <div class="col-6 col-md-3">
             <label class="form-label" style="{{ $pbLabel }}">Check-in</label>
-            <input type="date" name="check_in" value="{{ old('check_in', now()->toDateString()) }}" min="{{ now()->toDateString() }}" class="form-control form-control-sm" style="height:36px; font-size:13px;" required>
+            <input type="date" name="check_in" value="{{ old('check_in', site_today()) }}" min="{{ site_today() }}" class="form-control form-control-sm" style="height:36px; font-size:13px;" required>
         </div>
         <div class="col-6 col-md-3">
             <label class="form-label" style="{{ $pbLabel }}">Check-out</label>
-            <input type="date" name="check_out" value="{{ old('check_out', now()->addDay()->toDateString()) }}" min="{{ now()->addDay()->toDateString() }}" class="form-control form-control-sm" style="height:36px; font-size:13px;" required>
+            <input type="date" name="check_out" value="{{ old('check_out', site_today(1)) }}" min="{{ site_today(1) }}" class="form-control form-control-sm" style="height:36px; font-size:13px;" required>
         </div>
         <div class="col-6 col-md-3">
             <label class="form-label" style="{{ $pbLabel }}">Rooms</label>

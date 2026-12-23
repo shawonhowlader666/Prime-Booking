@@ -2522,6 +2522,17 @@
                     @endif
                 </div>
             @endif
+            {{-- The same for a success message: some pages (blog, e-mail templates, rewards) never printed it,
+                 so a save gave no sign that it worked. --}}
+            @php
+                $pbFlashSuccess = session('success');
+                $pbShowSuccess  = is_string($pbFlashSuccess) && $pbFlashSuccess !== '' && ! str_contains($pbPageContent, e($pbFlashSuccess));
+            @endphp
+            @if($pbShowSuccess)
+                <div class="alert alert-success mb-0" role="status" style="margin:12px 16px 0; border-radius:4px; font-size:13px;">
+                    <i class="fa-solid fa-circle-check me-1"></i> {{ $pbFlashSuccess }}
+                </div>
+            @endif
             {!! $pbPageContent !!}
         </main>
 
@@ -3068,6 +3079,23 @@
 
     <script src="{{ asset('js/pb-table-standard.js') }}?v={{ @filemtime(public_path('js/pb-table-standard.js')) }}"></script>
     <script src="{{ asset('js/panel-google-theme.js') }}?v={{ @filemtime(public_path('js/panel-google-theme.js')) }}"></script>
+    {{-- A second click on Save while the first request is still running must not send the form again
+         (it recorded payouts, ledger entries and bookings twice). Forms sent by script are left alone. --}}
+    <script>
+    (function () {
+        document.addEventListener('submit', function (e) {
+            var form = e.target;
+            if (!form || form.tagName !== 'FORM' || (form.method || '').toLowerCase() !== 'post') return;
+            if (e.defaultPrevented || form.target === '_blank') return;
+            if (form.dataset.pbSubmitting === '1') { e.preventDefault(); return; }
+            form.dataset.pbSubmitting = '1';
+            setTimeout(function () { form.dataset.pbSubmitting = ''; }, 10000);
+        });
+        window.addEventListener('pageshow', function () {
+            document.querySelectorAll('form[data-pb-submitting]').forEach(function (f) { f.dataset.pbSubmitting = ''; });
+        });
+    })();
+    </script>
     @yield('scripts')
     @stack('scripts')
 <script src="{{ asset('js/a11y-clickables.js') }}" defer></script>

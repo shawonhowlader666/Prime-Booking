@@ -106,11 +106,11 @@ class PlatformOperationsController extends Controller
                       ->orWhere('guest_name', 'like', "%{$search}%"));
             });
         }
-        if ($request->filled('from')) {
-            $query->whereDate('created_at', '>=', $request->date('from'));
+        if ($from = filter_date('from')) {
+            $query->whereDate('created_at', '>=', $from);
         }
-        if ($request->filled('to')) {
-            $query->whereDate('created_at', '<=', $request->date('to'));
+        if ($to = filter_date('to')) {
+            $query->whereDate('created_at', '<=', $to);
         }
 
         $transactions = $query->paginate(per_page(25))->withQueryString();

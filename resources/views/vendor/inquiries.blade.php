@@ -98,8 +98,8 @@
                             <button type="button" 
                                     class="btn btn-sm btn-primary fw-bold text-white d-inline-flex align-items-center gap-1" 
                                     data-id="{{ $inq->id }}" 
-                                    data-name="{{ e($inq->name) }}" 
-                                    data-message="{{ e($inq->message) }}" 
+                                    data-name="{{ $inq->name }}" 
+                                    data-message="{{ $inq->message }}" 
                                     onclick="openReplyModal(this)" 
                                     style="font-size:11.5px; height:28px; border-radius:4px; background-color:var(--primary); border:none;">
                                 <i class="fa-solid fa-reply"></i> Reply

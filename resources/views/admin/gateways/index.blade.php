@@ -5,7 +5,7 @@
 <div class="d-flex align-items-center justify-content-between mb-3">
     <div>
         <h1 style="font-size:19px;font-weight:700;margin:0;">Payment Gateways &amp; API Vault</h1>
-        <p style="font-size:12px;color:#8c8c8c;margin:0;">Configure credentials, sandbox/live modes, and webhook listeners for bKash, Nagad, SSLCommerz, Stripe</p>
+        <p style="font-size:12px;color:#8c8c8c;margin:0;">Credentials and sandbox/live mode of each payment gateway. Saved keys are never shown again; leave a box blank to keep its value.</p>
     </div>
 </div>
 
@@ -51,12 +51,28 @@
                 </div>
                 <div class="mb-2">
                     <label class="form-label small fw-bold">API App Key / Public Key</label>
-                    <input type="text" name="api_key" class="form-control form-control-sm font-monospace" value="{{ $gw->api_key }}">
+                    {{-- Saved keys are never printed into the page. Blank = keep the saved one. --}}
+                    <input type="text" name="api_key" class="form-control form-control-sm font-monospace" value="" autocomplete="off"
+                           placeholder="{{ $gw->credentialUnreadable('api_key') ? 'Saved key cannot be read — enter it again' : ($gw->hasStoredCredential('api_key') ? 'Saved — leave blank to keep' : 'Not set') }}">
                 </div>
                 <div class="mb-2">
                     <label class="form-label small fw-bold">API Secret / Store Password</label>
-                    <input type="password" name="api_secret" class="form-control form-control-sm font-monospace" value="{{ $gw->api_secret }}">
+                    <input type="password" name="api_secret" class="form-control form-control-sm font-monospace" value="" autocomplete="new-password"
+                           placeholder="{{ $gw->credentialUnreadable('api_secret') ? 'Saved secret cannot be read — enter it again' : ($gw->hasStoredCredential('api_secret') ? 'Saved — leave blank to keep' : 'Not set') }}">
                 </div>
+                @if($gw->gateway_code === 'bkash')
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">bKash Merchant Username</label>
+                    <input type="text" name="bkash_username" class="form-control form-control-sm font-monospace" autocomplete="off"
+                           value="{{ old('bkash_username', is_array($gw->settings) ? ($gw->settings['username'] ?? '') : '') }}">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">bKash Merchant Password</label>
+                    <input type="password" name="bkash_password" class="form-control form-control-sm font-monospace" value="" autocomplete="new-password"
+                           placeholder="{{ $gw->secretSetting('password') !== '' ? 'Saved — leave blank to keep' : 'Not set' }}">
+                    <small class="text-muted" style="font-size:11px;">bKash needs all four: app key, app secret, username and password. Until all are saved, the values of the server configuration are used.</small>
+                </div>
+                @endif
 
                 <div class="d-flex align-items-center justify-content-between mt-3 pt-2 border-top">
                     <div class="form-check form-switch">

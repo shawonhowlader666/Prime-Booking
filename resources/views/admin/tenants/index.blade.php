@@ -189,7 +189,7 @@
                                             </form>
                                         </li>
                                         <li>
-                                            <form action="{{ route('admin.tenants.destroy', $tenant->id) }}" method="POST" class="m-0" onsubmit="return confirm('Delete tenant {{ $tenant->name }} permanently?');">
+                                            <form action="{{ route('admin.tenants.destroy', $tenant->id) }}" method="POST" class="m-0" onsubmit="return confirm({{ Js::from('Delete tenant ' . $tenant->name . ' permanently?') }});">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="dropdown-item py-1.5 px-3 text-danger">

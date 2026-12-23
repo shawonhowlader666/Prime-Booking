@@ -381,7 +381,7 @@
             <div class="data-table-card mb-3">
                 <div class="data-table-card-header"><h6>Support Access</h6></div>
                 <div style="padding:16px;">
-                    <form action="{{ route('admin.users.impersonate', $user->id) }}" method="POST" onsubmit="return confirm('Sign in as {{ e($user->name) }}? Every step is logged.')">@csrf
+                    <form action="{{ route('admin.users.impersonate', $user->id) }}" method="POST" onsubmit="return confirm({{ Js::from('Sign in as ' . $user->name . '? Every step is logged.') }})">@csrf
                         <button type="submit" class="btn-add-primary w-100" style="justify-content:center; padding:8px;">
                             Sign in as {{ $user->isVendor() ? 'this vendor' : 'this user' }} <i class="fa-solid fa-user-secret ms-1"></i>
                         </button>

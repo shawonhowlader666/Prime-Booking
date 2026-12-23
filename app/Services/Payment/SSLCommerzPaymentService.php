@@ -34,7 +34,7 @@ class SSLCommerzPaymentService
         }
 
         $dbStoreId  = PaymentGateway::realCredential($gateway?->merchant_id);
-        $dbPassword = PaymentGateway::realCredential($gateway?->api_secret);
+        $dbPassword = PaymentGateway::realCredential($gateway?->credential('api_secret'));
         $fromVault  = $dbStoreId !== '' && $dbPassword !== '';
 
         // Vault credentials win when present; otherwise the SSLCZ_* environment values are used.

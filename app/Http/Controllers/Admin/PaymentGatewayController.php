@@ -41,17 +41,38 @@ class PaymentGatewayController extends Controller
             'api_secret'  => 'nullable|string|max:500',
             'is_sandbox'  => 'nullable|boolean',
             'is_active'   => 'nullable|boolean',
+            // bKash signs in with a merchant username and password besides the app key and secret.
+            'bkash_username' => 'nullable|string|max:255',
+            'bkash_password' => 'nullable|string|max:255',
         ]);
 
-        $gateway->update([
+        $changes = [
             'name'        => $validated['name'],
             'merchant_id' => $validated['merchant_id'] ?? null,
-            // Secret fields are not echoed back into the form; a blank value means "unchanged".
-            'api_key'     => filled($validated['api_key'] ?? null) ? $validated['api_key'] : $gateway->api_key,
-            'api_secret'  => filled($validated['api_secret'] ?? null) ? $validated['api_secret'] : $gateway->api_secret,
-            'is_sandbox'  => $request->has('is_sandbox'),
-            'is_active'   => $request->has('is_active'),
-        ]);
+            'is_sandbox'  => $request->boolean('is_sandbox'),
+            'is_active'   => $request->boolean('is_active'),
+        ];
+
+        // Key and secret are never printed into the form. A blank box means "keep what is saved";
+        // the stored value is left untouched (and is not read, so an unreadable one cannot break the save).
+        foreach (['api_key', 'api_secret'] as $field) {
+            if (filled($validated[$field] ?? null)) {
+                $changes[$field] = trim($validated[$field]);
+            }
+        }
+
+        if ($gateway->gateway_code === 'bkash') {
+            $settings = is_array($gateway->settings) ? $gateway->settings : [];
+            if ($request->has('bkash_username')) {
+                $settings['username'] = trim((string) ($validated['bkash_username'] ?? ''));
+            }
+            if (filled($validated['bkash_password'] ?? null)) {
+                $settings['password'] = 'enc:' . \Illuminate\Support\Facades\Crypt::encryptString($validated['bkash_password']);
+            }
+            $changes['settings'] = $settings;
+        }
+
+        $gateway->update($changes);
 
         Cache::forget('active_payment_gateways');
 

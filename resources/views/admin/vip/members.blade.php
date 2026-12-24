@@ -22,7 +22,7 @@
 </div>
 
 <div class="page-content-area">
-    <div style="max-width:1100px; margin:0 auto;">
+    <div>
 
         {{-- SEARCH BAR --}}
         <div class="card p-3 mb-3 border bg-white shadow-xs">

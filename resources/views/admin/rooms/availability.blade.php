@@ -110,11 +110,11 @@
 
         {{-- CALENDAR MATRIX GRID --}}
         <div class="card border border-gray-200 rounded-3 mb-4 bg-white shadow-xs p-3" style="border-radius:8px !important;">
-            <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
                 <h6 class="fw-bold mb-0 text-dark" style="font-size:14px;">
                     <i class="fa-solid fa-calendar-check text-primary me-2"></i> Multi-Day Inventory Matrix: <span class="text-primary">{{ $selectedProperty->name }} — {{ $selectedRoom->name }}</span>
                 </h6>
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center flex-wrap gap-2">
                     <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1" style="font-size:11px;">
                         <i class="fa-solid fa-circle me-1" style="font-size:8px;"></i> Open / Available
                     </span>

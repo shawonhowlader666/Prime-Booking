@@ -12,7 +12,7 @@
             . ($bad ? '<div class="invalid-feedback">' . e($errors->first($name)) . '</div>' : '');
     };
 @endphp
-<div class="page-content-area" style="padding-top:16px; max-width:1080px;">
+<div class="page-content-area" style="padding-top:16px;">
 <form method="POST" action="{{ $member->exists ? route('admin.staff.update', $member->id) : route('admin.staff.store') }}" autocomplete="off">
     @csrf
     @if($member->exists) @method('PUT') @endif

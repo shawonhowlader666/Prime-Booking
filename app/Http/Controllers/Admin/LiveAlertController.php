@@ -48,6 +48,7 @@ class LiveAlertController extends Controller
             'total_alerts'       => $sidebarCounts['total_alerts'] ?? ($pendingProperties + $pendingPayouts + $pendingInquiries),
             'counts'             => $sidebarCounts,
             'play_chime'         => $hasNewAlert,
+            'ticker'             => \App\Services\Admin\ActivityTicker::for($request->user()),
             'latest_booking'     => $latestBooking ? [
                 'ref'           => $latestBooking->booking_reference,
                 'guest'         => $latestBooking->guest_name,

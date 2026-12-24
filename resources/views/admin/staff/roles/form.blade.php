@@ -2,7 +2,7 @@
 @section('title', ($role->exists ? $role->name : 'New Role') . ' | PRIME BOOKING Admin')
 @section('content')
 @include('admin.staff._head', ['title' => $role->exists ? 'Role: ' . $role->name : 'New Role', 'crumb' => 'Roles & Permissions'])
-<div class="page-content-area" style="padding-top:16px; max-width:1100px;">
+<div class="page-content-area" style="padding-top:16px;">
 @if($role->full_access)<div class="st-card"><div class="st-body" style="font-size:13px;">The full administrator has every permission, also those added later. Copy the role to make a smaller one.</div></div>
 @elseif($locked)<div class="st-card"><div class="st-body" style="font-size:13px;">You can look, but not change this role: it is your own, or it can do more than your account.</div></div>@endif
 <form method="POST" action="{{ $role->exists ? route('admin.staff-roles.update', $role->id) : route('admin.staff-roles.store') }}">

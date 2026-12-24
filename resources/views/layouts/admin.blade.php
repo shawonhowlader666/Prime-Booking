@@ -438,9 +438,9 @@
                 transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
                 z-index: 1050;
                 width: 260px !important;
-                box-shadow: 4px 0 24px rgba(0, 0, 0, 0.4);
+                box-shadow: none; /* the closed drawer must not shade the page edge */
             }
-            #stockiflySidebar.show-mobile {
+            #stockiflySidebar.show-mobile { box-shadow: 4px 0 24px rgba(0, 0, 0, 0.4);
                 transform: translateX(0);
             }
             #stockiflyContent {
@@ -521,6 +521,51 @@
             border-radius: 50%;
             display: inline-block;
             box-shadow: 0 0 0 2px rgba(82, 196, 26, 0.25);
+        }
+
+        /* ============================================================
+         * Live activity headline — newest things people did, one line at a time
+         * ============================================================ */
+        .pb-ticker { position: relative; flex: 1 1 auto; min-width: 0; margin: 0 14px; display: none; }
+        .pb-ticker.has-items { display: block; }
+        .pb-ticker-bar { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px 0 0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 4px; color: #e2e8f0; cursor: pointer; overflow: hidden; text-align: left; }
+        .pb-ticker-bar:hover { background: rgba(255,255,255,0.1); }
+        .pb-ticker-live { flex: 0 0 auto; align-self: stretch; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; background: #d4380d; color: #fff; font-size: 10.5px; font-weight: 700; letter-spacing: .6px; }
+        .pb-ticker-live i { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: pbTickerPulse 1.4s infinite; }
+        @keyframes pbTickerPulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+        .pb-ticker-line { flex: 1 1 auto; min-width: 0; height: 34px; position: relative; overflow: hidden; }
+        .pb-ticker-line > span { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 12.5px; transition: transform .45s ease, opacity .45s ease; }
+        .pb-ticker-line > span.is-in { transform: translateY(100%); opacity: 0; }
+        .pb-ticker-line > span.is-out { transform: translateY(-100%); opacity: 0; }
+        .pb-ticker-line b { color: #fff; font-weight: 600; }
+        .pb-ticker-line .pb-tk-text { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        .pb-ticker-line .pb-tk-detail { color: #94a3b8; }
+        .pb-ticker-line .pb-tk-time { margin-left: auto; flex: 0 0 auto; color: #94a3b8; font-size: 11px; padding-left: 8px; }
+        .pb-ticker-panel { position: absolute; top: calc(100% + 8px); left: 0; right: 0; min-width: 320px; max-height: 70vh; overflow-y: auto; background: #fff; border: 1px solid #dbe2ea; border-radius: 6px; box-shadow: 0 12px 32px rgba(15,23,42,.22); z-index: 1200; display: none; }
+        .pb-ticker.is-open .pb-ticker-panel { display: block; }
+        .pb-ticker-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #e8edf3; font-size: 13px; font-weight: 600; color: #0f172a; position: sticky; top: 0; background: #fff; }
+        .pb-ticker-head a { font-size: 12px; font-weight: 500; color: #0d9488; text-decoration: none; }
+        .pb-ticker-row { display: flex; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #f1f5f9; color: #334155; text-decoration: none; }
+        .pb-ticker-row:last-child { border-bottom: 0; }
+        a.pb-ticker-row:hover { background: #f8fafc; }
+        .pb-tk-ico { flex: 0 0 28px; height: 28px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; background: #eef2f7; color: #475569; }
+        .pb-tk-ico.green { background: #e6f7ef; color: #15803d; } .pb-tk-ico.red { background: #fdecea; color: #c2410c; }
+        .pb-tk-ico.blue { background: #e8f1fd; color: #1d4ed8; } .pb-tk-ico.amber { background: #fff4e0; color: #b45309; }
+        .pb-tk-ico.violet { background: #efeafd; color: #6d28d9; }
+        .pb-tk-body { flex: 1 1 auto; min-width: 0; font-size: 12.5px; line-height: 1.45; }
+        .pb-tk-body b { color: #0f172a; font-weight: 600; }
+        .pb-tk-body small { display: block; color: #64748b; font-size: 11.5px; overflow-wrap: anywhere; }
+        .pb-tk-when { flex: 0 0 auto; text-align: right; font-size: 11px; color: #64748b; white-space: nowrap; }
+        .pb-tk-when small { display: block; color: #94a3b8; font-size: 10.5px; }
+        /* Laptops, tablets and phones: the top bar has no room, so the headline sits in its own strip under it. */
+        .pb-ticker--strip { display: none !important; }
+        @media (max-width: 1499.98px) {
+            .admin-topbar .pb-ticker { display: none !important; }
+            .pb-ticker--strip.has-items { display: block !important; margin: 0; background: #002140; padding: 6px 10px; position: sticky; top: 56px; z-index: 99; }
+        }
+        @media (max-width: 575.98px) {
+            .pb-ticker-line .pb-tk-detail { display: none; }
+            .pb-tk-when small { display: none; }
         }
 
         .topbar-user-name {
@@ -904,6 +949,11 @@
          * Page Content Area (admin-page-table-content)
          * padding: 0 24px 24px 24px — exact Stockifly spacing
          * ============================================================ */
+        /* Small screens: page numbers and table footers wrap instead of running past the right edge. */
+        .pagination { flex-wrap: wrap; row-gap: 4px; }
+        .stockifly-table-footer { flex-wrap: wrap; gap: 8px; }
+        .stockifly-table-footer .footer-right { flex-wrap: wrap; max-width: 100%; }
+
         .page-content-area {
             padding: 0 24px 24px 24px;
             flex: 1;
@@ -2614,6 +2664,11 @@
                 @endif
             </div>
 
+            <div class="pb-ticker" data-pb-ticker>
+                <button type="button" class="pb-ticker-bar" aria-haspopup="true" aria-expanded="false" title="Latest activity"><span class="pb-ticker-live"><i></i>LIVE</span><span class="pb-ticker-line"></span></button>
+                <div class="pb-ticker-panel" role="menu"></div>
+            </div>
+
             <div class="admin-topbar-right">
                 @include('partials.panel-lang-toggle', ['class' => 'me-2'])
                 <div class="dropdown me-2">
@@ -2672,6 +2727,12 @@
                 </form>
             </div>
         </header>
+
+        <div class="pb-ticker pb-ticker--strip" data-pb-ticker>
+            <button type="button" class="pb-ticker-bar" aria-haspopup="true" aria-expanded="false" title="Latest activity"><span class="pb-ticker-live"><i></i>LIVE</span><span class="pb-ticker-line"></span></button>
+            <div class="pb-ticker-panel" role="menu"></div>
+        </div>
+
 
         <!-- Page Content -->
         <main style="flex: 1;">
@@ -3197,12 +3258,68 @@
         });
     });
 
+
+    // ── Live activity headline: one stored event at a time, like a news strip; a click opens the full list ──
+    const pbTicker = { items: [], index: 0, timer: null, key: '' };
+    const pbTickerEsc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const pbTickerSafeUrl = (u) => (typeof u === 'string' && (u.indexOf(location.origin + '/') === 0 || u.charAt(0) === '/')) ? u : '';
+    function pbTickerShow(step) {
+        const boxes = document.querySelectorAll('[data-pb-ticker]');
+        if (!pbTicker.items.length) { boxes.forEach((b) => b.classList.remove('has-items')); return; }
+        pbTicker.index = (pbTicker.index + step + pbTicker.items.length) % pbTicker.items.length;
+        const it = pbTicker.items[pbTicker.index];
+        boxes.forEach((box) => {
+            box.classList.add('has-items');
+            const line = box.querySelector('.pb-ticker-line');
+            const old = line.querySelector('span:not(.is-out)');
+            const next = document.createElement('span');
+            next.className = 'is-in';
+            next.innerHTML = '<i class="fa-solid ' + pbTickerEsc(it.icon) + '"></i><span class="pb-tk-text"><b>' + pbTickerEsc(it.who) + '</b> ' + pbTickerEsc(it.text) + (it.detail ? ' <span class="pb-tk-detail">· ' + pbTickerEsc(it.detail) + '</span>' : '') + '</span><span class="pb-tk-time">' + pbTickerEsc(it.time) + '</span>';
+            line.appendChild(next);
+            requestAnimationFrame(() => requestAnimationFrame(() => next.classList.remove('is-in')));
+            if (old) { old.classList.add('is-out'); setTimeout(() => old.remove(), 500); }
+        });
+    }
+    function pbTickerRender(items) {
+        if (!Array.isArray(items)) return;
+        const key = items.map((i) => i.at + '|' + i.who + '|' + i.text).join('~');
+        pbTicker.items = items;
+        const logUrl = @json($pbMay('admin.activity.index') ? route('admin.activity.index') : null);
+        const rows = items.map((it) => {
+            const url = pbTickerSafeUrl(it.url);
+            const inner = '<span class="pb-tk-ico ' + pbTickerEsc(it.tone) + '"><i class="fa-solid ' + pbTickerEsc(it.icon) + '"></i></span><span class="pb-tk-body"><b>' + pbTickerEsc(it.who) + '</b> ' + pbTickerEsc(it.text) + (it.detail ? '<small>' + pbTickerEsc(it.detail) + '</small>' : '') + '</span><span class="pb-tk-when">' + pbTickerEsc(it.time) + '<small>' + pbTickerEsc(it.clock) + '</small></span>';
+            return url ? '<a class="pb-ticker-row" href="' + pbTickerEsc(url) + '">' + inner + '</a>' : '<div class="pb-ticker-row">' + inner + '</div>';
+        }).join('');
+        document.querySelectorAll('[data-pb-ticker] .pb-ticker-panel').forEach((p) => {
+            p.innerHTML = '<div class="pb-ticker-head"><span>Latest activity</span>' + (logUrl ? '<a href="' + pbTickerEsc(logUrl) + '">View all</a>' : '') + '</div>' + rows;
+        });
+        if (key !== pbTicker.key) { pbTicker.key = key; pbTicker.index = 0; pbTickerShow(0); }
+        if (!pbTicker.timer) {
+            pbTicker.timer = setInterval(() => {
+                if (document.hidden || document.querySelector('[data-pb-ticker].is-open, [data-pb-ticker]:hover')) return;
+                if (pbTicker.items.length > 1) pbTickerShow(1);
+            }, 4500);
+        }
+    }
+    document.addEventListener('click', (e) => {
+        const bar = e.target.closest('.pb-ticker-bar');
+        document.querySelectorAll('[data-pb-ticker]').forEach((box) => {
+            const open = bar && box.contains(bar) && !box.classList.contains('is-open');
+            if (!open && box.contains(e.target) && !bar) return;
+            box.classList.toggle('is-open', !!open);
+            box.querySelector('.pb-ticker-bar').setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('[data-pb-ticker].is-open').forEach((b) => b.classList.remove('is-open')); });
+    document.addEventListener('DOMContentLoaded', checkLiveAlerts);
+
     function checkLiveAlerts() {
         fetch(`{{ route('admin.api.live-alerts') }}?last_checked=${encodeURIComponent(lastCheckedTime)}`)
             .then(res => res.json())
             .then(data => {
                 if (data && data.status === 'success') {
                     lastCheckedTime = data.timestamp;
+                    pbTickerRender(data.ticker);
 
                     // Update live sidebar badges
                     if (data.counts) {

@@ -1,5 +1,5 @@
 /* Prime Booking — admin & vendor listing forms (hotel + room). Bootstrap 5 base. */
-.lf { --lf-border: #dadce0; --lf-muted: #5f6368; --lf-ink: #202124; --lf-accent: #14b8a6; --lf-accent-dark: #0d9488; --lf-soft: #f8f9fa; --lf-icon-bg: #e8eaed; max-width: 1200px; margin: 0 auto; }
+.lf { --lf-border: #dadce0; --lf-muted: #5f6368; --lf-ink: #202124; --lf-accent: #14b8a6; --lf-accent-dark: #0d9488; --lf-soft: #f8f9fa; --lf-icon-bg: #e8eaed; }
 .lf-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--lf-border); }
 .lf-head h1 { font-size: 19px; font-weight: 700; color: var(--lf-ink); margin: 0; letter-spacing: -.01em; }
 .lf-head .lf-sub { font-size: 12px; color: var(--lf-muted); margin-top: 2px; }

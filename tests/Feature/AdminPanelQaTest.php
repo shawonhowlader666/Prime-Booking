@@ -317,4 +317,32 @@ class AdminPanelQaTest extends TestCase
         $this->assertStringNotContainsString('qa-hero-one.jpg', $html);
         $this->assertStringContainsString('Book your stay in Bangladesh', $html);
     }
+
+    public function test_the_top_bar_headline_lists_stored_activity_with_details_and_only_what_the_admin_may_open(): void
+    {
+        $booking = $this->booking('confirmed', 'paid', ['guest_name' => '<b>Rahim</b>']);
+        \App\Models\ActivityLog::create([
+            'user_id' => $this->vendor->id, 'user_name' => $this->vendor->name, 'action' => 'login', 'description' => 'Signed in',
+            'ip_address' => '203.0.113.9', 'user_agent' => 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/120.0 Safari/537.36',
+        ]);
+
+        $ticker = collect($this->actingAs($this->super)->getJson('/admin/api/live-alerts')->assertOk()->json('ticker'));
+
+        $line = $ticker->firstWhere('who', '<b>Rahim</b>');
+        $this->assertNotNull($line, 'The new booking is missing from the headline.');
+        $this->assertStringContainsString('QA Hotel', $line['text']);
+        $this->assertStringContainsString($booking->booking_reference, $line['detail']);
+        $this->assertStringContainsString('payment paid', $line['detail']);
+        $this->assertStringEndsWith('/admin/bookings/' . $booking->id, $line['url']);
+
+        $login = $ticker->firstWhere('text', 'signed in');
+        $this->assertNotNull($login, 'The sign-in is missing from the headline.');
+        $this->assertStringContainsString('IP 203.0.113.9', $login['detail']);
+        $this->assertStringContainsString('Chrome on Windows', $login['detail']);
+
+        // Not an admin: no headline data at all.
+        $this->actingAs($this->vendor)->get('/admin/api/live-alerts')->assertNotFound();
+        $this->assertSame([], \App\Services\Admin\ActivityTicker::for($this->vendor));
+        $this->assertSame([], \App\Services\Admin\ActivityTicker::for(null));
+    }
 }

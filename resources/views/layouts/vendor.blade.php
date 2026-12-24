@@ -374,9 +374,9 @@
                 transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
                 z-index: 1050;
                 width: 260px !important;
-                box-shadow: 4px 0 24px rgba(0, 0, 0, 0.4);
+                box-shadow: none; /* the closed drawer must not shade the page edge */
             }
-            #vendorSidebar.show-mobile {
+            #vendorSidebar.show-mobile { box-shadow: 4px 0 24px rgba(0, 0, 0, 0.4);
                 transform: translateX(0);
             }
             #vendorContent {
@@ -1128,6 +1128,10 @@
         }
         .stockifly-table-footer .footer-left { display: flex; align-items: center; gap: 8px; }
         .stockifly-table-footer .footer-right { display: flex; align-items: center; gap: 4px; }
+        /* Small screens: page numbers and table footers wrap instead of running past the right edge. */
+        .pagination { flex-wrap: wrap; row-gap: 4px; }
+        .stockifly-table-footer { flex-wrap: wrap; gap: 8px; }
+        .stockifly-table-footer .footer-right { flex-wrap: wrap; max-width: 100%; }
         .stockifly-table-footer select.per-page-select {
             height: 30px; padding: 2px 8px; font-size: 12px; border-radius: 4px !important;
             border: 1px solid #cbd5e1; color: #334155; background-color: #ffffff; cursor: pointer; outline: none;

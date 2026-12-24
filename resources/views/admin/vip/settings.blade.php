@@ -22,7 +22,7 @@
 </div>
 
 <div class="page-content-area">
-    <div style="max-width:1000px; margin:0 auto;">
+    <div>
 
         @if(session('success'))
             <div class="admin-alert success mb-3">

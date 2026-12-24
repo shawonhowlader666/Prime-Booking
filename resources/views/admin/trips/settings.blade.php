@@ -2,7 +2,7 @@
 @section('trip_title', 'Trip Settings')
 
 @section('trip')
-<form method="post" action="{{ route('admin.trips.settings.save') }}" style="max-width:900px;">@csrf
+<form method="post" action="{{ route('admin.trips.settings.save') }}">@csrf
     @php
         $switch = fn ($key, $label, $hint) => [$key, $label, $hint];
         $groups = [

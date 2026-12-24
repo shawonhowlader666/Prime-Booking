@@ -8,7 +8,7 @@
 <div class="page-header-card">
     <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
         <h1 class="page-title m-0"><i class="fa-solid fa-taxi me-2 text-primary"></i>Airport Transfer &amp; Taxi Reservations</h1>
-        <div style="display:flex; align-items:center; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <button class="btn-tbl-copy" onclick="copyTableToClipboard('transfersTable')"><i class="fa-solid fa-copy"></i> Copy</button>
             <button class="btn-tbl-excel" onclick="exportTableExcel('transfersTable', 'Transfer_Reservations')"><i class="fa-solid fa-file-excel"></i> Excel</button>
             <button class="btn-export-csv" onclick="exportTableCSV('transfersTable', 'Transfer_Reservations')"><i class="fa-solid fa-file-csv"></i> CSV</button>

@@ -20,7 +20,7 @@
 </div>
 
 <div class="page-content-area">
-    <div class="card p-4 bg-white" style="max-width: 800px; border: 1px solid #e2e8f0; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+    <div class="card p-4 bg-white" style="border: 1px solid #e2e8f0; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
         <form action="{{ route('vendor.promotions.store') }}" method="POST">
             @csrf
 

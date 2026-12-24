@@ -267,6 +267,17 @@ table.pb-std-table > tbody > tr > td :is(.btn-danger, .btn-outline-danger, .text
     .pb-filter-form > .pb-fctl { min-width: 140px; }
 }
 
+/* Tablets and phones: the filter line wraps so every control stays readable and reachable. */
+@media (max-width: 991.98px) {
+    .pb-filter-form { flex-wrap: wrap !important; overflow-x: visible; }
+    .pb-filter-form > .pb-fctl,
+    .pb-filter-form > .pb-fctl.pb-fctl-grow { flex: 1 1 220px; }
+}
+@media (max-width: 575.98px) {
+    .pb-filter-form > .pb-fctl,
+    .pb-filter-form > .pb-fctl.pb-fctl-grow { flex: 1 1 100%; }
+    .pb-filter-form > .pb-fbtn { flex: 1 1 auto; }
+}
 @media print {
     .pb-colvis, .pb-colvis-pop, .pb-filter-card { display: none !important; }
 }
@@ -296,6 +307,15 @@ table.pb-std-table.pb-has-action > thead > tr > th:last-child { z-index: 3; }
 table.pb-std-table.pb-has-action > tbody > tr > td:last-child:not([colspan]) { z-index: 1; }
 /* An open row menu must paint above the sticky cells of the rows below it */
 table.pb-std-table.pb-has-action > tbody > tr > td:last-child:has(.dropdown-menu.show) { z-index: 6; }
+/* Phones: a pinned action column would cover half the table, so it scrolls with the other columns. */
+@media (max-width: 575.98px) {
+    table.pb-std-table.pb-has-action > thead > tr > th:last-child,
+    table.pb-std-table.pb-has-action > tbody > tr > td:last-child:not([colspan]) {
+        position: static;
+        box-shadow: none;
+    }
+    table.pb-std-table.pb-has-action > tbody > tr > td:last-child:has(.dropdown-menu.show) { position: relative; }
+}
 table.pb-std-table > tbody > tr.pb-nomatch > td {
     text-align: center;
     color: var(--ui-muted) !important;

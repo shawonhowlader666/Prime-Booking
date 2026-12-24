@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Platform\ChannelController;
+use App\Http\Controllers\Api\Platform\HotelAccessController;
 use App\Http\Controllers\Api\Platform\HotelController;
 use App\Http\Controllers\Api\V1\AmenityApiController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -34,6 +35,12 @@ Route::prefix('v1')->group(function () {
             Route::post('/support-login', [HotelController::class, 'supportLogin']);
             Route::post('/owner-password-link', [HotelController::class, 'ownerPasswordLink']);
             Route::put('/room-types', [HotelController::class, 'roomTypes']);
+            Route::get('/access', [HotelAccessController::class, 'show']);
+            Route::put('/roles', [HotelAccessController::class, 'saveRole']);
+            Route::delete('/roles/{key}', [HotelAccessController::class, 'deleteRole']);
+            Route::post('/users', [HotelAccessController::class, 'storeUser']);
+            Route::patch('/users/{user}', [HotelAccessController::class, 'updateUser'])->whereNumber('user');
+            Route::post('/users/{user}/password-link', [HotelAccessController::class, 'passwordLink'])->whereNumber('user');
             Route::get('/availability', [ChannelController::class, 'availability']);
             Route::post('/holds', [ChannelController::class, 'hold']);
             Route::delete('/holds/{token}', [ChannelController::class, 'releaseHold']);

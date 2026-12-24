@@ -2200,12 +2200,11 @@
                     $isLowestInProperty = ($room->price_per_night <= $minPropertyPrice);
 
                     // Second offer: the same room and price paid at the hotel, offered when this hotel accepts pay-at-hotel.
-                    // It sits on the rooms where the design shows two offers (alternate rooms).
                     $payAtHotelAllowed = \App\Services\Booking\HotelPayment::offeredBy($property);
                     $hotelPayDeposit = \App\Services\Booking\HotelPayment::depositPercent() > 0;
-                    // Extra offer cards under the room's own rate: the room's real offers (rate plans)
-                    // when it has any, otherwise the pay-at-hotel offer of the same price, which every
-                    // room has whenever the hotel accepts pay-at-hotel (never chosen by card position).
+                    // Extra offer cards under the room's own rate: the room's real offers (rate plans),
+                    // then the pay-at-hotel offer of the room's own price, which every room has
+                    // whenever the hotel accepts pay-at-hotel (never chosen by card position).
                     $extraOffers = [];
                     foreach ($room->relationLoaded('activeRatePlans') ? $room->activeRatePlans : $room->activeRatePlans()->get() as $plan) {
                         $extraOffers[] = [
@@ -2221,7 +2220,7 @@
                             'inclusions'   => (array) $plan->inclusions,
                         ];
                     }
-                    if ($extraOffers === [] && $payAtHotelAllowed) {
+                    if ($payAtHotelAllowed) {
                         $extraOffers[] = [
                             'plan_id' => null, 'name' => 'Pay at the hotel', 'meal' => 'Breakfast included',
                             'breakfast' => $hasBreakfast, 'free_cancel' => $hasFreeCancel, 'pay_at_hotel' => true,

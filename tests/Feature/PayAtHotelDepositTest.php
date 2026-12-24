@@ -95,6 +95,13 @@ class PayAtHotelDepositTest extends TestCase
         $this->assertSame(0, Booking::count());
     }
 
+    public function test_a_room_with_its_own_offers_shows_pay_at_the_hotel_as_well(): void
+    {
+        $plan = $this->room->ratePlans()->create(['name' => 'Breakfast included', 'meal_plan' => 'breakfast', 'adjustment_type' => 'percent', 'adjustment' => 10, 'status' => 'active']);
+        $html = $this->get('/hotel/deposit-hotel')->assertOk()->assertSee('rate_plan_id=' . $plan->id, false)->getContent();
+        $this->assertSame(1, substr_count($html, 'pay=hotel'));
+    }
+
     public function test_the_deposit_is_never_less_than_the_commission_nor_more_than_the_total(): void
     {
         $this->assertSame(2200.0, HotelPayment::deposit(11000, 1000));

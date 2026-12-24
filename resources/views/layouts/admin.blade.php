@@ -2337,15 +2337,14 @@
                 </button>
                 <div class="collapse {{ $isTripsActive ? 'show' : '' }}" id="menuTrips">
                     <div class="sb-sub-menu">
-                        @php $tripsTab = request()->routeIs('admin.trips.list') ? (string) request()->query('tab', 'waiting') : null; @endphp
+                        {{-- One entry per page: what a page shows as tabs is not repeated here. --}}
                         @foreach([
-                            ['index', null, 'Dashboard', 0], ['list', 'waiting', 'Waiting Approval', $tripsWaiting], ['list', 'open', 'Open Trips', 0], ['list', 'sold_out', 'Sold Out', 0],
-                            ['list', 'boosted', 'Boosted Trips', 0], ['list', 'hidden', 'Hidden Trips', 0], ['list', 'completed', 'Completed Trips', 0], ['list', 'all', 'All Trips', 0],
-                            ['bookings', null, 'Seat Bookings', 0], ['payments', null, 'Payments & Refunds', $tripsRefunds], ['payouts', null, 'Organizer Payouts', $tripsPayouts],
-                            ['organizers', null, 'Organizers & Commission', 0], ['feedback', null, 'Reports & Reviews', $tripsReports], ['slides', null, 'Slides', 0], ['settings', null, 'Trip Settings', 0],
-                        ] as [$tripRoute, $tripTab, $tripLabel, $tripCount])
+                            ['index', 'Dashboard', 0], ['list', 'Trips', $tripsWaiting], ['bookings', 'Seat Bookings', 0], ['payments', 'Payments & Refunds', $tripsRefunds],
+                            ['payouts', 'Organizer Payouts', $tripsPayouts], ['organizers', 'Organizers & Commission', 0], ['feedback', 'Reports & Reviews', $tripsReports],
+                            ['slides', 'Slides', 0], ['settings', 'Trip Settings', 0],
+                        ] as [$tripRoute, $tripLabel, $tripCount])
                             @continue(! $pbMay('admin.trips.' . $tripRoute))
-                            <a href="{{ route('admin.trips.' . $tripRoute, array_filter(['tab' => $tripTab])) }}" class="sb-sub-item {{ request()->routeIs('admin.trips.' . $tripRoute) && $tripTab === $tripsTab ? 'active' : '' }}">
+                            <a href="{{ route('admin.trips.' . $tripRoute) }}" class="sb-sub-item {{ request()->routeIs('admin.trips.' . $tripRoute, ...($tripRoute === 'list' ? ['admin.trips.show', 'admin.trips.edit'] : [])) ? 'active' : '' }}">
                                 <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> {{ $tripLabel }}
                                 @if($tripCount > 0)<span class="sb-menu-badge sb-badge-danger ms-auto">{{ $tripCount }}</span>@endif
                             </a>

@@ -1,10 +1,13 @@
 @extends('admin.trips.layout')
 @section('trip_title', 'Slides')
 
+@section('trip_total', $slides->count() . ' slides')
+
 @section('trip')
 @php $may = fn (string $route, string $method) => \App\Services\Auth\AdminAccess::canRoute(auth()->user(), $route, $method); @endphp
+<x-trips.admin.stats :cards="[['All Slides', $slides->count(), 'fa-images', '#7367F0'], ['On the Board', $slides->where('is_active', true)->count(), 'fa-eye', '#28C76F'], ['Switched Off', $slides->where('is_active', false)->count(), 'fa-eye-slash', '#FF9F43']]" />
 @if($may('admin.trips.slides.store', 'POST'))
-<div class="tba-card"><h3>Add a slide</h3><div class="tba-pad">
+<div class="tba-card"><h3><i class="fa-solid fa-plus"></i> Add a slide</h3><div class="tba-pad">
     <form method="post" action="{{ route('admin.trips.slides.store') }}" enctype="multipart/form-data" class="row g-3 align-items-end">@csrf
         <div class="col-md-4"><label class="form-label" for="ni">Picture (wide, up to {{ $maxMb }} MB)</label><input class="form-control" id="ni" type="file" name="image" accept="image/jpeg,image/png,image/webp" required></div>
         <div class="col-md-3"><label class="form-label" for="nt">Place or text (optional)</label><input class="form-control" id="nt" name="title" maxlength="100" value="{{ old('title') }}"></div>
@@ -13,7 +16,7 @@
     </form>
 </div></div>
 @endif
-<div class="tba-card"><h3>Slides on the board ({{ $slides->count() }})</h3>
+<div class="tba-card"><h3><i class="fa-solid fa-images"></i> Slides on the board ({{ $slides->count() }})</h3>
     @forelse($slides as $slide)
         <div class="tba-pad" style="display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start; border-top:1px solid #edf2f7;">
             <img src="{{ $slide->url }}" alt="{{ $slide->title }}" loading="lazy" style="width:210px; aspect-ratio:16/9; object-fit:cover; border-radius:8px; {{ $slide->is_active ? '' : 'opacity:.45;' }}">

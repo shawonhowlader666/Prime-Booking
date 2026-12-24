@@ -418,6 +418,47 @@ class TripBoardTest extends TestCase
         $this->assertSame('hidden', $a->refresh()->status);
     }
 
+    public function test_admin_lists_remember_rows_per_page_and_exports_do_not_change_it(): void
+    {
+        $this->actingAs($this->member('admin'));
+        foreach (range(1, 13) as $i) {
+            $this->trip(null, ['title' => "Boat number {$i}."]);
+        }
+
+        $this->get('/admin/trip-board/trips')->assertSee('1–12 of 13')->assertDontSee('Boat number 1.');
+        $this->get('/admin/trip-board/trips?page=2')->assertSee('13–13 of 13')->assertSee('Boat number 1.');
+        // An export reads full pages as a table and leaves the view and the size as they were.
+        $this->get('/admin/trip-board/trips?rows=1&per_page=200')->assertSee('id="tripList"', false)->assertSee('1–13 of 13');
+        $this->get('/admin/trip-board/trips')->assertSee('fleet-card')->assertSee('1–12 of 13');
+
+        $this->get('/admin/trip-board/trips?per_page=20')->assertSee('1–13 of 13');
+        $this->get('/admin/trip-board/trips')->assertSee('1–13 of 13');
+        $this->get('/admin/trip-board/trips?per_page=9999')->assertSee('1–13 of 13')->assertDontSee('9999 / page');
+        $this->get('/admin/trip-board/payouts?search=nobody')->assertOk()->assertSee('No withdrawal requests');
+        $this->get('/admin/trip-board/bookings?pay=organizer')->assertOk()->assertSee('No bookings');
+    }
+
+    public function test_admin_trip_page_filters_by_departure_and_remembers_the_view(): void
+    {
+        $soon = $this->trip(null, ['title' => 'Leaves this month', 'departs_at' => now(site_tz())->endOfMonth()->subHour()->utc()]);
+        $this->trip(null, ['title' => 'Leaves next year', 'departs_at' => now()->addYear()->addMonth()]);
+        $this->pay($this->book($soon->fresh(), $this->member(), 2));
+        $this->actingAs($this->member('admin'));
+
+        $page = $this->get('/admin/trip-board/trips')->assertOk()->assertSee('Leaves this month')->assertSee('Leaves next year')->assertSee('fleet-card')->assertSee('Organizer Share');
+        $this->assertSame([2, 2000.0, 200.0, 1800.0, 2], [$page->viewData('counts')['all'], ...array_values(array_intersect_key($page->viewData('summary'), array_flip(['sales', 'commission', 'organizer', 'seats'])))]);
+
+        $page = $this->get('/admin/trip-board/trips?period=this_month&view=table')->assertSee('Leaves this month')->assertDontSee('Leaves next year')->assertDontSee('fleet-card');
+        $this->assertSame(1, $page->viewData('counts')['all']);
+        $day = now()->addYear()->addMonth()->timezone(site_tz())->toDateString();
+        $page = $this->get("/admin/trip-board/trips?from={$day}&to={$day}")->assertSee('Leaves next year')->assertDontSee('Leaves this month')->assertDontSee('fleet-card');
+        $this->assertSame(0.0, $page->viewData('summary')['sales']);
+
+        foreach (['/trips?period[]=x&search[]=y&view[]=z', '/trips?from=nonsense&to[]=x', '?period=last_month', '?period=this_year', '?from=2020-01-01', '/bookings?status=zzz', '/payments?search=TX&status[]=x', '/payouts?status=paid', '/organizers?show=blocked', '/feedback?reviews_page=1'] as $path) {
+            $this->get('/admin/trip-board' . $path)->assertOk();
+        }
+    }
+
     public function test_staff_roles_limit_the_trip_board_menu_and_actions(): void
     {
         $trip = $this->trip(null, ['status' => 'pending', 'approved_at' => null]);
@@ -425,7 +466,10 @@ class TripBoardTest extends TestCase
         $role = StaffRole::create(['name' => 'Trip viewer', 'slug' => 'trip-viewer', 'permissions' => ['trips.view', 'trip-bookings.view']]);
         StaffMember::create(['user_id' => $user->id, 'staff_role_id' => $role->id, 'employee_code' => 'T-1', 'name' => $user->name, 'status' => 'active', 'joined_on' => now()->toDateString()]);
 
-        $this->actingAs($user)->get('/admin/trip-board/trips')->assertOk()->assertSee('Seat Bookings')->assertDontSee('Organizer Payouts')->assertDontSee('Trip Settings');
+        $this->actingAs($user)->get('/admin/trip-board/trips')->assertOk()->assertSee('Seat Bookings')->assertDontSee('Organizer Payouts')->assertDontSee('Trip Settings')
+            // No sales figures and no buttons that this role may not use; tabs are not repeated in the menu.
+            ->assertDontSee('Our Income')->assertDontSee('id="tbaBulk"', false)->assertDontSee('Waiting Approval')->assertDontSee('Boosted Trips');
+        $this->get('/admin/trip-board/bookings')->assertOk()->assertDontSee('Our Commission');
         $this->get('/admin/trip-board/payouts')->assertRedirect(route('admin.my.index'));
         $this->post("/admin/trip-board/{$trip->id}/approve")->assertRedirect(route('admin.my.index'));
         $this->post('/admin/trip-board/trips/bulk', ['do' => 'approve', 'ids' => [$trip->id]])->assertRedirect(route('admin.my.index'));

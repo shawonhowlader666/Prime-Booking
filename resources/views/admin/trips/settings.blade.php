@@ -28,19 +28,22 @@
             ],
         ];
     @endphp
+    @php $icons = ['Board' => 'fa-sailboat', 'Commission and money' => 'fa-bangladeshi-taka-sign', 'Boost (pay to show first)' => 'fa-rocket', 'Messages' => 'fa-comment-sms']; @endphp
+    <div class="tbd-row is-even" style="align-items:start;">
     @foreach($groups as $title => $group)
-        <div class="tba-card"><h3>{{ $title }}</h3><div class="tba-pad"><div class="row g-3">
-            @foreach($group['switches'] as [$key, $label, $hint])<div class="col-12"><label style="display:flex; gap:10px; align-items:flex-start; margin:0;"><input type="checkbox" name="{{ $key }}" value="1" style="margin-top:4px;" @checked($s[$key] === '1')><span><strong>{{ $label }}</strong><br><small class="text-muted">{{ $hint }}</small></span></label></div>@endforeach
+        <div class="tba-card"><h3><i class="fa-solid {{ $icons[$title] }}"></i> {{ $title }}</h3><div class="tba-pad"><div class="row g-3">
+            @foreach($group['switches'] as [$key, $label, $hint])<div class="col-12"><label class="tba-check"><input type="checkbox" name="{{ $key }}" value="1" @checked($s[$key] === '1')><span><strong>{{ $label }}</strong><br><small class="text-muted">{{ $hint }}</small></span></label></div>@endforeach
             @foreach($group['selects'] as [$key, $label, $options])<div class="col-md-6"><label class="form-label" for="{{ $key }}">{{ $label }}</label><select class="form-select" id="{{ $key }}" name="{{ $key }}">@foreach($options as $value => $text)<option value="{{ $value }}" @selected(old($key, $s[$key]) === $value)>{{ $text }}</option>@endforeach</select></div>@endforeach
             @foreach($group['numbers'] as [$key, $label, $step])<div class="col-md-6"><label class="form-label" for="{{ $key }}">{{ $label }}</label><input class="form-control" id="{{ $key }}" type="number" min="0" step="{{ $step }}" name="{{ $key }}" value="{{ old($key, $s[$key]) }}" required></div>@endforeach
         </div></div></div>
     @endforeach
-    <button class="btn btn-primary">Save settings</button>
+    </div>
+    <button class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1"></i> Save settings</button>
 </form>
 @if($messages->isNotEmpty())
-<div class="tba-card" style="max-width:900px; margin-top:24px;"><h3>Last text messages</h3><div class="table-responsive"><table class="tba-table">
-    <thead><tr><th>Time</th><th>To</th><th>Message</th><th>Status</th></tr></thead>
-    <tbody>@foreach($messages as $m)<tr><td style="white-space:nowrap;">{{ $m->created_at->timezone(site_tz())->format('d M, h:i A') }}</td><td>{{ $m->phone }}</td><td style="overflow-wrap:anywhere;">{{ $m->message }}</td>
+<div class="tba-card" style="margin-top:16px;"><h3><i class="fa-solid fa-comment-sms"></i> Last text messages</h3><div class="table-responsive"><table class="tba-table">
+    <thead><tr><th data-k="time">Time</th><th data-k="to">To</th><th data-k="message">Message</th><th data-k="status">Status</th></tr></thead>
+    <tbody>@foreach($messages as $m)<tr><td style="white-space:nowrap;">{{ $m->created_at->timezone(site_tz())->format('d M, h:i A') }}</td><td>{{ $m->phone }}</td><td><span class="tba-wrap" style="max-width:640px;">{{ $m->message }}</span></td>
         <td>{{ ucfirst($m->status) }}@if($m->status !== 'sent' && $m->answer)<small>{{ $m->answer }}</small>@endif</td></tr>@endforeach</tbody>
 </table></div></div>
 @endif

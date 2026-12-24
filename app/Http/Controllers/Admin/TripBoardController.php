@@ -36,8 +36,12 @@ class TripBoardController extends Controller
 {
     use SavesTripPosts;
 
+    /** Bookings that count as a sale. */
+    private const SOLD = [TripBooking::CONFIRMED, TripBooking::COMPLETED];
+
     /** Tabs of the trip list. "Open", "sold out" and "boosted" follow from an approved trip's seats and dates. */
     private const TABS = [
+        'all'       => 'All Trips',
         'waiting'   => 'Waiting for approval',
         'open'      => 'Open on board',
         'sold_out'  => 'Sold out',
@@ -46,43 +50,74 @@ class TripBoardController extends Controller
         'completed' => 'Completed',
         'rejected'  => 'Rejected',
         'cancelled' => 'Cancelled / expired',
-        'all'       => 'All',
     ];
 
-    /** GET /admin/trip-board: what needs doing, how sales go, what leaves next. */
-    public function dashboard(): View
+    private const PERIODS = [
+        'today'      => 'Today',
+        'last_7'     => 'Last 7 Days',
+        'this_month' => 'This Month',
+        'last_month' => 'Last Month',
+        'this_year'  => 'This Year',
+        'all'        => 'All Time',
+    ];
+
+    /** Rows per page the lists offer; the first is the default. */
+    public const ROWS = [12, 20, 50, 100, 200];
+
+    /** GET /admin/trip-board: what needs doing, how sales go, what leaves next. The period moves the money figures only. */
+    public function dashboard(Request $request): View
     {
+        $period = $this->period($request);
+
         return view('admin.trips.dashboard', [
-            'money'   => $this->money(),
+            'money'   => $this->money($period),
+            'period'  => $period, 'periods' => self::PERIODS,
             'counts'  => $this->counts(),
             'tabs'    => self::TABS,
             'days'    => $this->dailySales(30),
+            'seats'   => TripPost::where('status', TripPost::APPROVED)->where('departs_at', '>', now())
+                ->selectRaw('COALESCE(SUM(seats_booked),0) AS booked, COALESCE(SUM(seats_total),0) AS total')->toBase()->first(),
             'waiting' => $this->tab('waiting')->with(['user', 'media'])->orderBy('departs_at')->limit(6)->get(),
-            'leaving' => TripPost::where('status', TripPost::APPROVED)->where('departs_at', '>', now())->orderBy('departs_at')->limit(6)->get(),
+            'leaving' => TripPost::with('user')->where('status', TripPost::APPROVED)->where('departs_at', '>', now())->orderBy('departs_at')->limit(6)->get(),
             'recent'  => TripBooking::with(['trip', 'user'])->latest('id')->limit(8)->get(),
-            'top_organizers' => TripBooking::whereIn('status', [TripBooking::CONFIRMED, TripBooking::COMPLETED])->groupBy('organizer_id')
+            'top_organizers' => $this->within(TripBooking::whereIn('status', self::SOLD), 'confirmed_at', $period)->groupBy('organizer_id')
                 ->selectRaw('organizer_id, SUM(total_amount) AS sales, SUM(commission_amount) AS commission, SUM(seats) AS seats')
                 ->orderByDesc('sales')->limit(5)->with('organizer')->get(),
         ]);
     }
 
+    /** Trips as cards or as a table; the period is the time of departure. */
     public function trips(Request $request): View
     {
-        $tab    = isset(self::TABS[$request->query('tab')]) ? $request->query('tab') : 'waiting';
-        $search = trim((string) $request->query('search', ''));
+        $tab    = $request->query('tab');
+        $tab    = is_string($tab) && isset(self::TABS[$tab]) ? $tab : 'all';
+        $search = $this->search($request);
+        $period = $this->period($request);
 
-        $trips = $this->tab($tab)->with(['user', 'organizer', 'media'])->withCount('bookings')
+        if (in_array($request->query('view'), ['cards', 'table'], true)) {
+            $request->session()->put('admin_trips_view', $request->query('view'));
+        }
+        $sold = fn ($q) => $q->whereIn('status', self::SOLD);
+
+        $trips = $this->within($this->tab($tab), 'departs_at', $period)->with(['user', 'organizer', 'media'])->withCount('bookings')
+            ->withSum(['bookings as sold_total' => $sold], 'total_amount')->withSum(['bookings as sold_commission' => $sold], 'commission_amount')
+            ->withSum(['bookings as sold_organizer' => $sold], 'organizer_amount')
             ->when($search !== '', function ($q) use ($search) {
-                $like = '%' . addcslashes($search, '%_\\') . '%';
+                $like = $this->like($search);
                 $q->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('code', 'like', $like)->orWhere('destination', 'like', $like)
                     ->orWhere('contact_phone', 'like', $like)->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like)->orWhere('email', 'like', $like)));
             })
             ->when($tab === 'open', fn ($q) => $q->boardOrder(), fn ($q) => $q->latest('id'))
-            ->paginate(per_page(15))->withQueryString();
+            ->paginate($this->rows($request))->withQueryString();
 
         return view('admin.trips.list', [
-            'trips'  => $trips, 'tab' => $tab, 'tabs' => self::TABS, 'search' => $search,
-            'counts' => $this->counts(),
+            'trips'   => $trips, 'tab' => $tab, 'tabs' => self::TABS, 'search' => $search,
+            'period'  => $period, 'periods' => self::PERIODS,
+            // An export reads the table, whichever view is on screen.
+            'mode'    => $request->boolean('rows') ? 'table' : $request->session()->get('admin_trips_view', 'cards'),
+            'counts'  => $this->counts($period),
+            // Sales figures are for those who may open the dashboard, not for every trip checker.
+            'summary' => $this->seesSales() ? $this->tripSummary($period) : null,
         ]);
     }
 
@@ -141,7 +176,7 @@ class TripBoardController extends Controller
     /** One decision for many trips. A trip it does not fit is skipped and counted. */
     public function bulk(Request $request): RedirectResponse
     {
-        $data = $request->validate(['do' => 'required|in:approve,hide,show', 'ids' => 'required|array|min:1|max:100', 'ids.*' => 'integer']);
+        $data = $request->validate(['do' => 'required|in:approve,hide,show', 'ids' => 'required|array|min:1|max:200', 'ids.*' => 'integer']);
         $done = $skipped = 0;
 
         foreach (array_unique($data['ids']) as $id) {
@@ -234,18 +269,23 @@ class TripBoardController extends Controller
 
     public function bookings(Request $request): View
     {
-        $status = (string) $request->query('status', '');
-        $search = trim((string) $request->query('search', ''));
+        $status = $this->oneOf($request, 'status', [TripBooking::AWAITING_PAYMENT, TripBooking::REQUESTED, TripBooking::CONFIRMED, TripBooking::COMPLETED, TripBooking::CANCELLED, TripBooking::EXPIRED]);
+        $pay    = $this->oneOf($request, 'pay', ['online', 'organizer']);
+        $search = $this->search($request);
 
         return view('admin.trips.bookings', [
             'bookings' => TripBooking::with(['trip', 'user', 'organizer'])
                 ->when($status !== '', fn ($q) => $q->where('status', $status))
+                ->when($pay !== '', fn ($q) => $q->where('payment_method', $pay === 'online' ? '=' : '!=', 'online'))
                 ->when($search !== '', function ($q) use ($search) {
-                    $like = '%' . addcslashes($search, '%_\\') . '%';
+                    $like = $this->like($search);
                     $q->where(fn ($w) => $w->where('reference', 'like', $like)->orWhere('passenger_name', 'like', $like)->orWhere('passenger_phone', 'like', $like));
                 })
-                ->latest('id')->paginate(per_page(20))->withQueryString(),
-            'status' => $status, 'search' => $search,
+                ->latest('id')->paginate($this->rows($request))->withQueryString(),
+            'status' => $status, 'search' => $search, 'pay' => $pay,
+            'counts' => TripBooking::groupBy('status')->selectRaw('status, COUNT(*) AS n')->pluck('n', 'status'),
+            'sold'   => $this->seesSales() ? TripBooking::whereIn('status', self::SOLD)
+                ->selectRaw('COALESCE(SUM(total_amount),0) AS sales, COALESCE(SUM(commission_amount),0) AS commission, COALESCE(SUM(seats),0) AS seats')->toBase()->first() : null,
         ]);
     }
 
@@ -262,13 +302,22 @@ class TripBoardController extends Controller
 
     public function payments(Request $request): View
     {
-        $status  = (string) $request->query('status', '');
-        $purpose = in_array($request->query('purpose'), ['booking', 'boost', 'commission'], true) ? $request->query('purpose') : '';
+        $status  = $this->oneOf($request, 'status', [TripPayment::REFUND_DUE, TripPayment::REVIEW, TripPayment::PAID, TripPayment::REFUNDED, TripPayment::FAILED, TripPayment::INITIATED]);
+        $purpose = $this->oneOf($request, 'purpose', ['booking', 'boost', 'commission']);
+        $search  = $this->search($request);
+        $for     = fn () => TripPayment::when($purpose !== '', fn ($q) => $q->where('purpose', $purpose));
 
         return view('admin.trips.payments', [
-            'payments' => TripPayment::with(['user', 'trip', 'booking'])->when($status !== '', fn ($q) => $q->where('status', $status))
-                ->when($purpose !== '', fn ($q) => $q->where('purpose', $purpose))->latest('id')->paginate(per_page(20))->withQueryString(),
-            'status'   => $status, 'purpose' => $purpose,
+            'payments' => $for()->with(['user', 'trip', 'booking'])->when($status !== '', fn ($q) => $q->where('status', $status))
+                ->when($search !== '', function ($q) use ($search) {
+                    $like = $this->like($search);
+                    $q->where(fn ($w) => $w->where('reference', 'like', $like)->orWhere('txn_id', 'like', $like)
+                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like)->orWhere('phone', 'like', $like))
+                        ->orWhereHas('booking', fn ($b) => $b->where('reference', 'like', $like)->orWhere('passenger_phone', 'like', $like)));
+                })
+                ->latest('id')->paginate($this->rows($request))->withQueryString(),
+            'status'   => $status, 'purpose' => $purpose, 'search' => $search,
+            'sums'     => $for()->groupBy('status')->selectRaw('status, COUNT(*) AS n, SUM(amount) AS total')->toBase()->get()->keyBy('status'),
             'todo'     => TripPayment::whereIn('status', [TripPayment::REFUND_DUE, TripPayment::REVIEW])->count(),
         ]);
     }
@@ -335,11 +384,23 @@ class TripBoardController extends Controller
         }
     }
 
-    public function payouts(): View
+    public function payouts(Request $request): View
     {
-        $payouts = TripPayout::with('user')->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")->latest('id')->paginate(per_page(20))->withQueryString();
+        $status  = $this->oneOf($request, 'status', ['pending', 'paid', 'rejected']);
+        $search  = $this->search($request);
+        $payouts = TripPayout::with('user')->when($status !== '', fn ($q) => $q->where('status', $status))
+            ->when($search !== '', function ($q) use ($search) {
+                $like = $this->like($search);
+                $q->where(fn ($w) => $w->where('reference_number', 'like', $like)->orWhere('account_details', 'like', $like)
+                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like)->orWhere('email', 'like', $like)->orWhere('phone', 'like', $like)));
+            })
+            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")->latest('id')->paginate($this->rows($request))->withQueryString();
 
-        return view('admin.trips.payouts', ['payouts' => $payouts, 'wallets' => $payouts->pluck('user_id')->unique()->mapWithKeys(fn ($id) => [$id => TripWallet::of($id)])]);
+        return view('admin.trips.payouts', [
+            'payouts' => $payouts, 'status' => $status, 'search' => $search,
+            'sums'    => TripPayout::groupBy('status')->selectRaw('status, COUNT(*) AS n, SUM(amount) AS total')->toBase()->get()->keyBy('status'),
+            'wallets' => $payouts->pluck('user_id')->unique()->mapWithKeys(fn ($id) => [$id => TripWallet::of($id)]),
+        ]);
     }
 
     public function settlePayout(Request $request, int $id): RedirectResponse
@@ -382,11 +443,14 @@ class TripBoardController extends Controller
     }
 
     /** Reports from members, and the reviews passengers wrote. */
-    public function feedback(): View
+    public function feedback(Request $request): View
     {
         return view('admin.trips.feedback', [
-            'reports' => TripReport::with(['trip.user', 'user'])->orderByRaw("CASE WHEN status = 'open' THEN 0 ELSE 1 END")->latest('id')->paginate(per_page(20), ['*'], 'page')->withQueryString(),
-            'reviews' => TripReview::with(['trip', 'user', 'organizer'])->latest('id')->paginate(20, ['*'], 'reviews_page')->withQueryString(),
+            'open'    => TripReport::where('status', 'open')->count(),
+            'hidden'  => TripReview::where('is_hidden', true)->count(),
+            'average' => (float) TripReview::where('is_hidden', false)->avg('rating'),
+            'reports' => TripReport::with(['trip.user', 'user'])->orderByRaw("CASE WHEN status = 'open' THEN 0 ELSE 1 END")->latest('id')->paginate($this->rows($request), ['*'], 'page')->withQueryString(),
+            'reviews' => TripReview::with(['trip', 'user', 'organizer'])->latest('id')->paginate($this->rows($request), ['*'], 'reviews_page')->withQueryString(),
         ]);
     }
 
@@ -410,16 +474,19 @@ class TripBoardController extends Controller
 
     public function organizers(Request $request): View
     {
-        $search     = trim((string) $request->query('search', ''));
-        $organizers = TripOrganizer::with('user')->whereHas('user', function ($q) use ($search) {
+        $flags      = ['verified' => 'is_verified', 'auto' => 'auto_approve', 'blocked' => 'is_blocked'];
+        $show       = $this->oneOf($request, 'show', array_keys($flags));
+        $search     = $this->search($request);
+        $organizers = TripOrganizer::with('user')->when($show !== '', fn ($q) => $q->where($flags[$show], true))->whereHas('user', function ($q) use ($search) {
             if ($search !== '') {
-                $like = '%' . addcslashes($search, '%_\\') . '%';
+                $like = $this->like($search);
                 $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like)->orWhere('phone', 'like', $like));
             }
-        })->latest('id')->paginate(per_page(20))->withQueryString();
+        })->latest('id')->paginate($this->rows($request))->withQueryString();
 
         return view('admin.trips.organizers', [
-            'organizers' => $organizers, 'search' => $search,
+            'organizers' => $organizers, 'search' => $search, 'show' => $show,
+            'counts'     => ['' => TripOrganizer::has('user')->count()] + array_map(fn ($column) => TripOrganizer::has('user')->where($column, true)->count(), $flags),
             'wallets'    => $organizers->pluck('user_id')->mapWithKeys(fn ($id) => [$id => TripWallet::of($id)]),
             'tripCounts' => TripPost::whereIn('user_id', $organizers->pluck('user_id'))->groupBy('user_id')->selectRaw('user_id, COUNT(*) as n')->pluck('n', 'user_id'),
         ]);
@@ -486,10 +553,92 @@ class TripBoardController extends Controller
         };
     }
 
-    /** @return array<string, int> */
-    private function counts(): array
+    /** @return array<string, int> Trips per tab, for all time or for departures in the period. */
+    private function counts(?array $period = null): array
     {
-        return collect(self::TABS)->map(fn ($label, $key) => $this->tab($key)->count())->all();
+        return collect(self::TABS)->map(fn ($label, $key) => $this->within($this->tab($key), 'departs_at', $period)->count())->all();
+    }
+
+    /** The chosen preset, or the dates typed in (?from, ?to). @return array{key:string, label:string, from:?\Illuminate\Support\Carbon, to:?\Illuminate\Support\Carbon} Local days as UTC times. */
+    private function period(Request $request): array
+    {
+        $today = now(site_tz())->startOfDay();
+        $first = filter_date('from');
+        $last  = filter_date('to');
+
+        if ($first || $last) {
+            $key         = 'custom';
+            [$from, $to] = [$first ? \Illuminate\Support\Carbon::parse($first, site_tz()) : null, $last ? \Illuminate\Support\Carbon::parse($last, site_tz()) : null];
+        } else {
+            $key         = $this->oneOf($request, 'period', array_keys(self::PERIODS)) ?: 'all';
+            [$from, $to] = match ($key) {
+                'today'      => [$today->copy(), $today->copy()],
+                'last_7'     => [$today->copy()->subDays(6), $today->copy()],
+                'this_month' => [$today->copy()->startOfMonth(), $today->copy()->endOfMonth()],
+                'last_month' => [$today->copy()->startOfMonth()->subMonth(), $today->copy()->startOfMonth()->subDay()],
+                'this_year'  => [$today->copy()->startOfYear(), $today->copy()->endOfYear()],
+                default      => [null, null],
+            };
+        }
+
+        return ['key' => $key, 'label' => self::PERIODS[$key] ?? 'Custom dates', 'from' => $from?->startOfDay()->utc(), 'to' => $to?->endOfDay()->utc()];
+    }
+
+    private function within($query, string $column, ?array $period)
+    {
+        return $query->when($period['from'] ?? null, fn ($q, $from) => $q->where($column, '>=', $from))
+            ->when($period['to'] ?? null, fn ($q, $to) => $q->where($column, '<=', $to));
+    }
+
+    /** What the trips leaving in the period brought in. @return array{sales:float, commission:float, organizer:float, seats:int, boosts:float} */
+    private function tripSummary(array $period): array
+    {
+        $trips = fn () => $this->within(TripPost::query(), 'departs_at', $period)->select('id');
+        $sold  = TripBooking::whereIn('status', self::SOLD)->whereIn('trip_post_id', $trips())
+            ->selectRaw('COALESCE(SUM(total_amount),0) AS sales, COALESCE(SUM(commission_amount),0) AS commission, COALESCE(SUM(organizer_amount),0) AS organizer, COALESCE(SUM(seats),0) AS seats')->toBase()->first();
+
+        return [
+            'sales'     => (float) $sold->sales, 'commission' => (float) $sold->commission, 'organizer' => (float) $sold->organizer, 'seats' => (int) $sold->seats,
+            'boosts'    => (float) TripPayment::where('purpose', 'boost')->where('status', TripPayment::PAID)->whereIn('trip_post_id', $trips())->sum('amount'),
+        ];
+    }
+
+    private function seesSales(): bool
+    {
+        return \App\Services\Auth\AdminAccess::canRoute(auth()->user(), 'admin.trips.index');
+    }
+
+    /** Rows per page. The choice is remembered for every Trip Board list; an export asks for full pages without changing it. */
+    private function rows(Request $request): int
+    {
+        $asked = (int) $request->query('per_page');
+        if (in_array($asked, self::ROWS, true)) {
+            if (! $request->boolean('rows')) {
+                $request->session()->put('admin_trips_rows', $asked);
+            }
+
+            return $asked;
+        }
+
+        return (int) $request->session()->get('admin_trips_rows', self::ROWS[0]);
+    }
+
+    private function search(Request $request): string
+    {
+        $search = $request->query('search', '');
+
+        return is_string($search) ? trim($search) : '';
+    }
+
+    private function like(string $search): string
+    {
+        return '%' . addcslashes($search, '%_\\') . '%';
+    }
+
+    /** A filter value from the address, or '' when it is not one we offer. */
+    private function oneOf(Request $request, string $key, array $allowed): string
+    {
+        return in_array($request->query($key), $allowed, true) ? $request->query($key) : '';
     }
 
     /** Confirmed seat sales per local day, empty days included. @return list<array{day:\Illuminate\Support\Carbon, sales:float, commission:float, seats:int}> */
@@ -497,7 +646,7 @@ class TripBoardController extends Controller
     {
         $first = now(site_tz())->startOfDay()->subDays($days - 1);
         // Grouped by UTC minute in the database, then put on the local day here: right for every time zone and database.
-        $rows  = TripBooking::whereIn('status', [TripBooking::CONFIRMED, TripBooking::COMPLETED])->where('confirmed_at', '>=', $first->copy()->utc())
+        $rows  = TripBooking::whereIn('status', self::SOLD)->where('confirmed_at', '>=', $first->copy()->utc())
             ->selectRaw('SUBSTR(confirmed_at, 1, 16) AS minute, SUM(total_amount) AS sales, SUM(commission_amount) AS commission, SUM(seats) AS seats')
             ->groupByRaw('SUBSTR(confirmed_at, 1, 16)')->toBase()->get()
             ->groupBy(fn ($r) => \Illuminate\Support\Carbon::parse($r->minute, 'UTC')->timezone(site_tz())->toDateString());
@@ -511,16 +660,16 @@ class TripBoardController extends Controller
     }
 
     /** @return array{sales:float, commission:float, boosts:float, seats:int, refunds:int, payouts:int, reports:int} */
-    private function money(): array
+    private function money(array $period): array
     {
-        $sold = TripBooking::whereIn('status', [TripBooking::CONFIRMED, TripBooking::COMPLETED])
+        $sold = $this->within(TripBooking::whereIn('status', self::SOLD), 'confirmed_at', $period)
             ->selectRaw('COALESCE(SUM(total_amount),0) AS sales, COALESCE(SUM(commission_amount),0) AS commission, COALESCE(SUM(seats),0) AS seats')->toBase()->first();
 
         return [
             'sales'      => (float) $sold->sales,
             'commission' => (float) $sold->commission,
             'seats'      => (int) $sold->seats,
-            'boosts'     => (float) TripPayment::where('purpose', 'boost')->where('status', TripPayment::PAID)->sum('amount'),
+            'boosts'     => (float) $this->within(TripPayment::where('purpose', 'boost')->where('status', TripPayment::PAID), 'paid_at', $period)->sum('amount'),
             'refunds'    => TripPayment::whereIn('status', [TripPayment::REFUND_DUE, TripPayment::REVIEW])->count(),
             'payouts'    => TripPayout::where('status', 'pending')->count(),
             'reports'    => TripReport::where('status', 'open')->count(),

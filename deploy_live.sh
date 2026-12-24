@@ -41,7 +41,7 @@ ssh_live "set -e; cd $HOME_DIR/app
     git fetch -q origin $BRANCH && git reset -q --hard $COMMIT
     composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --quiet
     php artisan migrate --force
-    [ -e public/storage ] || php artisan storage:link
+    [ -e public/storage ] || ln -s ../storage/app/public public/storage   # PHP may not make links on Hostinger
     php artisan optimize:clear -q && php artisan optimize -q"
 
 echo "[4/5] Pointing the website at app/public..."

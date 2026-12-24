@@ -337,6 +337,7 @@ class PmsAdminTest extends TestCase
         $hotel = $this->open();
         $this->answers['POST hotels/{code}/support-login'] = [200, ['success' => true, 'url' => 'http://pms.test/support/tok']];
 
+        $this->get(route('admin.pms.index'))->assertOk()->assertSee('Login to PMS')->assertSee('data-action="' . route('admin.pms.support-login', $hotel) . '"', false);
         $this->post(route('admin.pms.support-login', $hotel))->assertSessionHasErrors('reason');
         $this->post(route('admin.pms.support-login', $hotel), ['reason' => 'Owner asked for help'])->assertRedirect('http://pms.test/support/tok');
         Http::assertSent(fn (Sent $r) => str_ends_with($r->url(), '/support-login') && $r['reason'] === 'Owner asked for help' && str_contains($r['actor'], $this->super->name));

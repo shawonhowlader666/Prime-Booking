@@ -91,6 +91,7 @@
                         </td>
                         <td>@include('admin.pms._use')</td>
                         <td style="text-align:right; white-space:nowrap;">
+                            @include('admin.pms._support_button')
                             @include('admin.pms._extend_button')
                             <a href="{{ route('admin.pms.show', $hotel) }}" class="btn-table-action primary"><i class="fa-solid fa-sliders"></i> Manage</a>
                         </td>
@@ -108,4 +109,5 @@
 </div>
 @include('admin.pms._add_time')
 @include('admin.pms._extend')
+@include('admin.pms._support')
 @endsection

@@ -40,12 +40,14 @@ class PmsHotelController extends Controller
     {
         $search = trim((string) $request->query('search', ''));
         $ending = $request->query('state') === 'ending';
+        $locked = $request->query('state') === 'locked';
         $state  = in_array($request->query('state'), [PmsHotel::DRAFT, PmsHotel::OPEN, PmsHotel::CLOSED], true) ? $request->query('state') : null;
 
         $hotels = PmsHotel::with('property:id,name', 'documents')
             ->withCount(['bookings as unsent_count' => fn ($q) => $q->whereIn('state', [PmsBooking::DUE, PmsBooking::REFUSED])])
             ->when($state, fn ($q) => $q->where('state', $state))
             ->when($ending, fn ($q) => $q->open()->where('expires_on', '<=', site_today(7)))
+            ->when($locked, fn ($q) => $q->locked())
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => collect(['name', 'code', 'city', 'phone', 'owner_name', 'owner_email', 'owner_phone'])
                 ->each(fn ($column) => $q->orWhere($column, 'like', '%' . addcslashes($search, '%_\\') . '%'))))
             ->latest('id')->paginate(per_page(15))->withQueryString();
@@ -55,10 +57,11 @@ class PmsHotelController extends Controller
             'search'     => $search,
             'state'      => $state,
             'ending'     => $ending,
+            'locked'     => $locked,
             'configured' => $this->client->isConfigured(),
             'totals'     => [
                 'open'    => PmsHotel::open()->count(),
-                'stopped' => PmsHotel::open()->where(fn ($q) => $q->whereIn('subscription_status', ['SUSPENDED', 'EXPIRED'])->orWhere('expires_on', '<', site_today()))->count(),
+                'stopped' => PmsHotel::locked()->count(),
                 'ending'  => PmsHotel::open()->whereBetween('expires_on', [site_today(), site_today(7)])->count(),
                 'papers'  => PmsDocument::where('status', PmsDocument::PENDING)->count(),
                 'unsent'  => PmsBooking::whereIn('state', [PmsBooking::DUE, PmsBooking::REFUSED])->count(),

@@ -14,6 +14,11 @@ class PmsPayment extends Model
 
     protected $casts = ['amount' => 'decimal:2', 'paid_until' => 'date'];
 
+    public function hotel(): BelongsTo
+    {
+        return $this->belongsTo(PmsHotel::class, 'pms_hotel_id');
+    }
+
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by')->withTrashed();

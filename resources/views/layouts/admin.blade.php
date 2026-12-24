@@ -2406,8 +2406,8 @@
             @endif
 
             {{-- 5. Users & Vendors --}}
-            @php $isAccountsActive = request()->routeIs('admin.users.*', 'admin.tenants.*', 'admin.subscriptions.*', 'admin.pms.*'); @endphp
-            @if($pbMayAny(['admin.users.index', 'admin.tenants.index', 'admin.subscriptions.index', 'admin.pms.index']))
+            @php $isAccountsActive = request()->routeIs('admin.users.*', 'admin.tenants.*', 'admin.subscriptions.*'); @endphp
+            @if($pbMayAny(['admin.users.index', 'admin.tenants.index', 'admin.subscriptions.index']))
             <div class="sb-nav-group">
                 <button class="sb-nav-toggle {{ $isAccountsActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuAccounts" aria-expanded="{{ $isAccountsActive ? 'true' : 'false' }}" data-label="Users &amp; Vendors">
                     <div class="d-flex align-items-center gap-2">
@@ -2434,11 +2434,41 @@
                             @if($pbPendingPlans > 0)<span class="sb-menu-badge sb-badge-warning ms-auto">{{ $pbPendingPlans }}</span>@endif
                         </a>
                         @endif
-                        @if(auth()->user()?->isSuperAdmin())
-                        <a href="{{ route('admin.pms.index') }}" class="sb-sub-item {{ request()->routeIs('admin.pms.*') ? 'active' : '' }}">
-                            <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Hotel PMS Accounts
+                    </div>
+                </div>
+            </div>
+            @endif
+
+            {{-- Hotel PMS: accounts, plans, use and money of the hotels' own system --}}
+            @if(auth()->user()?->isSuperAdmin())
+            @php
+                $isPmsActive = request()->routeIs('admin.pms.*');
+                $pbPmsLocked = \App\Models\PmsHotel::locked()->count();
+            @endphp
+            <div class="sb-nav-group">
+                <button class="sb-nav-toggle {{ $isPmsActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuPms" aria-expanded="{{ $isPmsActive ? 'true' : 'false' }}" data-label="Hotel PMS">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-bell-concierge" style="width:16px;text-align:center;"></i> <span>Hotel PMS</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        @if($pbPmsLocked > 0)<span class="sb-menu-badge sb-badge-warning" title="Locked hotels">{{ $pbPmsLocked }}</span>@endif
+                        <i class="fa-solid fa-chevron-right chevron-icon"></i>
+                    </div>
+                </button>
+                <div class="collapse {{ $isPmsActive ? 'show' : '' }}" id="menuPms">
+                    <div class="sb-sub-menu">
+                        @foreach([
+                            ['Overview', route('admin.pms.overview'), request()->routeIs('admin.pms.overview')],
+                            ['Hotel PMS Accounts', route('admin.pms.index'), request()->routeIs('admin.pms.index', 'admin.pms.show', 'admin.pms.edit') && ! in_array(request('state'), ['ending', 'locked'], true)],
+                            ['Ending or Locked', route('admin.pms.index', ['state' => 'ending']), request()->routeIs('admin.pms.index') && in_array(request('state'), ['ending', 'locked'], true)],
+                            ['Open New Account', route('admin.pms.create'), request()->routeIs('admin.pms.create')],
+                            ['PMS Payments', route('admin.pms.payments'), request()->routeIs('admin.pms.payments')],
+                            ['Packages & Settings', route('admin.pms.settings'), request()->routeIs('admin.pms.settings', 'admin.pms.packages.*')],
+                        ] as [$pmsLabel, $pmsUrl, $pmsOn])
+                        <a href="{{ $pmsUrl }}" class="sb-sub-item {{ $pmsOn ? 'active' : '' }}">
+                            <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> {{ $pmsLabel }}
                         </a>
-                        @endif
+                        @endforeach
                     </div>
                 </div>
             </div>
@@ -3378,7 +3408,7 @@
     (function () {
         document.addEventListener('submit', function (e) {
             var form = e.target;
-            if (!form || form.tagName !== 'FORM' || (form.method || '').toLowerCase() !== 'post') return;
+            if (!form || form.tagName !== 'FORM' || (form.getAttribute('method') || '').toLowerCase() !== 'post') return;
             if (e.defaultPrevented || form.target === '_blank') return;
             if (form.dataset.pbSubmitting === '1') { e.preventDefault(); return; }
             form.dataset.pbSubmitting = '1';

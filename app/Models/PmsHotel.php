@@ -82,6 +82,28 @@ class PmsHotel extends Model
         return $this->expires_on ? (int) \Illuminate\Support\Carbon::parse(site_today())->diffInDays($this->expires_on->toDateString(), false) : null;
     }
 
+    /** Open here, but its staff cannot work: suspended by us or past its last day. */
+    public function isLocked(): bool
+    {
+        return $this->state === self::OPEN && (in_array($this->subscription_status, ['SUSPENDED', 'EXPIRED'], true) || ($this->daysLeft() ?? 0) < 0);
+    }
+
+    public function scopeLocked(Builder $query): Builder
+    {
+        return $query->open()->where(fn ($q) => $q->whereIn('subscription_status', ['SUSPENDED', 'EXPIRED'])->orWhere('expires_on', '<', site_today()));
+    }
+
+    /** One number of the hotel's use of the PMS as last read; null when never read. */
+    public function usage(string $key): int|string|null
+    {
+        return $this->remote['usage'][$key] ?? null;
+    }
+
+    public static function fileSize(int|string|null $bytes): string
+    {
+        return (int) $bytes < 1048576 ? number_format(ceil((int) $bytes / 1024)) . ' KB' : number_format((int) $bytes / 1048576, 1) . ' MB';
+    }
+
     public function scopeOpen(Builder $query): Builder
     {
         return $query->where('state', self::OPEN);

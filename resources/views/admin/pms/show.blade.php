@@ -93,6 +93,10 @@
                     @php $ago = fn ($time) => $time ? \Illuminate\Support\Carbon::parse($time)->diffForHumans() : '—'; @endphp
                     @foreach([
                         'Rooms'                 => $live ? "{$live['rooms']['total']} total · {$live['rooms']['occupied']} in use · {$live['rooms']['available']} ready" : '—',
+                        'Users'                 => $hotel->usage('users') === null ? '—' : $hotel->usage('users_active') . ' can sign in · ' . ($hotel->usage('users') - $hotel->usage('users_active')) . ' off',
+                        'Last used by the hotel' => $hotel->usage('users') === null ? '—' : ($hotel->usage('last_seen_at') ? $ago($hotel->usage('last_seen_at')) : 'Not yet'),
+                        'Bookings this month'   => $hotel->usage('bookings_this_month') ?? '—',
+                        'Data kept'             => $hotel->usage('records') === null ? '—' : number_format($hotel->usage('records')) . ' records · ' . \App\Models\PmsHotel::fileSize($hotel->usage('photo_bytes')) . ' photos',
                         'Active bookings'       => $live['active_bookings'] ?? '—',
                         'Over-booked now'       => $live['overbooked'] ?? '—',
                         'Failed messages (24h)' => $live['failed_messages_24h'] ?? '—',

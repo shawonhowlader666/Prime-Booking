@@ -111,7 +111,7 @@ class PmsAdminTest extends TestCase
         $hotel = $this->open();
         foreach (['admin', 'vendor', 'customer'] as $role) {
             $user = $this->user($role);
-            foreach (['admin.pms.index', 'admin.pms.create'] as $page) {
+            foreach (['admin.pms.index', 'admin.pms.create', 'admin.pms.overview', 'admin.pms.payments'] as $page) {
                 $this->actingAs($user)->get(route($page))->assertNotFound();
             }
             $this->actingAs($user)->get(route('admin.pms.show', $hotel))->assertNotFound();
@@ -146,7 +146,7 @@ class PmsAdminTest extends TestCase
             $this->assertStringNotContainsString('licence', $document->path);
         }
         $this->get(route('admin.pms.show', $hotel))->assertOk()->assertSee('Trade licence')->assertSee('TL-55')->assertSee('Missing: TIN certificate')->assertSee('4 in use');
-        $this->get(route('admin.pms.index'))->assertOk()->assertSee('Padma Guest House')->assertSee('2 to check');
+        $this->get(route('admin.pms.index'))->assertOk()->assertSee('Padma Guest House')->assertSee('2 papers to check');
         $this->get(route('admin.pms.index', ['search' => '%']))->assertOk()->assertDontSee('Padma Guest House');
     }
 
@@ -381,6 +381,32 @@ class PmsAdminTest extends TestCase
 
         $this->down = true;
         $this->artisan('pms:check')->assertFailed();
+    }
+
+    public function test_the_overview_counts_money_use_and_hotels_that_need_attention(): void
+    {
+        $use = ['users' => 6, 'users_active' => 5, 'last_seen_at' => now()->subDays(20)->toIso8601String(), 'bookings_this_month' => 31, 'records' => 12345, 'photo_bytes' => 2097152];
+        $busy = $this->open(['name' => 'Busy Hotel']);
+        $busy->update(['monthly_fee' => 3000, 'plan' => 'Gold', 'expires_on' => site_today(60), 'subscription_status' => 'ACTIVE', 'remote' => $this->live() + ['usage' => ['last_seen_at' => now()->toIso8601String()] + $use]]);
+        $make = fn (array $data) => PmsHotel::create($data + ['code' => 'PB-' . fake()->unique()->regexify('[A-Z]{6}')] + $busy->only($busy->getFillable()));
+        $make(['name' => 'Quiet Hotel', 'property_id' => null, 'domain' => null, 'opened_at' => now()->subMonth(), 'remote' => $this->live() + ['usage' => $use]]);
+        $locked = $make(['name' => 'Locked Hotel', 'property_id' => null, 'domain' => null, 'expires_on' => site_today(-2), 'remote' => $this->live()]);
+        foreach ([[3000, now()], [500, now()->subMonths(2)]] as [$amount, $at]) {
+            (new \App\Models\PmsPayment)->forceFill(['pms_hotel_id' => $busy->id, 'amount' => $amount, 'method' => 'bKash', 'reference' => "TX{$amount}", 'recorded_by' => $this->super->id, 'created_at' => $at, 'updated_at' => $at])->save();
+        }
+
+        $this->actingAs($this->super)->get(route('admin.pms.overview'))->assertOk()
+            ->assertViewHas('totals', ['open' => 3, 'working' => 2, 'locked' => 1, 'monthly' => 6000.0, 'received' => 3000.0, 'users' => 10, 'bookings' => 62, 'records' => 24690, 'photos' => 4194304])
+            ->assertViewHas('attention', fn ($h) => $h->pluck('name')->all() === ['Locked Hotel'])
+            ->assertViewHas('quiet', fn ($h) => $h->pluck('name')->all() === ['Quiet Hotel']);
+        $this->get(route('admin.pms.index', ['state' => 'locked']))->assertOk()->assertSee('Locked Hotel')->assertDontSee('Busy Hotel');
+        $this->get(route('admin.pms.index'))->assertSee('5 users')->assertSee('12,345 records');
+        $this->get(route('admin.pms.show', $busy))->assertOk()->assertSee('5 can sign in');
+        $this->get(route('admin.pms.show', $locked))->assertOk();
+
+        $this->get(route('admin.pms.payments'))->assertOk()->assertSee('TX3000')->assertDontSee('TX500');
+        $this->get(route('admin.pms.payments', ['month' => now()->subMonths(2)->format('Y-m')]))->assertSee('TX500')->assertDontSee('TX3000');
+        $this->get(route('admin.pms.payments', ['month' => 'x', 'search' => ['y']]))->assertOk()->assertSee('TX3000');
     }
 
     public function test_the_pages_say_so_when_the_connection_is_not_set_up(): void

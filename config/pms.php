@@ -63,12 +63,15 @@ return [
             'cleaning' => 'Cleaning tasks',
         ],
         'hrms' => [
+            'hr-dashboard' => 'HR Dashboard',
             'employees' => 'Employees',
             'attendance' => 'Attendance',
             'roster' => 'Duty roster',
             'shifts' => 'Shifts',
             'leave' => 'Leave',
             'salary' => 'Salary',
+            'loans' => 'Employee loans',
+            'appraisals' => 'Appraisal',
             'departments' => 'Departments',
         ],
         'inventory' => [

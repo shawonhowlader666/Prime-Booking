@@ -13,7 +13,7 @@ Prime Booking and Prime PMS are two applications that talk over signed HTTPS req
 
 ## Daily use (super admin)
 
-Users & Vendors → Hotel PMS Accounts: open an account, check papers, record payments, suspend, close, enter a hotel for support.
+Hotel PMS in the side menu. Overview shows plans, use and money of all hotels. Accounts: open an account, check papers, record payments, suspend, close, enter a hotel for support.
 
 - A hotel does not have to be on Prime Booking. It can be linked later from Edit.
 - After opening, the hotel adds its rooms in the PMS. Until a room type has rooms there, Prime Booking sells by its own number.

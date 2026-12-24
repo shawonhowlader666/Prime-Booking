@@ -17,8 +17,8 @@
     </div>
     <div class="page-breadcrumb mt-2">
         <a href="{{ route('admin.dashboard') }}"><i class="fa-solid fa-house me-1"></i> Dashboard</a>
-        <span class="sep">-</span><span>Users &amp; Vendors</span>
-        <span class="sep">-</span><strong style="color:#333;">Hotel PMS</strong>
+        <span class="sep">-</span><a href="{{ route('admin.pms.overview') }}">Hotel PMS</a>
+        <span class="sep">-</span><strong style="color:#333;">Accounts</strong>
     </div>
 </div>
 
@@ -53,6 +53,7 @@
                         <option value="{{ $value }}" @selected($state === $value)>{{ $label }}</option>
                     @endforeach
                     <option value="ending" @selected($ending)>Ending in 7 days or locked</option>
+                    <option value="locked" @selected($locked)>Locked or suspended</option>
                 </select>
                 <input type="search" name="search" value="{{ $search }}" class="form-control form-control-sm" aria-label="Search hotels" placeholder="Name, code, city, phone, owner" style="width:240px; font-size:12.5px; border-radius:4px; height:34px; padding:0 12px;">
             </div>
@@ -62,7 +63,7 @@
             <table class="table table-stockifly mb-0 align-middle" id="pmsHotelsTable">
                 <thead>
                     <tr>
-                        <th>Hotel</th><th>Owner</th><th>Package</th><th>Time left</th><th>Rooms now</th><th>Papers</th><th>Status</th><th style="text-align:right;">Actions</th>
+                        <th>Hotel</th><th>Owner</th><th>Package</th><th>Status</th><th>Use</th><th style="text-align:right;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -81,30 +82,22 @@
                             <span style="font-size:13px; display:block;">{{ $hotel->plan }}</span>
                             <span style="font-size:11.5px; color:#64748b;">৳{{ number_format((float) $hotel->monthly_fee) }}/month{{ $hotel->expires_on ? ' · until ' . $hotel->expires_on->format('d M Y') : '' }}</span>
                         </td>
-                        <td>@include('admin.pms._days')</td>
-                        <td style="font-size:13px;">
-                            @if($hotel->remote)
-                                {{ $hotel->remote['rooms']['occupied'] }} of {{ $hotel->remote['rooms']['total'] }} in use
-                            @else — @endif
-                        </td>
-                        <td style="font-size:12.5px;">
-                            @if($pending)<span class="badge-status pending">{{ $pending }} to check</span>
-                            @elseif($missing)<span class="badge-status cancelled">{{ count($missing) }} missing</span>
-                            @else<span class="badge-status confirmed">Complete</span>@endif
-                        </td>
                         <td>
                             @include('admin.pms._status', ['hotel' => $hotel])
+                            @if($hotel->state === 'open')<div class="mt-1">@include('admin.pms._days')</div>@endif
+                            @if($pending)<span style="font-size:11.5px; color:#d97706; display:block; margin-top:3px;">{{ $pending }} {{ Str::plural('paper', $pending) }} to check</span>
+                            @elseif($missing)<span style="font-size:11.5px; color:#ea5455; display:block; margin-top:3px;" title="{{ implode(', ', $missing) }}">{{ count($missing) }} {{ Str::plural('paper', count($missing)) }} missing</span>@endif
                             @if($hotel->unsent_count)<span style="font-size:11px; color:#ea5455; display:block; margin-top:3px;">{{ $hotel->unsent_count }} booking(s) not sent</span>@endif
                         </td>
+                        <td>@include('admin.pms._use')</td>
                         <td style="text-align:right; white-space:nowrap;">
                             @include('admin.pms._extend_button')
-                            <a href="{{ route('admin.pms.show', $hotel) }}" class="btn-table-action primary"><i class="fa-solid fa-eye"></i> Open</a>
-                            <a href="{{ route('admin.pms.edit', $hotel) }}" class="btn-table-action"><i class="fa-solid fa-pen"></i> Edit</a>
+                            <a href="{{ route('admin.pms.show', $hotel) }}" class="btn-table-action primary"><i class="fa-solid fa-sliders"></i> Manage</a>
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="text-center py-5" style="font-size:13px; color:#64748b;">
-                        {{ $search !== '' || $state || $ending ? 'No hotel matches this search.' : 'No hotel has a PMS account yet.' }}
+                    <tr><td colspan="6" class="text-center py-5" style="font-size:13px; color:#64748b;">
+                        {{ $search !== '' || $state || $ending || $locked ? 'No hotel matches this search.' : 'No hotel has a PMS account yet.' }}
                     </td></tr>
                 @endforelse
                 </tbody>

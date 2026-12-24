@@ -844,6 +844,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
 
     // Hotel PMS accounts (super admin only)
     Route::prefix('pms')->name('pms.')->middleware('role:super_admin')->controller(App\Http\Controllers\Admin\PmsHotelController::class)->group(function () {
+        Route::get('/overview', [App\Http\Controllers\Admin\PmsOverviewController::class, 'index'])->name('overview');
+        Route::get('/payments', [App\Http\Controllers\Admin\PmsOverviewController::class, 'payments'])->name('payments');
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
         Route::get('/create', 'create')->name('create');

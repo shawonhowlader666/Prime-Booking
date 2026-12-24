@@ -322,3 +322,38 @@ table tbody td button:has(i) i {
     font-size: 12.5px !important;
     margin: 0 !important;
 }
+
+/* Cards without a table take the height of their content; the 220px floor is for lists. */
+.data-table-card:not(:has(table)),
+.stockifly-card:not(:has(table)) {
+    min-height: 0;
+}
+/* Form cards written without an inner body: keep the fields off the card edge. */
+.stockifly-card:has(> .card-header-stockifly) {
+    padding: 0 16px 16px;
+}
+.stockifly-card > .card-header-stockifly {
+    margin: 0 -16px 14px !important;
+    padding: 12px 16px;
+}
+/* <button> versions of the main button had the browser's raised border. */
+button.btn-stockifly-primary {
+    border: 1px solid var(--pb-teal);
+}
+/* Save and Cancel under a form: same height. */
+.btn-stockifly-primary,
+.btn-stockifly-primary + .btn,
+.btn-stockifly-primary ~ .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+    padding: 0 14px;
+    font-size: 13px;
+}
+/* The filter-bar script shows every GET form; keep phone-only ones off the desktop. */
+@media (min-width: 992px) {
+    form.d-lg-none.d-lg-none,
+    .pb-filter-card:has(> form.d-lg-none) {
+        display: none !important;
+    }
+}

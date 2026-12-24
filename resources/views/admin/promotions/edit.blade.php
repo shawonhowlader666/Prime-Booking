@@ -3,16 +3,8 @@
 @section('title', 'Edit Promotion — Admin')
 
 @section('content')
-<div class="d-flex align-items-center gap-2 mb-3">
-    <a href="{{ route('admin.promotions.index') }}" class="btn btn-outline-secondary btn-sm">
-        <i class="fa-solid fa-arrow-left"></i>
-    </a>
-    <div>
-        <h1 style="font-size:19px;font-weight:700;margin:0;">Edit Promotion</h1>
-        <p style="font-size:12px;color:#8c8c8c;margin:0;">Update: <strong>{{ $promotion->title }}</strong></p>
-    </div>
-</div>
-
+<x-admin-form-head :title="'Edit: ' . $promotion->title" :back="route('admin.promotions.index')" section="Promotions" />
+<div class="page-content-area" style="padding-top:16px;">
 @if(session('success'))
 <div class="admin-alert success">{{ session('success') }}</div>
 @endif
@@ -34,5 +26,5 @@
               onsubmit="return confirm('Delete this promotion permanently?')">
     @csrf @method('DELETE')
 </form>
-
+</div>
 @endsection

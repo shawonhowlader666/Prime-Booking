@@ -2,11 +2,8 @@
 @section('title', 'Edit Deal — Admin')
 
 @section('content')
-<div class="d-flex align-items-center gap-2 mb-3">
-    <a href="{{ route('admin.deals.index') }}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i></a>
-    <h1 style="font-size:19px;font-weight:700;margin:0;">Edit Deal: {{ $deal->title }}</h1>
-</div>
-
+<x-admin-form-head :title="'Edit: ' . $deal->title" :back="route('admin.deals.index')" section="Deals & Offers" />
+<div class="page-content-area" style="padding-top:16px;">
 <form action="{{ route('admin.deals.update', $deal) }}" method="POST">
     @csrf @method('PUT')
     @include('admin.deals._form', ['deal' => $deal])
@@ -15,4 +12,5 @@
         <a href="{{ route('admin.deals.index') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
     </div>
 </form>
+</div>
 @endsection

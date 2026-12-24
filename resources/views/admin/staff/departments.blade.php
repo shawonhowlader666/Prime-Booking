@@ -15,15 +15,41 @@
         <thead><tr><th>Department</th><th>Description</th><th>Working staff</th><th style="text-align:right;">Actions</th></tr></thead>
         <tbody>@forelse($departments as $d)
             <tr>
-                <td><input form="dep{{ $d->id }}" name="name" value="{{ $d->name }}" class="form-control form-control-sm" aria-label="Name" maxlength="80" required {{ $can('staff-departments.edit') ? '' : 'disabled' }}></td>
-                <td><input form="dep{{ $d->id }}" name="description" value="{{ $d->description }}" class="form-control form-control-sm" aria-label="Description" maxlength="255" {{ $can('staff-departments.edit') ? '' : 'disabled' }}></td>
+                <td><strong>{{ $d->name }}</strong></td>
+                <td style="white-space:normal; color:#475569;">{{ $d->description ?: '—' }}</td>
                 <td><a href="{{ route('admin.staff.index', ['department' => $d->id]) }}">{{ $d->members_count }}</a></td>
                 <td style="text-align:right; white-space:nowrap;">
-                    @if($can('staff-departments.edit'))<form id="dep{{ $d->id }}" method="POST" action="{{ route('admin.staff-departments.update', $d->id) }}" class="d-inline">@csrf @method('PUT')<button class="btn-tbl-copy">Save</button></form>@endif
+                    @if($can('staff-departments.edit'))<button type="button" class="btn-tbl-copy" data-bs-toggle="modal" data-bs-target="#depEdit" data-action="{{ route('admin.staff-departments.update', $d->id) }}" data-name="{{ $d->name }}" data-description="{{ $d->description }}">Edit</button>@endif
                     @if($can('staff-departments.delete'))<form method="POST" action="{{ route('admin.staff-departments.destroy', $d->id) }}" class="d-inline" onsubmit="return confirm({{ Js::from("Delete {$d->name}?") }});">@csrf @method('DELETE')<button class="btn-tbl-copy" style="color:#b42323;">Delete</button></form>@endif
                 </td>
             </tr>
         @empty<tr><td colspan="4" class="text-center py-4 st-muted">No departments yet.</td></tr>@endforelse</tbody>
     </table></div></div>
 </div>
+
+@if($can('staff-departments.edit'))
+<div class="modal fade" id="depEdit" tabindex="-1" aria-labelledby="depEditTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="POST" action="" class="modal-content">@csrf @method('PUT')
+            <div class="modal-header">
+                <h2 class="modal-title" id="depEditTitle" style="font-size:16px; font-weight:700;">Edit department</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label class="st-label" for="den">Name</label><input id="den" name="name" class="form-control mb-3" maxlength="80" required>
+                <label class="st-label" for="ded">Description</label><input id="ded" name="description" class="form-control" maxlength="255">
+            </div>
+            <div class="modal-footer"><button type="button" class="btn-tbl-copy" data-bs-dismiss="modal">Cancel</button><button class="btn-add-primary">Save</button></div>
+        </form>
+    </div>
+</div>
+<script>
+document.getElementById('depEdit').addEventListener('show.bs.modal', function (e) {
+    const d = e.relatedTarget.dataset;
+    this.querySelector('form').action = d.action;
+    this.querySelector('[name=name]').value = d.name;
+    this.querySelector('[name=description]').value = d.description;
+});
+</script>
+@endif
 @endsection

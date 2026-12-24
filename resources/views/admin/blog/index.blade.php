@@ -2,23 +2,25 @@
 @section('title', 'Blog Articles & Stories | PRIME BOOKING Admin')
 
 @section('content')
-<div class="page-header-card mb-4" style="background:#fff; border:1px solid #e8e8e8; border-radius:4px; padding:20px;">
-    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div>
-            <h4 class="mb-1 fw-bold text-dark"><i class="fa-solid fa-newspaper text-primary me-2"></i> Travel Articles &amp; Blog CMS</h4>
-            <p class="text-muted mb-0 font-size-base">Create and manage travel inspiration guides, tips, and destination highlights for guests.</p>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="{{ route('blog.index') }}" target="_blank" class="btn btn-outline-secondary" style="border-radius:4px;">
+<div class="page-header-card">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <h1 class="page-title m-0">Travel Blog &amp; Stories</h1>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <a href="{{ route('blog.index') }}" target="_blank" class="btn-tbl-copy">
                 <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> View Live Blog
             </a>
-            <a href="{{ route('admin.blog.create') }}" class="btn btn-primary" style="border-radius:4px;">
+            <a href="{{ route('admin.blog.create') }}" class="btn-add-primary">
                 <i class="fa-solid fa-plus me-1"></i> New Article
             </a>
         </div>
     </div>
+    <div class="page-breadcrumb mt-2">
+        <a href="{{ route('admin.dashboard') }}"><i class="fa-solid fa-house"></i> Dashboard</a>
+        <span class="sep">-</span><span>CMS &amp; Content</span>
+        <span class="sep">-</span><strong style="color:#333;">Travel Blog &amp; Stories</strong>
+    </div>
 </div>
-
+<div class="page-content-area" style="padding-top:16px;">
 {{-- Filters --}}
 <div class="card mb-4" style="background:#fff; border:1px solid #e8e8e8; border-radius:4px;">
     <div class="card-body p-3">
@@ -149,5 +151,6 @@
         {{ $posts->links() }}
     </div>
     @endif
+</div>
 </div>
 @endsection

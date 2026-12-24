@@ -2,12 +2,8 @@
 @section('title', 'Add Special Deal — Admin')
 
 @section('content')
-<div class="page-content-area" style="padding: 24px;">
-    <div class="d-flex align-items-center gap-2 mb-4">
-        <a href="{{ route('admin.deals.index') }}" class="btn btn-outline-secondary btn-sm" style="border-radius:4px;"><i class="fa-solid fa-arrow-left"></i></a>
-        <h1 style="font-size:19px; font-weight:700; margin:0; color:#0f172a;">Add New Special Deal</h1>
-    </div>
-
+<x-admin-form-head title="New Deal" :back="route('admin.deals.index')" section="Deals & Offers" />
+<div class="page-content-area" style="padding-top:16px;">
     <form action="{{ route('admin.deals.store') }}" method="POST">
         @csrf
         @include('admin.deals._form', ['deal' => null])

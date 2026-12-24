@@ -2,13 +2,16 @@
 @section('title', 'Payment Gateways & Webhooks Vault — Admin')
 
 @section('content')
-<div class="d-flex align-items-center justify-content-between mb-3">
-    <div>
-        <h1 style="font-size:19px;font-weight:700;margin:0;">Payment Gateways &amp; API Vault</h1>
-        <p style="font-size:12px;color:#8c8c8c;margin:0;">Credentials and sandbox/live mode of each payment gateway. Saved keys are never shown again; leave a box blank to keep its value.</p>
+<div class="page-header-card">
+    <h1 class="page-title m-0">Payment Gateways</h1>
+    <div class="page-breadcrumb mt-2">
+        <a href="{{ route('admin.dashboard') }}"><i class="fa-solid fa-house"></i> Dashboard</a>
+        <span class="sep">-</span><span>System</span>
+        <span class="sep">-</span><strong style="color:#333;">Payment Gateways</strong>
     </div>
 </div>
-
+<div class="page-content-area" style="padding-top:16px;">
+<p style="font-size:12.5px; color:#64748b; margin:0 0 12px;">Saved keys are never shown again. Leave a box blank to keep its value.</p>
 @if(session('success'))
 <div class="alert alert-success p-2 small mb-3">{{ session('success') }}</div>
 @endif
@@ -95,5 +98,6 @@
         </div>
     </div>
     @endforeach
+</div>
 </div>
 @endsection

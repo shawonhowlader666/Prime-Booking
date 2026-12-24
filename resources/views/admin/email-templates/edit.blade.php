@@ -2,24 +2,12 @@
 @section('title', 'Edit Email Template | PRIME BOOKING Admin')
 
 @section('content')
-<div class="page-header-card mb-4" style="background:#fff; border:1px solid #e8e8e8; border-radius:4px; padding:20px;">
-    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-                <a href="{{ route('admin.email-templates.index') }}" class="btn btn-sm btn-outline-secondary py-1 px-2" style="border-radius:4px;"><i class="fa-solid fa-arrow-left"></i></a>
-                <h4 class="mb-0 fw-bold text-dark">Edit Email Template</h4>
-            </div>
-            <p class="text-muted mb-0 font-size-base">Customize subject, copy, and layout for <span class="badge bg-light text-dark border">{{ $template->code }}</span></p>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="{{ route('admin.email-templates.index') }}" class="btn btn-outline-secondary" style="border-radius:4px;">Cancel</a>
-            <button type="submit" form="templateEditForm" class="btn btn-primary" style="border-radius:4px;">
+<x-admin-form-head :title="'Edit: ' . $template->name" :back="route('admin.email-templates.index')" section="Email Templates">
+            <button type="submit" form="templateEditForm" class="btn-add-primary">
                 <i class="fa-solid fa-floppy-disk me-1"></i> Save Changes
             </button>
-        </div>
-    </div>
-</div>
-
+</x-admin-form-head>
+<div class="page-content-area" style="padding-top:16px;">
 <form id="templateEditForm" method="POST" action="{{ route('admin.email-templates.update', $template->id) }}">
     @csrf
     @method('PUT')
@@ -107,6 +95,7 @@
         </div>
     </div>
 </form>
+</div>
 
 @push('scripts')
 <script>

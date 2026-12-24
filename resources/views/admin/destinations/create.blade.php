@@ -2,15 +2,8 @@
 @section('title', isset($destination) ? 'Edit Destination' : 'Add Destination')
 
 @section('content')
-<div class="d-flex align-items-center gap-2 mb-3">
-    <a href="{{ route('admin.destinations.index') }}" class="btn btn-outline-secondary btn-sm">
-        <i class="fa-solid fa-arrow-left"></i>
-    </a>
-    <h1 style="font-size:19px;font-weight:700;margin:0;">
-        {{ isset($destination) ? "Edit: {$destination->city}" : 'Add New Destination' }}
-    </h1>
-</div>
-
+<x-admin-form-head :title="isset($destination) ? 'Edit: ' . $destination->city : 'Add New Destination'" :back="route('admin.destinations.index')" section="Destinations" />
+<div class="page-content-area" style="padding-top:16px;">
 @if(session('success'))<div class="admin-alert success">{{ session('success') }}</div>@endif
 
 @php
@@ -140,7 +133,7 @@
     @csrf @method('DELETE')
 </form>
 @endif
-
+</div>
 
 @push('scripts')
 <script>

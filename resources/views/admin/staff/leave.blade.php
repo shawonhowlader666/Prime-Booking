@@ -12,7 +12,7 @@
                 <td><a href="{{ route('admin.staff.show', $r->staff_member_id) }}"><strong>{{ $r->member->name }}</strong></a><div class="st-muted">{{ $r->member->department?->name }}</div></td>
                 <td>{{ $r->type->name }}<div class="st-muted">{{ $r->type->is_paid ? 'Paid' : 'Unpaid' }}</div></td>
                 <td>{{ $r->period() }}</td><td>{{ $r->days }}</td><td style="white-space:normal; max-width:260px;">{{ $r->reason }}</td>
-                <td><span class="st-pill {{ $css[$r->status] }}">{{ $r->status === 'pending' ? 'Waiting' : ucfirst($r->status) }}</span>@if($r->decider)<div class="st-muted" style="white-space:normal;">{{ $r->decider->name }}{{ $r->decision_note ? ': ' . $r->decision_note : '' }}</div>@endif</td>
+                <td><span class="st-pill {{ $css[$r->status] }}">{{ $r->status === 'pending' ? 'Waiting' : ucfirst($r->status) }}</span>@if($r->decider)<div class="st-muted" style="white-space:normal; min-width:170px;">{{ $r->decider->name }}{{ $r->decision_note ? ': ' . $r->decision_note : '' }}</div>@endif</td>
                 <td style="text-align:right;">
                     @if($r->status === 'pending' && $can('approve'))
                     <form method="POST" action="{{ route('admin.staff-leave.decide', $r->id) }}" class="d-inline-flex gap-1 align-items-center">@csrf<input name="decision_note" class="form-control form-control-sm" placeholder="Note (needed to refuse)" aria-label="Note" maxlength="500" style="width:170px;"><button name="decision" value="approve" class="btn-add-primary">Approve</button><button name="decision" value="reject" class="btn-tbl-copy" style="color:#b42323;">Reject</button></form>

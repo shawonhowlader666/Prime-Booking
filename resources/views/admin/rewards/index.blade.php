@@ -3,29 +3,22 @@
 @section('title', 'Rewards & Loyalty Points Management | Admin Panel')
 
 @section('content')
-<div class="container-fluid py-4">
-    
-    {{-- Page Header --}}
-    <div class="d-flex align-items-center justify-content-between mb-4">
-        <div>
-            <h1 class="h3 fw-bold text-gray-800 mb-1">
-                <i class="fa-solid fa-coins text-warning me-2"></i> {{ __('Rewards & Loyalty Engine') }}
-            </h1>
-            <p class="text-muted mb-0" style="font-size: 14px;">
-                {{ __('Manage point conversion rates, monitor wallet circulation, and approve user cash payout requests.') }}
-            </p>
-        </div>
-        <div>
-            <button type="button" class="btn btn-primary fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#rewardRulesModal">
-                <i class="fa-solid fa-sliders me-1"></i> {{ __('Configure Reward Rules') }}
-            </button>
-        </div>
+<div class="page-header-card">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <h1 class="page-title m-0">{{ __('Rewards & Loyalty Engine') }}</h1>
+        <button type="button" class="btn-add-primary" data-bs-toggle="modal" data-bs-target="#rewardRulesModal"><i class="fa-solid fa-sliders"></i> {{ __('Configure Reward Rules') }}</button>
     </div>
-
+    <div class="page-breadcrumb mt-2">
+        <a href="{{ route('admin.dashboard') }}"><i class="fa-solid fa-house"></i> Dashboard</a>
+        <span class="sep">-</span><span>VIP &amp; Loyalty</span>
+        <span class="sep">-</span><strong style="color:#333;">{{ __('Rewards & Loyalty Engine') }}</strong>
+    </div>
+</div>
+<div class="page-content-area" style="padding-top:16px;">
     {{-- Stats Cards Row --}}
     <div class="row g-3 mb-4">
         <div class="col-xl-3 col-md-6">
-            <div class="card border-0 shadow-sm rounded-1 p-3 bg-white border-start border-4 border-primary">
+            <div class="card border-0 shadow-sm rounded-1 p-3 bg-white h-100 border-start border-4 border-primary">
                 <div class="text-muted small fw-bold text-uppercase mb-1">Points in Circulation</div>
                 <div class="h4 mb-0 fw-bold text-dark">{{ number_format($stats['total_points_in_circulation']) }} Pts</div>
                 <small class="text-primary fw-semibold">Worth ৳{{ number_format($stats['total_points_in_circulation'] * $stats['point_value_bdt']) }}</small>
@@ -34,7 +27,7 @@
         </div>
 
         <div class="col-xl-3 col-md-6">
-            <div class="card border-0 shadow-sm rounded-1 p-3 bg-white border-start border-4 border-success">
+            <div class="card border-0 shadow-sm rounded-1 p-3 bg-white h-100 border-start border-4 border-success">
                 <div class="text-muted small fw-bold text-uppercase mb-1">Total Redeemed Points</div>
                 <div class="h4 mb-0 fw-bold text-dark">{{ number_format($stats['total_points_redeemed']) }} Pts</div>
                 <small class="text-success fw-semibold">৳{{ number_format($stats['total_points_redeemed'] * $stats['point_value_bdt']) }} Disbursed</small>
@@ -42,7 +35,7 @@
         </div>
 
         <div class="col-xl-3 col-md-6">
-            <div class="card border-0 shadow-sm rounded-1 p-3 bg-white border-start border-4 border-warning">
+            <div class="card border-0 shadow-sm rounded-1 p-3 bg-white h-100 border-start border-4 border-warning">
                 <div class="text-muted small fw-bold text-uppercase mb-1">Pending Payout Requests</div>
                 <div class="h4 mb-0 fw-bold text-warning">{{ $stats['pending_payouts_count'] }} Requests</div>
                 <small class="text-muted">Total: ৳{{ number_format($stats['pending_payouts_amount'], 2) }}</small>
@@ -50,7 +43,7 @@
         </div>
 
         <div class="col-xl-3 col-md-6">
-            <div class="card border-0 shadow-sm rounded-1 p-3 bg-white border-start border-4 border-info">
+            <div class="card border-0 shadow-sm rounded-1 p-3 bg-white h-100 border-start border-4 border-info">
                 <div class="text-muted small fw-bold text-uppercase mb-1">Earning & Value Rate</div>
                 <div class="h5 mb-0 fw-bold text-dark">৳{{ number_format($stats['spend_per_point']) }} = 1 Pt</div>
                 <small class="text-info fw-semibold">1 Pt = ৳{{ number_format($stats['point_value_bdt']) }} | Min: {{ $stats['min_redemption_points'] }} Pts</small>

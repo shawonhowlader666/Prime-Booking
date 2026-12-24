@@ -13,8 +13,8 @@
         if (type === 'email' || /email/.test(hint)) return 'fa-envelope';
         if (type === 'password' || /password|secret|pin/.test(hint)) return 'fa-lock';
         if (type === 'tel' || /phone|mobile|whatsapp|contact/.test(hint)) return 'fa-phone';
-        if (type === 'date' || type === 'datetime-local' || /date|check_in|check_out|start|end|year/.test(hint)) return 'fa-calendar-days';
-        if (type === 'time' || /time|hour/.test(hint)) return 'fa-clock';
+        if (type === 'date' || type === 'datetime-local' || /(^|[^a-z])(date|check_?in|check_?out|starts?|ends?|year)([^a-z]|$)/.test(hint) && !/colou?r|gradient/.test(hint)) return 'fa-calendar-days';
+        if (type === 'time' || /(^|[^a-z])(time|hours?)([^a-z]|$)/.test(hint)) return 'fa-clock';
         if (type === 'url' || /url|link|website|facebook|instagram|youtube|map/.test(hint)) return 'fa-link';
         if (type === 'search' || /search|query|keyword/.test(hint)) return 'fa-magnifying-glass';
         if (/price|amount|fee|cost|budget|salary|revenue|payout|balance|taka|bdt/.test(hint)) return 'fa-bangladeshi-taka-sign';

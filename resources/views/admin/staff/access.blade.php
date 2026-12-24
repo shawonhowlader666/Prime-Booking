@@ -16,9 +16,9 @@
         <form method="POST" action="{{ route('admin.staff.access.update', $member->id) }}">
             @csrf @method('PUT')
             <section class="st-card"><div class="st-body d-flex flex-wrap align-items-end gap-3">
-                <div style="flex:1 1 240px;"><label class="st-label" for="stRole">Role</label>
+                <div style="flex:1 1 200px;"><label class="st-label" for="stRole">Role</label>
                     <select id="stRole" name="staff_role_id" class="form-select" {{ $mayManage ? '' : 'disabled' }}>@foreach($roles as $r)<option value="{{ $r->id }}" @selected($r->id === $member->staff_role_id)>{{ $r->name }}</option>@endforeach</select></div>
-                <div style="flex:2 1 260px;" class="st-muted" id="stDiff" aria-live="polite"></div>
+                <div style="flex:1 1 130px;" class="st-muted" id="stDiff" aria-live="polite"></div>
                 @if($mayManage)<button type="button" class="btn-tbl-copy" id="stBack" style="height:38px;">Back to role default</button><button class="btn-add-primary" style="height:38px;">Save access</button>@endif
             </div></section>
             @include('admin.staff._ticks', ['disabled' => ! $mayManage])

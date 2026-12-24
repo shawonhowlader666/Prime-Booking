@@ -2,24 +2,12 @@
 @section('title', 'Write New Blog Article | PRIME BOOKING Admin')
 
 @section('content')
-<div class="page-header-card mb-4" style="background:#fff; border:1px solid #e8e8e8; border-radius:4px; padding:20px;">
-    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-                <a href="{{ route('admin.blog.index') }}" class="btn btn-sm btn-outline-secondary py-1 px-2" style="border-radius:4px;"><i class="fa-solid fa-arrow-left"></i></a>
-                <h4 class="mb-0 fw-bold text-dark">Write New Blog Article</h4>
-            </div>
-            <p class="text-muted mb-0 font-size-base">Draft and publish travel guides, hotel highlights, or destination tips.</p>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="{{ route('admin.blog.index') }}" class="btn btn-outline-secondary" style="border-radius:4px;">Cancel</a>
-            <button type="submit" form="blogCreateForm" class="btn btn-primary" style="border-radius:4px;">
+<x-admin-form-head title="New Article" :back="route('admin.blog.index')" section="Travel Blog & Stories">
+            <button type="submit" form="blogCreateForm" class="btn-add-primary">
                 <i class="fa-solid fa-cloud-arrow-up me-1"></i> Save &amp; Publish
             </button>
-        </div>
-    </div>
-</div>
-
+</x-admin-form-head>
+<div class="page-content-area" style="padding-top:16px;">
 <form id="blogCreateForm" method="POST" action="{{ route('admin.blog.store') }}" enctype="multipart/form-data">
     @csrf
 
@@ -117,4 +105,5 @@
         </div>
     </div>
 </form>
+</div>
 @endsection

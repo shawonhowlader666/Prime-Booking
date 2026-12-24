@@ -2,27 +2,15 @@
 @section('title', 'Edit Blog Article | PRIME BOOKING Admin')
 
 @section('content')
-<div class="page-header-card mb-4" style="background:#fff; border:1px solid #e8e8e8; border-radius:4px; padding:20px;">
-    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-                <a href="{{ route('admin.blog.index') }}" class="btn btn-sm btn-outline-secondary py-1 px-2" style="border-radius:4px;"><i class="fa-solid fa-arrow-left"></i></a>
-                <h4 class="mb-0 fw-bold text-dark">Edit Blog Article</h4>
-            </div>
-            <p class="text-muted mb-0 font-size-base">Editing: <span class="badge bg-light text-dark border">{{ $post->title }}</span></p>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="{{ route('blog.show', $post->slug) }}" target="_blank" class="btn btn-outline-info" style="border-radius:4px;">
+<x-admin-form-head :title="'Edit: ' . $post->title" :back="route('admin.blog.index')" section="Travel Blog & Stories">
+            <a href="{{ route('blog.show', $post->slug) }}" target="_blank" class="btn-tbl-copy">
                 <i class="fa-solid fa-eye me-1"></i> Preview Live
             </a>
-            <a href="{{ route('admin.blog.index') }}" class="btn btn-outline-secondary" style="border-radius:4px;">Cancel</a>
-            <button type="submit" form="blogEditForm" class="btn btn-primary" style="border-radius:4px;">
+            <button type="submit" form="blogEditForm" class="btn-add-primary">
                 <i class="fa-solid fa-floppy-disk me-1"></i> Update Article
             </button>
-        </div>
-    </div>
-</div>
-
+</x-admin-form-head>
+<div class="page-content-area" style="padding-top:16px;">
 <form id="blogEditForm" method="POST" action="{{ route('admin.blog.update', $post->id) }}" enctype="multipart/form-data">
     @csrf
     @method('PUT')
@@ -126,4 +114,5 @@
         </div>
     </div>
 </form>
+</div>
 @endsection

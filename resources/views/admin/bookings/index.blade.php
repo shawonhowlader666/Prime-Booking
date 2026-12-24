@@ -235,7 +235,7 @@
 
                         {{-- Check-In / Out --}}
                         <td style="font-size:12px; color:#475569; white-space:nowrap;">
-                            <div><i class="fa-solid fa-calendar-days text-primary me-1"></i>{{ $b->check_in }} → {{ $b->check_out }}</div>
+                            <div><i class="fa-solid fa-calendar-days text-primary me-1"></i>{{ $b->check_in?->format('d M Y') ?? '—' }} → {{ $b->check_out?->format('d M Y') ?? '—' }}</div>
                             <span class="badge bg-light text-secondary border mt-1" style="font-size:10px; font-weight:600;">
                                 <i class="fa-solid fa-moon me-1 text-warning"></i>{{ $b->nights_count }} Night(s)
                             </span>

@@ -2,11 +2,8 @@
 @section('title', 'Edit Tour Package — Admin')
 
 @section('content')
-<div class="d-flex align-items-center gap-2 mb-3">
-    <a href="{{ route('admin.packages.index') }}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i></a>
-    <h1 style="font-size:19px;font-weight:700;margin:0;">Edit Tour Package: {{ $package->title }}</h1>
-</div>
-
+<x-admin-form-head :title="'Edit: ' . $package->title" :back="route('admin.packages.index')" section="Tour Packages" />
+<div class="page-content-area" style="padding-top:16px;">
 <form action="{{ route('admin.packages.update', $package) }}" method="POST">
     @csrf @method('PUT')
     @include('admin.packages._form', ['package' => $package])
@@ -15,4 +12,5 @@
         <a href="{{ route('admin.packages.index') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
     </div>
 </form>
+</div>
 @endsection

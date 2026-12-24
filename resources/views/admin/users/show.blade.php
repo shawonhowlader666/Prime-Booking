@@ -177,7 +177,7 @@
                             <tr>
                                 <td><a href="{{ route('admin.bookings.show', $b->id) }}" style="color:var(--primary); font-weight:700;">{{ $b->booking_reference ?? 'PRM-'.$b->id }}</a></td>
                                 <td>{{ Str::limit(optional($b->property)->name ?? '—', 25) }}</td>
-                                <td style="font-size:12px;">{{ $b->check_in }} → {{ $b->check_out }}</td>
+                                <td style="font-size:12px;">{{ $b->check_in?->format('d M Y') ?? '—' }} → {{ $b->check_out?->format('d M Y') ?? '—' }}</td>
                                 <td>BDT {{ number_format($b->total_price ?? 0) }}</td>
                                 <td><span class="badge-status {{ strtolower($b->status ?? '') }}">{{ ucfirst($b->status ?? '—') }}</span></td>
                             </tr>
@@ -253,7 +253,7 @@
                             <tr>
                                 <td><a href="{{ route('admin.bookings.show', $b->id) }}" style="color:var(--primary); font-weight:700;">{{ $b->booking_reference ?? 'PRM-'.$b->id }}</a></td>
                                 <td>{{ Str::limit(optional($b->property)->name ?? 'Property', 25) }}</td>
-                                <td style="font-size:12px;">{{ $b->check_in }} → {{ $b->check_out }}</td>
+                                <td style="font-size:12px;">{{ $b->check_in?->format('d M Y') ?? '—' }} → {{ $b->check_out?->format('d M Y') ?? '—' }}</td>
                                 <td><strong style="color:var(--primary);">BDT {{ number_format($b->total_amount ?? $b->total_price ?? 0) }}</strong></td>
                                 <td><span class="badge-status {{ strtolower($b->booking_status ?? $b->status ?? 'confirmed') }}">{{ ucfirst($b->booking_status ?? $b->status ?? 'Confirmed') }}</span></td>
                             </tr>

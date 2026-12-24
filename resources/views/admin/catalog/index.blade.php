@@ -73,11 +73,11 @@
                                 <th style="min-width:220px">Name</th>
                                 @if($isGallery)<th>Key</th>@endif
                                 @if($isType)<th style="min-width:200px">Search</th>@endif
-                                <th style="width:120px">Icon</th>
-                                <th style="width:90px">Order</th>
+                                <th style="min-width:105px">Icon</th>
+                                <th style="min-width:90px">Order</th>
                                 <th style="width:90px">Used by</th>
-                                <th style="width:110px">Shown</th>
-                                <th style="width:230px">Merge into</th>
+                                <th style="width:140px">Shown</th>
+                                <th style="min-width:200px">Merge into</th>
                                 <th style="width:70px"></th>
                             </tr>
                         </thead>
@@ -123,10 +123,12 @@
                                 <td>{{ $used }} {{ $used === 1 ? 'listing' : 'listings' }}</td>
                                 <td>
                                     <input form="{{ $formId }}" type="hidden" name="is_active" value="0">
+                                    <div class="d-flex align-items-center gap-2">
                                     <div class="form-check form-switch m-0">
                                         <input form="{{ $formId }}" class="form-check-input" type="checkbox" name="is_active" value="1" @checked($o->is_active) aria-label="Offered in forms">
                                     </div>
-                                    <button form="{{ $formId }}" class="btn btn-sm btn-outline-primary mt-1 py-0">Save</button>
+                                    <button form="{{ $formId }}" class="btn-tbl-copy">Save</button>
+                                    </div>
                                 </td>
                                 <td>
                                     @if(!$o->isBuiltInGalleryTab() && $others->count() > 1)
@@ -137,7 +139,7 @@
                                             <select name="into" class="form-select form-select-sm" required aria-label="Merge into" data-merge-self="{{ $o->id }}">
                                                 <option value="">Choose…</option>
                                             </select>
-                                            <button class="btn btn-sm btn-outline-secondary py-0">Merge</button>
+                                            <button class="btn-tbl-copy">Merge</button>
                                         </form>
                                     @endif
                                 </td>

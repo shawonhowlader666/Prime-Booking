@@ -83,20 +83,20 @@
 
                     <div class="col-md-6">
                         <label class="form-label">Check-In Date</label>
-                        <p style="font-size:13px; font-weight:600; color:#334155; margin:0;"><i class="fa-solid fa-calendar-check text-success me-1"></i> {{ $booking->check_in }}</p>
+                        <p style="font-size:13px; font-weight:600; color:#334155; margin:0;"><i class="fa-solid fa-calendar-check text-success me-1"></i> {{ $booking->check_in?->format('d M Y') ?? '—' }}</p>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Check-Out Date</label>
-                        <p style="font-size:13px; font-weight:600; color:#334155; margin:0;"><i class="fa-solid fa-calendar-xmark text-danger me-1"></i> {{ $booking->check_out }}</p>
+                        <p style="font-size:13px; font-weight:600; color:#334155; margin:0;"><i class="fa-solid fa-calendar-xmark text-danger me-1"></i> {{ $booking->check_out?->format('d M Y') ?? '—' }}</p>
                     </div>
 
                     <div class="col-md-4">
                         <label class="form-label">Adults</label>
-                        <p style="font-size:13px; font-weight:600; color:#334155; margin:0;">{{ $booking->adults ?? 1 }} Guests</p>
+                        <p style="font-size:13px; font-weight:600; color:#334155; margin:0;">{{ $booking->adults ?? 1 }}</p>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label">Children</label>
-                        <p style="font-size:13px; font-weight:600; color:#334155; margin:0;">{{ $booking->children ?? 0 }} Kids</p>
+                        <p style="font-size:13px; font-weight:600; color:#334155; margin:0;">{{ $booking->children ?? 0 }}</p>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label">Total Nights</label>

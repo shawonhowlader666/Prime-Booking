@@ -2,12 +2,8 @@
 @section('title', 'Add Tour Package — Admin')
 
 @section('content')
-<div class="page-content-area" style="padding: 24px;">
-    <div class="d-flex align-items-center gap-2 mb-4">
-        <a href="{{ route('admin.packages.index') }}" class="btn btn-outline-secondary btn-sm" style="border-radius:4px;"><i class="fa-solid fa-arrow-left"></i></a>
-        <h1 style="font-size:19px; font-weight:700; margin:0; color:#0f172a;">Add New Tour Package</h1>
-    </div>
-
+<x-admin-form-head title="New Tour Package" :back="route('admin.packages.index')" section="Tour Packages" />
+<div class="page-content-area" style="padding-top:16px;">
     <form action="{{ route('admin.packages.store') }}" method="POST">
         @csrf
         @include('admin.packages._form', ['package' => null])

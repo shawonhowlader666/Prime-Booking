@@ -250,7 +250,7 @@
                             @php $comp = $p->completeness; $compColor = $comp['score'] >= 90 ? '#16a34a' : ($comp['score'] >= 60 ? '#d97706' : '#dc2626'); @endphp
                             <td title="{{ $comp['missing'] ? 'Missing: ' . implode(', ', $comp['missing']) : 'Complete' }}">
                                 <strong style="color:{{ $compColor }}; font-size:12.5px;">{{ $comp['score'] }}%</strong>
-                                @if($comp['missing'])<div style="font-size:10.5px; color:#64748b; max-width:180px; white-space:normal;">{{ implode(', ', array_slice($comp['missing'], 0, 3)) }}@if(count($comp['missing']) > 3) +{{ count($comp['missing']) - 3 }} more @endif</div>@endif
+                                @if($comp['missing'])<div style="font-size:11px; color:#64748b; white-space:nowrap;">{{ count($comp['missing']) }} to fix</div>@endif
                             </td>
                             <td>
                                 @if($p->is_featured ?? false)

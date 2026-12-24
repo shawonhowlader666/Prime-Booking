@@ -2,20 +2,22 @@
 @section('title', 'Email Templates | PRIME BOOKING Admin')
 
 @section('content')
-<div class="page-header-card mb-4" style="background:#fff; border:1px solid #e8e8e8; border-radius:4px; padding:20px;">
-    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div>
-            <h4 class="mb-1 fw-bold text-dark"><i class="fa-solid fa-envelope-open-text text-primary me-2"></i> Automated Email Templates</h4>
-            <p class="text-muted mb-0 font-size-base">Manage and customize transactional emails sent to guests, vendors, and partners.</p>
-        </div>
-        <div class="d-flex gap-2">
+<div class="page-header-card">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <h1 class="page-title m-0">Email Templates</h1>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2" style="border-radius:4px; font-size:12px;">
                 <i class="fa-solid fa-shield-check me-1"></i> {{ $templates->count() }} Templates Configured
             </span>
         </div>
     </div>
+    <div class="page-breadcrumb mt-2">
+        <a href="{{ route('admin.dashboard') }}"><i class="fa-solid fa-house"></i> Dashboard</a>
+        <span class="sep">-</span><span>System</span>
+        <span class="sep">-</span><strong style="color:#333;">Email Templates</strong>
+    </div>
 </div>
-
+<div class="page-content-area" style="padding-top:16px;">
 {{-- Filters --}}
 <div class="card mb-4" style="background:#fff; border:1px solid #e8e8e8; border-radius:4px;">
     <div class="card-body p-3">
@@ -157,6 +159,7 @@
             </div>
         </div>
     </div>
+</div>
 </div>
 
 @push('scripts')

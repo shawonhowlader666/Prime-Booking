@@ -2,11 +2,8 @@
 @section('title', 'Add New CMS Page — Admin')
 
 @section('content')
-<div class="d-flex align-items-center gap-2 mb-3">
-    <a href="{{ route('admin.cms.index') }}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i></a>
-    <h1 style="font-size:19px;font-weight:700;margin:0;">Create New CMS Page</h1>
-</div>
-
+<x-admin-form-head title="New Web Page" :back="route('admin.cms.index')" section="Web Pages" />
+<div class="page-content-area" style="padding-top:16px;">
 @if($errors->any())
 <div class="admin-alert error mb-3">
     <ul class="mb-0 ps-3">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
@@ -45,4 +42,5 @@
         <a href="{{ route('admin.cms.index') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
     </div>
 </form>
+</div>
 @endsection

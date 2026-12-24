@@ -10,6 +10,7 @@ use App\Models\ItemSupplier;
 use App\Models\ItemUnit;
 use App\Models\StockMovement;
 use App\Services\InventoryService;
+use App\Support\Csv;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -188,28 +189,19 @@ class InventoryController extends Controller
         $hotel = $this->hotel();
 
         if ($request->get('export') === 'csv') {
-            $items = InventoryItem::with(['category', 'unit', 'supplier'])
-                ->where('hotel_id', $hotel->id)
-                ->get();
-            $filename = 'stock-inventory-report-' . date('Y-m-d') . '.csv';
-            return response()->streamDownload(function () use ($items) {
-                $handle = fopen('php://output', 'w');
-                fputcsv($handle, ['SKU', 'Item Name', 'Category', 'Current Stock', 'Unit', 'Unit Cost', 'Total Valuation', 'Status']);
-                foreach ($items as $item) {
-                    $status = (float) $item->current_stock <= 0 ? 'OUT_OF_STOCK' : ((float) $item->current_stock <= (float) $item->min_alert_stock ? 'LOW_STOCK' : 'OK');
-                    fputcsv($handle, [
-                        $item->sku ?? '',
-                        $item->name,
-                        $item->category?->name ?? '',
-                        $item->current_stock,
-                        $item->unit?->name ?? '',
-                        $item->purchase_price,
-                        round($item->current_stock * $item->purchase_price, 2),
-                        $status,
-                    ]);
-                }
-                fclose($handle);
-            }, $filename, ['Content-Type' => 'text/csv']);
+            return Csv::download('stock-inventory-report',
+                ['SKU', 'Item Name', 'Category', 'Current Stock', 'Unit', 'Unit Cost', 'Total Valuation', 'Status'],
+                fn () => InventoryItem::with(['category', 'unit'])->where('hotel_id', $hotel->id)->lazyById(500),
+                fn (InventoryItem $item) => [
+                    $item->sku ?? '',
+                    $item->name,
+                    $item->category?->name ?? '',
+                    $item->current_stock,
+                    $item->unit?->name ?? '',
+                    $item->purchase_price,
+                    round($item->current_stock * $item->purchase_price, 2),
+                    (float) $item->current_stock <= 0 ? 'OUT_OF_STOCK' : ((float) $item->current_stock <= (float) $item->min_alert_stock ? 'LOW_STOCK' : 'OK'),
+                ]);
         }
 
         $metrics = $this->inventoryService->getValuationMetrics($hotel->id);
@@ -227,28 +219,19 @@ class InventoryController extends Controller
         $hotel = $this->hotel();
 
         if ($request->get('export') === 'csv') {
-            $purchases = StockMovement::with(['item.supplier', 'user'])
-                ->where('hotel_id', $hotel->id)
-                ->where('type', 'PURCHASE_IN')
-                ->get();
-            $filename = 'purchase-report-' . date('Y-m-d') . '.csv';
-            return response()->streamDownload(function () use ($purchases) {
-                $handle = fopen('php://output', 'w');
-                fputcsv($handle, ['Date', 'Reference No', 'Item Name', 'Supplier', 'Quantity', 'Unit Cost', 'Total Cost', 'Received By']);
-                foreach ($purchases as $p) {
-                    fputcsv($handle, [
-                        $p->created_at?->format('Y-m-d H:i'),
-                        $p->reference_no ?? '',
-                        $p->item?->name ?? '',
-                        $p->item?->supplier?->name ?? '',
-                        $p->quantity,
-                        $p->unit_cost,
-                        $p->total_cost,
-                        $p->user?->name ?? '',
-                    ]);
-                }
-                fclose($handle);
-            }, $filename, ['Content-Type' => 'text/csv']);
+            return Csv::download('purchase-report',
+                ['Date', 'Reference No', 'Item Name', 'Supplier', 'Quantity', 'Unit Cost', 'Total Cost', 'Received By'],
+                fn () => StockMovement::with(['item.supplier', 'user'])->where('hotel_id', $hotel->id)->where('type', 'PURCHASE_IN')->lazyById(500),
+                fn (StockMovement $p) => [
+                    $p->created_at?->format('Y-m-d H:i'),
+                    $p->reference_no ?? '',
+                    $p->item?->name ?? '',
+                    $p->item?->supplier?->name ?? '',
+                    $p->quantity,
+                    $p->unit_cost,
+                    $p->total_cost,
+                    $p->user?->name ?? '',
+                ]);
         }
 
         $purchases = StockMovement::with(['item.supplier', 'user'])

@@ -1,7 +1,8 @@
 @props(['name', 'label', 'type' => 'text', 'value' => null, 'options' => [], 'hint' => null, 'wide' => false, 'optional' => false])
 @php
-    $id = 'f_'.preg_replace('/\W/', '_', $name).'_'.substr(md5($attributes->get('form-id', '').$label), 0, 4);
+    $id = 'f_'.preg_replace('/\W/', '_', $name).'_'.\Illuminate\Support\Str::random(6); // two dialogs on a page may hold the same field
     $current = old($name, $value);
+    $current = is_array($current) ? null : $current;
     $bad = $errors->has($name);
     $extra = $attributes->except('form-id')->merge(['id' => $id, 'name' => $name, 'aria-invalid' => $bad ? 'true' : null, 'aria-describedby' => $bad ? $id.'_e' : null]);
 @endphp

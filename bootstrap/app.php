@@ -4,10 +4,12 @@ use App\Exceptions\ActionNotAllowed;
 use App\Exceptions\NoRoomAvailable;
 use App\Http\Middleware\EnterpriseSecurityHeadersMiddleware;
 use App\Http\Middleware\ForensicActivityAuditMiddleware;
+use App\Http\Middleware\PlainFilters;
 use App\Http\Middleware\RecognizeAddress;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\UseTenant;
 use App\Http\Middleware\VerifyPlatformRequest;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -24,7 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(EnterpriseSecurityHeadersMiddleware::class);
         $middleware->append(RecognizeAddress::class);
-        $middleware->web(append: SetLocale::class);
+        $middleware->web(append: [PlainFilters::class, SetLocale::class]);
+        $middleware->api(append: PlainFilters::class);
         $middleware->alias([
             'tenant' => UseTenant::class,
             'platform' => VerifyPlatformRequest::class,
@@ -45,5 +48,8 @@ return Application::configure(basePath: dirname(__DIR__))
             : back()->withInput()->withErrors(['action' => $e->getMessage()]);
         $exceptions->render(fn (ActionNotAllowed $e, Request $request) => $refuse($e, $request));
         $exceptions->render(fn (NoRoomAvailable $e, Request $request) => $refuse($e, $request));
+        // 22003 and 22001: the number or text is larger than its place in the database. Nothing was saved.
+        $exceptions->render(fn (QueryException $e, Request $request) => in_array($e->errorInfo[0] ?? null, ['22003', '22001'], true)
+            ? $refuse(new ActionNotAllowed(__('A number or text is too large. Nothing was saved.')), $request) : null);
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api/*') || $request->expectsJson());
     })->create();

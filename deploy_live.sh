@@ -27,7 +27,13 @@ echo "[2/5] Getting the code..."
 ssh_live "set -e
     [ -d $HOME_DIR ] || { echo '[ERROR] $SITE does not exist yet. Add the website in hPanel.'; exit 1; }
     [ -d $HOME_DIR/app/.git ] || git clone -q -b $BRANCH --single-branch \"\$(git -C $CODE_FROM config remote.origin.url)\" $HOME_DIR/app
-    [ -f $HOME_DIR/app/.env ] || { echo '[ERROR] Write $HOME_DIR/app/.env first (start from .env.example).'; exit 1; }"
+    [ -f $HOME_DIR/app/.env ] || { echo '[ERROR] Write $HOME_DIR/app/.env first (start from .env.example).'; exit 1; }
+    cd $HOME_DIR/app
+    for line in APP_ENV=production APP_DEBUG=false SESSION_SECURE_COOKIE=true; do
+        grep -qx \"\$line\" .env || { echo \"[ERROR] app/.env must contain \$line\"; exit 1; }
+    done
+    grep -q '^APP_KEY=base64:' .env || { echo '[ERROR] app/.env has no APP_KEY. Run: php artisan key:generate --show'; exit 1; }
+    grep -q '^APP_URL=https://' .env || { echo '[ERROR] APP_URL in app/.env must start with https://'; exit 1; }"
 
 echo "[3/5] Backing up, then updating..."
 ssh_live "set -e; cd $HOME_DIR/app

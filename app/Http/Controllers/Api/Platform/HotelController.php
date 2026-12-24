@@ -8,6 +8,7 @@ use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\SyncEvent;
 use App\Models\User;
+use App\Services\HotelUsage;
 use App\Services\PrimeBooking\HotelProvisioner;
 use App\Support\HotelDomain;
 use Illuminate\Http\JsonResponse;
@@ -168,7 +169,9 @@ class HotelController extends Controller
         $failed = SyncEvent::withoutGlobalScopes()->whereIn('hotel_id', $ids)->where('status', 'FAILED')
             ->where('created_at', '>=', now()->subDay())->selectRaw('hotel_id, COUNT(*) as total')->groupBy('hotel_id')->pluck('total', 'hotel_id');
 
-        return array_map(function (Hotel $hotel) use ($rooms, $bookings, $failed) {
+        $usage = app(HotelUsage::class)->of($ids);
+
+        return array_map(function (Hotel $hotel) use ($rooms, $bookings, $failed, $usage) {
             $byStatus = ($rooms->get($hotel->id) ?? collect())->pluck('total', 'status')->map(fn ($n) => (int) $n);
 
             return [
@@ -191,6 +194,7 @@ class HotelController extends Controller
                 'overbooked' => (int) ($bookings->get($hotel->id)->overbooked ?? 0),
                 'availability_synced_at' => $hotel->availability_synced_at?->toIso8601String(),
                 'failed_messages_24h' => (int) ($failed[$hotel->id] ?? 0),
+                'usage' => $usage[$hotel->id],
             ];
         }, $hotels);
     }

@@ -8,6 +8,7 @@ use App\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -52,7 +53,19 @@ class UseTenant
             abort(403, Menus::REFUSED);
         }
 
+        $this->seen($request);
+
         return $this->tenant->runFor($hotel, fn () => $next($request));
+    }
+
+    /** At most one write in 15 minutes a person. A visit by support is not use by the hotel. */
+    private function seen(Request $request): void
+    {
+        $user = $request->user();
+        $support = $request->hasSession() && $request->session()->has('support_actor');
+        if (! $support && ($user->last_seen_at === null || $user->last_seen_at->lt(now()->subMinutes(15)))) {
+            DB::table('users')->where('id', $user->id)->update(['last_seen_at' => now()]);
+        }
     }
 
     private function signOut(Request $request, string $message): Response

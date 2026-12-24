@@ -90,7 +90,7 @@ class PagesTest extends TestCase
             preg_match_all('#href="'.preg_quote(url('/'), '#').'(/[^"\#]*)?"#', $home, $links);
             $this->assertNotEmpty($links[1]);
             foreach (array_unique($links[1]) as $link) {
-                if (! preg_match('#\.(css|ico)#', $link)) {
+                if (! preg_match('#\.(css|ico|png)#', $link)) {
                     $this->assertSame(200, $this->actingAs($user)->get($link ?: '/')->status(), "{$role} {$link}");
                 }
             }

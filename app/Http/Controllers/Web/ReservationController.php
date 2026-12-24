@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Commission;
+use App\Models\Guest;
 use App\Models\Reservation;
 use App\Models\RoomType;
 use App\Services\AvailabilityService;
@@ -58,8 +59,7 @@ class ReservationController extends Controller
                 ->when($filters['to'] ?? null, fn ($q, $v) => $q->where('check_in_date', '<=', $v))
                 ->when($filters['search'] ?? null, fn ($q) => $q->where(fn ($any) => $any
                     ->where('reservation_code', 'like', $like)->orWhere('ota_reference', 'like', $like)
-                    ->orWhereHas('guest', fn ($g) => $g->where(fn ($n) => $n->where('first_name', 'like', $like)
-                        ->orWhere('last_name', 'like', $like)->orWhere('phone', 'like', $like)))))
+                    ->orWhereIn('guest_id', Guest::select('id')->matching($filters['search']))))
                 ->latest('id')->paginate(20)->withQueryString(),
         ]);
     }

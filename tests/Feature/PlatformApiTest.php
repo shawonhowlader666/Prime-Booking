@@ -45,6 +45,33 @@ class PlatformApiTest extends TestCase
         $this->getJson('/api/v1/platform/hotels')->assertStatus(503);
     }
 
+    public function test_use_of_the_system_is_counted_for_each_hotel_apart(): void
+    {
+        $this->linkedHotel();
+        $other = $this->openHotel();
+        $usage = fn (Hotel $hotel) => $this->platform('GET', "/hotels/{$hotel->code}")->assertOk()->json('data.usage');
+        $this->assertNull($usage($this->hotel)['last_seen_at']);
+
+        $before = $usage($this->hotel);
+        $owner = $this->owner($this->hotel);
+        $this->staff($this->hotel, 'RECEPTIONIST')->update(['is_active' => false]);
+        $this->book($owner, $this->type);
+        $now = $usage($this->hotel);
+        $this->assertSame([2, 1, 1], [$now['users'], $now['users_active'], $now['bookings_this_month']]);
+        $this->assertNotNull($now['last_seen_at']);
+        $this->assertGreaterThan($before['records'], $now['records']);
+
+        $this->assertSame([1, 0, null], [$usage($other)['users'], $usage($other)['bookings_this_month'], $usage($other)['last_seen_at']]);
+        $this->assertCount(2, array_filter(array_column($this->platform('GET', '/hotels')->json('data'), 'usage')));
+    }
+
+    public function test_a_support_visit_does_not_count_as_use_by_the_hotel(): void
+    {
+        $hotel = $this->openHotel();
+        $this->actingAs($this->owner($hotel))->withSession(['support_actor' => 'Support'])->get(route('dashboard'))->assertOk();
+        $this->assertNull($this->owner($hotel)->last_seen_at);
+    }
+
     public function test_open_a_hotel_and_let_the_owner_in(): void
     {
         $body = ['code' => 'SEA-1', 'name' => 'Sea View', 'star_rating' => 2, 'subscription_plan' => 'Small', 'subscription_status' => 'ACTIVE', 'monthly_fee' => 1500,

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\BelongsToTenant;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -37,6 +38,15 @@ class Guest extends Model
     public function getFullNameAttribute(): string
     {
         return trim("{$this->first_name} {$this->last_name}");
+    }
+
+    /** Every word must be in the name, phone or email, so "Rahim Uddin" finds first name Rahim, last name Uddin. */
+    public function scopeMatching(Builder $query, string $text): void
+    {
+        foreach (array_slice(preg_split('/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY), 0, 6) as $word) {
+            $query->where(fn ($q) => $q->where('first_name', 'like', "%{$word}%")->orWhere('last_name', 'like', "%{$word}%")
+                ->orWhere('phone', 'like', "%{$word}%")->orWhere('email', 'like', "%{$word}%"));
+        }
     }
 
     public function hotel(): BelongsTo

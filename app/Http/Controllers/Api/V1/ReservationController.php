@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Guest;
 use App\Models\Reservation;
 use App\Services\FrontDeskService;
 use App\Services\ReservationService;
@@ -31,11 +32,7 @@ class ReservationController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('reservation_code', 'like', "%{$search}%")
-                  ->orWhereHas('guest', function ($g) use ($search) {
-                      $g->where('first_name', 'like', "%{$search}%")
-                        ->orWhere('last_name', 'like', "%{$search}%")
-                        ->orWhere('phone', 'like', "%{$search}%");
-                  });
+                  ->orWhereIn('guest_id', Guest::select('id')->matching((string) $search));
             });
         }
 

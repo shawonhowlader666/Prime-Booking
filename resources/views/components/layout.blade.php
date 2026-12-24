@@ -2,103 +2,167 @@
 @php
     $user = auth()->user();
     $hotel = $user->hotel;
-    $lists = fn (string $list) => ['lists.index', $list];
-    $menu = [
-        ['Dashboard', 'M3 12l9-8 9 8M5 10v10h14V10', 'dashboard.view', 'dashboard'],
-        ['Front desk', 'M4 20V8l8-4 8 4v12M9 20v-6h6v6', 'reservations.view', [
-            ['Arrivals & departures', 'reservations.view', 'desk'], ['Booking board', 'reservations.view', 'matrix'], ['Bookings', 'reservations.view', 'reservations'],
-            ['Room status', 'reservations.view', 'rooms.status'], ['Guests', 'guests.view', 'guests']]],
-        ['Housekeeping', 'M4 20h16M6 20l2-9h8l2 9M12 4v7', 'housekeeping.view', [
-            ['Cleaning tasks', 'housekeeping.view', 'housekeeping.cleaning'], ['Assign rooms', 'housekeeping.manage', 'housekeeping.assign'], ['Checklist', 'housekeeping.view', $lists('checklist')],
-            ['Room QR codes', 'housekeeping.manage', 'housekeeping.qrlist'], ['Work report', 'housekeeping.manage', 'housekeeping.report']]],
-        ['Money', 'M3 6h18v12H3zM12 9a3 3 0 100 6 3 3 0 000-6z', 'billing.view', [
-            ['Payments', 'billing.view', 'transactions'], ['Booking report', 'reports.view', 'reports.booking']]],
-        ['Extra services', 'M12 3l2.5 6 6.5.5-5 4.3 1.6 6.2L12 16.6 6.4 20 8 13.8 3 9.5 9.5 9z', 'amenities.view', [
-            ['Sell a service', 'amenities.view', 'amenities'], ['Services & prices', 'amenities.manage', 'amenities.settings']]],
-        ['Transport', 'M4 16V9l2-4h12l2 4v7M4 12h16M7 16v2M17 16v2', 'transport.view', [
-            ['Trips', 'transport.view', 'cabs.bookings'], ['Cars', 'transport.view', 'cabs.index']]],
-        ['Stock', 'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9', 'inventory.view', [
-            ['Items', 'inventory.view', 'inventory.items'], ['Categories', 'inventory.view', $lists('categories')], ['Units', 'inventory.view', $lists('units')], ['Suppliers', 'inventory.view', 'inventory.suppliers'],
-            ['Damaged', 'inventory.view', 'inventory.destroyed'], ['Purchases', 'inventory.view', 'inventory.reports.purchase'], ['Stock report', 'inventory.view', 'inventory.reports.stock']]],
-        ['Staff & salary', 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 100-6M22 20c0-3-2-5-5-5', 'hrms.view', [
-            ['Employees', 'hrms.view', 'hrms.employees'], ['Attendance', 'hrms.view', 'hrms.attendance'], ['Duty roster', 'hrms.view', 'hrms.roster'], ['Shifts', 'hrms.view', 'hrms.shifts'],
-            ['Leave', 'hrms.view', 'hrms.leaves'], ['Salary', 'payroll.manage', 'hrms.payroll'], ['Departments', 'hrms.view', 'hrms.departments']]],
-        ['Messages', 'M4 5h16v11H9l-5 4z', 'communication.use', [
-            ['Chat', 'communication.use', 'chat'], ['Inbox', 'communication.use', 'inbox'], ['Calendar', 'communication.use', 'calendar']]],
-        ['Room setup', 'M3 18v-6h18v6M3 12V6M7 12V9h6v3M3 18v2M21 18v2', 'rooms.setup', [
-            ['Rooms', 'rooms.setup', 'rooms'], ['Room types & prices', 'rooms.setup', 'room-types'], ['Floors', 'rooms.setup', 'floors'], ['Photos', 'rooms.setup', 'room-photos'],
-            ['Offer codes', 'rooms.setup', $lists('offers')], ['Agents', 'rooms.setup', $lists('agents')], ['Facilities', 'rooms.setup', $lists('facilities')],
-            ['Bed types', 'rooms.setup', $lists('beds')], ['Room sizes', 'rooms.setup', $lists('sizes')], ['Complimentary items', 'rooms.setup', $lists('complimentary')]]],
-        ['Settings', 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2', null, [
-            ['Hotel details', 'settings.manage', 'settings.hotel'], ['Staff accounts', 'staff.manage', 'admin.users'], ['Roles & permissions', 'staff.manage', 'admin.role.permission'],
-            ['Prime Booking', 'sync.view', 'sync-hub'], ['Activity log', 'settings.manage', 'activity'], ['My plan', null, 'subscription.show']]],
-    ];
-    $open = function ($route) use ($hotel) {
-        $key = is_array($route) ? \App\Support\Menus::forRoute(...$route) : \App\Support\Menus::forRoute($route);
-
-        // Nothing to see there for a hotel that is not sold on Prime Booking.
-        return $key === null || ($hotel->hasMenu($key) && ($key !== 'prime-booking' || $hotel->prime_booking_property_id));
-    };
+    $tabs = \App\Support\Sidebar::for($user);
+    $openTab = array_search(true, array_map(fn ($tab) => $tab['here'], $tabs), true) ?: array_key_first($tabs);
+    $notices = \App\Support\Notices::for($user);
+    $role = app(\App\Support\AccessControl::class)->roles($hotel->id)[$user->role]['name'] ?? $user->role;
     $daysLeft = $user->can('settings.manage') && $hotel->isSubscriptionActive() ? $hotel->daysUntilExpiry() : null;
-    $link = fn ($route) => is_array($route) ? route(...$route) : route($route);
-    $here = fn ($route) => is_array($route) ? request()->routeIs('lists.*') && request()->route('list') === $route[1] : request()->routeIs($route);
+    $asset = fn (string $path) => asset($path).'?v='.filemtime(public_path($path));
 @endphp
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}">
+<html lang="{{ app()->getLocale() }}" data-bs-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>{{ __($title) }} | {{ $hotel->name }}</title>
-    <link rel="icon" href="{{ asset('favicon.ico') }}">
-    <link rel="stylesheet" href="{{ asset('css/pms.css') }}?v={{ filemtime(public_path('css/pms.css')) }}">
+    <x-theme-files />
 </head>
-<body>
-<aside class="side" aria-label="{{ __('Menu') }}">
-    <div class="brand"><b>{{ $hotel->name }}</b><span>{{ __('Hotel management') }}</span></div>
-    <nav>
-        @foreach($menu as [$text, $icon, $need, $target])
-            @php($items = is_array($target) ? array_filter($target, fn ($i) => ($i[1] === null || $user->can($i[1])) && $open($i[2])) : [])
-            @continue(is_array($target) ? $items === [] : ! $user->can($need))
-            @if(is_array($target))
-                <details @if(array_filter($items, fn ($i) => $here($i[2])) || $loop->index === 1) open @endif>
-                    <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $icon }}"/></svg>{{ __($text) }}</summary>
-                    @foreach($items as [$name, , $route])
-                        <a href="{{ $link($route) }}" @if($here($route)) aria-current="page" @endif>{{ __($name) }}</a>
-                    @endforeach
-                </details>
-            @else
-                <a href="{{ $link($target) }}" @if($here($target)) aria-current="page" @endif><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $icon }}"/></svg>{{ __($text) }}</a>
+<body data-theme="theme-PurpleHeart" class="svgstroke-a bg-gradient">
+<main class="container-fluid px-0">
+    <aside class="ps-xl-5 ps-lg-4 ps-3 pe-2 py-3 sidebar sticky-top noprint" data-bs-theme="none" aria-label="{{ __('Menu') }}">
+        <nav class="navbar navbar-expand-xl py-0">
+            <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvas_Navbar" aria-label="{{ __('Menu') }}">
+                <div class="offcanvas-header">
+                    <span class="fw-bold fs-5 text-gradient">{{ $hotel->name }}</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{{ __('Close') }}"></button>
+                </div>
+                <div class="offcanvas-body flex-column custom_scroll ps-4 ps-xl-0">
+                    <div class="d-flex align-items-start mb-4">
+                        <x-face :name="$user->name" class="lg" />
+                        <div class="ms-3 mt-1 who">
+                            <h4 class="mb-0 text-gradient title-font">{{ $user->name }}</h4>
+                            <span class="text-muted">{{ __($role) }}</span>
+                        </div>
+                    </div>
+                    <ul class="nav nav-tabs tab-dynamic px-0 mb-4" role="tablist" style="--dynamic-color: var(--accent-color)">
+                        @foreach($tabs as $name => $tab)
+                            <li class="nav-item" role="presentation"><a @class(['ps-2 pe-3 nav-link text-uppercase', 'active' => $name === $openTab]) data-bs-toggle="tab" href="#tab_{{ strtolower($name) }}" role="tab" aria-selected="{{ $name === $openTab ? 'true' : 'false' }}">{{ __($name) }}</a></li>
+                        @endforeach
+                    </ul>
+                    <div class="tab-content">
+                        @foreach($tabs as $name => $tab)
+                            <div @class(['tab-pane fade', 'active show' => $name === $openTab]) id="tab_{{ strtolower($name) }}" role="tabpanel">
+                                <ul class="list-unstyled mb-4 menu-list">
+                                    @foreach($tab['sections'] as $section => $rows)
+                                        @if($rows[0]['icon'])
+                                            <li><h6 class="fl-title title-font ps-2 small text-uppercase text-muted" style="--dynamic-color: var(--theme-color1)">{{ __($section) }}</h6></li>
+                                            @foreach($rows as $row)
+                                                @isset($row['children'])
+                                                    @php($box = 'menu_'.$row['icon'])
+                                                    <li>
+                                                        <a href="#{{ $box }}" data-bs-toggle="collapse" aria-expanded="{{ $row['here'] ? 'true' : 'false' }}" aria-controls="{{ $box }}" class="dropdown-toggle"><x-icon :name="$row['icon']" /><span class="mx-3">{{ __($row['name']) }}</span></a>
+                                                        <ul @class(['collapse list-unstyled', 'show' => $row['here']]) id="{{ $box }}">@foreach($row['children'] as $item)<li><a href="{{ $item['url'] }}" @if($item['here']) class="active" aria-current="page" @endif>{{ __($item['name']) }}</a></li>@endforeach</ul>
+                                                    </li>
+                                                @else
+                                                    <li><a href="{{ $row['url'] }}" @if($row['here']) class="active" aria-current="page" @endif><x-icon :name="$row['icon']" /><span class="mx-3">{{ __($row['name']) }}</span></a></li>
+                                                @endisset
+                                            @endforeach
+                                        @else
+                                            <li class="py-2 mt-2">
+                                                <h6 class="fl-title title-font ps-2 small text-uppercase text-muted" style="--dynamic-color: var(--theme-color1)">{{ __($section) }}</h6>
+                                                <ul class="list-unstyled">@foreach($rows as $row)<li><a href="{{ $row['url'] }}" @if($row['here']) class="active" aria-current="page" @endif>{{ __($row['name']) }}</a></li>@endforeach</ul>
+                                            </li>
+                                        @endif
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </aside>
+
+    <div class="content">
+        <header class="px-xl-5 px-lg-4 px-3 sticky-top topbar noprint" data-bs-theme="none">
+            <div class="d-flex justify-content-between align-items-center py-2 w-100">
+                <div class="d-flex align-items-center pe-md-4 brand-box">
+                    <button class="btn d-inline-flex d-xl-none border-0 p-0 pe-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvas_Navbar" aria-label="{{ __('Menu') }}"><x-icon name="toggle" /></button>
+                    <button class="btn d-xl-inline-flex d-none border-0 p-0 pe-2 sidebar-toggle-btn" type="button" aria-label="{{ __('Hide or show the menu') }}"><x-icon name="toggle" /></button>
+                    <a href="{{ $user->can('dashboard.view') ? route('dashboard') : route('profile') }}" class="brand-icon text-decoration-none d-flex align-items-center" title="{{ $hotel->name }}"><x-icon name="logo" size="32" /><span class="fw-bold ps-2 fs-5 text-gradient brand-name">{{ $hotel->name }}</span></a>
+                </div>
+                <form class="main-search me-md-4 w-100 d-none d-md-inline-flex" action="{{ route('search') }}" role="search">
+                    <div class="w-100"><x-icon name="search" size="18" class="search-icon" /><label class="sr" for="find">{{ __('Search') }}</label><input id="find" type="search" name="q" class="form-control" value="{{ request()->routeIs('search') ? request('q') : '' }}" placeholder="{{ __('Booking no, guest, phone, room') }}"></div>
+                </form>
+                <ul class="header-menu flex-grow-1">
+                    <li class="nav-item d-md-none px-1"><a class="dropdown-toggle gray-6" href="{{ route('search') }}" aria-label="{{ __('Search') }}"><x-icon name="search" size="22" /></a></li>
+                    <li class="nav-item dropdown px-md-1">
+                        <a class="dropdown-toggle gray-6" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ __('Notifications') }} ({{ count($notices) }})">@if($notices)<span class="bullet-dot bg-primary animation-blink"></span>@endif<x-icon name="bell" size="22" /></a>
+                        <div class="dropdown-menu dropdown-menu-end shadow rounded-4 notification p-0">
+                            <h4 class="title-font text-gradient px-3 pt-3">{{ __('Notifications') }}</h4>
+                            @forelse($notices as $notice)
+                                <a class="d-block p-3 border-top text-decoration-none text-reset" href="{{ $notice['url'] }}"><small class="text-{{ $notice['tone'] }} fw-bold">{{ $notice['title'] }}</small><span class="d-block small">{{ $notice['text'] }}</span></a>
+                            @empty<p class="p-3 mb-0 text-muted small">{{ __('Nothing is waiting.') }}</p>@endforelse
+                        </div>
+                    </li>
+                    <li class="nav-item py-1 d-none d-sm-block"><div class="vr h-100 mx-sm-2"></div></li>
+                    <li class="nav-item dropdown px-md-1">
+                        <a class="dropdown-toggle gray-6" href="#" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-label="{{ __('Language') }}"><x-icon name="globe" size="22" /></a>
+                        <form method="POST" action="{{ route('language') }}" class="dropdown-menu dropdown-menu-end shadow rounded-4 p-2 p-xl-3">@csrf
+                            @foreach(['en' => 'English', 'bn' => 'বাংলা'] as $code => $language)<button name="locale" value="{{ $code }}" @class(['dropdown-item rounded-pill mb-1', 'active' => app()->getLocale() === $code])>{{ $language }}</button>@endforeach
+                        </form>
+                    </li>
+                    <li class="nav-item dropdown px-md-1">
+                        <a class="dropdown-toggle gray-6" href="#" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-label="{{ __('Light or dark') }}"><svg width="20" height="20" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-light" data-theme-icon></use></svg></a>
+                        <div class="dropdown-menu dropdown-menu-end p-2 p-xl-3 shadow rounded-4">
+                            @foreach(['light' => 'Light', 'dark' => 'Dark', 'auto' => 'Auto'] as $mode => $label)<button type="button" class="dropdown-item rounded-pill d-flex align-items-center mb-1" data-mode="{{ $mode }}"><svg class="me-2 opacity-50" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-{{ $mode }}"></use></svg>{{ __($label) }}</button>@endforeach
+                        </div>
+                    </li>
+                    <li class="nav-item px-md-1"><a class="dropdown-toggle gray-6" href="#offcanvas_setting" data-bs-toggle="offcanvas" role="button" aria-controls="offcanvas_setting" aria-label="{{ __('Theme settings') }}"><x-icon name="gear" size="22" /></a></li>
+                    <li class="nav-item py-1 d-none d-sm-block"><div class="vr h-100 mx-sm-2"></div></li>
+                    <li class="nav-item dropdown user ms-2 ms-md-3">
+                        <a class="dropdown-toggle gray-6 d-flex text-decoration-none align-items-center lh-sm p-0" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ $user->name }}"><x-face :name="$user->name" /><span class="ms-2 fs-6 d-none d-lg-inline-flex">{{ $user->name }}</span></a>
+                        <div class="dropdown-menu dropdown-menu-end shadow p-2 p-xl-3 rounded-4">
+                            <div class="bg-body p-3 rounded-3 mb-2"><h5 class="mb-1 title-font text-gradient">{{ $user->name }}</h5><p class="small text-muted mb-1">{{ $user->email }}</p><span class="badge bg-primary-subtle border text-body">{{ __($role) }}</span></div>
+                            <a class="dropdown-item rounded-pill" href="{{ route('profile') }}">{{ __('My profile') }}</a>
+                            @can('settings.manage')<a class="dropdown-item rounded-pill" href="{{ route('settings.hotel') }}">{{ __('Hotel details') }}</a>@endcan
+                            <a class="dropdown-item rounded-pill mb-2" href="{{ route('subscription.show') }}">{{ __('My plan') }}</a>
+                            <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn py-2 btn-danger w-100 rounded-pill">{{ __('Sign out') }}</button></form>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </header>
+
+        <div class="px-xl-5 px-lg-4 px-3 py-2 page-header noprint">
+            <ol class="breadcrumb mb-0 bg-transparent">
+                @can('dashboard.view')<li class="breadcrumb-item"><a href="{{ route('dashboard') }}">{{ __('Home') }}</a></li>@endcan
+                <li class="breadcrumb-item active" aria-current="page">{{ $heading ?? __($title) }}</li>
+            </ol>
+            @can('reservations.manage')
+                <div class="dropdown action"><a href="#" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-label="{{ __('Quick actions') }}"><x-icon name="plus" size="22" /></a>
+                    <div class="dropdown-menu dropdown-menu-end p-2 p-xl-3 shadow rounded-4">
+                        <a class="dropdown-item rounded-pill" href="{{ route('reservations.create') }}">+ {{ __('New booking') }}</a>
+                        @if($hotel->hasMenu('desk'))<a class="dropdown-item rounded-pill" href="{{ route('desk') }}">{{ __('Arrivals & departures') }}</a>@endif
+                        @if($hotel->hasMenu('board'))<a class="dropdown-item rounded-pill" href="{{ route('matrix') }}">{{ __('Booking board') }}</a>@endif
+                    </div></div>
+            @endcan
+        </div>
+
+        <div class="px-xl-5 px-lg-4 px-3 py-3 page-body">
+            @if(session('support_actor'))<div class="note warn">{{ __('Support is signed in to this hotel:') }} {{ session('support_actor') }}</div>@endif
+            @if($daysLeft !== null && $daysLeft <= config('pms.expiry_warning_days'))<div class="note {{ $daysLeft <= 2 ? 'bad' : 'warn' }}" role="alert">{{ $daysLeft === 0 ? __('The plan ends today. Pay the monthly fee to keep working.') : __('The plan ends in :days days. Pay the monthly fee to keep working.', ['days' => $daysLeft]) }} <a href="{{ route('subscription.show') }}">{{ __('My plan') }}</a></div>@endif
+            <div class="head"><h1 class="h3 fw-bold">{{ $heading ?? __($title) }}</h1>{{ $actions ?? '' }}</div>
+            @if(session('warning'))<div class="note warn" role="status">{{ __(session('warning')) }}</div>@endif
+            @if(session('password_link'))
+                <div class="note warn">{{ __('Send this link to the person. They use it to choose a password. It is shown only once.') }}
+                    <input id="pwlink" readonly value="{{ session('password_link') }}"><p class="line"><button type="button" class="btn sm" data-copy="pwlink">{{ __('Copy link') }}</button></p></div>
             @endif
-        @endforeach
-    </nav>
-    <div class="own"><a href="{{ route('profile') }}">{{ $user->name }}</a><form method="POST" action="{{ route('language') }}">@csrf<button class="btn sm" name="locale" value="{{ app()->getLocale() === 'bn' ? 'en' : 'bn' }}">{{ app()->getLocale() === 'bn' ? 'English' : 'বাংলা' }}</button></form></div>
-</aside>
-<div class="shade" data-menu></div>
-<div class="main">
-    <div class="top">
-        <button type="button" class="menu-btn" data-menu>{{ __('Menu') }}</button>
-        <form class="find" action="{{ route('search') }}" role="search"><label class="sr" for="find">{{ __('Search') }}</label><input id="find" type="search" name="q" value="{{ request()->routeIs('search') ? request('q') : '' }}" placeholder="{{ __('Booking no, guest, phone, room') }}"></form>
-        <span class="push"></span>
-        <form method="POST" action="{{ route('language') }}" class="lang">@csrf<button name="locale" value="{{ app()->getLocale() === 'bn' ? 'en' : 'bn' }}">{{ app()->getLocale() === 'bn' ? 'English' : 'বাংলা' }}</button></form>
-        <a class="who" href="{{ route('profile') }}">{{ $user->name }}</a>
-        <form method="POST" action="{{ route('logout') }}">@csrf<button>{{ __('Sign out') }}</button></form>
+            @if($errors->any())<div class="note bad" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ __($error) }}</li>@endforeach</ul></div>@endif
+            {{ $slot }}
+        </div>
     </div>
-    <main class="page">
-        @if(session('support_actor'))<div class="note warn">{{ __('Support is signed in to this hotel:') }} {{ session('support_actor') }}</div>@endif
-        @if($daysLeft !== null && $daysLeft <= config('pms.expiry_warning_days'))<div class="note {{ $daysLeft <= 2 ? 'bad' : 'warn' }}" role="alert">{{ $daysLeft === 0 ? __('The plan ends today. Pay the monthly fee to keep working.') : __('The plan ends in :days days. Pay the monthly fee to keep working.', ['days' => $daysLeft]) }} <a href="{{ route('subscription.show') }}">{{ __('My plan') }}</a></div>@endif
-        <div class="head"><h1>{{ $heading ?? __($title) }}</h1>{{ $actions ?? '' }}</div>
-        @if(session('success'))<div class="note ok" role="status">{{ __(session('success')) }}</div>@endif
-        @if(session('warning'))<div class="note warn" role="status">{{ __(session('warning')) }}</div>@endif
-        @if(session('password_link'))
-            <div class="note warn">{{ __('Send this link to the person. They use it to choose a password. It is shown only once.') }}
-                <input id="pwlink" readonly value="{{ session('password_link') }}"><p class="row"><button type="button" class="btn sm" data-copy="pwlink">{{ __('Copy link') }}</button></p></div>
-        @endif
-        @if($errors->any())<div class="note bad" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ __($error) }}</li>@endforeach</ul></div>@endif
-        {{ $slot }}
-    </main>
-</div>
-<script src="{{ asset('js/pms.js') }}?v={{ filemtime(public_path('js/pms.js')) }}" defer></script>
+</main>
+
+<x-theme-drawer />
+@if(session('success'))<div class="toast-note" role="status"><span class="tick" aria-hidden="true">&#10003;</span><div><strong>{{ __('Success') }}</strong><span>{{ __(session('success')) }}</span></div><button type="button" class="x" data-dismiss-note aria-label="{{ __('Close') }}">&times;</button></div>@endif
+<script src="{{ $asset('assets/bundles/jquery.min.js') }}" defer></script>
+<script src="{{ $asset('assets/bundles/bootstrap.bundle.min.js') }}" defer></script>
+<script src="{{ $asset('assets/bundles/dataTables.bundle.js') }}" defer></script>
+<script src="{{ $asset('js/theme.js') }}" defer></script>
+<script src="{{ $asset('js/pms.js') }}" defer></script>
+<script src="{{ $asset('js/tables.js') }}" defer data-words="{{ json_encode(['show' => __('Show _MENU_ entries'), 'search' => __('Search').':', 'info' => __('Showing _START_ to _END_ of _TOTAL_ entries'), 'none' => __('Nothing found.'), 'previous' => __('Previous'), 'next' => __('Next')]) }}"></script>
 {{ $scripts ?? '' }}
 </body>
 </html>

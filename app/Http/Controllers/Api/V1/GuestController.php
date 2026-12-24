@@ -17,12 +17,7 @@ class GuestController extends Controller
 
         if ($request->filled('search')) {
             $s = $request->search;
-            $query->where(function ($q) use ($s) {
-                $q->where('first_name', 'like', "%{$s}%")
-                  ->orWhere('last_name', 'like', "%{$s}%")
-                  ->orWhere('phone', 'like', "%{$s}%")
-                  ->orWhere('email', 'like', "%{$s}%");
-            });
+            $query->matching((string) $s);
         }
 
         $guests = $query->withCount('reservations')->latest()->paginate(min(100, max(1, $request->integer('per_page', 15))));

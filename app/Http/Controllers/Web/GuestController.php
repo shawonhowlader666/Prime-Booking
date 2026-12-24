@@ -13,13 +13,11 @@ class GuestController extends Controller
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('search'));
-        $like = "%{$search}%";
 
         return view('pages.guests', [
             'search' => $search,
             'guests' => Guest::withCount('reservations')->withMax('reservations', 'check_in_date')
-                ->when($search !== '', fn ($q) => $q->where(fn ($any) => $any->where('first_name', 'like', $like)->orWhere('last_name', 'like', $like)
-                    ->orWhere('phone', 'like', $like)->orWhere('email', 'like', $like)))
+                ->when($search !== '', fn ($q) => $q->matching($search))
                 ->latest('id')->paginate(20)->withQueryString(),
         ]);
     }

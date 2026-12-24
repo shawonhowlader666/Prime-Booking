@@ -19,6 +19,7 @@ class Payroll extends Model
         'allowances',
         'overtime_amount',
         'deductions',
+        'loan_deduction',
         'net_salary',
         'status',
         'paid_at',
@@ -31,6 +32,7 @@ class Payroll extends Model
         'allowances' => 'decimal:2',
         'overtime_amount' => 'decimal:2',
         'deductions' => 'decimal:2',
+        'loan_deduction' => 'decimal:2',
         'net_salary' => 'decimal:2',
         'paid_at' => 'datetime',
     ];

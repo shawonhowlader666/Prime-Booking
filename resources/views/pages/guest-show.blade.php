@@ -1,6 +1,6 @@
 <x-layout title="Guest" :heading="$guest->full_name">
     <div class="split">
-        <section class="card"><header><h2>{{ __('Bookings') }}</h2></header><div class="scroll"><table><tbody>
+        <section class="card"><header><h2>{{ __('Bookings') }}</h2></header><div class="scroll"><table class="table"><tbody>
             @forelse($reservations as $r)<tr><td><a href="{{ route('reservations.show', $r) }}">{{ $r->reservation_code }}</a></td><td>{{ $r->room?->room_number ?? $r->roomType->name }}</td><td class="nowrap">{{ $r->check_in_date->translatedFormat('d M Y') }} – {{ $r->check_out_date->translatedFormat('d M Y') }}</td><td class="num">@taka($r->total_amount)</td><td><x-status :value="$r->status" /></td></tr>
             @empty<tr><td class="none">{{ __('No bookings found.') }}</td></tr>@endforelse
         </tbody></table></div><x-pager :of="$reservations" /></section>

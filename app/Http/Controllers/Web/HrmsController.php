@@ -359,8 +359,10 @@ class HrmsController extends Controller
     {
         $data = $request->validate([
             'allowances' => 'required|numeric|min:0', 'overtime_amount' => 'required|numeric|min:0', 'deductions' => 'required|numeric|min:0',
+            'loan_deduction' => 'nullable|numeric|min:0',
         ]);
-        $service->adjust($payroll, (float) $data['allowances'], (float) $data['overtime_amount'], (float) $data['deductions']);
+        $service->adjust($payroll, (float) $data['allowances'], (float) $data['overtime_amount'], (float) $data['deductions'],
+            isset($data['loan_deduction']) ? (float) $data['loan_deduction'] : null);
 
         return back()->with('success', 'Salary changed.');
     }
@@ -371,6 +373,17 @@ class HrmsController extends Controller
         $service->markPaid($payroll, $data['payment_method'], $data['transaction_reference'] ?? null);
 
         return back()->with('success', 'Marked as paid.');
+    }
+
+    public function payrollReport(Request $request): View
+    {
+        $year = (int) ($request->validate(['year' => 'nullable|integer|between:2000,2100'])['year'] ?? now()->year);
+
+        return view('pages.payroll-report', [
+            'year' => $year,
+            'months' => Payroll::where('month_year', 'like', $year.'-%')->groupBy('month_year')->orderBy('month_year')->toBase()
+                ->selectRaw("month_year, COUNT(*) as people, SUM(base_salary) as base, SUM(allowances + overtime_amount) as extra, SUM(deductions) as cut, SUM(loan_deduction) as loan, SUM(net_salary) as net, SUM(CASE WHEN status = 'PAID' THEN net_salary ELSE 0 END) as paid")->get(),
+        ]);
     }
 
     public function payslip(int $id, Request $request): View

@@ -35,6 +35,10 @@ class FrontDeskService
             'overbooked' => Reservation::where('hotel_id', $hotelId)->where('status', 'CONFIRMED')->where('is_overbooked', true)->count(),
             'today_revenue' => $paid($today, $today->addDay()),
             'month_revenue' => $paid($today->startOfMonth(), $today->startOfMonth()->addMonth()),
+            'yesterday_revenue' => $paid($today->subDay(), $today),
+            'last_month_revenue' => $paid($last = $today->startOfMonth()->subMonth(), min($last->addDays($today->day), $today->startOfMonth())),
+            'today_bookings' => Reservation::where('hotel_id', $hotelId)->where('created_at', '>=', $today)->count(),
+            'yesterday_bookings' => Reservation::where('hotel_id', $hotelId)->whereBetween('created_at', [$today->subDay(), $today->subSecond()])->count(),
             'unpaid' => (float) Folio::where('hotel_id', $hotelId)->where('status', 'OPEN')->where('balance', '>', 0)
                 ->whereHas('reservation', fn ($q) => $q->whereIn('status', ['CHECKED_IN', 'CHECKED_OUT']))->sum('balance'),
         ];
@@ -66,6 +70,16 @@ class FrontDeskService
 
             return ['date' => $date->toDateString(), 'label' => $date->format('d M'), 'amount' => (float) ($byDay[$date->toDateString()] ?? 0)];
         }, range(0, $days - 1));
+    }
+
+    /** @return list<int> new bookings per day, oldest first; the same days as revenueByDay */
+    public function bookingsByDay(int $hotelId, int $days = 14): array
+    {
+        $from = CarbonImmutable::today()->subDays($days - 1);
+        $byDay = Reservation::where('hotel_id', $hotelId)->where('created_at', '>=', $from)
+            ->selectRaw('DATE(created_at) as day, COUNT(*) as total')->groupBy('day')->pluck('total', 'day');
+
+        return array_map(fn (int $i) => (int) ($byDay[$from->addDays($i)->toDateString()] ?? 0), range(0, $days - 1));
     }
 
     /**

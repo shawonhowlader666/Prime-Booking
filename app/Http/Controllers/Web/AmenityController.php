@@ -57,7 +57,7 @@ class AmenityController extends Controller
             'quantity' => 'required|integer|min:1',
             'payment_method' => 'required|in:ROOM_CHARGE,CASH,CARD',
             'notes' => 'nullable|string',
-        ]);
+        ], ['reservation_id.required_if' => __('Choose the booking whose room bill this goes on.')]);
 
         $reservation = null;
         $guestId = null;

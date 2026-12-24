@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Folio;
 use App\Models\Hotel;
+use App\Models\Reservation;
 use App\Services\FinancialLedgerService;
+use App\Support\Csv;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -32,29 +34,23 @@ class FinancialBillingController extends Controller
         $hotelId = $this->hotelId();
 
         if ($request->get('export') === 'csv') {
-            $reports = $this->ledgerService->getBookingReports($hotelId, $request->get('from'), $request->get('to'), $request->get('booking_status'), $request->get('payment_status'), 5000);
-            $filename = 'booking-report-' . date('Y-m-d') . '.csv';
-            return response()->streamDownload(function () use ($reports) {
-                $handle = fopen('php://output', 'w');
-                fputcsv($handle, ['Reservation Code', 'Guest Name', 'Room', 'Check In', 'Check Out', 'Total Amount', 'Paid Amount', 'Balance', 'Source', 'Agent', 'Commission', 'Status']);
-                foreach ($reports as $r) {
-                    fputcsv($handle, [
-                        $r->reservation_code,
-                        $r->guest?->full_name ?? '',
-                        $r->room?->room_number ?? '',
-                        $r->check_in_date?->format('Y-m-d'),
-                        $r->check_out_date?->format('Y-m-d'),
-                        $r->total_amount,
-                        $r->paid_amount,
-                        $r->balance_amount,
-                        $r->source,
-                        $r->agent?->agent_name,
-                        $r->agent ? round($r->total_amount * $r->agent->rate_percentage / 100, 2) : '',
-                        $r->status,
-                    ]);
-                }
-                fclose($handle);
-            }, $filename, ['Content-Type' => 'text/csv']);
+            return Csv::download('booking-report',
+                ['Reservation Code', 'Guest Name', 'Room', 'Check In', 'Check Out', 'Total Amount', 'Paid Amount', 'Balance', 'Source', 'Agent', 'Commission', 'Status'],
+                fn () => $this->ledgerService->bookingReport($hotelId, $request->get('from'), $request->get('to'), $request->get('booking_status'), $request->get('payment_status'))->lazyByIdDesc(500),
+                fn (Reservation $r) => [
+                    $r->reservation_code,
+                    $r->guest?->full_name ?? '',
+                    $r->room?->room_number ?? '',
+                    $r->check_in_date?->format('Y-m-d'),
+                    $r->check_out_date?->format('Y-m-d'),
+                    $r->total_amount,
+                    $r->paid_amount,
+                    $r->balance_amount,
+                    $r->source,
+                    $r->agent?->agent_name,
+                    $r->agent ? round($r->total_amount * $r->agent->rate_percentage / 100, 2) : '',
+                    $r->status,
+                ]);
         }
 
         $reports = $this->ledgerService->getBookingReports(

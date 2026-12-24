@@ -58,6 +58,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'last_seen_at' => 'datetime',
             'joining_date' => DateOnly::class,
             'salary' => 'decimal:2',
             'password' => 'hashed',

@@ -1,8 +1,8 @@
 // Menu, dialogs and a guard against sending a form twice.
 document.addEventListener('click', (e) => {
-  const el = e.target.closest('[data-open],[data-close],[data-menu],[data-copy],[data-print]');
+  const el = e.target.closest('[data-open],[data-close],[data-copy],[data-print],[data-dismiss-note]');
   if (!el) return;
-  if ('menu' in el.dataset) document.body.classList.toggle('open');
+  if ('dismissNote' in el.dataset) el.parentElement.classList.add('gone');
   if (el.dataset.open) {
     const box = document.getElementById(el.dataset.open);
     // data-fill='{"name":"value"}' puts the clicked row into a shared dialog.
@@ -31,3 +31,6 @@ window.addEventListener('pageshow', () => document.querySelectorAll('form[data-s
 document.addEventListener('change', (e) => { if ('auto' in e.target.dataset) e.target.form.requestSubmit(); });
 document.querySelectorAll('.talk').forEach((t) => { t.scrollTop = t.scrollHeight; });
 document.querySelector('dialog[data-failed]')?.showModal();
+
+const toastNote = document.querySelector('.toast-note');
+if (toastNote) setTimeout(() => toastNote.classList.add('gone'), 6000);

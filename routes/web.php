@@ -16,6 +16,7 @@ use App\Http\Controllers\Web\ProfileController;
 use App\Http\Controllers\Web\ReservationController;
 use App\Http\Controllers\Web\RoomController;
 use App\Http\Controllers\Web\SettingsController;
+use App\Http\Controllers\Web\StaffCareController;
 use App\Http\Controllers\Web\SubscriptionController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Http\Request;
@@ -168,6 +169,7 @@ Route::middleware(['auth', 'tenant', 'activity'])->group(function () {
 
     Route::prefix('/hr')->name('hrms.')->group(function () {
         Route::middleware('can:hrms.view')->group(function () {
+            Route::get('/', [StaffCareController::class, 'dashboard'])->name('dashboard');
             Route::get('/employees', [HrmsController::class, 'employees'])->name('employees');
             Route::get('/departments', [HrmsController::class, 'departments'])->name('departments');
             Route::get('/attendance', [HrmsController::class, 'attendance'])->name('attendance');
@@ -176,6 +178,8 @@ Route::middleware(['auth', 'tenant', 'activity'])->group(function () {
             Route::get('/leave', [HrmsController::class, 'leaves'])->name('leaves');
         });
         Route::middleware('can:hrms.manage')->group(function () {
+            Route::get('/appraisals', [StaffCareController::class, 'appraisals'])->name('appraisals');
+            Route::post('/appraisals', [StaffCareController::class, 'storeAppraisal'])->name('appraisals.store');
             Route::get('/employees/new', [HrmsController::class, 'createEmployee'])->name('employees.add');
             Route::post('/employees', [HrmsController::class, 'storeEmployee'])->name('employees.store');
             Route::get('/employees/{id}/edit', [HrmsController::class, 'editEmployee'])->name('employees.edit');
@@ -192,6 +196,10 @@ Route::middleware(['auth', 'tenant', 'activity'])->group(function () {
             Route::post('/payroll', [HrmsController::class, 'generatePayroll'])->name('payroll.generate');
             Route::put('/payroll/{payroll}', [HrmsController::class, 'updatePayroll'])->name('payroll.update');
             Route::post('/payroll/{payroll}/pay', [HrmsController::class, 'payPayroll'])->name('payroll.pay');
+            Route::get('/payroll/report', [HrmsController::class, 'payrollReport'])->name('payroll.report');
+            Route::get('/loans', [StaffCareController::class, 'loans'])->name('loans');
+            Route::post('/loans', [StaffCareController::class, 'storeLoan'])->name('loans.store');
+            Route::post('/loans/{loan}/repay', [StaffCareController::class, 'repayLoan'])->name('loans.repay');
             Route::get('/payslips/{id}', [HrmsController::class, 'payslip'])->name('payroll.payslip');
         });
     });

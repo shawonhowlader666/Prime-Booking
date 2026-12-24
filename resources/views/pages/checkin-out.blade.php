@@ -2,7 +2,7 @@
     <x-slot:actions>@can('reservations.manage')<a class="btn go" href="{{ route('reservations.create') }}">{{ __('New booking') }}</a>@endcan</x-slot:actions>
     @foreach([['Arriving', $arrivals, 'checkin', 'Check in'], ['Leaving', $departures, 'checkout', 'Check out'], ['Staying', $inHouse, null, null]] as [$name, $list, $act, $button])
         <section class="card"><header><h2>{{ __($name) }} ({{ $list->count() }})</h2></header>
-            <div class="scroll"><table>
+            <div class="scroll"><table class="table">
                 <thead><tr><th>{{ __('Guest') }}</th><th>{{ __('Room') }}</th><th>{{ __('Stay') }}</th><th class="num">{{ __('Due') }}</th><th></th></tr></thead>
                 <tbody>
                 @forelse($list as $r)

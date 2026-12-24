@@ -4,11 +4,13 @@ namespace App\Services;
 
 use App\Models\Folio;
 use App\Models\FolioItem;
+use App\Models\Guest;
 use App\Models\Payment;
 use App\Models\Reservation;
 use App\Services\PrimeBooking\OtaBookingService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -23,8 +25,8 @@ class FinancialLedgerService
             ->where('hotel_id', $hotelId)
             ->when($search, fn ($q) => $q->where(fn ($any) => $any
                 ->where('transaction_reference', 'like', "%{$search}%")
-                ->orWhereHas('reservation', fn ($r) => $r->where('reservation_code', 'like', "%{$search}%"))
-                ->orWhereHas('reservation.guest', fn ($g) => $g->where(fn ($n) => $n->where('first_name', 'like', "%{$search}%")->orWhere('last_name', 'like', "%{$search}%")))))
+                ->orWhereIn('reservation_id', Reservation::select('id')->where(fn ($r) => $r->where('reservation_code', 'like', "%{$search}%")
+                    ->orWhereIn('guest_id', Guest::select('id')->matching($search))))))
             ->latest()
             ->paginate($perPage);
     }
@@ -56,25 +58,20 @@ class FinancialLedgerService
             ->map(fn (Collection $rows) => $rows->groupBy('payment_method')->map(fn (Collection $r) => round((float) $r->sum('total'), 2)));
     }
 
-    /**
-     * Get booking reports with filters on date range and statuses.
-     */
-    public function getBookingReports(
-        int $hotelId,
-        ?string $from = null,
-        ?string $to = null,
-        ?string $bookingStatus = null,
-        ?string $paymentStatus = null,
-        int $perPage = 20
-    ): LengthAwarePaginator {
+    /** Bookings of the report page, limited by stay dates, booking status and money still due. */
+    public function bookingReport(int $hotelId, ?string $from = null, ?string $to = null, ?string $bookingStatus = null, ?string $paymentStatus = null): Builder
+    {
         return Reservation::with(['guest', 'room.roomType', 'agent'])
             ->where('hotel_id', $hotelId)
-            ->when($from, fn($q) => $q->where('check_in_date', '>=', $from))
-            ->when($to, fn($q) => $q->where('check_out_date', '<=', $to))
+            ->when($from, fn ($q) => $q->where('check_in_date', '>=', $from))
+            ->when($to, fn ($q) => $q->where('check_out_date', '<=', $to))
             ->when($paymentStatus === 'PAID', fn ($q) => $q->where('balance_amount', '<=', 0))
             ->when($paymentStatus === 'DUE', fn ($q) => $q->where('balance_amount', '>', 0))
-            ->when($bookingStatus, fn($q) => $q->where('status', $bookingStatus))
-            ->latest()
-            ->paginate($perPage);
+            ->when($bookingStatus, fn ($q) => $q->where('status', $bookingStatus));
+    }
+
+    public function getBookingReports(int $hotelId, ?string $from = null, ?string $to = null, ?string $bookingStatus = null, ?string $paymentStatus = null, int $perPage = 20): LengthAwarePaginator
+    {
+        return $this->bookingReport($hotelId, $from, $to, $bookingStatus, $paymentStatus)->latest()->paginate($perPage);
     }
 }

@@ -1,0 +1,7 @@
+<x-layout title="Salary report">
+    <div class="stats"><x-stat label="To pay">@taka($months->sum('net'))</x-stat><x-stat label="Paid">@taka($months->sum('paid'))</x-stat><x-stat label="Not paid">@taka($months->sum('net') - $months->sum('paid'))</x-stat></div>
+    <section class="card"><header><form class="filters"><x-field name="year" label="Year" type="select" :value="$year" :options="array_combine($y = range(now()->year, now()->year - 4), $y)" data-auto /><button class="btn">{{ __('Show') }}</button></form></header>
+        <div class="scroll"><table class="table"><thead><tr><th>{{ __('Month') }}</th><th class="num">{{ __('People') }}</th><th class="num">{{ __('Salary') }}</th><th class="num">{{ __('Allowance') }} + {{ __('Overtime') }}</th><th class="num">{{ __('Deduction') }}</th><th class="num">{{ __('Loan') }}</th><th class="num">{{ __('To pay') }}</th><th class="num">{{ __('Paid') }}</th></tr></thead><tbody>
+            @forelse($months as $m)<tr><td><a class="strong" href="{{ route('hrms.payroll', ['month' => $m->month_year]) }}">{{ \Carbon\Carbon::parse($m->month_year.'-01')->translatedFormat('F Y') }}</a></td><td class="num">{{ $m->people }}</td><td class="num">@taka($m->base)</td><td class="num">@taka($m->extra)</td><td class="num">@taka($m->cut)</td><td class="num">@taka($m->loan)</td><td class="num strong">@taka($m->net)</td><td class="num">@taka($m->paid)</td></tr>
+            @empty<tr><td colspan="8" class="none">{{ __('No salary sheet for this year yet.') }}</td></tr>@endforelse</tbody></table></div></section>
+</x-layout>

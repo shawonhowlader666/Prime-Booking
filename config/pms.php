@@ -60,12 +60,15 @@ return [
         'cleaning-report' => ['module' => 'housekeeping', 'label' => 'Work report', 'routes' => ['housekeeping.report']],
         'cleaning' => ['module' => 'housekeeping', 'label' => 'Cleaning tasks', 'routes' => ['housekeeping.*'], 'api' => ['housekeeping/*']],
 
+        'hr-dashboard' => ['module' => 'hrms', 'label' => 'HR Dashboard', 'routes' => ['hrms.dashboard']],
         'employees' => ['module' => 'hrms', 'label' => 'Employees', 'routes' => ['hrms.employees', 'hrms.employees.*'], 'api' => ['hrms/employees']],
         'attendance' => ['module' => 'hrms', 'label' => 'Attendance', 'routes' => ['hrms.attendance', 'hrms.attendance.*'], 'api' => ['hrms/attendance/*']],
         'roster' => ['module' => 'hrms', 'label' => 'Duty roster', 'routes' => ['hrms.roster', 'hrms.roster.*']],
         'shifts' => ['module' => 'hrms', 'label' => 'Shifts', 'routes' => ['hrms.shifts', 'hrms.shifts.*']],
         'leave' => ['module' => 'hrms', 'label' => 'Leave', 'routes' => ['hrms.leaves', 'hrms.leaves.*'], 'api' => ['hrms/leaves']],
         'salary' => ['module' => 'hrms', 'label' => 'Salary', 'routes' => ['hrms.payroll', 'hrms.payroll.*']],
+        'loans' => ['module' => 'hrms', 'label' => 'Employee loans', 'routes' => ['hrms.loans', 'hrms.loans.*']],
+        'appraisals' => ['module' => 'hrms', 'label' => 'Appraisal', 'routes' => ['hrms.appraisals', 'hrms.appraisals.*']],
         'departments' => ['module' => 'hrms', 'label' => 'Departments', 'routes' => ['hrms.departments', 'hrms.departments.*'], 'api' => ['hrms/departments']],
 
         'stock-categories' => ['module' => 'inventory', 'label' => 'Categories', 'routes' => ['list:categories']],

@@ -7,8 +7,10 @@ use App\Models\HousekeepingChecklist;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Services\HousekeepingService;
+use App\Support\QrCode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class HousekeepingController extends Controller
@@ -69,9 +71,12 @@ class HousekeepingController extends Controller
     public function qrList(Request $request): View
     {
         $hotelId = $this->hotelId();
-        $rooms = Room::where('hotel_id', $hotelId)->get();
+        $rooms = Room::where('hotel_id', $hotelId)->orderBy('room_number')->get();
+        $links = $rooms->mapWithKeys(fn (Room $room) => [$room->id => route('housekeeping.room', $room)])->all();
+        // Drawing a code takes about 20 ms, so a large hotel keeps its sheet until a room or the address changes.
+        $codes = Cache::remember('room-qr:'.md5(json_encode($links)), now()->addDays(30), fn () => array_map(QrCode::svg(...), $links));
 
-        return view('pages.housekeeping-qrlist', compact('rooms'));
+        return view('pages.housekeeping-qrlist', compact('rooms', 'codes'));
     }
 
     public function report(Request $request): View

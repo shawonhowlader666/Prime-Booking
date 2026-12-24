@@ -1,0 +1,6 @@
+/* The theme's own fonts, kept here so no page has to ask another website. */
+@font-face{font-family:'DM Sans';font-weight:400 700;font-display:swap;src:url(../fonts/dm-sans.woff2) format('woff2')}
+@font-face{font-family:Jost;font-weight:400 600;font-display:swap;src:url(../fonts/jost.woff2) format('woff2')}
+@font-face{font-family:'Hind Siliguri';font-weight:400;font-display:swap;src:url(../fonts/hind-siliguri-400.woff2) format('woff2');unicode-range:U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+20B9,U+25CC}
+@font-face{font-family:'Hind Siliguri';font-weight:500;font-display:swap;src:url(../fonts/hind-siliguri-500.woff2) format('woff2');unicode-range:U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+20B9,U+25CC}
+@font-face{font-family:'Hind Siliguri';font-weight:700;font-display:swap;src:url(../fonts/hind-siliguri-700.woff2) format('woff2');unicode-range:U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+20B9,U+25CC}

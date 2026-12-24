@@ -1,6 +1,6 @@
 <x-layout title="Floors">
     <div class="split">
-        <section class="card"><div class="scroll"><table><thead><tr><th>{{ __('Floor') }}</th><th>{{ __('Name') }}</th><th class="num">{{ __('Rooms') }}</th></tr></thead><tbody>
+        <section class="card"><div class="scroll"><table class="table"><thead><tr><th>{{ __('Floor') }}</th><th>{{ __('Name') }}</th><th class="num">{{ __('Rooms') }}</th></tr></thead><tbody>
             @forelse($floors as $f)<tr><td>{{ $f->floor_number }}</td><td>{{ $f->floor_name }}</td><td class="num">{{ $roomCounts[$f->floor_number] ?? 0 }}</td></tr>
             @empty<tr><td colspan="3" class="none">{{ __('No floors yet.') }}</td></tr>@endforelse</tbody></table></div></section>
         <section class="card"><header><h2>{{ __('Add floor and rooms') }}</h2></header><form class="body" method="POST" action="{{ route('floors.store') }}">@csrf<div class="fields">

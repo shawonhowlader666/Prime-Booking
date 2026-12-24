@@ -9,7 +9,7 @@
             <x-field name="to" label="Arrival to" type="date" :value="$filters['to'] ?? ''" />
             <button class="btn">{{ __('Show') }}</button>
         </form></header>
-        <div class="scroll"><table>
+        <div class="scroll"><table class="table">
             <thead><tr><th>{{ __('Booking') }}</th><th>{{ __('Guest') }}</th><th>{{ __('Room') }}</th><th>{{ __('Stay') }}</th><th class="num">{{ __('Total') }}</th><th class="num">{{ __('Due') }}</th><th>{{ __('Status') }}</th></tr></thead>
             <tbody>
             @forelse($reservations as $r)

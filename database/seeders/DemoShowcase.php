@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Appraisal;
 use App\Models\Attendance;
 use App\Models\AmenityService as Service;
 use App\Models\BedType;
@@ -38,6 +39,7 @@ use App\Services\CommunicationHubService;
 use App\Services\FolioBillingService;
 use App\Services\HousekeepingService;
 use App\Services\InventoryService;
+use App\Services\LoanService;
 use App\Services\PayrollService;
 use App\Services\PricingService;
 use App\Services\ReservationService;
@@ -248,6 +250,13 @@ class DemoShowcase
             EmployeeLeave::create(['user_id' => $this->staff[$who]->id, 'leave_type' => $type, 'start_date' => today()->addDays($from)->toDateString(), 'end_date' => today()->addDays($from + $days - 1)->toDateString(),
                 'total_days' => $days, 'reason' => $why, 'status' => $status, 'approved_by_user_id' => $status === 'APPROVED' ? $this->staff['manager']->id : null]);
         }
+        $loans = app(LoanService::class);
+        foreach ([['cleaner', 12000, 2000, 95, 'Medical care for the family'], ['reception', 20000, 4000, 60, 'House repair'], ['night', 6000, 0, 20, 'School fees']] as [$who, $amount, $part, $ago, $why]) {
+            $loans->give($this->staff[$who], ['amount' => $amount, 'installment' => $part, 'given_on' => today()->subDays($ago)->toDateString(), 'purpose' => $why], $this->owner->id);
+        }
+        foreach ([['reception', 5, 'Always polite, handles busy evenings alone.'], ['cleaner', 4, 'Rooms are ready on time. Should write down missing linen.'], ['night', 3, 'Good with guests, was late four times.']] as $n => [$who, $rating, $comment]) {
+            Appraisal::create(['user_id' => $this->staff[$who]->id, 'reviewer_id' => $this->staff['manager']->id, 'reviewed_on' => today()->subDays(10 + $n)->toDateString(), 'rating' => $rating, 'comment' => $comment]);
+        }
         $payroll = app(PayrollService::class);
         $payroll->draft($this->hotel->id, $last = now()->subMonthNoOverflow()->format('Y-m'));
         Payroll::where('month_year', $last)->get()->each(fn (Payroll $p) => $payroll->markPaid($p, 'BANK_TRANSFER', 'SAL-'.$p->id));
@@ -278,7 +287,7 @@ class DemoShowcase
     private function services(): void
     {
         $guests = Reservation::with('guest')->where('status', 'CHECKED_IN')->orderBy('id')->get();
-        foreach ([['SPA', 'Aroma massage', 60, 3500], ['SWIMMING_POOL', 'Pool day pass', 120, 800], ['JACUZZI', 'Jacuzzi hour', 60, 2500], ['BANQUET', 'Banquet hall', 240, 60000]] as $n => [$kind, $name, $minutes, $price]) {
+        foreach ([['SPA', 'Aroma massage', 60, 3500], ['SWIMMING_POOL', 'Pool day pass', 120, 800], ['JACUZZI', 'Jacuzzi hour', 60, 2500], ['BANQUET', 'Banquet hall', 240, 60000], ['PEDICURE', 'Pedicure', 45, 1200], ['THEATER', 'Private film show', 150, 5000]] as $n => [$kind, $name, $minutes, $price]) {
             $service = Service::create(['category' => $kind, 'name' => $name, 'duration_minutes' => $minutes, 'price' => $price, 'tax_percentage' => 15, 'capacity' => $n === 3 ? 200 : 4, 'is_active' => true]);
             $stay = $guests[$n % $guests->count()];
             app(AmenityService::class)->bookAmenity($this->hotel->id, $service->id, $stay->id, $stay->guest_id, $stay->room_id, today()->addDays($n % 2)->toDateString(), '17:00 - 18:00', 1, $n % 2 ? 'CASH' : 'ROOM_CHARGE');

@@ -43,7 +43,7 @@
             </div>
 
             <p class="text-dark mb-2.5" style="font-size: 13px; line-height: 1.5;">
-                "{{ $rev->comment ?? $rev->review_text ?? 'Great stay and hospitality!' }}"
+                "{{ $rev->comment ?? $rev->review_text ?? 'No comment written.' }}"
             </p>
 
             {{-- Official Vendor Response Box --}}
@@ -72,5 +72,6 @@
         </div>
         @endforelse
     </div>
+    @if($reviews instanceof \Illuminate\Pagination\LengthAwarePaginator && $reviews->total())<div class="fc-pages"><x-table-footer :items="$reviews" /></div>@endif
 </div>
 @endsection

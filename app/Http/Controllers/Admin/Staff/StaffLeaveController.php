@@ -37,9 +37,9 @@ class StaffLeaveController extends Controller
 
         return view('admin.staff.leave', [
             'status'   => $status,
-            'requests' => StaffLeaveRequest::with(['member.department', 'type', 'decider'])
+            'requests' => panel_search(StaffLeaveRequest::with(['member.department', 'type', 'decider']), ['reason', 'member.name', 'member.employee_code'])
                 ->when(in_array($status, ['pending', 'approved', 'rejected', 'cancelled'], true), fn ($q) => $q->where('status', $status))
-                ->latest('from_date')->paginate(per_page(25))->withQueryString(),
+                ->latest('from_date')->paginate(per_page())->withQueryString(),
             'pending'  => StaffLeaveRequest::where('status', 'pending')->count(),
             'types'    => StaffLeaveType::orderBy('id')->get(),
             'holidays' => StaffHoliday::whereDate('holiday_date', '>=', $calendar->today()->startOfYear()->toDateString())->orderBy('holiday_date')->get(),

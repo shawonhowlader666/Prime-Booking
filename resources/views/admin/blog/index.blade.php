@@ -63,9 +63,9 @@
             <thead style="background:#f8fafc; border-bottom:1px solid #e2e8f0; font-size:11.5px; text-transform:uppercase; color:#64748b;">
                 <tr>
                     <th class="ps-3 py-3" style="width:70px;">Cover</th>
-                    <th>Article Details</th>
+                    <th data-split="Article|Summary">Article Details</th>
                     <th>Category</th>
-                    <th>Author</th>
+                    <th data-split="Author|Written On">Author</th>
                     <th class="text-center">Views</th>
                     <th class="text-center">Featured</th>
                     <th class="text-center">Status</th>
@@ -146,11 +146,7 @@
             </tbody>
         </table>
     </div>
-    @if($posts->hasPages())
-    <div class="card-footer bg-white border-top p-3 d-flex justify-content-end">
-        {{ $posts->links() }}
-    </div>
-    @endif
+    {{ $posts->links() }}
 </div>
 </div>
 @endsection

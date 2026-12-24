@@ -585,6 +585,8 @@
         set: set,
         toggle: function () { set(LANG === 'bn' ? 'en' : 'bn'); },
         t: function (s) { if (LANG !== 'bn') return s; var r = translateText(String(s)); return r == null ? s : r; },
+        // the English text of a text node, translated or not
+        original: function (node) { var r = textRec.get(node); return r && r.t === node.nodeValue ? r.o : node.nodeValue; },
         digits: function (s) { return LANG === 'bn' ? toBnDigits(s) : String(s); },
         toLatinDigits: toLatinDigits,
         number: function (s) { return parseFloat(toLatinDigits(String(s)).replace(/[^\d.\-]/g, '')); },

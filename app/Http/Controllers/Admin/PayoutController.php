@@ -12,7 +12,7 @@ class PayoutController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Payout::with('vendor')->latest();
+        $query = panel_search(Payout::with('vendor'), ['vendor_name', 'reference_number', 'account_number', 'vendor.name', 'vendor.email'])->latest();
 
         if ($request->filled('status') && $request->status !== 'all') {
             $query->where('status', $request->status);
@@ -26,13 +26,18 @@ class PayoutController extends Controller
             $query->whereDate('created_at', '<=', filter_date('end_date') ?? '9999-12-31');
         }
 
-        $payouts = $query->paginate(per_page(15))->withQueryString();
+        $payouts = $query->paginate(per_page())->withQueryString();
+
+        // The cards follow the filter, over all its pages.
+        $sums = (clone $query)->reorder()->toBase()
+            ->selectRaw("COALESCE(SUM(amount), 0) AS volume, COALESCE(SUM(CASE WHEN status = 'paid' THEN amount END), 0) AS paid, COALESCE(SUM(CASE WHEN status = 'pending' THEN amount END), 0) AS pending, COUNT(CASE WHEN status = 'pending' THEN 1 END) AS waiting")
+            ->first();
 
         // Whoever owns a hotel can be paid: vendors, and staff accounts that run platform hotels.
         $payees = User::where(fn ($q) => $q->where('role', 'vendor')->orWhereHas('properties'))
             ->orderBy('name')->get(['id', 'name', 'email']);
 
-        return view('admin.payouts.index', compact('payouts', 'payees'));
+        return view('admin.payouts.index', compact('payouts', 'payees', 'sums'));
     }
 
     public function store(Request $request)

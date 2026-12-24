@@ -61,9 +61,6 @@ class TripBoardController extends Controller
         'all'        => 'All Time',
     ];
 
-    /** Rows per page the lists offer; the first is the default. */
-    public const ROWS = [12, 20, 50, 100, 200];
-
     /** GET /admin/trip-board: what needs doing, how sales go, what leaves next. The period moves the money figures only. */
     public function dashboard(Request $request): View
     {
@@ -108,7 +105,7 @@ class TripBoardController extends Controller
                     ->orWhere('contact_phone', 'like', $like)->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like)->orWhere('email', 'like', $like)));
             })
             ->when($tab === 'open', fn ($q) => $q->boardOrder(), fn ($q) => $q->latest('id'))
-            ->paginate($this->rows($request))->withQueryString();
+            ->paginate(per_page())->withQueryString();
 
         return view('admin.trips.list', [
             'trips'   => $trips, 'tab' => $tab, 'tabs' => self::TABS, 'search' => $search,
@@ -281,7 +278,7 @@ class TripBoardController extends Controller
                     $like = $this->like($search);
                     $q->where(fn ($w) => $w->where('reference', 'like', $like)->orWhere('passenger_name', 'like', $like)->orWhere('passenger_phone', 'like', $like));
                 })
-                ->latest('id')->paginate($this->rows($request))->withQueryString(),
+                ->latest('id')->paginate(per_page())->withQueryString(),
             'status' => $status, 'search' => $search, 'pay' => $pay,
             'counts' => TripBooking::groupBy('status')->selectRaw('status, COUNT(*) AS n')->pluck('n', 'status'),
             'sold'   => $this->seesSales() ? TripBooking::whereIn('status', self::SOLD)
@@ -315,7 +312,7 @@ class TripBoardController extends Controller
                         ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like)->orWhere('phone', 'like', $like))
                         ->orWhereHas('booking', fn ($b) => $b->where('reference', 'like', $like)->orWhere('passenger_phone', 'like', $like)));
                 })
-                ->latest('id')->paginate($this->rows($request))->withQueryString(),
+                ->latest('id')->paginate(per_page())->withQueryString(),
             'status'   => $status, 'purpose' => $purpose, 'search' => $search,
             'sums'     => $for()->groupBy('status')->selectRaw('status, COUNT(*) AS n, SUM(amount) AS total')->toBase()->get()->keyBy('status'),
             'todo'     => TripPayment::whereIn('status', [TripPayment::REFUND_DUE, TripPayment::REVIEW])->count(),
@@ -394,7 +391,7 @@ class TripBoardController extends Controller
                 $q->where(fn ($w) => $w->where('reference_number', 'like', $like)->orWhere('account_details', 'like', $like)
                     ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like)->orWhere('email', 'like', $like)->orWhere('phone', 'like', $like)));
             })
-            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")->latest('id')->paginate($this->rows($request))->withQueryString();
+            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")->latest('id')->paginate(per_page())->withQueryString();
 
         return view('admin.trips.payouts', [
             'payouts' => $payouts, 'status' => $status, 'search' => $search,
@@ -449,8 +446,8 @@ class TripBoardController extends Controller
             'open'    => TripReport::where('status', 'open')->count(),
             'hidden'  => TripReview::where('is_hidden', true)->count(),
             'average' => (float) TripReview::where('is_hidden', false)->avg('rating'),
-            'reports' => TripReport::with(['trip.user', 'user'])->orderByRaw("CASE WHEN status = 'open' THEN 0 ELSE 1 END")->latest('id')->paginate($this->rows($request), ['*'], 'page')->withQueryString(),
-            'reviews' => TripReview::with(['trip', 'user', 'organizer'])->latest('id')->paginate($this->rows($request), ['*'], 'reviews_page')->withQueryString(),
+            'reports' => TripReport::with(['trip.user', 'user'])->orderByRaw("CASE WHEN status = 'open' THEN 0 ELSE 1 END")->latest('id')->paginate(per_page(), ['*'], 'page')->withQueryString(),
+            'reviews' => TripReview::with(['trip', 'user', 'organizer'])->latest('id')->paginate(per_page(), ['*'], 'reviews_page')->withQueryString(),
         ]);
     }
 
@@ -482,7 +479,7 @@ class TripBoardController extends Controller
                 $like = $this->like($search);
                 $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like)->orWhere('phone', 'like', $like));
             }
-        })->latest('id')->paginate($this->rows($request))->withQueryString();
+        })->latest('id')->paginate(per_page())->withQueryString();
 
         return view('admin.trips.organizers', [
             'organizers' => $organizers, 'search' => $search, 'show' => $show,
@@ -606,21 +603,6 @@ class TripBoardController extends Controller
     private function seesSales(): bool
     {
         return \App\Services\Auth\AdminAccess::canRoute(auth()->user(), 'admin.trips.index');
-    }
-
-    /** Rows per page. The choice is remembered for every Trip Board list; an export asks for full pages without changing it. */
-    private function rows(Request $request): int
-    {
-        $asked = (int) $request->query('per_page');
-        if (in_array($asked, self::ROWS, true)) {
-            if (! $request->boolean('rows')) {
-                $request->session()->put('admin_trips_rows', $asked);
-            }
-
-            return $asked;
-        }
-
-        return (int) $request->session()->get('admin_trips_rows', self::ROWS[0]);
     }
 
     private function search(Request $request): string

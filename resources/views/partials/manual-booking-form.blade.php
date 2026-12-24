@@ -2,7 +2,7 @@
 @php $pbLabel = 'font-size:11px; font-weight:600; color:#64748b; margin-bottom:3px; text-transform:uppercase;'; @endphp
 
 <div class="card p-3 bg-white mb-3" style="border:1px solid #e2e8f0; border-radius:4px;">
-    <form method="GET" action="{{ route($panel . '.bookings.create') }}" class="m-0">
+    <form method="GET" action="{{ route($panel . '.bookings.create') }}" class="m-0 pb-std-off">
         <label class="form-label" style="{{ $pbLabel }}">Property</label>
         <select name="property_id" class="form-select form-select-sm" style="height:36px; font-size:13px; max-width:520px;" onchange="this.form.submit()">
             <option value="">Choose a property…</option>

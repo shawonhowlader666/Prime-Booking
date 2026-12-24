@@ -78,9 +78,6 @@
                     {{ $rooms->count() }} Room Types Configured
                 </span>
             </div>
-            <div style="width:260px; max-width:100%;">
-                <input type="text" id="adminRoomSearchInput" class="form-control form-control-sm" placeholder="Search room name, bed..." onkeyup="filterAdminRoomsSearch(this.value)" style="height:32px; font-size:12.5px; border:1px solid #d9d9d9; border-radius:4px;">
-            </div>
         </div>
 
         {{-- Table View --}}
@@ -88,9 +85,9 @@
             <table class="table table-stockifly align-middle mb-0" id="adminRoomsTable">
                 <thead>
                     <tr>
-                        <th style="padding-left: 20px !important;">Room Category</th>
-                        <th>Bed &amp; Occupancy</th>
-                        <th>Price / Night</th>
+                        <th data-split="Room|Details" style="padding-left: 20px !important;">Room Category</th>
+                        <th data-split="Bed|Occupancy">Bed &amp; Occupancy</th>
+                        <th data-split="Price / Night|-">Price / Night</th>
                         <th>Total Units</th>
                         <th>Inclusions</th>
                         <th style="text-align:right; padding-right: 20px !important;">Actions</th>
@@ -141,7 +138,7 @@
                         </td>
                         <td>
                             <span class="badge bg-success-light text-success fw-bold px-2 py-1" style="font-size:11px; background:#f6ffed; border:1px solid #b7eb8f; border-radius:4px;">
-                                <i class="fa-solid fa-door-open me-1"></i> {{ $room->total_rooms ?? 10 }} Units Available
+                                <i class="fa-solid fa-door-open me-1"></i> {{ $room->total_rooms ?? 10 }}
                             </span>
                         </td>
                         <td>
@@ -202,13 +199,6 @@
 /**
  * Filter Room Categories by Search Term
  */
-function filterAdminRoomsSearch(term) {
-    const query = term.toLowerCase().trim();
-    document.querySelectorAll('.admin-room-row').forEach(row => {
-        const text = row.innerText.toLowerCase();
-        row.style.display = text.includes(query) ? '' : 'none';
-    });
-}
 
 // Copy / Excel / CSV / PDF / Print use the shared table helpers in layouts/admin.blade.php.
 </script>

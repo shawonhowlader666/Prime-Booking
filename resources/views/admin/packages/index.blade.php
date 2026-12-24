@@ -35,39 +35,32 @@
     @endif
 
     {{-- Stockifly KPI Summary Cards Row --}}
-    @php
-        $pkgColl = method_exists($packages, 'getCollection') ? $packages->getCollection() : collect($packages);
-        $totalPackages  = method_exists($packages, 'total') ? $packages->total() : $pkgColl->count();
-        $activePackages = $pkgColl->where('status', 'active')->count();
-        $avgPrice       = $pkgColl->avg('price_per_person');
-        $multiDayPkgs   = $pkgColl->where('duration_days', '>', 1)->count();
-    @endphp
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#8c8c8c; font-size:10.5px; font-weight:700;">TOTAL PACKAGES</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#1e293b; margin:0;">{{ $totalPackages }} Listed</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#1e293b; margin:0;">{{ $stats['total'] }}</p>
                 <div class="kpi-accent-bar" style="background:#1890ff;"></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#28c76f; font-size:10.5px; font-weight:700;">ACTIVE LIVE PACKAGES</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#28c76f; margin:0;">{{ $activePackages }} Active</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#28c76f; margin:0;">{{ $stats['active'] }}</p>
                 <div class="kpi-accent-bar" style="background:#28c76f;"></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#ff9f43; font-size:10.5px; font-weight:700;">AVG PACKAGE RATE</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#ff9f43; margin:0;">৳ {{ number_format($avgPrice ?? 0) }}</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#ff9f43; margin:0;">৳ {{ number_format($stats['price']) }}</p>
                 <div class="kpi-accent-bar" style="background:#ff9f43;"></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#7367f0; font-size:10.5px; font-weight:700;">MULTI-DAY TOURS</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#7367f0; margin:0;">{{ $multiDayPkgs }} Packages</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#7367f0; margin:0;">{{ $stats['multiday'] }}</p>
                 <div class="kpi-accent-bar" style="background:#7367f0;"></div>
             </div>
         </div>
@@ -87,7 +80,7 @@
                 <thead>
                     <tr>
                         <th style="width:40px; text-align:center;">#</th>
-                        <th>Package Title &amp; Destination</th>
+                        <th data-split="Package|Destination">Package Title &amp; Destination</th>
                         <th>Duration</th>
                         <th>Price Per Person</th>
                         <th>Inclusions Highlight</th>

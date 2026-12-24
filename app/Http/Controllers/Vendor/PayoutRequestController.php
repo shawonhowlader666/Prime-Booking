@@ -37,7 +37,7 @@ class PayoutRequestController extends Controller
         $totalPending       = (float) $acc['payouts_pending'];
         $availableBalance   = (float) $acc['withdrawable_balance'];
 
-        $payouts = Payout::where('vendor_id', $vendorId)
+        $payouts = panel_search(Payout::where('vendor_id', $vendorId), ['payment_method', 'reference_number', 'account_details', 'account_number'])
             ->latest()
             ->paginate(10)->withQueryString();
 

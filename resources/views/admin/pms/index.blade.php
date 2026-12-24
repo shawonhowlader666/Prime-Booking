@@ -63,7 +63,7 @@
             <table class="table table-stockifly mb-0 align-middle" id="pmsHotelsTable">
                 <thead>
                     <tr>
-                        <th>Hotel</th><th>Owner</th><th>Package</th><th>Status</th><th>Use</th><th style="text-align:right;">Actions</th>
+                        <th data-split="Hotel|Details">Hotel</th><th data-split="Owner|Phone">Owner</th><th data-split="Package|Fee &amp; Period">Package</th><th data-split="Status|Papers">Status</th><th>Use</th><th style="text-align:right;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>

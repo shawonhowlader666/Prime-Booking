@@ -228,11 +228,11 @@ class AccountingService
 
     // ── VENDOR STATEMENTS — 2 QUERIES, ZERO N+1 ─────────────────────────────
 
-    public function getVendorStatements(?int $vendorId = null, int $perPage = 25)
+    public function getVendorStatements(?int $vendorId = null, int $perPage = 25, ?int $page = null)
     {
-        $query = User::where('role', 'vendor')->withCount('properties');
+        $query = panel_search(User::where('role', 'vendor')->withCount('properties'), ['name', 'email', 'phone']);
         if ($vendorId) { $query->where('id', $vendorId); }
-        $vendors   = $query->paginate($perPage);
+        $vendors   = $query->paginate($perPage, ['*'], 'page', $page)->withQueryString();
         $vendorIds = $vendors->pluck('id');
         if ($vendorIds->isEmpty()) { return $vendors; }
 

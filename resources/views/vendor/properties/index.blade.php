@@ -104,53 +104,28 @@
         </div>
     </div>
 
+    <form method="GET" action="{{ route('vendor.properties.index') }}">
+        <select name="status" aria-label="Status">
+            @foreach(['' => 'All', 'live' => 'Live', 'pending' => 'Pending Review', 'inactive' => 'Inactive', 'rejected' => 'Rejected'] as $key => $label)<option value="{{ $key }}" @selected(request('status', '') === $key)>{{ $label }}</option>@endforeach
+        </select>
+        <select name="type" aria-label="Category">
+            <option value="">All categories</option>
+            @foreach($types as $type)<option value="{{ $type }}" @selected(request('type') === $type)>{{ ucwords(str_replace('_', ' ', $type)) }}</option>@endforeach
+        </select>
+        <input type="text" name="search" value="{{ request('search') }}" placeholder="Name or city">
+    </form>
+
     {{-- Main Property Table Card with Sleek Right-Aligned Auto-Filter Toolbar --}}
     <div class="data-table-card p-0 mb-4" style="border-radius:6px; background:#ffffff; border:1px solid #e8e8e8; box-shadow:0 1px 3px rgba(0,0,0,0.03);">
-        {{-- Card Header Toolbar --}}
-        <div class="p-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2.5" style="background:#fafafa;">
-            {{-- Left Title & Dynamic Count Badge --}}
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-                <h6 class="m-0 fw-bold text-dark" style="font-size:14px;">All Listed Properties</h6>
-                <span class="badge bg-primary text-white" id="propertiesCountBadge" style="font-size:11px; border-radius:4px;">{{ $properties->count() }} Properties</span>
-            </div>
-
-            {{-- Right Auto-Filter Controls (Category, Status, and Search Box) --}}
-            <div class="d-flex align-items-center gap-2 flex-wrap ms-auto">
-                {{-- Category Auto-Filter --}}
-                <select id="propertyTypeFilter" class="form-select form-select-sm" onchange="autoFilterProperties()" style="height:32px; font-size:12px; width:145px; border:1px solid #d9d9d9; border-radius:4px; font-weight:500;">
-                    <option value="">All Categories</option>
-                    <option value="hotel">Hotel &amp; Resort</option>
-                    <option value="resort">Beach Resort</option>
-                    <option value="houseboat">Ship / Houseboat</option>
-                    <option value="homestay">Eco Homestay</option>
-                    <option value="apartment">Serviced Apartment</option>
-                </select>
-
-                {{-- Status Auto-Filter --}}
-                <select id="propertyStatusFilter" class="form-select form-select-sm" onchange="autoFilterProperties()" style="height:32px; font-size:12px; width:130px; border:1px solid #d9d9d9; border-radius:4px; font-weight:500;">
-                    <option value="">All Status</option>
-                    <option value="active">Active Live</option>
-                    <option value="pending">Pending Review</option>
-                    <option value="inactive">Inactive</option>
-                    <option value="rejected">Rejected</option>
-                </select>
-
-                {{-- Sleek Compact Search Box --}}
-                <div style="width:220px; max-width:100%;">
-                    <input type="text" id="propertySearchInput" class="form-control form-control-sm" placeholder="Search name, city..." onkeyup="autoFilterProperties()" style="height:32px; font-size:12.5px; border:1px solid #d9d9d9; border-radius:4px;">
-                </div>
-            </div>
-        </div>
-
         <div class="table-responsive">
             <table class="table table-stockifly align-middle mb-0" id="propertiesTable">
                 <thead>
                     <tr>
                         <th style="padding-left: 20px !important;">#</th>
-                        <th>Property &amp; Details</th>
+                        <th data-split="Property|Rating|Rooms">Property &amp; Details</th>
                         <th>City / Location</th>
                         <th>Category</th>
-                        <th>Price / Night</th>
+                        <th data-split="Price / Night|-">Price / Night</th>
                         <th>Bookings</th>
                         <th>Status</th>
                         <th style="text-align:right; padding-right: 20px !important;">Actions</th>
@@ -169,10 +144,10 @@
                                     <strong style="font-size:13px; color:#1e293b; display:block;">{{ $property->name }}</strong>
                                     <div class="d-flex align-items-center gap-1.5 mt-0.5">
                                         <span class="text-warning d-inline-flex align-items-center gap-0.5" style="font-size:10px;">
-                                            @for($i=0; $i<($property->star_rating ?? 5); $i++)<i class="fa-solid fa-star"></i>@endfor
+                                            {{ str_repeat('★', (int) ($property->star_rating ?? 5)) }}
                                         </span>
                                         <span class="badge bg-light text-dark border" style="font-size:10px;">
-                                            <i class="fa-solid fa-bed text-primary me-0.5"></i> {{ $property->rooms_count ?? 0 }} Room Types
+                                            <i class="fa-solid fa-bed text-primary me-0.5"></i> {{ $property->rooms_count ?? 0 }}
                                         </span>
                                     </div>
                                 </div>
@@ -188,7 +163,6 @@
                         </td>
                         <td>
                             <strong style="font-size:13.5px; color:#2067e1;">৳ {{ number_format($property->price_per_night) }}</strong>
-                            <small class="text-muted d-block" style="font-size:10px;">Base MRP</small>
                         </td>
                         <td style="text-align:center;">
                             <span class="badge bg-light text-secondary border fw-bold px-2 py-1" style="font-size:11px;">
@@ -196,7 +170,7 @@
                             </span>
                         </td>
                         <td>
-                            @if(($property->status ?? 'active') === 'active')
+                            @if(in_array($property->status ?? 'active', \App\Models\Property::LIVE_STATUSES, true))
                                 <span class="badge bg-success-light text-success fw-bold px-2 py-1" style="font-size:11px; background:#f6ffed; border:1px solid #b7eb8f; border-radius:4px;">
                                     <i class="fa-solid fa-circle-check me-1"></i> Active
                                 </span>
@@ -282,12 +256,7 @@
                 </tbody>
             </table>
         </div>
-        @if(method_exists($properties, 'hasPages') && $properties->hasPages())
-            <div class="stockifly-table-footer p-3 border-top d-flex align-items-center justify-content-between flex-wrap gap-2" style="background:#fafafa;">
-                <div style="font-size:12px; color:#64748b;">Showing {{ $properties->firstItem() }}–{{ $properties->lastItem() }} of {{ $properties->total() }} Properties</div>
-                <div>{{ $properties->links() }}</div>
-            </div>
-        @endif
+        {{ $properties->links() }}
     </div>
 </div>
 
@@ -611,44 +580,4 @@ function addModalCustomAmenity() {
 }
 </script>
 
-@endsection
-
-@section('scripts')
-<script>
-/**
- * Instant Automatic Filter for Properties Table
- * Triggers on every keystroke in Search or dropdown selection change (Category & Status)
- */
-function autoFilterProperties() {
-    const searchVal = (document.getElementById('propertySearchInput')?.value || '').toLowerCase().trim();
-    const typeVal   = (document.getElementById('propertyTypeFilter')?.value || '').toLowerCase().trim();
-    const statusVal = (document.getElementById('propertyStatusFilter')?.value || '').toLowerCase().trim();
-
-    let visibleCount = 0;
-    const rows = document.querySelectorAll('.property-row-item');
-
-    rows.forEach(row => {
-        const name   = (row.getAttribute('data-name') || '').toLowerCase();
-        const city   = (row.getAttribute('data-city') || '').toLowerCase();
-        const type   = (row.getAttribute('data-type') || '').toLowerCase();
-        const status = (row.getAttribute('data-status') || '').toLowerCase();
-
-        const matchSearch = !searchVal || name.includes(searchVal) || city.includes(searchVal) || type.includes(searchVal);
-        const matchType   = !typeVal || type.includes(typeVal);
-        const matchStatus = !statusVal || status === statusVal;
-
-        if (matchSearch && matchType && matchStatus) {
-            row.style.display = '';
-            visibleCount++;
-        } else {
-            row.style.display = 'none';
-        }
-    });
-
-    const badge = document.getElementById('propertiesCountBadge');
-    if (badge) {
-        badge.innerText = `${visibleCount} Properties`;
-    }
-}
-</script>
 @endsection

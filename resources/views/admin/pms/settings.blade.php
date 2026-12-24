@@ -20,7 +20,7 @@
         <div class="table-responsive pb-table-scroll">
         @if($tab === 'packages')
             <table class="table table-stockifly mb-0 align-middle">
-                <thead><tr><th>Package</th><th>Per month</th><th>Menus</th><th>Hotels</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
+                <thead><tr><th data-split="Package|Description">Package</th><th>Per month</th><th>Menus</th><th>Hotels</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
                 <tbody>
                 @forelse($packages as $package)
                     <tr>

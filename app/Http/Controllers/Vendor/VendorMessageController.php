@@ -24,7 +24,7 @@ class VendorMessageController extends Controller
         $messages = $this->guestMessages($vendorId)
             ->with(['sender:id,name', 'property:id,name,city', 'booking:id,booking_reference'])
             ->latest()
-            ->paginate(15)->withQueryString();
+            ->paginate(per_page())->withQueryString();
 
         // Answers already given, keyed by the guest message they follow.
         $replies = Message::where('sender_id', $vendorId)

@@ -88,7 +88,7 @@ class BookingController extends Controller
     {
         $query = $this->filtered($request, Booking::with(['property', 'user', 'room'])->latest());
 
-        $perPage = per_page(20);
+        $perPage = per_page();
         $bookings = $query->paginate($perPage)->withQueryString();
 
         // ── Fail-Safe Real Time Financial & Booking KPI Statistics

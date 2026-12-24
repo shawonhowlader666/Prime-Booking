@@ -38,12 +38,12 @@
                 <thead class="bg-light text-uppercase text-secondary fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">
                     <tr>
                         <th class="ps-3 py-2.5">Reference</th>
-                        <th class="py-2.5">Package</th>
-                        <th class="py-2.5">Guest</th>
+                        <th data-split="Package|Destination" class="py-2.5">Package</th>
+                        <th data-split="Guest|Phone|E-mail" class="py-2.5">Guest</th>
                         <th class="py-2.5">Travel Date</th>
                         <th class="py-2.5">Guests</th>
                         <th class="py-2.5">Total</th>
-                        <th class="py-2.5">Payment</th>
+                        <th data-split="Payment|Method" class="py-2.5">Payment</th>
                         <th class="py-2.5">Status</th>
                         <th class="pe-3 text-end py-2.5">Actions</th>
                     </tr>
@@ -104,9 +104,7 @@
                 </tbody>
             </table>
         </div>
-        @if($bookings->hasPages())
-            <div class="p-3 border-top">{{ $bookings->links() }}</div>
-        @endif
+        {{ $bookings->links() }}
     </div>
 </div>
 @endsection

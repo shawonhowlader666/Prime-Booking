@@ -102,9 +102,9 @@
             <table class="table table-stockifly mb-0" id="ledgerTable">
                 <thead>
                     <tr>
-                        <th>TXN Ref</th>
-                        <th>Type</th>
-                        <th>Hotel / Source</th>
+                        <th data-split="TXN Ref|Date">TXN Ref</th>
+                        <th data-split="Type|Description">Type</th>
+                        <th data-split="Hotel|Vendor / Detail">Hotel / Source</th>
                         <th style="text-align:right;">Gross (BDT)</th>
                         <th style="text-align:right;">Commission</th>
                         <th style="text-align:right;">Fee</th>
@@ -203,16 +203,7 @@
             </table>
         </div>
 
-        @if($ledgers->hasPages())
-        <div class="stockifly-table-footer">
-            <div class="footer-left">
-                Showing {{ $ledgers->firstItem() }} to {{ $ledgers->lastItem() }} of {{ $ledgers->total() }} entries
-            </div>
-            <div class="footer-right">
-                {{ $ledgers->links() }}
-            </div>
-        </div>
-        @endif
+        {{ $ledgers->links() }}
     </div>
 
 </div>

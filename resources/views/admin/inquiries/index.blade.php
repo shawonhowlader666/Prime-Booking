@@ -137,10 +137,10 @@
                 <thead>
                     <tr>
                         <th style="width:36px; text-align:center;"><input type="checkbox" class="tbl-select-checkbox tbl-master-check" onclick="toggleAllRows('inquiriesTable', this)" title="Select All Rows"></th>
-                        <th>Guest Name &amp; Contact</th>
-                        <th>Requested Service</th>
+                        <th data-split="Guest|Phone|E-mail">Guest Name &amp; Contact</th>
+                        <th data-split="Requested Service|Kind">Requested Service</th>
                         <th>Destination</th>
-                        <th>Date &amp; Pax</th>
+                        <th data-split="Travel Date|Pax">Date &amp; Pax</th>
                         <th>Message Note</th>
                         <th>Submitted At</th>
                         <th style="text-align:right;">Actions</th>
@@ -171,12 +171,12 @@
                         </td>
                         <td style="font-size:12px; color:#595959;">
                             <div><i class="fa-solid fa-calendar me-1 text-secondary"></i>{{ $inq->travel_date ?? 'Flexible' }}</div>
-                            <span class="badge bg-light text-secondary border mt-1" style="font-size:10px;">{{ $inq->passengers ?? 1 }} Pax</span>
+                            <span class="badge bg-light text-secondary border mt-1" style="font-size:10px;">{{ $inq->passengers ?? 1 }}</span>
                         </td>
                         <td style="font-size:12px; color:#475569; max-width:240px; white-space:normal;">
-                            {{ Str::limit($inq->message ?? 'No details provided.', 85) }}
+                            {{ $inq->message ?? 'No details provided.' }}
                             @if($inq->reply)
-                                <div class="mt-1" style="font-size:11px; color:#16a34a;"><i class="fa-solid fa-reply me-1"></i>{{ Str::limit($inq->reply, 70) }}</div>
+                                <div class="mt-1" style="font-size:11px; color:#16a34a;"><i class="fa-solid fa-reply me-1"></i>{{ $inq->reply }}</div>
                             @endif
                         </td>
                         <td style="font-size:11.5px; color:#8c8c8c;">

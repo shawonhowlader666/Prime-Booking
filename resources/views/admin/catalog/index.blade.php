@@ -14,13 +14,16 @@
 @endphp
 
 @section('content')
-<div class="lf px-3 px-md-4 py-4">
-    <div class="lf-head">
-        <div>
-            <h1>Listing options</h1>
-            <div class="lf-sub">The lists admins and vendors pick from in the hotel and room forms. A value typed in a form that is not here yet is added automatically — once.</div>
-        </div>
+<div class="page-header-card">
+    <div class="tba-head"><h1 class="page-title m-0">Listing options</h1></div>
+    <div class="page-breadcrumb mt-2">
+        <a href="{{ route('admin.dashboard') }}"><i class="fa-solid fa-house"></i> Dashboard</a>
+        <span class="sep">-</span><span>CMS &amp; Content</span>
+        <span class="sep">-</span><strong style="color:#333;">Listing options</strong>
     </div>
+</div>
+<div class="page-content-area lf">
+    <p class="tba-note">The lists admins and vendors pick from in the hotel and room forms. A value typed in a form that is not here yet is added automatically — once.</p>
 
     @if(session('success'))<div class="alert alert-success py-2">{{ session('success') }}</div>@endif
     @if(session('error'))<div class="alert alert-danger py-2">{{ session('error') }}</div>@endif

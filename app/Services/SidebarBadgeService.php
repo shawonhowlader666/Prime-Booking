@@ -200,7 +200,7 @@ class SidebarBadgeService
             'pending_payouts'    => $pendingPayouts,
             'finance_total'      => $pendingPayouts,
             'open_tickets'       => $openTickets,
-            'support_total'      => $openTickets + $inquiries,
+            'support_total'      => $openTickets,
             'waiting_leave'      => $waitingLeave,
             'total_alerts'       => $bookings + $inquiries + $reviews + $pendingProperties + $pendingPayouts + $openTickets + $waitingLeave,
         ];

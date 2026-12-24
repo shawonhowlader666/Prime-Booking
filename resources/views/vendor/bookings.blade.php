@@ -76,12 +76,12 @@
                     <tr>
                         <th style="width:36px; text-align:center;"><input type="checkbox" class="tbl-select-checkbox tbl-master-check" onclick="toggleAllRows('vendorBookingsTable', this)" title="Select All Rows"></th>
                         <th>Booking Ref</th>
-                        <th>Guest Name</th>
+                        <th data-split="Guest|E-mail">Guest Name</th>
                         <th>Guest Phone</th>
-                        <th>Property &amp; Room</th>
-                        <th>Check-in → Check-out</th>
-                        <th>Total Amount</th>
-                        <th>Payment</th>
+                        <th data-split="Property|Room">Property &amp; Room</th>
+                        <th data-split="Check-in|Check-out">Check-in → Check-out</th>
+                        <th data-split="Total Amount|Nights">Total Amount</th>
+                        <th data-split="Method|Payment">Payment</th>
                         <th>Status</th>
                         <th style="text-align:right; width:80px;">Action</th>
                     </tr>
@@ -153,14 +153,14 @@
 
                         {{-- Dates --}}
                         <td style="font-size:12px; white-space:nowrap;">
-                            {{ \Carbon\Carbon::parse($b->check_in)->format('M d') }} → {{ \Carbon\Carbon::parse($b->check_out)->format('M d, Y') }}
+                            {{ \Carbon\Carbon::parse($b->check_in)->format('M d, Y') }} → {{ \Carbon\Carbon::parse($b->check_out)->format('M d, Y') }}
                         </td>
 
                         {{-- Amount --}}
                         <td>
                             <strong style="color:var(--primary); font-size:13.5px;">{{ CurrencyService::format($b->amount) }}</strong>
                             @if(($b->nights ?? 0) > 0)
-                                <div style="font-size:10px; color:#94a3b8;">{{ $b->nights ?? $b->nights_count }} night(s)</div>
+                                <div style="font-size:10px; color:#94a3b8;">{{ $b->nights ?? $b->nights_count }}</div>
                             @endif
                         </td>
 
@@ -287,11 +287,7 @@
             </table>
         </div>
 
-        @if(method_exists($bookings, 'links'))
-        <div style="padding:12px 16px; border-top:1px solid #f0f0f0;">
-            {{ $bookings->links() }}
-        </div>
-        @endif
+        {{ $bookings->links() }}
     </div>
 
 </div>

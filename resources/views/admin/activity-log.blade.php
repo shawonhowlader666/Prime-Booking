@@ -109,7 +109,7 @@
             <table class="table table-stockifly mb-0" id="activityLogsTable">
                 <thead>
                     <tr>
-                        <th style="width:140px;">Timestamp</th>
+                        <th data-split="Date &amp; Time" style="width:140px;">Timestamp</th>
                         <th>Admin / User</th>
                         <th>Action Type</th>
                         <th>Target Model</th>
@@ -152,7 +152,7 @@
                             @endif
                         </td>
                         <td style="font-size:12.5px; color:#334155; max-width:280px;">
-                            {{ Str::limit($log->description, 60) }}
+                            {{ $log->description }}
                         </td>
                         <td>
                             <code style="font-size:11.5px; background:#f1f5f9; color:#475569; padding:2px 6px; border-radius:4px;">

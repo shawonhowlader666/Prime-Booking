@@ -97,13 +97,13 @@
                 <thead>
                     <tr>
                         <th style="width:130px;">Ticket #</th>
-                        <th>Vendor / User</th>
+                        <th data-split="Vendor|E-mail">Vendor / User</th>
                         <th>Subject</th>
                         <th>Category</th>
                         <th style="width:80px;">Priority</th>
                         <th style="width:100px;">Status</th>
                         <th style="width:70px;">Replies</th>
-                        <th style="width:110px;">Submitted</th>
+                        <th data-split="Submitted" style="width:110px;">Submitted</th>
                         <th style="text-align:right; width:80px;">Actions</th>
                     </tr>
                 </thead>
@@ -123,7 +123,7 @@
                         </td>
                         <td>
                             <a href="{{ route('admin.support.show', $ticket->id) }}" style="font-size:13px; color:#1890ff; font-weight:600; text-decoration:none;">
-                                {{ Str::limit($ticket->subject, 50) }}
+                                {{ $ticket->subject }}
                             </a>
                         </td>
                         <td>

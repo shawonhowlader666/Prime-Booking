@@ -36,39 +36,32 @@
     @endif
 
     {{-- KPI Cards --}}
-    @php
-        $coll = method_exists($bookings, 'getCollection') ? $bookings->getCollection() : collect($bookings);
-        $totalBookings = method_exists($bookings, 'total') ? $bookings->total() : $coll->count();
-        $confirmedCount = $coll->where('status', 'confirmed')->count();
-        $completedCount = $coll->where('status', 'completed')->count();
-        $totalRevenue   = $coll->whereNotIn('status', ['cancelled'])->sum('total_amount');
-    @endphp
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#8c8c8c; font-size:10.5px; font-weight:700;">TOTAL RESERVATIONS</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#1e293b; margin:0;">{{ $totalBookings }} Rides</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#1e293b; margin:0;">{{ $stats['total'] }}</p>
                 <div class="kpi-accent-bar" style="background:#1890ff;"></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#28c76f; font-size:10.5px; font-weight:700;">CONFIRMED UPCOMING</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#28c76f; margin:0;">{{ $confirmedCount }} Confirmed</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#28c76f; margin:0;">{{ $stats['confirmed'] }}</p>
                 <div class="kpi-accent-bar" style="background:#28c76f;"></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#7367f0; font-size:10.5px; font-weight:700;">COMPLETED TRIPS</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#7367f0; margin:0;">{{ $completedCount }} Completed</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#7367f0; margin:0;">{{ $stats['completed'] }}</p>
                 <div class="kpi-accent-bar" style="background:#7367f0;"></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#ff9f43; font-size:10.5px; font-weight:700;">TOTAL REVENUE</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#ff9f43; margin:0;">৳ {{ number_format($totalRevenue) }}</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#ff9f43; margin:0;">৳ {{ number_format($stats['revenue']) }}</p>
                 <div class="kpi-accent-bar" style="background:#ff9f43;"></div>
             </div>
         </div>
@@ -78,7 +71,7 @@
     <div class="admin-table-card" style="background:#fff; border-radius:8px; border:1px solid #e2e8f0; overflow:hidden;">
         <div style="padding:16px 20px; border-bottom:1px solid #edf2f7; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
             <h3 style="font-size:15px; font-weight:700; margin:0; color:#1e293b;">
-                <i class="fa-solid fa-list-check me-2 text-primary"></i>All Airport Taxi Reservations ({{ $totalBookings }})
+                <i class="fa-solid fa-list-check me-2 text-primary"></i>All Airport Taxi Reservations
             </h3>
             <div style="width:240px;">
                 <input type="text" class="form-control form-control-sm" placeholder="Quick search rides..." onkeyup="filterTableSearch('transfersTable', this.value)" style="font-size:12.5px; border-radius:4px; height:34px; padding:0 12px;">
@@ -90,10 +83,10 @@
                 <thead style="background:#f8fafc; color:#64748b; font-size:11.5px; text-transform:uppercase;">
                     <tr>
                         <th class="ps-3 py-2.5">Reference</th>
-                        <th class="py-2.5">Passenger Details</th>
-                        <th class="py-2.5">Route (Pickup → Drop-off)</th>
-                        <th class="py-2.5">Pickup Time &amp; Flight</th>
-                        <th class="py-2.5">Vehicle / Pax</th>
+                        <th data-split="Passenger|Phone|E-mail" class="py-2.5">Passenger Details</th>
+                        <th data-split="Pickup|Drop-off" class="py-2.5">Route (Pickup → Drop-off)</th>
+                        <th data-split="Pickup Time|Flight" class="py-2.5">Pickup Time &amp; Flight</th>
+                        <th data-split="Vehicle|Pax" class="py-2.5">Vehicle / Pax</th>
                         <th class="py-2.5">Total Fare</th>
                         <th class="py-2.5">Status</th>
                         <th class="pe-3 text-end py-2.5">Actions</th>
@@ -120,12 +113,12 @@
                                     {{ $b->pickup_datetime ? $b->pickup_datetime->format('d M Y, h:i A') : 'N/A' }}
                                 </span>
                                 @if($b->flight_number)
-                                    <div class="small text-muted"><i class="fa-solid fa-plane me-1"></i>Flight: <strong>{{ $b->flight_number }}</strong></div>
+                                    <div class="small text-muted"><i class="fa-solid fa-plane me-1"></i><strong>{{ $b->flight_number }}</strong></div>
                                 @endif
                             </td>
                             <td>
                                 <div class="fw-bold text-dark">{{ $b->transfer?->vehicle_type ?? 'Sedan' }}</div>
-                                <div class="small text-muted"><i class="fa-solid fa-user-group me-1"></i>{{ $b->passengers }} Pax</div>
+                                <div class="small text-muted"><i class="fa-solid fa-user-group me-1"></i>{{ $b->passengers }}</div>
                             </td>
                             <td>
                                 <strong class="text-success" style="font-size:14px;">BDT {{ number_format((float)$b->total_amount) }}</strong>
@@ -198,11 +191,7 @@
             </table>
         </div>
 
-        @if($bookings->hasPages())
-            <div style="padding:16px 20px; border-top:1px solid #edf2f7;">
-                {{ $bookings->links() }}
-            </div>
-        @endif
+        {{ $bookings->links() }}
     </div>
 </div>
 @endsection

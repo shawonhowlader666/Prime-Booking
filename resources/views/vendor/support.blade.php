@@ -54,9 +54,7 @@
                 @empty
                     <div style="font-size:12.5px;color:#64748b;">No support tickets yet.</div>
                 @endforelse
-                @if($tickets->hasPages())
-                    <div class="mt-3">{{ $tickets->links() }}</div>
-                @endif
+                {{ $tickets->links() }}
             </div>
         </div>
         <div class="col-lg-5">

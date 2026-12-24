@@ -39,7 +39,7 @@ class InquiryManagementController extends Controller
             });
         }
 
-        $inquiries = $query->paginate(per_page(20))->withQueryString();
+        $inquiries = $query->paginate(per_page())->withQueryString();
 
         $answered = Inquiry::whereIn('status', self::ANSWERED)->count();
         $total    = Inquiry::count();

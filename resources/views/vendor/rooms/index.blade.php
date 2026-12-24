@@ -77,9 +77,6 @@
                     {{ $rooms->count() }} Room Categories
                 </span>
             </div>
-            <div style="width:260px; max-width:100%;">
-                <input type="text" id="roomSearchInput" class="form-control form-control-sm" placeholder="Quick search room name, bed..." onkeyup="filterRoomsSearch(this.value)" style="height:32px; font-size:12.5px; border:1px solid #d9d9d9; border-radius:4px;">
-            </div>
         </div>
 
         {{-- Table View --}}
@@ -87,9 +84,9 @@
             <table class="table table-stockifly align-middle mb-0" id="roomsTable">
                 <thead>
                     <tr>
-                        <th style="padding-left: 20px !important;">Room Category</th>
-                        <th>Bed &amp; Occupancy</th>
-                        <th>Base Rate / Night</th>
+                        <th data-split="Room|Details" style="padding-left: 20px !important;">Room Category</th>
+                        <th data-split="Bed|Occupancy">Bed &amp; Occupancy</th>
+                        <th data-split="Base Rate / Night|-">Base Rate / Night</th>
                         <th>Inventory Units</th>
                         <th>Inclusions</th>
                         <th style="text-align:right; padding-right: 20px !important;">Actions</th>
@@ -134,7 +131,7 @@
                         </td>
                         <td>
                             <span class="badge bg-success-light text-success fw-bold px-2.5 py-1 d-inline-flex align-items-center" style="font-size:11.5px; background:#f6ffed; border:1px solid #b7eb8f; border-radius:4px;">
-                                <i class="fa-solid fa-door-open" style="margin-right:6px;"></i> {{ $r->total_rooms ?? 10 }} Units Available
+                                <i class="fa-solid fa-door-open" style="margin-right:6px;"></i> {{ $r->total_rooms ?? 10 }}
                             </span>
                         </td>
                         <td>
@@ -309,21 +306,6 @@ document.addEventListener('DOMContentLoaded', function () {
 /**
  * Filter Room Categories by Search Term
  */
-function filterRoomsSearch(term) {
-    const query = term.toLowerCase().trim();
-    
-    // Filter Table Rows
-    document.querySelectorAll('.room-row-item').forEach(row => {
-        const text = row.innerText.toLowerCase();
-        row.style.display = text.includes(query) ? '' : 'none';
-    });
-
-    // Filter Grid Cards
-    document.querySelectorAll('.room-grid-item').forEach(card => {
-        const text = card.innerText.toLowerCase();
-        card.style.display = text.includes(query) ? '' : 'none';
-    });
-}
 
 /**
  * Filter by Bed Type Dropdown

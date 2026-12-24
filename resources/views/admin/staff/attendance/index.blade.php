@@ -16,7 +16,7 @@
     </div></form>
     <form method="POST" action="{{ route('admin.staff-attendance.save') }}">@csrf<input type="hidden" name="date" value="{{ $date }}">
     <div class="data-table-card p-0"><div class="table-responsive"><table class="table table-stockifly mb-0 align-middle">
-        <thead><tr><th>Staff</th><th>Shift</th><th>Status</th><th>In</th><th>Out</th><th>Worked</th><th>Note</th></tr></thead>
+        <thead><tr><th data-split="Staff|Staff ID|Department">Staff</th><th data-split="Shift|Entered By">Shift</th><th>Status</th><th>In</th><th>Out</th><th>Worked</th><th>Note</th></tr></thead>
         <tbody>@forelse($staff as $m)
             @php $a = $marks[$m->id] ?? null; $n = "rows[{$m->id}]"; $lock = ! $edit || ($m->user_id === auth()->id() && ! auth()->user()->isSuperAdmin()); @endphp
             <tr>

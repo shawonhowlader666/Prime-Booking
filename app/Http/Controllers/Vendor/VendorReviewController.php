@@ -21,10 +21,10 @@ class VendorReviewController extends Controller
     {
         $vendorId = auth()->id();
 
-        $reviews = Review::whereHas('property', fn($q) => $q->where('vendor_id', $vendorId))
+        $reviews = panel_search(Review::whereHas('property', fn($q) => $q->where('vendor_id', $vendorId)), ['guest_name', 'comment', 'property.name', 'user.name'])
             ->with(['property:id,name,city,primary_image', 'user:id,name'])
             ->latest()
-            ->paginate(10)->withQueryString();
+            ->paginate(per_page())->withQueryString();
 
         return view('vendor.reviews.index', compact('reviews'));
     }

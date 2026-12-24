@@ -36,7 +36,7 @@ class StaffController extends Controller
 
     public function index(Request $request): View
     {
-        $staff = $this->filtered($request)->with(['role', 'department', 'user', 'manager:id,name'])->orderBy('name')->paginate(per_page(25))->withQueryString();
+        $staff = $this->filtered($request)->with(['role', 'department', 'user', 'manager:id,name'])->orderBy('name')->paginate(per_page())->withQueryString();
         $today = $this->calendar->today()->toDateString();
 
         $marks = StaffAttendance::whereDate('work_date', $today)->whereHas('member', fn ($q) => $q->working()->whereNull('deleted_at'))->pluck('status', 'staff_member_id');

@@ -202,12 +202,12 @@
                     <thead>
                         <tr>
                             <th style="width:36px; text-align:center;"><input type="checkbox" class="tbl-select-checkbox tbl-master-check" onclick="toggleAllRows('inventoryTable', this)" title="Select All Rows"></th>
-                            <th>Property Image &amp; Title</th>
+                            <th data-split="Property|Property ID|Vendor">Property Image &amp; Title</th>
                             <th>Category</th>
                             <th>City / Location</th>
                             <th>Base Price/Night</th>
                             <th>Rating</th>
-                            <th>Completeness</th>
+                            <th data-split="Completeness|To Fix">Completeness</th>
                             <th>Featured</th>
                             <th>Status</th>
                             <th style="text-align:right;">Actions</th>
@@ -226,13 +226,13 @@
                                     </a>
                                     <div>
                                         <a href="{{ route('admin.properties.edit', $p->id) }}" style="font-size:13px; font-weight:700; color:#1e293b; display:block; text-decoration:none;" class="hotel-title-link" title="Edit {{ $p->name }}">
-                                            {{ Str::limit($p->name, 35) }}
+                                            {{ $p->name }}
                                         </a>
                                         <div class="d-flex align-items-center gap-1 mt-0.5">
                                             <span style="font-size:10px; color:#8c8c8c;">#PROP-{{ str_pad($p->id, 4, '0', STR_PAD_LEFT) }}</span>
                                             @if(!empty($p->vendor_id) && $p->vendor)
                                                 <span class="badge bg-light text-dark border" style="font-size:9.5px; padding:1px 5px;" title="Registered Direct Vendor">
-                                                    <i class="fa-solid fa-user-tie text-primary me-0.5"></i> {{ Str::limit($p->vendor->name, 14) }}
+                                                    <i class="fa-solid fa-user-tie text-primary me-0.5"></i> {{ $p->vendor->name }}
                                                 </span>
                                             @else
                                                 <span class="badge bg-light text-secondary border" style="font-size:9.5px; padding:1px 5px;" title="Imported via OTA API Feed or Admin Direct">
@@ -250,7 +250,7 @@
                             @php $comp = $p->completeness; $compColor = $comp['score'] >= 90 ? '#16a34a' : ($comp['score'] >= 60 ? '#d97706' : '#dc2626'); @endphp
                             <td title="{{ $comp['missing'] ? 'Missing: ' . implode(', ', $comp['missing']) : 'Complete' }}">
                                 <strong style="color:{{ $compColor }}; font-size:12.5px;">{{ $comp['score'] }}%</strong>
-                                @if($comp['missing'])<div style="font-size:11px; color:#64748b; white-space:nowrap;">{{ count($comp['missing']) }} to fix</div>@endif
+                                @if($comp['missing'])<div style="font-size:11px; color:#64748b; white-space:nowrap;">{{ count($comp['missing']) }}</div>@endif
                             </td>
                             <td>
                                 @if($p->is_featured ?? false)
@@ -365,12 +365,7 @@
                 </table>
             </div>
 
-            @if(method_exists($properties, 'hasPages') && $properties->hasPages())
-                <div class="stockifly-table-footer border-top">
-                    <div>Showing {{ $properties->firstItem() }}–{{ $properties->lastItem() }} of {{ $properties->total() }} Properties</div>
-                    <div>{{ $properties->links() }}</div>
-                </div>
-            @endif
+            {{ $properties->links() }}
     </div>
 </div>
 

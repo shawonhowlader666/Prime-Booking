@@ -34,39 +34,32 @@
     @endif
 
     {{-- Stockifly KPI Summary Cards Row --}}
-    @php
-        $dealColl = method_exists($deals, 'getCollection') ? $deals->getCollection() : collect($deals);
-        $totalDeals   = method_exists($deals, 'total') ? $deals->total() : $dealColl->count();
-        $activeDeals  = $dealColl->where('is_active', true)->count();
-        $hotelDeals   = $dealColl->where('type', 'hotel')->count();
-        $flightDeals  = $dealColl->whereIn('type', ['flight', 'package'])->count();
-    @endphp
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#8c8c8c; font-size:10.5px; font-weight:700;">TOTAL DEALS &amp; OFFERS</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#1e293b; margin:0;">{{ $totalDeals }} Active</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#1e293b; margin:0;">{{ $stats['total'] }}</p>
                 <div class="kpi-accent-bar" style="background:#1890ff;"></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#28c76f; font-size:10.5px; font-weight:700;">ACTIVE LIVE DEALS</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#28c76f; margin:0;">{{ $activeDeals }} Visible</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#28c76f; margin:0;">{{ $stats['active'] }}</p>
                 <div class="kpi-accent-bar" style="background:#28c76f;"></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#ff9f43; font-size:10.5px; font-weight:700;">HOTEL &amp; RESORT DEALS</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#ff9f43; margin:0;">{{ $hotelDeals }} Listed</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#ff9f43; margin:0;">{{ $stats['hotel'] }}</p>
                 <div class="kpi-accent-bar" style="background:#ff9f43;"></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#7367f0; font-size:10.5px; font-weight:700;">FLIGHT &amp; PACKAGE DEALS</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#7367f0; margin:0;">{{ $flightDeals }} Listed</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#7367f0; margin:0;">{{ $stats['other'] }}</p>
                 <div class="kpi-accent-bar" style="background:#7367f0;"></div>
             </div>
         </div>
@@ -86,7 +79,7 @@
                 <thead>
                     <tr>
                         <th style="width:40px; text-align:center;">#</th>
-                        <th>Deal Title &amp; Subtitle</th>
+                        <th data-split="Deal Title|Subtitle">Deal Title &amp; Subtitle</th>
                         <th>Category</th>
                         <th>Discount Badge</th>
                         <th>Original Price</th>
@@ -102,7 +95,7 @@
                         <td style="text-align:center; font-weight:600; color:#8c8c8c;">{{ $deal->id }}</td>
                         <td>
                             <strong style="font-size:13.5px; color:#0f172a; display:block;">{{ $deal->title }}</strong>
-                            <span style="font-size:11.5px; color:#64748b;">{{ Str::limit($deal->subtitle, 50) }}</span>
+                            <span style="font-size:11.5px; color:#64748b;">{{ $deal->subtitle }}</span>
                         </td>
                         <td>
                             <span class="badge bg-light text-secondary border" style="font-size:11px; text-transform:uppercase; font-weight:700; padding:4px 8px; border-radius:4px;">

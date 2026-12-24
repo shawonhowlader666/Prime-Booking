@@ -12,13 +12,13 @@
     @endslot
 @endcomponent
 <div class="page-content-area" style="padding-top:16px;">
-    <div class="row g-3 mb-3">@foreach([['Total net salary', $totals['net']], ['Paid', $totals['paid']], ['Still to pay', $totals['due']]] as [$l, $v])<div class="col-6 col-md-3"><div class="kpi-card" style="padding:14px 18px;"><p class="mb-1" style="font-size:12px;color:#64748b;font-weight:600;">{{ $l }}</p><p class="m-0" style="font-size:18px;font-weight:800;">{{ $tk($v) }}</p></div></div>@endforeach
-        <div class="col-6 col-md-3"><form method="GET"><label class="st-label" for="pm">Month</label><input id="pm" type="month" name="month" value="{{ $month }}" max="{{ $thisMonth }}" class="form-control" onchange="this.form.submit()"></form></div></div>
+    <div class="row g-3 mb-3">@foreach([['Total net salary', $totals['net']], ['Paid', $totals['paid']], ['Still to pay', $totals['due']]] as [$l, $v])<div class="col-6 col-md-3"><div class="kpi-card" style="padding:14px 18px;"><p class="mb-1" style="font-size:12px;color:#64748b;font-weight:600;">{{ $l }}</p><p class="m-0" style="font-size:18px;font-weight:800;">{{ $tk($v) }}</p></div></div>@endforeach</div>
+    <form method="GET" class="mb-3"><label class="st-label" for="pm">Month</label><input id="pm" type="month" name="month" value="{{ $month }}" max="{{ $thisMonth }}" class="form-control" onchange="this.form.submit()"></form>
     @if($withoutSalary->isNotEmpty())<div class="st-card" style="border-color:#ffd591;"><div class="st-body" style="font-size:13px;">No salary set for: @foreach($withoutSalary as $w)<a href="{{ route('admin.staff.edit', $w->id) }}">{{ $w->name }}</a>{{ $loop->last ? '.' : ', ' }}@endforeach They are left out.</div></div>@endif
     @if($missing > 0)<div class="st-card" style="border-color:#ffd591;"><div class="st-body" style="font-size:13px;">{{ $missing }} staff with a salary have no payslip for this month yet. Press "Recalculate drafts".</div></div>@endif
 
     <div class="data-table-card p-0 mb-3"><div class="table-responsive pb-table-scroll"><table class="table table-stockifly mb-0 align-middle">
-        <thead><tr><th>Staff</th><th>Earned</th><th>Bonus</th><th>Unpaid days</th><th>Other cut</th><th>Advance</th><th>Net</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
+        <thead><tr><th data-split="Staff|Staff ID">Staff</th><th>Earned</th><th>Bonus</th><th>Unpaid days</th><th>Other cut</th><th>Advance</th><th>Net</th><th data-split="Status|Paid On">Status</th><th style="text-align:right;">Actions</th></tr></thead>
         <tbody>@forelse($slips as $s)
             <tr>
                 <td><strong>{{ $s->member->name }}</strong><div class="st-muted">{{ $s->member->employee_code }}{{ $s->employed_days < $s->month_days ? " · {$s->employed_days} of {$s->month_days} days" : '' }}</div></td>

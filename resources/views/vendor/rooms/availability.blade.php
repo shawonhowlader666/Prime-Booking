@@ -19,21 +19,7 @@
         
         {{-- FULLY FUNCTIONAL EXPORT TOOLBAR --}}
         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="btn-tbl-copy" onclick="copyRatesToClipboard()" title="Copy to Clipboard">
-                <i class="fa-regular fa-copy me-1"></i> Copy
-            </button>
-            <button type="button" class="btn-tbl-excel" onclick="exportRatesExcel()" title="Export Excel">
-                <i class="fa-solid fa-file-excel me-1"></i> Excel
-            </button>
-            <button type="button" class="btn-export-csv" onclick="exportRatesCSV()" title="Export CSV">
-                <i class="fa-solid fa-file-csv me-1"></i> CSV
-            </button>
-            <button type="button" class="btn-export-pdf" onclick="printCalendarGrid()" title="Print PDF">
-                <i class="fa-solid fa-file-pdf me-1"></i> PDF
-            </button>
-            <button type="button" class="btn-tbl-print" onclick="printCalendarGrid()" title="Print View">
-                <i class="fa-solid fa-print me-1"></i> Print
-            </button>
+            <x-trips.admin.exports for="calendarTable" />
             @if($selectedRoom)
                 <button type="button" class="btn btn-warning fw-bold text-dark d-inline-flex align-items-center gap-1 ms-1" data-bs-toggle="modal" data-bs-target="#weekendSurgeModal" style="font-size:12px; height:32px; border-radius:4px; padding:0 12px; border:none; box-shadow:0 1px 3px rgba(0,0,0,0.1);">
                     <i class="fa-solid fa-bolt text-dark"></i> Weekend Surge (+15%)
@@ -122,54 +108,22 @@
     </div>
 
     {{-- 🏢 PROPERTY & ROOM CATEGORY SELECTION TOOLBAR (Integrated Single Card) --}}
-    <div class="data-table-card" style="border-radius: 6px !important; background:#ffffff; border: 1px solid #e8e8e8 !important; box-shadow: 0 1px 3px rgba(0,0,0,0.03); margin-bottom: 20px !important; padding: 14px 18px;">
-        <form method="GET" action="{{ route('vendor.availability.index') }}" id="roomSelectForm" class="row g-3 align-items-end">
-            
-            {{-- 1. Room Category Dropdown --}}
-            <div class="col-12 col-md-5 col-lg-5">
-                <label class="form-label mb-1.5" style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:0.4px;">
-                    <i class="fa-solid fa-bed text-primary me-1"></i> Room Category <span style="color:#ff4d4f;">*</span>
-                </label>
-                <select name="room_id" class="form-select form-select-sm" onchange="this.form.submit()" style="font-size: 13px; font-weight:600; color:#1e293b; height:36px; border:1px solid #d9d9d9; border-radius:4px; background-color:#ffffff;">
-                    @foreach($properties as $p)
-                        <optgroup label="{{ $p->name }} ({{ $p->star_rating }} Star)">
-                            @foreach($p->rooms as $r)
-                                <option value="{{ $r->id }}" {{ $selectedRoom->id === $r->id ? 'selected' : '' }}>
-                                    {{ $r->name }} — ৳{{ number_format($r->price_per_night) }}/night
-                                </option>
-                            @endforeach
-                        </optgroup>
-                    @endforeach
-                </select>
-            </div>
-
-            {{-- 2. Forecast Timeline Dropdown --}}
-            <div class="col-12 col-md-4 col-lg-4">
-                <label class="form-label mb-1.5" style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:0.4px;">
-                    <i class="fa-solid fa-calendar-week text-primary me-1"></i> Forecast Timeline
-                </label>
-                <select name="days" class="form-select form-select-sm" onchange="this.form.submit()" style="font-size: 13px; font-weight:600; color:#1e293b; height:36px; border:1px solid #d9d9d9; border-radius:4px;">
-                    <option value="14" {{ $daysCount == 14 ? 'selected' : '' }}>Next 14 Days (2 Weeks)</option>
-                    <option value="30" {{ $daysCount == 30 ? 'selected' : '' }}>Next 30 Days (1 Month)</option>
-                    <option value="60" {{ $daysCount == 60 ? 'selected' : '' }}>Next 60 Days (2 Months)</option>
-                    <option value="90" {{ $daysCount == 90 ? 'selected' : '' }}>Next 90 Days (3 Months)</option>
-                </select>
-            </div>
-
-            {{-- 3. Grid / Table View Switcher (Right aligned next to Timeline) --}}
-            <div class="col-12 col-md-3 col-lg-3">
-                <label class="form-label mb-1.5 d-none d-md-block" style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:0.4px;">
-                    <i class="fa-solid fa-eye text-primary me-1"></i> View Layout
-                </label>
-                <div class="btn-group btn-group-sm w-100" role="group" style="height:36px;">
-                    <button type="button" class="btn btn-outline-secondary active fw-bold w-50" id="btnViewGrid" onclick="toggleCalendarView('grid')" style="font-size:12px; height:36px; display:inline-flex; align-items:center; justify-content:center; border-radius:4px 0 0 4px;">
-                        <i class="fa-solid fa-table-cells-large me-1"></i> Grid
-                    </button>
-                    <button type="button" class="btn btn-outline-secondary fw-bold w-50" id="btnViewTable" onclick="toggleCalendarView('table')" style="font-size:12px; height:36px; display:inline-flex; align-items:center; justify-content:center; border-radius:0 4px 4px 0;">
-                        <i class="fa-solid fa-list me-1"></i> Table
-                    </button>
-                </div>
-            </div>
+    <div class="tba-tabs">
+        <div class="tba-toggle" role="group" aria-label="View">
+            <button type="button" class="active" id="btnViewGrid" onclick="toggleCalendarView('grid')"><i class="fa-solid fa-table-cells-large"></i> Grid</button>
+            <button type="button" id="btnViewTable" onclick="toggleCalendarView('table')"><i class="fa-solid fa-list"></i> Table</button>
+        </div>
+        <form method="GET" action="{{ route('vendor.availability.index') }}" id="roomSelectForm" class="tba-find pb-std-off">
+            <select name="room_id" class="form-select" data-pb-enhanced="1" aria-label="Room" onchange="this.form.submit()" style="max-width:420px;">
+                @foreach($properties as $p)
+                    <optgroup label="{{ $p->name }} ({{ $p->star_rating }} Star)">
+                        @foreach($p->rooms as $r)<option value="{{ $r->id }}" @selected($selectedRoom->id === $r->id)>{{ $r->name }} — ৳{{ number_format($r->price_per_night) }}/night</option>@endforeach
+                    </optgroup>
+                @endforeach
+            </select>
+            <select name="days" class="form-select" data-pb-enhanced="1" aria-label="Days shown" onchange="this.form.submit()">
+                @foreach([14 => '2 weeks', 30 => '1 month', 60 => '2 months', 90 => '3 months'] as $n => $label)<option value="{{ $n }}" @selected($daysCount == $n)>Next {{ $n }} days ({{ $label }})</option>@endforeach
+            </select>
         </form>
     </div>
 
@@ -317,7 +271,7 @@
                                         <div class="cal-rate-sub text-muted">Blocked</div>
                                     @else
                                         <div class="cal-rate-val {{ $hasCustomPrice ? 'text-purple' : 'text-primary' }}">
-                                            BDT {{ number_format($effectivePrice) }}
+                                            ৳{{ number_format($effectivePrice) }}
                                         </div>
                                         @if($hasCustomPrice)
                                             <span class="cal-custom-tag">Seasonal</span>
@@ -359,12 +313,11 @@
                         <span class="text-secondary fw-bold" style="font-size:12px; text-transform:uppercase; letter-spacing:0.3px;">
                             <i class="fa-solid fa-list-check text-primary me-1"></i> Detailed Date-by-Date Breakdown
                         </span>
-                        <input type="text" class="form-control form-control-sm" placeholder="Filter by date..." onkeyup="filterTableSearch('calendarTable', this.value)" style="width:180px; height:32px; font-size:12px; border:1px solid #d9d9d9; border-radius:4px; padding:4px 10px;">
                     </div>
                     <table class="table table-stockifly align-middle mb-0" id="calendarTable">
                         <thead class="sticky-top" style="z-index: 10;">
                             <tr>
-                                <th style="padding-left: 20px !important;">Date &amp; Day</th>
+                                <th data-split="Date|Day" style="padding-left: 20px !important;">Date &amp; Day</th>
                                 <th>Base Rate</th>
                                 <th>Effective Rate</th>
                                 <th>Status</th>
@@ -940,58 +893,6 @@ function toggleCalendarView(viewMode) {
         btnTable.classList.add('active');
         btnGrid.classList.remove('active');
     }
-}
-
-/**
- * Copy Rates to Clipboard
- */
-function copyRatesToClipboard() {
-    let text = "Date\tEffective Price (BDT)\tStatus\n";
-    document.querySelectorAll('.avail-card-col').forEach(card => {
-        const date = card.getAttribute('data-date');
-        const status = card.getAttribute('data-status');
-        const rateText = card.querySelector('.cal-rate-val') ? card.querySelector('.cal-rate-val').innerText : 'Blocked';
-        text += `${date}\t${rateText}\t${status}\n`;
-    });
-    navigator.clipboard.writeText(text).then(() => {
-        alert("Rates & Availability copied to clipboard!");
-    });
-}
-
-/**
- * Export Rates as CSV
- */
-function exportRatesCSV() {
-    let csv = "Date,Day,Base Rate,Effective Rate,Status\n";
-    document.querySelectorAll('.avail-row').forEach(row => {
-        const cols = row.querySelectorAll('td');
-        if (cols.length >= 4) {
-            const date = cols[0].innerText.replace(/\n/g, ' ').trim();
-            const base = cols[1].innerText.trim();
-            const eff  = cols[2].innerText.replace(/\n/g, ' ').trim();
-            const stat = cols[3].innerText.replace(/\n/g, ' ').trim();
-            csv += `"${date}","${base}","${eff}","${stat}"\n`;
-        }
-    });
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = "Rates_Availability_{{ date('Y-m-d') }}.csv";
-    link.click();
-}
-
-/**
- * Export Rates as Excel
- */
-function exportRatesExcel() {
-    exportRatesCSV();
-}
-
-/**
- * Print Calendar Grid / PDF
- */
-function printCalendarGrid() {
-    window.print();
 }
 
 /**

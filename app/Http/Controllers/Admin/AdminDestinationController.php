@@ -19,9 +19,9 @@ class AdminDestinationController extends Controller
      */
     public function index(): View
     {
-        $destinations = Destination::withCount('properties')
+        $destinations = panel_search(Destination::withCount('properties'), ['name', 'country', 'description'])
             ->orderBy('sort_order', 'asc')
-            ->paginate(per_page(15))->withQueryString();
+            ->paginate(per_page())->withQueryString();
 
         return view('admin.destinations.index', compact('destinations'));
     }

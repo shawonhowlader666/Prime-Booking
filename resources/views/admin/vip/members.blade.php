@@ -58,11 +58,11 @@
                 <table class="table table-hover align-middle mb-0" style="font-size:13px;">
                     <thead class="table-light text-secondary" style="font-size:11.5px; text-transform:uppercase;">
                         <tr>
-                            <th style="padding-left:18px;">Customer</th>
+                            <th data-split="Customer|E-mail" style="padding-left:18px;">Customer</th>
                             <th>Completed stays (2 years)</th>
                             <th>Spend on those stays</th>
                             <th>Current VIP Tier</th>
-                            <th>Checkout discount</th>
+                            <th data-split="Checkout Discount|Next Tier">Checkout discount</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -105,11 +105,7 @@
                     </tbody>
                 </table>
             </div>
-            @if($users->hasPages())
-                <div class="p-3 border-top d-flex justify-content-end">
-                    {{ $users->links() }}
-                </div>
-            @endif
+            {{ $users->links() }}
         </div>
 
     </div>

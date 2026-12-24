@@ -102,7 +102,7 @@ class PropertyManagementController extends Controller
             });
         }
 
-        $properties = $query->latest('id')->paginate(per_page(15))->withQueryString();
+        $properties = $query->latest('id')->paginate(per_page())->withQueryString();
         $vendors = User::where('role', 'vendor')->orderBy('name')->get(['id', 'name']);
 
         // Every type in the admin's catalog (hidden ones too: old listings may still use them), key => label.

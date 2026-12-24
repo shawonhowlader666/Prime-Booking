@@ -140,7 +140,7 @@
                 <thead>
                     <tr>
                         <th style="width:36px; text-align:center;"><input type="checkbox" class="tbl-select-checkbox tbl-master-check" onclick="toggleAllRows('reviewsTable', this)" title="Select All Rows"></th>
-                        <th>Guest Name</th>
+                        <th data-split="Guest|E-mail">Guest Name</th>
                         <th>Property Name</th>
                         <th>Rating Score</th>
                         <th>Review Comment</th>
@@ -158,14 +158,14 @@
                             <span style="font-size:11px; color:#8c8c8c;">{{ optional($r->user)->email ?? 'Registered User' }}</span>
                         </td>
                         <td>
-                            <strong style="font-size:12.5px; color:#334155;">{{ Str::limit(optional($r->property)->name ?? $r->property_name ?? 'Property N/A', 28) }}</strong>
+                            <strong style="font-size:12.5px; color:#334155;">{{ optional($r->property)->name ?? $r->property_name ?? 'Property N/A' }}</strong>
                         </td>
                         <td>
                             <span style="color:#ff9f43; font-size:13px; font-weight:700;">{{ str_repeat('★', $r->rating ?? 5) }}</span>
                             <span style="font-size:11px; color:#64748b; font-weight:700;">({{ $r->rating ?? 5 }}.0)</span>
                         </td>
                         <td style="font-size:12px; color:#475569; max-width:280px; white-space:normal;">
-                            "{{ Str::limit($r->comment ?? 'Great stay experience!', 90) }}"
+                            "{{ $r->comment ?? 'Great stay experience!' }}"
                         </td>
                         <td style="font-size:11.5px; color:#8c8c8c;">
                             {{ $r->created_at ? (is_string($r->created_at) ? $r->created_at : $r->created_at->timezone(site_tz())->format('M d, Y')) : 'N/A' }}

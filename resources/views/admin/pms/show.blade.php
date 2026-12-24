@@ -147,7 +147,7 @@
         </div>
         <div class="table-responsive pb-table-scroll">
             <table class="table table-stockifly mb-0 align-middle">
-                <thead><tr><th>Paper</th><th>Number</th><th>Valid until</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
+                <thead><tr><th data-split="Paper|Uploaded">Paper</th><th>Number</th><th>Valid until</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
                 <tbody>
                 @forelse($hotel->documents as $document)
                     <tr>

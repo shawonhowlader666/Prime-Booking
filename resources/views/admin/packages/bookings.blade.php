@@ -40,8 +40,8 @@
                 <thead style="background:#f8fafc; color:#64748b;">
                     <tr>
                         <th class="ps-3">Reference</th>
-                        <th>Package</th>
-                        <th>Guest Details</th>
+                        <th data-split="Package|Destination">Package</th>
+                        <th data-split="Guest|Phone|E-mail">Guest Details</th>
                         <th>Travel Date</th>
                         <th>Guests</th>
                         <th>Total Amount</th>
@@ -145,11 +145,7 @@
             </table>
         </div>
 
-        @if($bookings->hasPages())
-            <div style="padding:16px 20px; border-top:1px solid #edf2f7;">
-                {{ $bookings->links() }}
-            </div>
-        @endif
+        {{ $bookings->links() }}
     </div>
 </div>
 @endsection

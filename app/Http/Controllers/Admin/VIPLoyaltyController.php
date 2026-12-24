@@ -84,7 +84,7 @@ class VIPLoyaltyController extends Controller
             $query->whereRaw($this->tierSql($tierFilter));
         }
 
-        $users = $query->orderByDesc('vip_stays')->orderByDesc('users.id')->paginate(per_page(15))->withQueryString();
+        $users = $query->orderByDesc('vip_stays')->orderByDesc('users.id')->paginate(per_page())->withQueryString();
 
         $users->getCollection()->transform(function (User $user) {
             $user->vip = $this->vip->describe((int) $user->vip_stays, (float) $user->vip_spend);

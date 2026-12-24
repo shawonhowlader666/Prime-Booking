@@ -37,60 +37,14 @@
     </div>
 
     {{-- Current Plan KPI --}}
-    <div class="row g-3 mb-4">
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="kpi-card">
-                <div style="display:flex; align-items:flex-start; gap:14px;">
-                    <div class="kpi-icon" style="background:#7367f0;"><i class="fa-solid fa-crown"></i></div>
-                    <div>
-                        <p class="kpi-value">Professional</p>
-                        <p class="kpi-label">Current Active Plan</p>
-                        <p class="kpi-growth-up"><i class="fa-solid fa-check"></i> Renews Sep 30, 2026</p>
-                    </div>
-                </div>
-                <div class="kpi-accent-bar" style="background:#7367f0;"></div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="kpi-card">
-                <div style="display:flex; align-items:flex-start; gap:14px;">
-                    <div class="kpi-icon" style="background:#28c76f;"><i class="fa-solid fa-percent"></i></div>
-                    <div>
-                        <p class="kpi-value">8%</p>
-                        <p class="kpi-label">Your Commission Rate</p>
-                        <p class="kpi-growth-up"><i class="fa-solid fa-arrow-down"></i> vs 12% Free Tier</p>
-                    </div>
-                </div>
-                <div class="kpi-accent-bar" style="background:#28c76f;"></div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="kpi-card">
-                <div style="display:flex; align-items:flex-start; gap:14px;">
-                    <div class="kpi-icon" style="background:#ff9f43;"><i class="fa-solid fa-money-bill"></i></div>
-                    <div>
-                        <p class="kpi-value">BDT 6,000</p>
-                        <p class="kpi-label">Monthly Subscription</p>
-                        <p class="kpi-growth-up"><i class="fa-solid fa-calendar"></i> Paid Monthly</p>
-                    </div>
-                </div>
-                <div class="kpi-accent-bar" style="background:#ff9f43;"></div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="kpi-card">
-                <div style="display:flex; align-items:flex-start; gap:14px;">
-                    <div class="kpi-icon" style="background:#00cfe8;"><i class="fa-solid fa-ranking-star"></i></div>
-                    <div>
-                        <p class="kpi-value">Priority #2</p>
-                        <p class="kpi-label">Search Placement</p>
-                        <p class="kpi-growth-up"><i class="fa-solid fa-arrow-up"></i> Upgrade for #1</p>
-                    </div>
-                </div>
-                <div class="kpi-accent-bar" style="background:#00cfe8;"></div>
-            </div>
-        </div>
-    </div>
+    <x-trips.admin.stats :cards="[
+        ['Current Plan', $currentSubscription->plan_name ?? 'No plan yet', 'fa-crown', '#7367f0', $currentSubscription ? ucfirst($currentSubscription->status) : 'Choose one below'],
+        ['Your Commission Rate', $commissionRate . '%', 'fa-percent', '#28c76f', 'Charged on each booking'],
+        ['Plan Fee', '৳' . number_format($currentSubscription->price ?? 0), 'fa-money-bill', '#ff9f43', ucfirst($currentSubscription->billing_cycle ?? 'monthly')],
+        $requested
+            ? ['Requested Plan', $requested->plan_name, 'fa-hourglass-half', '#00cfe8', 'Waiting for approval']
+            : ['Valid Until', $currentSubscription?->ends_at?->format('d M Y') ?? '—', 'fa-calendar-check', '#00cfe8', 'Current plan'],
+    ]" />
 
     {{-- Plans Comparison Table --}}
     <div class="data-table-card mb-4">
@@ -103,7 +57,7 @@
                 <thead>
                     <tr>
                         <th>Plan Name</th>
-                        <th>Monthly Fee (BDT)</th>
+                        <th>Monthly Fee</th>
                         <th>Commission Rate</th>
                         <th>Max Properties</th>
                         <th>Search Placement</th>
@@ -127,7 +81,7 @@
                             <strong style="font-size:13px; color:#1e293b;">{{ $plan['name'] }}</strong>
                         </div>
                     </td>
-                    <td><strong style="color:var(--primary); font-size:13px;">BDT {{ number_format($plan['price']) }} / mo</strong></td>
+                    <td><strong style="color:var(--primary); font-size:13px;">৳{{ number_format($plan['price']) }} / month</strong></td>
                     <td>
                         <span class="badge-status {{ $plan['commission'] === '5%' ? 'confirmed' : ($plan['commission'] === '8%' ? 'active' : 'pending') }}">
                             {{ $plan['commission'] }} per booking
@@ -140,7 +94,7 @@
                     <td style="text-align:right;">
                         <form action="{{ route('vendor.plans.select') }}" method="POST" style="display:inline;">
                             @csrf
-                            <input type="hidden" name="plan_id" value="{{ $plan['id'] }}">
+                            <input type="hidden" name="plan_name" value="{{ $plan['name'] }}">
                             <button type="submit" class="btn-table-action {{ ($plan['popular'] ?? false) ? 'primary' : '' }}">
                                 Select {{ $plan['name'] }} <i class="fa-solid fa-arrow-right"></i>
                             </button>
@@ -175,7 +129,7 @@
                     </div>
                 </div>
                 <div style="margin-bottom:16px;">
-                    <span style="font-size:26px; font-weight:800; color:#1e293b; font-family:var(--font-heading);">BDT {{ number_format($plan['price']) }}</span>
+                    <span style="font-size:26px; font-weight:800; color:#1e293b; font-family:var(--font-heading);">৳{{ number_format($plan['price']) }}</span>
                     <span style="font-size:12px; color:#8c8c8c;">/ month</span>
                 </div>
                 <ul style="list-style:none; padding:0; margin:0 0 20px; display:flex; flex-direction:column; gap:8px; flex:1;">
@@ -188,7 +142,7 @@
                 </ul>
                 <form action="{{ route('vendor.plans.select') }}" method="POST" style="margin-top:auto;">
                     @csrf
-                    <input type="hidden" name="plan_id" value="{{ $plan['id'] }}">
+                    <input type="hidden" name="plan_name" value="{{ $plan['name'] }}">
                     <button type="submit" style="width:100%; padding:8px; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer; border:{{ ($plan['popular'] ?? false) ? 'none' : '1.5px solid #d9d9d9' }}; background:{{ ($plan['popular'] ?? false) ? 'var(--primary)' : '#fff' }}; color:{{ ($plan['popular'] ?? false) ? '#fff' : '#595959' }}; transition:all 0.15s;">
                         Select {{ $plan['name'] }} <i class="fa-solid fa-arrow-right ms-1"></i>
                     </button>

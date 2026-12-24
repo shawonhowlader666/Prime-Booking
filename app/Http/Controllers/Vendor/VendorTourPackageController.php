@@ -26,12 +26,13 @@ class VendorTourPackageController extends Controller
         $query = \App\Models\PackageBooking::with('package:id,title,destination')
             ->whereIn('package_id', $packageIds)
             ->latest('id');
+        panel_search($query, ['booking_reference', 'guest_name', 'guest_phone', 'package.title']);
 
         if ($request->filled('status') && $request->status !== 'all') {
             $query->where('status', $request->status);
         }
 
-        $bookings = $query->paginate(per_page(20))->withQueryString();
+        $bookings = $query->paginate(per_page())->withQueryString();
 
         return view('vendor.packages.bookings', compact('bookings'));
     }
@@ -63,7 +64,7 @@ class VendorTourPackageController extends Controller
     public function index(): View
     {
         $vendorId = auth()->id();
-        $packages = TourPackage::where('vendor_id', $vendorId)->latest()->paginate(10)->withQueryString();
+        $packages = panel_search(TourPackage::where('vendor_id', $vendorId), ['title', 'destination'])->latest()->paginate(per_page())->withQueryString();
 
         return view('vendor.packages.index', compact('packages'));
     }

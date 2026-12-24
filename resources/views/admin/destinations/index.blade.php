@@ -86,7 +86,7 @@
                 <thead>
                     <tr>
                         <th style="width:75px;">Media</th>
-                        <th>City &amp; Country</th>
+                        <th data-split="City|Country">City &amp; Country</th>
                         <th>Tagline &amp; Highlight</th>
                         <th>Live Hotels Linked</th>
                         <th>Starting Price</th>

@@ -124,7 +124,7 @@
                     <tr>
                         <th style="width:40px; text-align:center;">#</th>
                         <th>Banner Preview</th>
-                        <th>Title &amp; Subtitle</th>
+                        <th data-split="Title|Subtitle">Title &amp; Subtitle</th>
                         <th>Campaign Type</th>
                         <th>Badge Text</th>
                         <th>CTA Action</th>
@@ -143,14 +143,14 @@
                                     <img src="{{ $promo->image_url }}" alt="{{ $promo->title }}" style="width:100%; height:100%; object-fit:cover;">
                                 @else
                                     <div class="d-flex align-items-center justify-content-center h-100 text-white font-monospace" style="font-size:10px; padding:4px;">
-                                        {{ Str::limit($promo->title, 15) }}
+                                        {{ $promo->title }}
                                     </div>
                                 @endif
                             </div>
                         </td>
                         <td>
                             <strong style="color:#0f172a; font-size:13.5px; display:block;">{{ $promo->title }}</strong>
-                            <span style="color:#64748b; font-size:11.5px;">{{ Str::limit($promo->subtitle, 45) }}</span>
+                            <span style="color:#64748b; font-size:11.5px;">{{ $promo->subtitle }}</span>
                         </td>
                         <td>
                             @php

@@ -69,10 +69,10 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="bg-light text-muted small text-uppercase">
                     <tr>
-                        <th class="ps-4">Request ID &amp; User</th>
-                        <th>Points / Amount</th>
+                        <th data-split="Request ID|User|E-mail" class="ps-4">Request ID &amp; User</th>
+                        <th data-split="Points|Amount">Points / Amount</th>
                         <th>Payment Method</th>
-                        <th>Account Details</th>
+                        <th data-split="Account|Holder">Account Details</th>
                         <th>Status</th>
                         <th>Date</th>
                         <th class="text-end pe-4">Actions</th>
@@ -83,7 +83,8 @@
                     <tr>
                         <td class="ps-4">
                             <div class="fw-bold text-dark">#REQ-{{ str_pad($payout->id, 5, '0', STR_PAD_LEFT) }}</div>
-                            <small class="text-muted">{{ $payout->user?->name ?? 'Registered User' }} ({{ $payout->user?->email ?? 'N/A' }})</small>
+                            <small class="text-muted">{{ $payout->user?->name ?? 'Registered User' }}</small>
+                            <small class="text-muted d-block">{{ $payout->user?->email ?? 'No e-mail' }}</small>
                         </td>
                         <td>
                             <div class="fw-bold text-dark">{{ number_format($payout->points) }} Pts</div>
@@ -137,9 +138,7 @@
                 </tbody>
             </table>
         </div>
-        <div class="p-3 border-top">
-            {{ $payouts->links() }}
-        </div>
+        {{ $payouts->links() }}
     </div>
 
     {{-- Every member's points --}}
@@ -161,7 +160,7 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="bg-light text-muted small text-uppercase">
                     <tr>
-                        <th class="ps-4">Member</th>
+                        <th data-split="Member|E-mail" class="ps-4">Member</th>
                         <th>Usable points</th>
                         <th>Worth</th>
                         <th>Pending (stay not over)</th>
@@ -194,11 +193,7 @@
                 </tbody>
             </table>
         </div>
-        @if($members->hasPages())
-            <div class="p-3 border-top">
-                {{ $members->fragment('member-points')->links() }}
-            </div>
-        @endif
+        {{ $members->fragment('member-points')->links() }}
     </div>
 </div>
 

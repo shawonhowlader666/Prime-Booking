@@ -10,9 +10,17 @@ class CouponController extends Controller
 {
     public function index()
     {
-        $coupons = Coupon::latest()->paginate(per_page(20))->withQueryString();
+        $coupons = panel_search(Coupon::query(), ['code'])->latest()->paginate(per_page())->withQueryString();
 
-        return view('admin.coupons.index', compact('coupons'));
+        // Counted over all coupons, not over the page in view.
+        $stats = [
+            'total'   => Coupon::count(),
+            'active'  => Coupon::where('status', 'active')->count(),
+            'used'    => (int) Coupon::sum('used_count'),
+            'percent' => Coupon::where('type', 'percentage')->count(),
+        ];
+
+        return view('admin.coupons.index', compact('coupons', 'stats'));
     }
 
     /** One rule set for adding and editing, so an edit can never save what an add refuses. */

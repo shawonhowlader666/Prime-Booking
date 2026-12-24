@@ -53,7 +53,7 @@
         <table class="table table-hover align-middle mb-0">
             <thead style="background:#f8fafc; border-bottom:1px solid #e2e8f0; font-size:12px; text-transform:uppercase; letter-spacing:0.5px; color:#64748b;">
                 <tr>
-                    <th class="ps-3 py-3">Template Name</th>
+                    <th data-split="Template Name|Key" class="ps-3 py-3">Template Name</th>
                     <th>Category</th>
                     <th>Default Subject</th>
                     <th>Placeholders</th>

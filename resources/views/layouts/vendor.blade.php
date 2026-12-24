@@ -1270,6 +1270,7 @@
     </style>
     <link rel="stylesheet" href="{{ asset('css/panel-google-theme.css') }}?v={{ @filemtime(public_path('css/panel-google-theme.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/pb-table-standard.css') }}?v={{ @filemtime(public_path('css/pb-table-standard.css')) }}">
+    @include('partials.panel-list-assets')
     @yield('head')
 <body>
 @include('partials.impersonation-banner')

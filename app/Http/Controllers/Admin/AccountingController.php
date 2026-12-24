@@ -46,7 +46,7 @@ class AccountingController extends Controller
             'search'         => is_string($request->query('search')) ? trim($request->query('search')) : null,
         ];
 
-        $ledgers     = $this->accountingService->getGeneralLedger($filters, 25);
+        $ledgers     = $this->accountingService->getGeneralLedger($filters, per_page());
         $vendorsList = \App\Models\User::where('role', 'vendor')->select('id', 'name', 'email')->get();
 
         return view('admin.accounts.ledger', compact('ledgers', 'filters', 'vendorsList'));
@@ -81,8 +81,11 @@ class AccountingController extends Controller
      */
     public function vendorStatements(Request $request): View
     {
-        $vendors = $this->accountingService->getVendorStatements(null, 25);
-        return view('admin.accounts.vendor-statements', compact('vendors'));
+        $vendors = $this->accountingService->getVendorStatements(null, per_page());
+        // The cards add up every vendor, not only the page in view.
+        $everyone = $vendors->lastPage() > 1 ? $this->accountingService->getVendorStatements(null, $vendors->total(), 1) : $vendors;
+
+        return view('admin.accounts.vendor-statements', compact('vendors', 'everyone'));
     }
 
     /**

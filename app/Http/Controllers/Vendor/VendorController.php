@@ -36,7 +36,7 @@ class VendorController extends Controller
         $statsRaw = Property::where('vendor_id', $vendorId)
             ->selectRaw("
                 COUNT(*) as total,
-                COUNT(CASE WHEN status = 'active' THEN 1 END) as active,
+                COUNT(CASE WHEN status IN ('active', 'published') THEN 1 END) as active,
                 COUNT(CASE WHEN status = 'inactive' THEN 1 END) as inactive,
                 COUNT(CASE WHEN status = 'pending' THEN 1 END) as pending
             ")->first();
@@ -66,16 +66,18 @@ class VendorController extends Controller
         }
 
         if ($status = $request->status) {
-            $query->where('status', $status);
+            $query->whereIn('status', $status === 'live' ? Property::LIVE_STATUSES : [$status]);
         }
 
         if ($type = $request->type) {
             $query->where('type', $type);
         }
 
-        $properties = $query->latest('id')->paginate(15)->withQueryString();
+        $properties = $query->latest('id')->paginate(per_page())->withQueryString();
 
-        return view('vendor.properties.index', compact('properties', 'stats'));
+        $types = Property::where('vendor_id', $vendorId)->whereNotNull('type')->distinct()->orderBy('type')->pluck('type');
+
+        return view('vendor.properties.index', compact('properties', 'stats', 'types'));
     }
 
     // ── Create Property ────────────────────────────────────────
@@ -225,13 +227,13 @@ class VendorController extends Controller
         $vendorId    = $this->vendorId();
         $propertyIds = Property::where('vendor_id', $vendorId)->pluck('id');
 
-        $inquiries = \App\Models\Inquiry::where(function($q) use ($vendorId, $propertyIds) {
+        $inquiries = panel_search(\App\Models\Inquiry::where(function($q) use ($vendorId, $propertyIds) {
                 $q->where('vendor_id', $vendorId)
                   ->orWhereIn('property_id', $propertyIds);
-            })
+            }), ['name', 'phone', 'email', 'message', 'property.name'])
             ->with('property:id,name,city')
             ->latest('id')
-            ->paginate(20)->withQueryString();
+            ->paginate(per_page())->withQueryString();
 
         return view('vendor.inquiries', compact('inquiries'));
     }
@@ -335,7 +337,7 @@ class VendorController extends Controller
         $tickets = SupportTicket::where('user_id', $userId)
             ->withCount('replies')
             ->orderByDesc('created_at')
-            ->paginate(10)->withQueryString();
+            ->paginate(per_page())->withQueryString();
 
         return view('vendor.support', compact('tickets'));
     }

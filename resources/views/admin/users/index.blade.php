@@ -160,10 +160,10 @@
                 <thead>
                     <tr>
                         <th style="width:36px; text-align:center;"><input type="checkbox" class="tbl-select-checkbox tbl-master-check" onclick="toggleAllRows('usersTable', this)" title="Select All Rows"></th>
-                        <th>User &amp; Auth Provider</th>
+                        <th data-split="User|E-mail|Sign-in">User &amp; Auth Provider</th>
                         <th>Phone &amp; Contact</th>
                         <th>Role Privilege</th>
-                        <th>Bookings / Total Spent</th>
+                        <th data-split="Bookings|Total Spent">Bookings / Total Spent</th>
                         <th>Joined Date</th>
                         <th>Status</th>
                         <th style="text-align:right;">Actions</th>
@@ -208,7 +208,7 @@
                             @endif
                         </td>
                         <td>
-                            <strong class="d-block text-dark" style="font-size: 13px;">{{ $u->bookings_count ?? 0 }} Bookings</strong>
+                            <strong class="d-block text-dark" style="font-size: 13px;">{{ $u->bookings_count ?? 0 }}</strong>
                             <small class="text-success fw-bold" style="font-size: 11.5px;">৳ {{ number_format($u->bookings ? $u->bookings->sum('total_price') : 0) }} BDT</small>
                         </td>
                         <td style="font-size:12px; color:#64748b;">

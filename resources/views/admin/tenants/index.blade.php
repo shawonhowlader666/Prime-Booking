@@ -33,39 +33,32 @@
     @endif
 
     {{-- Stockifly KPI Summary Cards Row --}}
-    @php
-        $tenantColl = method_exists($tenants, 'getCollection') ? $tenants->getCollection() : collect($tenants);
-        $totalTenants = method_exists($tenants, 'total') ? $tenants->total() : $tenantColl->count();
-        $activeTenants = $tenantColl->where('status', 'active')->count();
-        $avgCommission = $tenantColl->avg('commission_rate') ?? 10.0;
-        $enterpriseCount = $tenantColl->where('saas_plan', 'Enterprise')->count();
-    @endphp
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#8c8c8c; font-size:10.5px; font-weight:700;">ACTIVE TENANTS</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#1e293b; margin:0;">{{ $activeTenants }} Partners</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#1e293b; margin:0;">{{ $stats['active'] }}</p>
                 <div class="kpi-accent-bar" style="background:#7367f0;"></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#28c76f; font-size:10.5px; font-weight:700;">AVG COMMISSION RATE</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#28c76f; margin:0;">{{ number_format($avgCommission, 1) }}% Rate</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#28c76f; margin:0;">{{ number_format($stats['commission'], 1) }}%</p>
                 <div class="kpi-accent-bar" style="background:#28c76f;"></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#ff9f43; font-size:10.5px; font-weight:700;">ENTERPRISE PARTNERS</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#ff9f43; margin:0;">{{ $enterpriseCount }} Enterprise</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#ff9f43; margin:0;">{{ $stats['enterprise'] }}</p>
                 <div class="kpi-accent-bar" style="background:#ff9f43;"></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#00cfe8; font-size:10.5px; font-weight:700;">TOTAL REGISTERED</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#00cfe8; margin:0;">{{ $totalTenants }} Total</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#00cfe8; margin:0;">{{ $stats['total'] }}</p>
                 <div class="kpi-accent-bar" style="background:#00cfe8;"></div>
             </div>
         </div>
@@ -84,11 +77,11 @@
             <table class="table table-stockifly mb-0 align-middle" id="tenantsTable">
                 <thead>
                     <tr>
-                        <th>Vendor / Business</th>
-                        <th>Owner &amp; Contact</th>
+                        <th data-split="Business|Tenant ID">Vendor / Business</th>
+                        <th data-split="Owner|E-mail|Phone">Owner &amp; Contact</th>
                         <th>SaaS Plan</th>
                         <th>Commission Rate</th>
-                        <th>Properties &amp; Rooms</th>
+                        <th data-split="Hotels|Rooms">Properties &amp; Rooms</th>
                         <th>Status</th>
                         <th style="text-align:right;">Actions</th>
                     </tr>
@@ -98,7 +91,7 @@
                     <tr>
                         <td>
                             <strong style="font-size:13.5px; color:#0f172a; display:block;">{{ $tenant->name }}</strong>
-                            <span style="font-size:11px; color:#64748b;">Tenant ID #{{ $tenant->id }}</span>
+                            <span style="font-size:11px; color:#64748b;">#{{ $tenant->id }}</span>
                         </td>
                         <td>
                             <strong style="font-size:13px; color:#334155; display:block;">{{ $tenant->owner_name ?: $tenant->name }}</strong>
@@ -116,10 +109,10 @@
                             @endphp
                             <div class="d-flex flex-column gap-1">
                                 <a href="{{ route('admin.properties.index', $hotelSearchParam) }}" class="badge bg-primary bg-opacity-10 text-primary fw-bold text-decoration-none" style="font-size:11px; padding:3px 7px; border-radius:4px; text-align:left;" title="Filter hotels for this tenant">
-                                    <i class="fa-solid fa-hotel me-1"></i> {{ $tenant->properties_count ?? 0 }} Hotels Listed
+                                    <i class="fa-solid fa-hotel me-1"></i> {{ $tenant->properties_count ?? 0 }}
                                 </a>
                                 <span class="badge bg-success bg-opacity-10 text-success fw-bold" style="font-size:11px; padding:3px 7px; border-radius:4px; text-align:left;">
-                                    <i class="fa-solid fa-bed me-1"></i> {{ $tenant->rooms_count ?? 0 }} Rooms Inventory
+                                    <i class="fa-solid fa-bed me-1"></i> {{ $tenant->rooms_count ?? 0 }}
                                 </span>
                             </div>
                         </td>

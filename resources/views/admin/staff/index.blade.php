@@ -43,7 +43,7 @@
     <div class="data-table-card p-0">
         <div class="table-responsive pb-table-scroll" style="min-height:300px;">
             <table class="table table-stockifly mb-0 align-middle" id="staffTable">
-                <thead><tr><th>Staff</th><th>Job</th><th>Role</th><th>Contact</th><th>Today</th><th>Panel login</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
+                <thead><tr><th data-split="Staff|Staff ID">Staff</th><th data-split="Job|Department">Job</th><th>Role</th><th data-split="Phone|E-mail">Contact</th><th>Today</th><th data-split="Panel Login|Last Sign-in">Panel login</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
                 <tbody>
                 @forelse($staff as $m)
                     @php

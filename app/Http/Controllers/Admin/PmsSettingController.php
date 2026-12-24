@@ -29,8 +29,8 @@ class PmsSettingController extends Controller
             'configured' => $client->isConfigured(),
             'packages'   => PmsPackage::withCount(['hotels' => fn ($q) => $q->where('state', '!=', PmsHotel::CLOSED)])->orderBy('monthly_fee')->get(),
             'soon'       => self::SOON,
-            'hotels'     => PmsHotel::open()->where(fn ($q) => $q->where('expires_on', '<=', site_today(self::SOON))->orWhereNull('expires_on')->orWhere('subscription_status', 'EXPIRED'))
-                ->orderByRaw('expires_on IS NULL')->orderBy('expires_on')->paginate(per_page(15))->withQueryString(),
+            'hotels'     => panel_search(PmsHotel::open(), ['name', 'code'])->where(fn ($q) => $q->where('expires_on', '<=', site_today(self::SOON))->orWhereNull('expires_on')->orWhere('subscription_status', 'EXPIRED'))
+                ->orderByRaw('expires_on IS NULL')->orderBy('expires_on')->paginate(per_page())->withQueryString(),
         ]);
     }
 

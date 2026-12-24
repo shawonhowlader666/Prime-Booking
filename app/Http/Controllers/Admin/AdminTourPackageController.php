@@ -21,11 +21,15 @@ class AdminTourPackageController extends Controller
      */
     public function index(): View
     {
-        $packages = TourPackage::with('vendor')->latest()->paginate(per_page(15))->withQueryString();
-        $totalCount = TourPackage::count();
-        $activeCount = TourPackage::where('status', 'active')->count();
+        $packages = panel_search(TourPackage::with('vendor'), ['title', 'destination', 'vendor.name'])->latest()->paginate(per_page())->withQueryString();
+        $stats = [
+            'total'    => TourPackage::count(),
+            'active'   => TourPackage::where('status', 'active')->count(),
+            'price'    => (float) TourPackage::avg('price_per_person'),
+            'multiday' => TourPackage::where('duration_days', '>', 1)->count(),
+        ];
 
-        return view('admin.packages.index', compact('packages', 'totalCount', 'activeCount'));
+        return view('admin.packages.index', compact('packages', 'stats'));
     }
 
     /**
@@ -34,7 +38,7 @@ class AdminTourPackageController extends Controller
      */
     public function bookings(): View
     {
-        $bookings = \App\Models\PackageBooking::with('package', 'user')->latest()->paginate(per_page(20))->withQueryString();
+        $bookings = panel_search(\App\Models\PackageBooking::with('package', 'user'), ['booking_reference', 'guest_name', 'guest_phone', 'guest_email', 'package.title'])->latest()->paginate(per_page())->withQueryString();
         return view('admin.packages.bookings', compact('bookings'));
     }
 

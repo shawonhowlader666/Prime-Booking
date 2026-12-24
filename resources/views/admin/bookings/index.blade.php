@@ -154,12 +154,12 @@
                 <thead>
                     <tr>
                         <th style="width:36px; text-align:center;"><input type="checkbox" class="tbl-select-checkbox tbl-master-check" onclick="toggleAllRows('bookingsTable', this)" title="Select All Rows"></th>
-                        <th>Booking Ref</th>
-                        <th>Guest Name</th>
+                        <th data-split="Booking Ref|Booked On">Booking Ref</th>
+                        <th data-split="Guest|E-mail">Guest Name</th>
                         <th>Guest Phone</th>
-                        <th>Property &amp; Room</th>
-                        <th>Check-In / Out</th>
-                        <th>Total Amount</th>
+                        <th data-split="Property|Room|Guests">Property &amp; Room</th>
+                        <th data-split="Check-in|Check-out|Nights">Check-In / Out</th>
+                        <th data-split="Total Amount|Discount">Total Amount</th>
                         <th>Payment Method</th>
                         <th>Status</th>
                         <th style="text-align:right; width:80px;">Action</th>
@@ -205,7 +205,7 @@
                         {{-- Booking Ref --}}
                         <td>
                             <strong style="color:var(--primary); font-size:13px; font-family:monospace;">{{ $b->booking_reference ?? 'PRM-'.str_pad($b->id,4,'0',STR_PAD_LEFT) }}</strong>
-                            <span style="font-size:11px; color:#8c8c8c; display:block;">Booked: {{ $b->created_at ? $b->created_at->timezone(site_tz())->format('M d, Y') : 'N/A' }}</span>
+                            <span style="font-size:11px; color:#8c8c8c; display:block;">{{ $b->created_at ? $b->created_at->timezone(site_tz())->format('M d, Y') : 'N/A' }}</span>
                         </td>
 
                         {{-- Guest Name & Email --}}
@@ -227,9 +227,9 @@
 
                         {{-- Property & Room --}}
                         <td>
-                            <strong style="font-size:13px; color:#1e293b; display:block;">{{ Str::limit(optional($b->property)->name ?? $b->property_name ?? 'Property N/A', 26) }}</strong>
+                            <strong style="font-size:13px; color:#1e293b; display:block;">{{ optional($b->property)->name ?? $b->property_name ?? 'Property N/A' }}</strong>
                             <span style="font-size:11px; color:#64748b;">
-                                <i class="fa-solid fa-bed me-1 text-secondary"></i>{{ optional($b->room)->name ?? 'Standard Room' }} • {{ $b->guests ?? 1 }} Guest(s)
+                                <i class="fa-solid fa-bed me-1 text-secondary"></i>{{ optional($b->room)->name ?? 'Standard Room' }} • {{ $b->guests ?? 1 }}
                             </span>
                         </td>
 
@@ -237,7 +237,7 @@
                         <td style="font-size:12px; color:#475569; white-space:nowrap;">
                             <div><i class="fa-solid fa-calendar-days text-primary me-1"></i>{{ $b->check_in?->format('d M Y') ?? '—' }} → {{ $b->check_out?->format('d M Y') ?? '—' }}</div>
                             <span class="badge bg-light text-secondary border mt-1" style="font-size:10px; font-weight:600;">
-                                <i class="fa-solid fa-moon me-1 text-warning"></i>{{ $b->nights_count }} Night(s)
+                                <i class="fa-solid fa-moon me-1 text-warning"></i>{{ $b->nights_count }}
                             </span>
                         </td>
 
@@ -245,7 +245,7 @@
                         <td>
                             <strong style="color:var(--primary); font-size:13.5px;">BDT {{ number_format($b->amount ?? 0) }}</strong>
                             @if($b->discount_amount > 0)
-                                <div style="font-size:10px; color:#16a34a;">-৳ {{ number_format($b->discount_amount) }} (Coupon)</div>
+                                <div style="font-size:10px; color:#16a34a;">-৳ {{ number_format($b->discount_amount) }}</div>
                             @endif
                         </td>
 

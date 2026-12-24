@@ -43,14 +43,58 @@ if (!function_exists('media_url')) {
 }
 
 if (!function_exists('per_page')) {
-    /**
-     * Rows per page chosen in a list's "per page" selector, limited to the offered sizes.
-     */
-    function per_page(int $default = 15): int
+    /** Row counts a panel list offers under its table. */
+    function panel_rows(): array
     {
-        $requested = (int) request('per_page', $default);
+        return [12, 20, 50, 100, 200];
+    }
 
-        return in_array($requested, [10, 15, 20, 25, 50, 100], true) ? $requested : $default;
+    /**
+     * Rows per page of a panel list. The choice is remembered for every list until it is changed.
+     * ?rows=1 marks a page read by an export: it gets the size it asks for and changes nothing.
+     */
+    function per_page(): int
+    {
+        $asked   = request('per_page');
+        $asked   = is_scalar($asked) ? (int) $asked : 0;
+        $session = request()->hasSession() ? request()->session() : null;
+        $kept    = (int) $session?->get('panel_rows');
+
+        if (! in_array($asked, panel_rows(), true)) {
+            return in_array($kept, panel_rows(), true) ? $kept : panel_rows()[0];
+        }
+        if ($session && ! request()->boolean('rows')) {
+            $session->put('panel_rows', $asked);
+        }
+
+        return $asked;
+    }
+}
+
+if (!function_exists('panel_search')) {
+    /**
+     * The search box of a panel list (?search=…) on the given columns. "hotel.name" looks in a relation.
+     * Matches a row when any column holds the text; an empty box changes nothing.
+     */
+    function panel_search($query, array $columns)
+    {
+        $text = request()->query('search');
+        $text = is_string($text) ? trim($text) : '';
+        if ($text === '') {
+            return $query;
+        }
+        $like = '%' . addcslashes(mb_substr($text, 0, 100), '%_\\') . '%';
+
+        return $query->where(function ($where) use ($columns, $like) {
+            foreach ($columns as $column) {
+                if (str_contains($column, '.')) {
+                    [$relation, $field] = explode('.', $column, 2);
+                    $where->orWhereHas($relation, fn ($q) => $q->where($field, 'like', $like));
+                } else {
+                    $where->orWhere($column, 'like', $like);
+                }
+            }
+        });
     }
 }
 

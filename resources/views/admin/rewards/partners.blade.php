@@ -6,13 +6,16 @@
 @endsection
 
 @section('content')
-<div class="lf px-3 px-md-4 py-4">
-    <div class="lf-head">
-        <div>
-            <h1>Reward partners</h1>
-            <div class="lf-sub">Loyalty programmes guests can link in "Select your rewards program". Prime Rewards is always listed first; its point value is set in Rewards Engine.</div>
-        </div>
+<div class="page-header-card">
+    <div class="tba-head"><h1 class="page-title m-0">Reward partners</h1></div>
+    <div class="page-breadcrumb mt-2">
+        <a href="{{ route('admin.dashboard') }}"><i class="fa-solid fa-house"></i> Dashboard</a>
+        <span class="sep">-</span><span>VIP &amp; Loyalty</span>
+        <span class="sep">-</span><strong style="color:#333;">Reward partners</strong>
     </div>
+</div>
+<div class="page-content-area lf">
+    <p class="tba-note">Loyalty programmes guests can link in "Select your rewards program". Prime Rewards is always listed first; its point value is set in Rewards Engine.</p>
 
     @if(session('success'))<div class="alert alert-success py-2">{{ session('success') }}</div>@endif
     @if($errors->any())
@@ -41,7 +44,7 @@
                     <thead>
                         <tr>
                             <th style="width:56px">Logo</th>
-                            <th>Programme</th>
+                            <th data-split="Programme|Note">Programme</th>
                             <th>Category</th>
                             <th>Earn rate</th>
                             <th class="text-center">Order</th>

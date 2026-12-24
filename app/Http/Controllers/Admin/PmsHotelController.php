@@ -50,7 +50,7 @@ class PmsHotelController extends Controller
             ->when($locked, fn ($q) => $q->locked())
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => collect(['name', 'code', 'city', 'phone', 'owner_name', 'owner_email', 'owner_phone'])
                 ->each(fn ($column) => $q->orWhere($column, 'like', '%' . addcslashes($search, '%_\\') . '%'))))
-            ->latest('id')->paginate(per_page(15))->withQueryString();
+            ->latest('id')->paginate(per_page())->withQueryString();
 
         return view('admin.pms.index', [
             'hotels'     => $hotels,

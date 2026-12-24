@@ -24,13 +24,13 @@ class PlatformOperationsController extends Controller
 
     public function subscriptions(Request $request)
     {
-        $query = VendorSubscription::with('vendor:id,name,email,phone')->latest('id');
+        $query = panel_search(VendorSubscription::with('vendor:id,name,email,phone'), ['vendor.name', 'vendor.email', 'vendor.phone'])->latest('id');
 
         if ($request->filled('status') && $request->status !== 'all') {
             $query->where('status', $request->status);
         }
 
-        $subscriptions = $query->paginate(per_page(20))->withQueryString();
+        $subscriptions = $query->paginate(per_page())->withQueryString();
 
         $stats = [
             'pending'   => VendorSubscription::where('status', 'pending')->count(),
@@ -113,7 +113,7 @@ class PlatformOperationsController extends Controller
             $query->whereDate('created_at', '<=', $to);
         }
 
-        $transactions = $query->paginate(per_page(25))->withQueryString();
+        $transactions = $query->paginate(per_page())->withQueryString();
 
         $stats = [
             'verified_amount' => (float) PaymentTransaction::where('status', 'verified')->sum('amount'),
@@ -144,7 +144,7 @@ class PlatformOperationsController extends Controller
             });
         }
 
-        $alerts = $query->paginate(per_page(25))->withQueryString();
+        $alerts = $query->paginate(per_page())->withQueryString();
 
         $stats = [
             'total'    => PriceAlert::count(),
@@ -189,7 +189,7 @@ class PlatformOperationsController extends Controller
             'booked'     => SearchLog::where('created_at', '>=', $since)->where('resulted_in_booking', 1)->count(),
         ];
 
-        $recent = SearchLog::where('created_at', '>=', $since)->latest('id')->paginate(per_page(25))->withQueryString();
+        $recent = panel_search(SearchLog::where('created_at', '>=', $since), ['query'])->latest('id')->paginate(per_page())->withQueryString();
 
         return view('admin.operations.search-insights', compact('topDestinations', 'noResults', 'stats', 'recent', 'days'));
     }
@@ -198,7 +198,7 @@ class PlatformOperationsController extends Controller
 
     public function bannedIps()
     {
-        $ips = BannedIp::latest('id')->paginate(per_page(25))->withQueryString();
+        $ips = panel_search(BannedIp::query(), ['ip_address', 'reason'])->latest('id')->paginate(per_page())->withQueryString();
 
         return view('admin.operations.banned-ips', compact('ips'));
     }

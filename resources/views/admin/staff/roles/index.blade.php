@@ -8,7 +8,7 @@
 <div class="page-content-area" style="padding-top:16px;">
 <div class="data-table-card p-0"><div class="table-responsive pb-table-scroll" style="min-height:260px;">
 <table class="table table-stockifly mb-0 align-middle">
-    <thead><tr><th>Role</th><th>Menus it opens</th><th>Permissions</th><th>Staff</th><th style="text-align:right;">Actions</th></tr></thead>
+    <thead><tr><th data-split="Role|About">Role</th><th>Menus it opens</th><th>Permissions</th><th>Staff</th><th style="text-align:right;">Actions</th></tr></thead>
     <tbody>
     @foreach($roles as $role)
         @php $list = $role->permissionList(); $menus = collect($groups)->filter(fn ($g) => collect($g['items'])->keys()->contains(fn ($k) => in_array("{$k}.view", $list, true)))->pluck('label'); @endphp

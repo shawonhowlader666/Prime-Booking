@@ -33,39 +33,32 @@
     @endif
 
     {{-- Stockifly KPI Summary Cards Row --}}
-    @php
-        $payoutColl = method_exists($payouts, 'getCollection') ? $payouts->getCollection() : collect($payouts);
-        $totalVolume = $payoutColl->sum('amount');
-        $disbursedPaid = $payoutColl->where('status', 'paid')->sum('amount');
-        $pendingVolume = $payoutColl->where('status', 'pending')->sum('amount');
-        $pendingCount = $payoutColl->where('status', 'pending')->count();
-    @endphp
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#28c76f; font-size:10.5px; font-weight:700;">TOTAL DISBURSED</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#28c76f; margin:0;">৳ {{ number_format($disbursedPaid) }}</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#28c76f; margin:0;">৳ {{ number_format($sums->paid) }}</p>
                 <div class="kpi-accent-bar" style="background:#28c76f;"></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#ff9f43; font-size:10.5px; font-weight:700;">PENDING APPROVALS</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#ff9f43; margin:0;">৳ {{ number_format($pendingVolume) }} ({{ $pendingCount }})</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#ff9f43; margin:0;">৳ {{ number_format($sums->pending) }} ({{ $sums->waiting }})</p>
                 <div class="kpi-accent-bar" style="background:#ff9f43;"></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#7367f0; font-size:10.5px; font-weight:700;">PAYOUT VOLUME</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#7367f0; margin:0;">৳ {{ number_format($totalVolume) }}</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#7367f0; margin:0;">৳ {{ number_format($sums->volume) }}</p>
                 <div class="kpi-accent-bar" style="background:#7367f0;"></div>
             </div>
         </div>
         <div class="col-6 col-md-3">
             <div class="kpi-card" style="padding:16px 20px;">
                 <p class="kpi-label mb-1" style="color:#00cfe8; font-size:10.5px; font-weight:700;">RECORDED PAYOUTS</p>
-                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#00cfe8; margin:0;">{{ count($payouts) }} Requests</p>
+                <p class="kpi-value" style="font-size:20px; font-weight:800; color:#00cfe8; margin:0;">{{ $payouts->total() }}</p>
                 <div class="kpi-accent-bar" style="background:#00cfe8;"></div>
             </div>
         </div>
@@ -119,9 +112,9 @@
             <table class="table table-stockifly mb-0" id="payoutsTable">
                 <thead>
                     <tr>
-                        <th>Vendor Partner</th>
+                        <th data-split="Vendor|Payout ID">Vendor Partner</th>
                         <th>Payout Amount</th>
-                        <th>Payment Method &amp; Account</th>
+                        <th data-split="Method|Account">Payment Method &amp; Account</th>
                         <th>Transaction Ref</th>
                         <th>Requested Date</th>
                         <th>Status</th>
@@ -133,7 +126,7 @@
                     <tr>
                         <td>
                             <strong style="font-size:13.5px; color:#0f172a; display:block;">{{ $p->vendor_name ?? ($p->vendor?->name ?? 'Vendor Partner') }}</strong>
-                            <span style="font-size:11px; color:#64748b;">Payout ID #{{ $p->id }}</span>
+                            <span style="font-size:11px; color:#64748b;">#{{ $p->id }}</span>
                         </td>
                         <td>
                             <strong style="color:#28c76f; font-size:14px; font-weight:800;">৳ {{ number_format($p->amount) }} BDT</strong>

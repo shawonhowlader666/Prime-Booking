@@ -65,7 +65,7 @@ class PmsOverviewController extends Controller
             'month'    => $month,
             'search'   => $search,
             'total'    => (float) (clone $payments)->sum('amount'),
-            'payments' => $payments->with('hotel:id,name,code', 'recorder:id,name')->latest('id')->paginate(per_page(20))->withQueryString(),
+            'payments' => $payments->with('hotel:id,name,code', 'recorder:id,name')->latest('id')->paginate(per_page())->withQueryString(),
         ]);
     }
 

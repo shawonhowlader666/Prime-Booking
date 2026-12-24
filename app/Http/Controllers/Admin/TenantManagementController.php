@@ -12,9 +12,16 @@ class TenantManagementController extends Controller
     {
         $company = config('company');
 
-        $tenants = Tenant::with('user:id,email,name')->withCount(['properties', 'rooms'])->latest()->paginate(per_page(15))->withQueryString();
+        $tenants = panel_search(Tenant::with('user:id,email,name'), ['name', 'owner_name', 'email', 'phone'])->withCount(['properties', 'rooms'])->latest()->paginate(per_page())->withQueryString();
 
-        return view('admin.tenants.index', compact('company', 'tenants'));
+        $stats = [
+            'total'      => Tenant::count(),
+            'active'     => Tenant::where('status', 'active')->count(),
+            'commission' => (float) (Tenant::avg('commission_rate') ?? 0),
+            'enterprise' => Tenant::where('saas_plan', 'Enterprise')->count(),
+        ];
+
+        return view('admin.tenants.index', compact('company', 'tenants', 'stats'));
     }
 
     public function store(Request $request)

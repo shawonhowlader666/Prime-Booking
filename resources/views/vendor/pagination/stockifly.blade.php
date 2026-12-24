@@ -1,4 +1,6 @@
-@if ($paginator->hasPages())
+@if (request()->is('admin/*', 'vendor/*'))
+    @include('vendor.pagination.panel')
+@elseif ($paginator->hasPages())
     <nav role="navigation" aria-label="Pagination Navigation">
         <ul class="pagination pagination-sm m-0" style="gap: 4px; display: flex; align-items: center;">
             {{-- Previous Page Link --}}

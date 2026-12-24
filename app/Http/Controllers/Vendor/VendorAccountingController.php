@@ -25,10 +25,10 @@ class VendorAccountingController extends Controller
         $vendorId = (int) auth()->id();
         $finance  = $this->accountingService->getSingleVendorAccounting($vendorId);
         
-        $ledgers  = AccountingLedger::where('vendor_id', $vendorId)
+        $ledgers  = panel_search(AccountingLedger::where('vendor_id', $vendorId), ['txn_reference', 'payment_method', 'property.name', 'booking.booking_reference'])
             ->with(['property:id,name', 'booking'])
             ->latest('id')
-            ->paginate(15)->withQueryString();
+            ->paginate(per_page())->withQueryString();
 
         $recentPayouts = Payout::where('vendor_id', $vendorId)
             ->latest('id')

@@ -131,7 +131,7 @@
                 <thead>
                     <tr>
                         <th>Date</th>
-                        <th>Booking</th>
+                        <th data-split="Booking|Guest">Booking</th>
                         <th>Gateway</th>
                         <th>Transaction ID</th>
                         <th>Amount</th>

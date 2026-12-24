@@ -26,49 +26,11 @@
 
 <div class="page-content-area">
 
-    {{-- KPI Cards --}}
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="kpi-card">
-                <div style="display:flex; align-items:flex-start; gap:14px;">
-                    <div class="kpi-icon" style="background:#7367f0;"><i class="fa-solid fa-wallet"></i></div>
-                    <div>
-                        <p class="kpi-value">{{ CurrencyService::format($earnings['gross']) }}</p>
-                        <p class="kpi-label">Gross Revenue</p>
-                        <p class="kpi-growth-up"><i class="fa-solid fa-arrow-up"></i> Total Bookings Value</p>
-                    </div>
-                </div>
-                <div class="kpi-accent-bar" style="background:#7367f0;"></div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="kpi-card">
-                <div style="display:flex; align-items:flex-start; gap:14px;">
-                    <div class="kpi-icon" style="background:#28c76f;"><i class="fa-solid fa-hand-holding-dollar"></i></div>
-                    <div>
-                        <p class="kpi-value">{{ CurrencyService::format($earnings['net']) }}</p>
-                        <p class="kpi-label">Net Earnings ({{ $netText }})</p>
-                        <p class="kpi-growth-up"><i class="fa-solid fa-check"></i> Platform Commission {{ $rateText }}</p>
-                    </div>
-                </div>
-                <div class="kpi-accent-bar" style="background:#28c76f;"></div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="kpi-card">
-                <div style="display:flex; align-items:flex-start; gap:14px;">
-                    <div class="kpi-icon" style="background:#ff9f43;"><i class="fa-solid fa-building-columns"></i></div>
-                    <div>
-                        <p class="kpi-value">{{ $bestProperty?->name ?? 'All Properties' }}</p>
-                        <p class="kpi-label">Top Grossing Listing</p>
-                        <p class="kpi-growth-up"><i class="fa-solid fa-star"></i> Highest Occupancy</p>
-                    </div>
-                </div>
-                <div class="kpi-accent-bar" style="background:#ff9f43;"></div>
-            </div>
-        </div>
+    <x-trips.admin.stats :cards="[
+        ['Gross Revenue', CurrencyService::format($earnings['gross']), 'fa-wallet', '#7367f0', 'Total booking value'],
+        ['Net Earnings (' . $netText . ')', CurrencyService::format($earnings['net']), 'fa-hand-holding-dollar', '#28c76f', 'Platform Commission ' . $rateText],
+        ['Top Listing', $bestProperty?->name ?? '—', 'fa-building-columns', '#ff9f43', 'Most confirmed bookings'],
+    ]" />
     {{-- FILTER BAR --}}
     <div class="page-filters-bar mb-3">
         <form method="GET" action="{{ route('vendor.earnings') }}">

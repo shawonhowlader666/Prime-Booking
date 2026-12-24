@@ -47,7 +47,7 @@ class UserManagementController extends Controller
             );
         }
 
-        $users = $query->paginate(per_page(25))->withQueryString();
+        $users = $query->paginate(per_page())->withQueryString();
 
         $stats = [
             'total'     => User::count(),
@@ -70,7 +70,7 @@ class UserManagementController extends Controller
         $bookings = Booking::with('property:id,name,city,primary_image')
             ->where('user_id', $id)
             ->latest()
-            ->paginate(per_page(10))->withQueryString();
+            ->paginate(per_page())->withQueryString();
         $properties = Property::where('vendor_id', $id)->withCount('rooms')->latest()->get();
         $vendor360  = $user->isVendor() || $properties->isNotEmpty() ? $this->vendorOverview($user) : null;
 

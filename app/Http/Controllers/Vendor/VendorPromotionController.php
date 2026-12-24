@@ -20,7 +20,7 @@ class VendorPromotionController extends Controller
     public function index(): View
     {
         $vendorId = auth()->id();
-        $coupons = Coupon::where('vendor_id', $vendorId)->latest()->paginate(10)->withQueryString();
+        $coupons = panel_search(Coupon::where('vendor_id', $vendorId), ['code'])->latest()->paginate(per_page())->withQueryString();
         $properties = Property::where('vendor_id', $vendorId)->get();
 
         return view('vendor.promotions.index', compact('coupons', 'properties'));

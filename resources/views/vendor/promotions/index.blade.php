@@ -91,11 +91,7 @@
             </table>
         </div>
 
-        @if($coupons->hasPages())
-        <div class="p-3 border-top d-flex justify-content-center">
-            {{ $coupons->links() }}
-        </div>
-        @endif
+        {{ $coupons->links() }}
     </div>
 </div>
 @endsection

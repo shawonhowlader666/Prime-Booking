@@ -13,7 +13,7 @@ class AdminTransferController extends Controller
     {
         $company = config('company');
 
-        $transfers = AirportTransfer::latest()->paginate(per_page(15))->withQueryString();
+        $transfers = panel_search(AirportTransfer::query(), ['pickup_location', 'dropoff_location', 'vehicle_type'])->latest()->paginate(per_page())->withQueryString();
         $bookings  = TransferBooking::with('transfer')->latest()->take(10)->get();
 
         return view('admin.transfers.index', compact('company', 'transfers', 'bookings'));
@@ -65,8 +65,15 @@ class AdminTransferController extends Controller
 
     public function bookings()
     {
-        $bookings = TransferBooking::with(['transfer', 'user'])->latest()->paginate(per_page(20))->withQueryString();
-        return view('admin.transfers.bookings', compact('bookings'));
+        $bookings = panel_search(TransferBooking::with(['transfer', 'user']), ['booking_reference', 'passenger_name', 'passenger_phone', 'passenger_email', 'flight_number'])->latest()->paginate(per_page())->withQueryString();
+        $stats = [
+            'total'     => TransferBooking::count(),
+            'confirmed' => TransferBooking::where('status', 'confirmed')->count(),
+            'completed' => TransferBooking::where('status', 'completed')->count(),
+            'revenue'   => (float) TransferBooking::whereNotIn('status', ['cancelled'])->sum('total_amount'),
+        ];
+
+        return view('admin.transfers.bookings', compact('bookings', 'stats'));
     }
 
     public function updateBookingStatus(Request $request, $id)

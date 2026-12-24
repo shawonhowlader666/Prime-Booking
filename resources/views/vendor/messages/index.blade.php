@@ -83,8 +83,6 @@
         @endforelse
     </div>
 
-    @if($messages->hasPages())
-    <div class="mt-3">{{ $messages->links() }}</div>
-    @endif
+    {{ $messages->links() }}
 </div>
 @endsection

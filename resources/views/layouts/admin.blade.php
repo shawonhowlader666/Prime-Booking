@@ -2115,6 +2115,7 @@
     </style>
     <link rel="stylesheet" href="{{ asset('css/panel-google-theme.css') }}?v={{ @filemtime(public_path('css/panel-google-theme.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/pb-table-standard.css') }}?v={{ @filemtime(public_path('css/pb-table-standard.css')) }}">
+    @include('partials.panel-list-assets')
     @yield('head')
 </head>
 
@@ -2458,8 +2459,7 @@
                     <div class="sb-sub-menu">
                         @foreach([
                             ['Overview', route('admin.pms.overview'), request()->routeIs('admin.pms.overview')],
-                            ['Hotel PMS Accounts', route('admin.pms.index'), request()->routeIs('admin.pms.index', 'admin.pms.show', 'admin.pms.edit') && ! in_array(request('state'), ['ending', 'locked'], true)],
-                            ['Ending or Locked', route('admin.pms.index', ['state' => 'ending']), request()->routeIs('admin.pms.index') && in_array(request('state'), ['ending', 'locked'], true)],
+                            ['Hotel PMS Accounts', route('admin.pms.index'), request()->routeIs('admin.pms.index', 'admin.pms.show', 'admin.pms.edit')],
                             ['Open New Account', route('admin.pms.create'), request()->routeIs('admin.pms.create')],
                             ['PMS Payments', route('admin.pms.payments'), request()->routeIs('admin.pms.payments')],
                             ['Packages & Settings', route('admin.pms.settings'), request()->routeIs('admin.pms.settings', 'admin.pms.packages.*')],
@@ -2590,10 +2590,10 @@
 
             {{-- 8. Customer Support & Tickets --}}
             @php 
-                $isSupportActive = request()->routeIs('admin.support.*', 'admin.inquiries.*'); 
+                $isSupportActive = request()->routeIs('admin.support.*'); 
                 $supportTotalBadge = $adminBadgeCounts['support_total'] ?? 0;
             @endphp
-            @if($pbMayAny(['admin.support.index', 'admin.inquiries.index']))
+            @if($pbMay('admin.support.index'))
             <div class="sb-nav-group">
                 <button class="sb-nav-toggle {{ $isSupportActive ? 'active' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#menuSupport" aria-expanded="{{ $isSupportActive ? 'true' : 'false' }}" data-label="Helpdesk &amp; Support">
                     <div class="d-flex align-items-center gap-2">
@@ -2611,13 +2611,6 @@
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Support Tickets
                             @php $tCount = $adminBadgeCounts['open_tickets'] ?? 0; @endphp
                             <span class="sb-menu-badge sb-badge-danger ms-auto {{ $tCount > 0 ? '' : 'd-none' }}" id="badgeAdminOpenTickets" data-count="{{ $tCount }}" style="{{ $tCount > 0 ? '' : 'display: none !important;' }}">{{ $tCount > 0 ? $tCount : '' }}</span>
-                        </a>
-                        @endif
-                        @if($pbMay('admin.inquiries.index'))
-                        <a href="{{ route('admin.inquiries.index') }}" data-badge-key="inquiries" data-parent-badge-id="badgeSupportTotal" class="sb-sub-item {{ request()->routeIs('admin.inquiries.*') ? 'active' : '' }}">
-                            <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Guest Inquiries
-                            @php $inqCount2 = $adminBadgeCounts['inquiries'] ?? 0; @endphp
-                            <span class="sb-menu-badge sb-badge-warning ms-auto {{ $inqCount2 > 0 ? '' : 'd-none' }}" id="badgeAdminInquiries2" data-count="{{ $inqCount2 }}" style="{{ $inqCount2 > 0 ? '' : 'display: none !important;' }}">{{ $inqCount2 > 0 ? $inqCount2 : '' }}</span>
                         </a>
                         @endif
                     </div>
@@ -3362,7 +3355,6 @@
                         updateSbBadge('badgeAdminPendingPayouts', data.counts.pending_payouts);
                         updateSbBadge('badgeSupportTotal', data.counts.support_total);
                         updateSbBadge('badgeAdminOpenTickets', data.counts.open_tickets);
-                        updateSbBadge('badgeAdminInquiries2', data.counts.inquiries);
                         updateSbBadge('badgeStaffTotal', data.counts.waiting_leave);
                         updateSbBadge('badgeAdminLeave', data.counts.waiting_leave);
                     }

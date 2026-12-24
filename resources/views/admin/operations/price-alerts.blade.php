@@ -98,7 +98,7 @@
             <table class="table table-stockifly mb-0" id="priceAlertsTable">
                 <thead>
                     <tr>
-                        <th>Guest</th>
+                        <th data-split="Guest|E-mail">Guest</th>
                         <th>Property</th>
                         <th>Price When Set</th>
                         <th>Target Price</th>

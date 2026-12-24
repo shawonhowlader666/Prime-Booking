@@ -44,7 +44,7 @@ class PromotionController extends Controller
                 ->orWhere('target_city', 'like', $term));
         }
 
-        $promotions = $query->paginate(per_page(20))->withQueryString();
+        $promotions = $query->paginate(per_page())->withQueryString();
 
         $stats = [
             'total'          => Promotion::count(),

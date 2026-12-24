@@ -6,7 +6,7 @@
 <div class="page-content-area" style="padding-top:16px;">
     <div class="d-flex flex-wrap gap-2 mb-3">@foreach(['pending' => "Waiting ({$pending})", 'approved' => 'Approved', 'rejected' => 'Rejected', 'cancelled' => 'Cancelled', 'all' => 'All'] as $k => $l)<a href="{{ route('admin.staff-leave.index', ['status' => $k]) }}" class="{{ $status === $k ? 'btn-add-primary' : 'btn-tbl-copy' }}">{{ $l }}</a>@endforeach</div>
     <div class="data-table-card p-0 mb-3"><div class="table-responsive"><table class="table table-stockifly mb-0 align-middle">
-        <thead><tr><th>Staff</th><th>Kind</th><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th><th style="text-align:right;">Decision</th></tr></thead>
+        <thead><tr><th data-split="Staff|Department">Staff</th><th data-split="Kind|Pay">Kind</th><th>Dates</th><th>Days</th><th>Reason</th><th data-split="Status|Answer">Status</th><th style="text-align:right;">Action</th></tr></thead>
         <tbody>@forelse($requests as $r)
             <tr>
                 <td><a href="{{ route('admin.staff.show', $r->staff_member_id) }}"><strong>{{ $r->member->name }}</strong></a><div class="st-muted">{{ $r->member->department?->name }}</div></td>

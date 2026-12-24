@@ -11,8 +11,15 @@ class DealController extends Controller
 {
     public function index()
     {
-        $deals = Deal::ordered()->paginate(per_page(15))->withQueryString();
-        return view('admin.deals.index', compact('deals'));
+        $deals = panel_search(Deal::query(), ['title', 'subtitle'])->ordered()->paginate(per_page())->withQueryString();
+        $stats = [
+            'total'  => Deal::count(),
+            'active' => Deal::where('is_active', true)->count(),
+            'hotel'  => Deal::where('type', 'hotel')->count(),
+            'other'  => Deal::whereIn('type', ['flight', 'package'])->count(),
+        ];
+
+        return view('admin.deals.index', compact('deals', 'stats'));
     }
 
     public function create()

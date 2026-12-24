@@ -8,7 +8,7 @@
             <h1 class="page-title m-0 fw-bold fs-5 text-dark">
                 <i class="fa-solid fa-chart-line me-2 text-primary"></i> Financial Reports &amp; Analytics
             </h1>
-            <p class="text-muted mb-0 small mt-1">Review your properties' revenue performance, booking velocity, and occupancy metrics.</p>
+
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
             <form action="{{ route('vendor.reports') }}" method="GET" class="d-flex align-items-center gap-2 m-0" id="filterForm">
@@ -34,62 +34,12 @@
 </div>
 
 <div class="page-content-area">
-    {{-- KPI Cards --}}
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-lg-3">
-            <div class="card p-3 shadow-sm border-0 position-relative overflow-hidden" style="background:#fff; border-radius:4px; border-left:4px solid #10b981 !important;">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted small text-uppercase fw-semibold" style="letter-spacing:0.5px;">Gross Revenue ({{ $selectedYear }})</span>
-                    <div style="width:34px; height:34px; border-radius:4px; background:rgba(16,185,129,0.12); color:#10b981; display:flex; align-items:center; justify-content:center; font-size:15px;">
-                        <i class="fa-solid fa-bangladeshi-taka-sign"></i>
-                    </div>
-                </div>
-                <div class="fs-4 fw-bold text-dark">৳{{ number_format($grossRevenue ?? 0, 2) }}</div>
-                <small class="text-muted" style="font-size:11.5px;">Excludes cancelled bookings</small>
-            </div>
-        </div>
-
-        <div class="col-6 col-lg-3">
-            <div class="card p-3 shadow-sm border-0 position-relative overflow-hidden" style="background:#fff; border-radius:4px; border-left:4px solid #1890ff !important;">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted small text-uppercase fw-semibold" style="letter-spacing:0.5px;">Total Bookings</span>
-                    <div style="width:34px; height:34px; border-radius:4px; background:rgba(24,144,255,0.12); color:#1890ff; display:flex; align-items:center; justify-content:center; font-size:15px;">
-                        <i class="fa-solid fa-calendar-check"></i>
-                    </div>
-                </div>
-                <div class="fs-4 fw-bold text-dark">{{ number_format($totalBookings ?? 0) }}</div>
-                <small class="text-muted" style="font-size:11.5px;">Processed in {{ $selectedYear }}</small>
-            </div>
-        </div>
-
-        <div class="col-6 col-lg-3">
-            <div class="card p-3 shadow-sm border-0 position-relative overflow-hidden" style="background:#fff; border-radius:4px; border-left:4px solid #8b5cf6 !important;">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted small text-uppercase fw-semibold" style="letter-spacing:0.5px;">Avg Booking Value</span>
-                    <div style="width:34px; height:34px; border-radius:4px; background:rgba(139,92,246,0.12); color:#8b5cf6; display:flex; align-items:center; justify-content:center; font-size:15px;">
-                        <i class="fa-solid fa-calculator"></i>
-                    </div>
-                </div>
-                <div class="fs-4 fw-bold text-dark">৳{{ number_format($avgValue ?? 0, 2) }}</div>
-                <small class="text-muted" style="font-size:11.5px;">Per completed booking</small>
-            </div>
-        </div>
-
-        <div class="col-6 col-lg-3">
-            <div class="card p-3 shadow-sm border-0 position-relative overflow-hidden" style="background:#fff; border-radius:4px; border-left:4px solid #ef4444 !important;">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted small text-uppercase fw-semibold" style="letter-spacing:0.5px;">Cancellations</span>
-                    <div style="width:34px; height:34px; border-radius:4px; background:rgba(239,68,68,0.12); color:#ef4444; display:flex; align-items:center; justify-content:center; font-size:15px;">
-                        <i class="fa-solid fa-ban"></i>
-                    </div>
-                </div>
-                <div class="fs-4 fw-bold text-dark">{{ number_format($cancellations ?? 0) }}</div>
-                <small class="text-danger" style="font-size:11.5px;">
-                    {{ $totalBookings > 0 ? round(($cancellations / $totalBookings) * 100, 1) : 0 }}% cancellation rate
-                </small>
-            </div>
-        </div>
-    </div>
+    <x-trips.admin.stats :cards="[
+        ['Gross Revenue (' . $selectedYear . ')', '৳' . number_format($grossRevenue ?? 0, 2), 'fa-bangladeshi-taka-sign', '#10b981', 'Cancelled bookings left out'],
+        ['Total Bookings', number_format($totalBookings ?? 0), 'fa-calendar-check', '#1890ff', 'Made in ' . $selectedYear],
+        ['Average Booking Value', '৳' . number_format($avgValue ?? 0, 2), 'fa-calculator', '#8b5cf6', 'Per booking'],
+        ['Cancellations', number_format($cancellations ?? 0), 'fa-ban', '#ef4444', ($totalBookings > 0 ? round($cancellations / $totalBookings * 100, 1) : 0) . '% of bookings'],
+    ]" />
 
     {{-- Main Chart & Top Properties Row --}}
     <div class="row g-3 mb-4">
@@ -165,10 +115,10 @@
             <table class="table table-hover align-middle mb-0" style="font-size:13px;">
                 <thead style="background:#f8fafc; color:#64748b; font-size:11.5px; text-transform:uppercase;">
                     <tr>
-                        <th class="ps-3 py-3">Booking Ref</th>
-                        <th>Guest Details</th>
-                        <th>Property &amp; Room</th>
-                        <th>Dates</th>
+                        <th data-split="Booking Ref|Booked On" class="ps-3 py-3">Booking Ref</th>
+                        <th data-split="Guest|Phone">Guest Details</th>
+                        <th data-split="Property|Room">Property &amp; Room</th>
+                        <th data-split="Check-in|Check-out|Nights">Dates</th>
                         <th>Amount</th>
                         <th>Status</th>
                         <th class="text-end pe-3">Action</th>
@@ -190,8 +140,8 @@
                             <small class="text-muted">{{ $b->room->name ?? 'Standard Room' }}</small>
                         </td>
                         <td>
-                            <div>{{ $b->check_in ? $b->check_in->format('d M') : '-' }} → {{ $b->check_out ? $b->check_out->format('d M Y') : '-' }}</div>
-                            <small class="text-muted">{{ $b->nights ?? ($b->check_in && $b->check_out ? $b->check_in->diffInDays($b->check_out) : 1) }} Night(s)</small>
+                            <div>{{ $b->check_in ? $b->check_in->format('d M Y') : '-' }} → {{ $b->check_out ? $b->check_out->format('d M Y') : '-' }}</div>
+                            <small class="text-muted">{{ $b->nights ?? ($b->check_in && $b->check_out ? $b->check_in->diffInDays($b->check_out) : 1) }}</small>
                         </td>
                         <td>
                             <span class="fw-bold text-dark">৳{{ number_format($b->total_price ?? $b->total_amount ?? 0) }}</span>

@@ -105,7 +105,7 @@
             <table class="table table-stockifly mb-0" id="subscriptionsTable">
                 <thead>
                     <tr>
-                        <th>Partner</th>
+                        <th data-split="Partner|E-mail|Phone">Partner</th>
                         <th>Plan</th>
                         <th>Fee</th>
                         <th>Billing</th>

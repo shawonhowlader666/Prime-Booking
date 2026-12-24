@@ -37,27 +37,12 @@
         </div>
     @endif
 
-    {{-- FILTER BAR --}}
-    <div class="page-filters-bar mb-4" style="border-radius:4px; border:1px solid #e2e8f0; background:#ffffff; padding:16px;">
-        <div class="row g-3 align-items-end">
-            <div class="col-12 col-md-9">
-                <label class="form-label" style="font-size:12px; font-weight:600; color:#1e293b; margin-bottom:5px;">Search Vendor Directory</label>
-                <input type="text" class="form-control" placeholder="Search by partner name, email address, phone, or hotel listing..." onkeyup="filterTableSearch('statementsTable', this.value)" style="height:36px; font-size:12.5px; border-radius:4px;">
-            </div>
-            <div class="col-12 col-md-3 d-flex gap-2 justify-content-end">
-                <a href="{{ route('admin.accounts.vendor-statements') }}" class="btn btn-light border fw-bold text-secondary px-3 w-100" style="height:36px; font-size:12.5px; border-radius:4px; display:inline-flex; align-items:center; justify-content:center; gap:6px; text-decoration:none;" title="Reset Filter">
-                    <i class="fa-solid fa-rotate-left"></i> <span>Reset List</span>
-                </a>
-            </div>
-        </div>
-    </div>
-
     {{-- Stockifly KPI Summary Cards Row --}}
     @php
-        $totalGrossSales = $vendors->sum(fn($v) => $v->finance_stats->gross_sales ?? 0);
-        $totalCommission = $vendors->sum(fn($v) => $v->finance_stats->commission_deducted ?? 0);
-        $totalAvailable  = $vendors->sum(fn($v) => $v->finance_stats->available_balance ?? 0);
-        $totalPaidOut    = $vendors->sum(fn($v) => $v->finance_stats->payouts_paid ?? 0);
+        $totalGrossSales = $everyone->sum(fn($v) => $v->finance_stats->gross_sales ?? 0);
+        $totalCommission = $everyone->sum(fn($v) => $v->finance_stats->commission_deducted ?? 0);
+        $totalAvailable  = $everyone->sum(fn($v) => $v->finance_stats->available_balance ?? 0);
+        $totalPaidOut    = $everyone->sum(fn($v) => $v->finance_stats->payouts_paid ?? 0);
     @endphp
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
@@ -103,7 +88,7 @@
             <table class="table table-stockifly mb-0" id="statementsTable">
                 <thead>
                     <tr>
-                        <th>Vendor</th>
+                        <th data-split="Vendor|E-mail|Phone">Vendor</th>
                         <th style="text-align:center;">Hotels</th>
                         <th style="text-align:center;">Bookings</th>
                         <th style="text-align:right;">Gross Sales</th>
@@ -180,16 +165,7 @@
             </table>
         </div>
 
-        @if($vendors->hasPages())
-        <div class="stockifly-table-footer">
-            <div class="footer-left">
-                Showing {{ $vendors->firstItem() }} to {{ $vendors->lastItem() }} of {{ $vendors->total() }} records
-            </div>
-            <div class="footer-right">
-                {{ $vendors->links() }}
-            </div>
-        </div>
-        @endif
+        {{ $vendors->links() }}
     </div>
 
 </div>

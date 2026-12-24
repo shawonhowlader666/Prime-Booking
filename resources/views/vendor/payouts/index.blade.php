@@ -34,40 +34,12 @@
         </div>
     @endif
 
-    {{-- Financial Overview Stats Cards --}}
-    <div class="row g-3 mb-4">
-        <div class="col-md-3">
-            <div class="card p-3 bg-white" style="border: 1px solid #e2e8f0; border-radius: 4px; border-left: 4px solid #1890ff !important;">
-                <small class="text-secondary fw-bold text-uppercase" style="font-size: 11px;">Total Bookings Revenue</small>
-                <h4 class="fw-bold text-dark mb-0 mt-1" style="font-size: 20px;">{{ CurrencyService::format($totalRevenue) }}</h4>
-                <small class="text-muted" style="font-size: 11px;">Gross revenue</small>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card p-3 bg-white" style="border: 1px solid #e2e8f0; border-radius: 4px; border-left: 4px solid #ff4d4f !important;">
-                <small class="text-secondary fw-bold text-uppercase" style="font-size: 11px;">Platform Commission (10%)</small>
-                <h4 class="fw-bold text-danger mb-0 mt-1" style="font-size: 20px;">-{{ CurrencyService::format($platformCommission) }}</h4>
-                <small class="text-muted" style="font-size: 11px;">Platform fee</small>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card p-3 bg-white" style="border: 1px solid #e2e8f0; border-radius: 4px; border-left: 4px solid #13c2c2 !important;">
-                <small class="text-secondary fw-bold text-uppercase" style="font-size: 11px;">Total Paid Out</small>
-                <h4 class="fw-bold text-dark mb-0 mt-1" style="font-size: 20px;">{{ CurrencyService::format($totalPaidOut) }}</h4>
-                <small class="text-muted" style="font-size: 11px;">Transferred to you</small>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card p-3 text-white" style="background: linear-gradient(135deg, #52c41a 0%, #389e0d 100%); border-radius: 4px; border: none;">
-                <small class="text-white-50 fw-bold text-uppercase" style="font-size: 11px;">Available for Payout</small>
-                <h4 class="fw-bold text-white mb-0 mt-1" style="font-size: 20px;">{{ CurrencyService::format($availableBalance) }}</h4>
-                <small class="text-white-50" style="font-size: 11px;">Ready to withdraw</small>
-            </div>
-        </div>
-    </div>
+    <x-trips.admin.stats :cards="[
+        ['Total Bookings Revenue', CurrencyService::format($totalRevenue), 'fa-chart-line', '#1890ff', 'Gross revenue'],
+        ['Platform Commission', '-' . CurrencyService::format($platformCommission), 'fa-percent', '#ea5455', 'Platform fee'],
+        ['Total Paid Out', CurrencyService::format($totalPaidOut), 'fa-money-bill-transfer', '#00a3b8', 'Transferred to you'],
+        ['Available for Payout', CurrencyService::format($availableBalance), 'fa-wallet', '#28c76f', 'Ready to withdraw'],
+    ]" />
 
     {{-- Payout History Table --}}
     <div class="card p-0 bg-white" style="border: 1px solid #e2e8f0; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">

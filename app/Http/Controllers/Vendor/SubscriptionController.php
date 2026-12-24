@@ -69,7 +69,13 @@ class SubscriptionController extends Controller
             ->latest()
             ->first();
 
-        return view('vendor.plans', compact('company', 'plans', 'currentSubscription'));
+        $requested = VendorSubscription::where('vendor_id', $vendorId)->where('status', 'pending')->latest()->first();
+
+        // The rate that bookings are really charged with: the hotels' own rate, or the platform's.
+        $rates = \App\Models\Property::where('vendor_id', $vendorId)->whereNotNull('commission_rate')->pluck('commission_rate');
+        $commissionRate = round((float) ($rates->isNotEmpty() ? $rates->avg() : \App\Services\AccountingService::defaultCommissionRate()), 1);
+
+        return view('vendor.plans', compact('company', 'plans', 'currentSubscription', 'requested', 'commissionRate'));
     }
 
     public function selectPlan(Request $request)

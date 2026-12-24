@@ -94,7 +94,7 @@
                 <thead>
                     <tr>
                         <th style="width:70px;">Preview</th>
-                        <th>Slide Title &amp; Details</th>
+                        <th data-split="Slide Title|Slide ID">Slide Title &amp; Details</th>
                         <th>Offer Badge Text</th>
                         <th>Sort Order</th>
                         <th>Status</th>
@@ -109,7 +109,7 @@
                         </td>
                         <td>
                             <strong style="font-size:13.5px; color:#0f172a; display:block;">{{ $s->title }}</strong>
-                            <span style="font-size:11px; color:#64748b;">Slide ID #{{ $s->id }}</span>
+                            <span style="font-size:11px; color:#64748b;">#{{ $s->id }}</span>
                         </td>
                         <td>
                             @if($s->badge_text)

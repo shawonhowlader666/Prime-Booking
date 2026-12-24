@@ -38,7 +38,7 @@
             <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
                 <thead class="bg-light text-uppercase text-secondary fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">
                     <tr>
-                        <th class="ps-3 py-2.5">Package Title</th>
+                        <th data-split="Package|Slug" class="ps-3 py-2.5">Package Title</th>
                         <th class="py-2.5">Destination</th>
                         <th class="py-2.5">Duration</th>
                         <th class="py-2.5">Price / Person</th>
@@ -100,11 +100,7 @@
             </table>
         </div>
 
-        @if($packages->hasPages())
-        <div class="p-3 border-top d-flex justify-content-center">
-            {{ $packages->links() }}
-        </div>
-        @endif
+        {{ $packages->links() }}
     </div>
 </div>
 @endsection

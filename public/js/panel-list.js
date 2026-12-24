@@ -1,20 +1,22 @@
 /**
- * Admin > Trip Board: the table of SaaS Management (GlobalTableWrapper) for Blade tables.
+ * Admin and Vendor panels: the table of SaaS Management (GlobalTableWrapper) for Blade tables.
  *
  *   1. SL column, sort on a header click, columns shown / hidden / reordered from the gear (kept in this browser)
- *   2. one 3-dot menu per row, holding the links and forms the page put in ".tba-row-acts"
- *   3. row ticks on the lists ([data-tba-list]), used by the bulk bar and by the exports
- *   4. Excel, PDF and Print: the ticked rows, else every row of the filter, not only the page on screen
+ *   2. one 3-dot menu per row, holding the links and forms in ".tba-row-acts"
+ *   3. row ticks on the main list ([data-tba-list]), used by the bulk bar and by the exports
+ *   4. a list without server pages ([data-local]) gets its search and its pages here
+ *   5. Excel, PDF and Print: the ticked rows, else every row of the filter, not only the page on screen
  *
- * Headers: data-k = the column's name, the same in every language.
- * Cells: data-sort = value to sort by, data-x = text to export. Headers: data-num = money | int, data-sum = add up
+ * Pages are either written in these parts (Trip Board: ".tba") or prepared by panel-adapt.js (".tba-root").
+ * Headers: data-k = the column's name, the same in every language, data-num = money | int, data-sum = add up
  * in the exports, data-skip = not in the exports, class no-sort.
+ * Cells: data-sort = value to sort by, data-x = text to export.
  * Loaded with "defer", so it runs before pb-table-standard.js, which then styles the finished table.
  */
 (function () {
     'use strict';
 
-    const root = document.querySelector('.tba');
+    const root = document.querySelector('.tba, .tba-root');
     if (!root) return;
     document.body.classList.add('pb-no-export');
 
@@ -40,7 +42,8 @@
 
     /* ── Column choice ───────────────────────────────────────────────── */
 
-    const prefKey = (id) => 'tba-cols:' + (id || location.pathname);
+    // Tables without an id of their own are numbered per page, so the page is part of their key.
+    const prefKey = (id) => 'tba-cols:' + (!id || /^tbaList\d+$/.test(id) ? location.pathname.replace(/\/\d+(?=\/|$)/g, '/n') + '#' + (id || '') : id);
     function readPref(id) {
         try { const p = JSON.parse(localStorage.getItem(prefKey(id)) || '{}') || {}; return { order: Array.isArray(p.order) ? p.order : [], hidden: Array.isArray(p.hidden) ? p.hidden : [] }; } catch (_) { return { order: [], hidden: [] }; }
     }
@@ -52,8 +55,14 @@
 
     function enhance(table) {
         const headRow = table.tHead.rows[0];
-        const ths = nameCells(table);
+        const named = nameCells(table);
+        const ownTick = named.find((th) => th.dataset.k === 'tick');
+        const ths = named.filter((th) => th !== ownTick);
         const rows = dataRows(table);
+        rows.forEach((tr, i) => { tr.dataset.n = i; });
+        // A full-width row below a row (an edit form) goes where that row goes.
+        const below = new Map();
+        [...table.tBodies].forEach((b) => { let last = null; [...b.rows].forEach((r) => { if (rows.includes(r)) last = r; else if (last) below.set(last, [...(below.get(last) || []), r]); }); });
         const isList = table.hasAttribute('data-tba-list');
         const first = parseInt(table.dataset.first, 10) || 1;
         const byKey = Object.fromEntries(ths.map((th) => [th.dataset.k, th]));
@@ -71,7 +80,11 @@
         };
         const sl = make('th', 'tba-sl no-sort'); sl.textContent = 'SL';
         lead('sl', sl, (tr, i) => { const c = make('td', 'tba-sl'); c.textContent = first + i; return c; });
-        if (isList && rows.length) {
+        if (ownTick) {
+            headRow.prepend(ownTick);
+            rows.forEach((tr) => tr.prepend(cell(tr, 'tick')));
+            fixed.unshift('tick');
+        } else if (isList && rows.length) {
             const all = make('th', 'tba-tk th-checkbox no-sort', '<input type="checkbox" data-tba-all aria-label="Tick all rows on this page">');
             const bulk = document.getElementById('tbaBulk') ? ' form="tbaBulk"' : '';
             lead('tick', all, (tr) => make('td', 'tba-tk td-checkbox', '<input class="tba-tick" type="checkbox" name="ids[]" value="' + esc(tr.dataset.id) + '"' + bulk + ' aria-label="Tick this row">'));
@@ -98,7 +111,9 @@
         }
 
         /* Sort the rows on screen */
-        const renumber = () => dataRows(table).forEach((tr, i) => { cell(tr, 'sl').textContent = first + i; });
+        const local = 'local' in table.dataset ? localPages(table, isList, below) : null;
+        const renumber = () => { if (local) local.draw(); else dataRows(table).forEach((tr, i) => { cell(tr, 'sl').textContent = first + i; }); };
+        if (local) local.draw();
         ths.forEach((th) => {
             const skip = isAction(th) || th.classList.contains('no-sort');
             th.classList.add('no-sort'); // pb-table-standard sorts by position, which moves here
@@ -118,7 +133,7 @@
                     const c = numeric ? (a.v === '' ? -Infinity : a.v) - (b.v === '' ? -Infinity : b.v) : String(a.v).localeCompare(String(b.v), undefined, { numeric: true, sensitivity: 'base' });
                     return (c || 0) * (dir === 'asc' ? 1 : -1);
                 });
-                list.forEach((x) => x.tr.parentNode.append(x.tr));
+                list.forEach((x) => x.tr.parentNode.append(x.tr, ...(below.get(x.tr) || [])));
                 renumber();
             };
             th.addEventListener('click', go);
@@ -143,10 +158,57 @@
         gear.querySelector('button').addEventListener('click', (e) => { e.stopPropagation(); columnMenu(gear, { keys, byKey, pref, apply, id: table.id }); });
     }
 
+    /**
+     * Search and pages of a list that came whole from the server. Rows outside the page get "tba-off", rows the
+     * search does not match "tba-out": exports leave out only the second kind.
+     */
+    const locals = {};
+    function localPages(table, isList, below) {
+        const state = { q: '', page: 1 };
+        const sizes = [12, 20, 50, 100, 200];
+        const box = table.closest('.table-responsive') || table;
+        const all = dataRows(table);
+        const wanted = isList ? all.length > 5 : all.length > sizes[0];
+        let bar = null;
+        let none = null;
+        const size = () => { let n = 0; try { n = +localStorage.getItem('tba-rows'); } catch (_) { /* storage blocked */ } return sizes.includes(n) ? n : sizes[0]; };
+        const draw = () => {
+            const words = latin(state.q.toLowerCase()).split(/\s+/).filter(Boolean);
+            const rows = dataRows(table).filter((tr) => {
+                const hay = words.length ? latin(tr.textContent.toLowerCase()) : '';
+                const hit = words.every((w) => hay.includes(w));
+                tr.classList.toggle('tba-out', !hit);
+                return hit;
+            });
+            const per = wanted ? size() : rows.length || 1;
+            const last = Math.max(1, Math.ceil(rows.length / per));
+            state.page = Math.min(state.page, last);
+            const from = (state.page - 1) * per;
+            dataRows(table).forEach((tr) => tr.classList.add('tba-off'));
+            rows.forEach((tr, i) => { tr.classList.toggle('tba-off', i < from || i >= from + per); cell(tr, 'sl').textContent = i + 1; });
+            below.forEach((extra, tr) => extra.forEach((r) => r.classList.toggle('tba-off', tr.classList.contains('tba-off'))));
+            if (all.length && !rows.length && !none) { none = make('tr', 'pb-nomatch', '<td colspan="' + table.tHead.rows[0].cells.length + '">No matching records</td>'); table.tBodies[0].append(none); }
+            if (rows.length && none) { none.remove(); none = null; }
+            if (!wanted) return;
+            if (!bar) { bar = make('div', 'tba-pager is-local'); box.after(bar); }
+            const near = [...new Set([1, state.page - 1, state.page, state.page + 1, last])].filter((n) => n >= 1 && n <= last);
+            const step = (to, way, name) => (to < 1 || to > last ? '<span class="off"><i class="fa-solid fa-chevron-' + way + '"></i></span>' : '<a href="#" data-go="' + to + '" aria-label="' + name + '"><i class="fa-solid fa-chevron-' + way + '"></i></a>');
+            bar.innerHTML = '<span class="tba-range">' + (rows.length ? (from + 1) + '–' + Math.min(from + per, rows.length) + ' of ' + rows.length.toLocaleString('en-US') : '0 of 0') + '</span>'
+                + '<select class="form-select" data-pb-enhanced="1" aria-label="Rows per page">' + sizes.map((n) => '<option value="' + n + '"' + (n === per ? ' selected' : '') + '>' + n + ' / page</option>').join('') + '</select>'
+                + '<nav aria-label="Pages">' + step(state.page - 1, 'left', 'Previous page')
+                + near.map((n, i) => (i && n - near[i - 1] > 1 ? '<span class="off">•••</span>' : '') + (n === state.page ? '<span class="on" aria-current="page">' + n + '</span>' : '<a href="#" data-go="' + n + '" aria-label="Page ' + n + '">' + n + '</a>')).join('')
+                + step(state.page + 1, 'right', 'Next page') + '</nav>';
+            bar.querySelector('select').addEventListener('change', (e) => { try { localStorage.setItem('tba-rows', e.target.value); } catch (_) { /* storage blocked */ } state.page = 1; draw(); countTicks(); });
+            bar.querySelectorAll('[data-go]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); state.page = +a.dataset.go; draw(); countTicks(); box.scrollTop = 0; }));
+        };
+        return (locals[table.id] = { draw, find(q) { state.q = q; state.page = 1; draw(); countTicks(); } });
+    }
+    root.addEventListener('input', (e) => { if (e.target.dataset?.tbaFind) locals[e.target.dataset.tbaFind]?.find(e.target.value.trim()); });
+
     const cell = (tr, key) => [...tr.cells].find((c) => c.dataset.k === key);
     function sortValue(td) {
         const v = td?.dataset.sort ?? text(td);
-        const n = latin(v).replace(/[৳,%\s]/g, '');
+        const n = latin(v).replace(/[৳,%\s]|BDT/g, '');
         return v === '' || v === '-' ? '' : (/^-?\d+(\.\d+)?$/.test(n) ? parseFloat(n) : v);
     }
 
@@ -196,6 +258,7 @@
         const pop = make('div', 'tba-menu');
         acts.hidden = false;
         pop.append(acts);
+        pop.addEventListener('click', (e) => { if (e.target.closest('a, button[type=button]') && !e.target.closest('.tba-actf')) setTimeout(() => { if (open?.el === pop) closePop(); }); });
         showPop(btn, pop, () => { acts.hidden = true; home.append(acts); });
     }
 
@@ -254,26 +317,27 @@
 
     /* ── Ticks and the bulk bar ──────────────────────────────────────── */
 
-    const visible = (el) => !el.closest('[hidden]');
+    const visible = (el) => !el.closest('[hidden], .tba-off');
     const ticks = () => [...root.querySelectorAll('.tba-tick')].filter(visible);
     let selBar = null;
     function countTicks() {
         const all = ticks();
-        const on = all.filter((t) => t.checked);
+        const here = all.filter((t) => t.checked);
+        const on = [...root.querySelectorAll('.tba-tick:checked')].filter((t) => !t.closest('[hidden], .tba-out'));
         all.forEach((t) => t.closest('tr')?.classList.toggle('is-ticked', t.checked));
-        root.querySelectorAll('[data-tba-all]').forEach((a) => { a.checked = on.length > 0 && on.length === all.length; a.indeterminate = on.length > 0 && on.length < all.length; });
+        root.querySelectorAll('[data-tba-all]').forEach((a) => { a.checked = here.length > 0 && here.length === all.length; a.indeterminate = here.length > 0 && here.length < all.length; });
         root.querySelectorAll('[data-tba-count]').forEach((c) => { c.textContent = on.length; });
         root.querySelectorAll('[data-tba-apply]').forEach((b) => { b.disabled = on.length === 0; });
         document.querySelectorAll('.tba-xs').forEach((g) => { if (!g.dataset.for) g.dataset.ticked = on.length || ''; });
         if (!selBar) {
             selBar = make('div', 'tba-selbar', '<b></b><span>Excel, PDF and Print use only these rows.</span><button type="button">Clear</button>');
             selBar.setAttribute('role', 'status');
-            selBar.querySelector('button').addEventListener('click', () => { ticks().forEach((t) => { t.checked = false; }); countTicks(); });
+            selBar.querySelector('button').addEventListener('click', () => { root.querySelectorAll('.tba-tick:checked').forEach((t) => { t.checked = false; t.dispatchEvent(new Event('change', { bubbles: true })); }); countTicks(); });
         }
         if (on.length) {
             selBar.querySelector('b').textContent = on.length + (on.length === 1 ? ' row ticked' : ' rows ticked');
             const list = shownList();
-            const box = list?.closest('.tba-card') || list;
+            const box = list?.closest('.tba-card, .tba-box') || list?.closest('.table-responsive') || list;
             if (box && selBar.nextElementSibling !== box) box.before(selBar);
         } else selBar.remove();
     }
@@ -304,7 +368,9 @@
     async function readPage(url) {
         const answer = await fetch(url, { headers: { Accept: 'text/html' }, credentials: 'same-origin' });
         if (!answer.ok) throw new Error('The list could not be read (' + answer.status + ').');
-        return new DOMParser().parseFromString(await answer.text(), 'text/html');
+        const doc = new DOMParser().parseFromString(await answer.text(), 'text/html');
+        window.PanelAdapt?.page(doc);
+        return doc;
     }
     /** Where an export reads its words: the page, or in Bangla mode the page as the server wrote it, so a file is never half translated. */
     let paper = document;
@@ -321,13 +387,18 @@
             if (list.tagName === 'TABLE') nameCells(list);
         }
         const isTable = list.tagName === 'TABLE';
-        const chosen = forId ? [] : ticks().filter((t) => t.checked).map((t) => t.value);
+        // Ticked rows: by their id, or by their place when the page gives them none.
+        const picked = forId ? [] : [...root.querySelectorAll('.tba-tick:checked')].filter((t) => !t.closest('[hidden], .tba-out'));
+        const byPlace = isTable && picked.length > 0;
+        const chosen = byPlace ? picked.map((t) => t.closest('tr').dataset.n) : picked.map((t) => t.value);
         const total = parseInt(list.dataset.total, 10) || 0;
         let head = isTable ? [...list.tHead.rows[0].cells] : null;
         let rows = isTable ? dataRows(list) : [];
+        if (isTable && list === live) rows = rows.filter((tr) => !tr.classList.contains('tba-out'));
+        if (isTable && list !== live) { const out = new Set([...live.querySelectorAll('tr.tba-out')].map((tr) => tr.dataset.n)); rows.forEach((tr, i) => { tr.dataset.n = i; }); rows = rows.filter((tr) => !out.has(tr.dataset.n)); }
         let id = list.id;
 
-        if (!isTable || (!forId && !chosen.length && total > rows.length)) {
+        if (!isTable || (!forId && !chosen.length && !('local' in live.dataset) && total > rows.length)) {
             const page = list.dataset.page || 'page';
             const pages = chosen.length && !isTable ? null : Math.ceil(Math.min(total, MAX_ROWS) / PER_FETCH);
             const here = parseInt(new URL(location.href).searchParams.get(page), 10) || 1;
@@ -347,7 +418,7 @@
                 rows.push(...dataRows(table));
             }
         }
-        if (chosen.length) rows = rows.filter((tr) => chosen.includes(tr.dataset.id));
+        if (chosen.length) rows = rows.filter((tr) => chosen.includes(byPlace ? tr.dataset.n : tr.dataset.id));
 
         const pref = readPref(id);
         const byKey = Object.fromEntries(head.map((th) => [th.dataset.k, th]));
@@ -360,13 +431,13 @@
         return { cols, rows: body, title: list.dataset.title || pageTitle(), facts: forId ? [] : facts(chosen.length) };
     }
 
-    const numberOf = (v) => { const n = String(v).replace(/[৳,\s]/g, ''); return /^-?\d+(\.\d+)?$/.test(n) ? parseFloat(n) : null; };
+    const numberOf = (v) => { const n = latin(v).replace(/[৳,\s]|BDT/g, ''); return /^-?\d+(\.\d+)?$/.test(n) ? parseFloat(n) : null; };
     const money = (n) => '৳' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const sumOf = (data, i) => Math.round(data.rows.reduce((t, r) => t + (numberOf(r[i]) || 0), 0) * 100) / 100;
 
     function pageTitle() {
-        const t = paper.querySelector('.tba-top .page-title')?.cloneNode(true);
-        t?.querySelectorAll('.tba-total').forEach((x) => x.remove());
+        const t = paper.querySelector('.tba-top .page-title, .page-header-card :is(.page-title, h1, h2)')?.cloneNode(true);
+        t?.querySelectorAll('.tba-total, .badge').forEach((x) => x.remove());
         const tab = shownList()?.closest('[role=tabpanel]');
         return (tab ? text(paper.getElementById(tab.getAttribute('aria-labelledby'))).replace(/\s*\(\d[\d,]*\)$/, '') : text(t)) || document.title;
     }
@@ -379,7 +450,8 @@
         const period = paper.querySelector('.tba-presets a.on');
         const [from, to] = ['from', 'to'].map((n) => new URL(location.href).searchParams.get(n));
         if (from || to) out.push(['Departure', (from || 'Start') + ' to ' + (to || 'now')]); else if (period) out.push(['Departure', text(period)]);
-        const search = new URL(location.href).searchParams.get('search');
+        const live = shownList();
+        const search = new URL(location.href).searchParams.get('search') || (live && document.querySelector('[data-tba-find="' + live.id + '"]')?.value);
         if (search) out.push(['Search', search]);
         if (ticked) out.push(['Rows', 'Only the ticked ones']);
         return out;
@@ -635,7 +707,7 @@
 
     root.querySelectorAll('table.tba-table').forEach((t) => {
         if (!t.tHead) return;
-        try { if (t.closest('.pb-std-off')) nameCells(t); else enhance(t); } catch (err) { console.error('trip-admin', err); }
+        try { if (t.closest('.pb-std-off')) nameCells(t); else enhance(t); } catch (err) { console.error('panel-list', err); }
     });
     // Reports and reviews: ticks of the tab that was left do not count.
     document.querySelectorAll('[data-pane]').forEach((t) => t.addEventListener('click', () => setTimeout(countTicks)));

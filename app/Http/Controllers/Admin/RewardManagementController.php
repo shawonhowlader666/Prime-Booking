@@ -16,13 +16,13 @@ class RewardManagementController extends Controller
     public function index(Request $request, RewardPointService $rewardService)
     {
         $status = $request->input('status', 'all');
-        $query = RewardPayoutRequest::with('user')->latest();
+        $query = panel_search(RewardPayoutRequest::with('user'), ['account_number', 'account_name', 'user.name', 'user.email', 'user.phone'])->latest();
 
         if ($status !== 'all') {
             $query->where('status', $status);
         }
 
-        $payouts = $query->paginate(per_page(15))->withQueryString();
+        $payouts = $query->paginate(per_page())->withQueryString();
 
         $stats = [
             'total_points_in_circulation' => (int) UserReward::sum('points_balance'),
@@ -62,7 +62,7 @@ class RewardManagementController extends Controller
             ->selectRaw('COALESCE(user_rewards.total_redeemed_points, 0) as total_redeemed_points')
             ->selectRaw('COALESCE(pending_lots.pending_points, 0) as pending_points')
             ->orderByDesc('points_balance')->orderByDesc('pending_points')->orderBy('users.id')
-            ->paginate(per_page(15), ['*'], 'members_page')
+            ->paginate(per_page(), ['*'], 'members_page')
             ->withQueryString();
 
         return view('admin.rewards.index', compact('payouts', 'stats', 'status', 'members', 'memberSearch'));

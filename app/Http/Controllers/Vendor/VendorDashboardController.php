@@ -96,11 +96,12 @@ class VendorDashboardController extends Controller
             $query->where(fn($q) => $q
                 ->where('guest_name',  'like', "%{$search}%")
                 ->orWhere('guest_email', 'like', "%{$search}%")
+                ->orWhere('guest_phone', 'like', "%{$search}%")
                 ->orWhere('booking_reference', 'like', "%{$search}%")
             );
         }
 
-        $bookings = $query->latest()->paginate(20)->withQueryString();
+        $bookings = $query->latest()->paginate(per_page())->withQueryString();
 
         return view('vendor.bookings', compact('bookings'));
     }

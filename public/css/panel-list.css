@@ -326,3 +326,11 @@ table.tba-auto.pb-std-table > thead > tr > th { text-transform:none !important; 
 /* Half steps of the spacing scale the pages ask for */
 .tba-root .p-2\.5 { padding:10px !important; } .tba-root .p-3\.5 { padding:16px 18px !important; } .tba-root .px-2\.5 { padding-left:10px !important; padding-right:10px !important; } .tba-root .py-2\.5 { padding-top:10px !important; padding-bottom:10px !important; } .tba-root .mb-2\.5 { margin-bottom:10px !important; } .tba-root .gap-2\.5 { gap:10px !important; } .tba-root .me-1\.5 { margin-right:6px !important; }
 .tba-root .tba-box.lf-card > h2 { margin:0; padding:9px 14px; border-bottom:0; }
+
+/* .tba-one: every cell on one line, columns only as wide as their text; the last data column takes the rest */
+table.tba-one.pb-std-table > :is(thead, tbody) > tr > :is(th, td):not([colspan]) { width:1% !important; min-width:0 !important; padding-left:12px !important; padding-right:12px !important; white-space:nowrap !important; }
+table.tba-one.pb-std-table > :is(thead, tbody) > tr > :is(th, td):nth-last-child(2):not([colspan]) { width:auto !important; }
+table.tba-one.pb-std-table > tbody > tr > td:not([colspan], .tba-ax) { max-width:190px; overflow:hidden; text-overflow:ellipsis; }
+table.tba-one.pb-std-table > tbody > tr > td:not([colspan], .tba-ax) > * { display:inline !important; white-space:nowrap !important; }
+/* The whole text of a cut cell, shown while the mouse or the keyboard is on it */
+.tba-hint { position:fixed; z-index:1090; max-width:min(360px,calc(100vw - 16px)); padding:7px 11px; border-radius:6px; background:#0f172a; color:#fff; font-size:12.5px; line-height:1.5; overflow-wrap:anywhere; box-shadow:0 8px 24px rgba(15,23,42,.24); pointer-events:none; }

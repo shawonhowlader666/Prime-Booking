@@ -133,7 +133,7 @@ return [
         'label' => 'Users & Vendors', 'icon' => 'fa-users-gear', 'section' => 'users',
         'items' => [
             'users'   => ['label' => 'User Directory', 'entry' => 'admin.users.index', 'routes' => ['admin.users.*'], 'abilities' => $crud],
-            'tenants' => ['label' => 'Vendor Tenants', 'entry' => 'admin.tenants.index', 'routes' => ['admin.tenants.*'], 'abilities' => $crud],
+            'tenants' => ['label' => 'Vendor Tenants', 'entry' => 'admin.tenants.index', 'routes' => ['admin.tenants.*'], 'abilities' => $crud, 'rules' => ['admin.tenants.restore' => 'delete']],
             'subscriptions' => [
                 'label' => 'Partner Plan Requests', 'entry' => 'admin.subscriptions.index', 'routes' => ['admin.subscriptions.*'],
                 'abilities' => ['view' => 'View', 'approve' => 'Approve / reject'],

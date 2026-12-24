@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Exceptions\PmsRefused;
 use App\Exceptions\PmsUnreachable;
+use App\Http\Controllers\Admin\Concerns\ChangesPmsHotels;
 use App\Http\Controllers\Controller;
-use App\Models\ActivityLog;
 use App\Models\PmsBooking;
 use App\Models\PmsDocument;
 use App\Models\PmsHotel;
@@ -16,7 +16,6 @@ use App\Models\Property;
 use App\Services\Pms\BookingSync;
 use App\Services\Pms\HotelAccounts;
 use App\Services\Pms\PmsClient;
-use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -27,6 +26,8 @@ use Illuminate\Validation\Rule;
 /** Super admin: open and control hotels' accounts in Prime PMS. */
 class PmsHotelController extends Controller
 {
+    use ChangesPmsHotels;
+
     private const MESSAGES = [
         'domain.regex'  => 'Write the web address like hotelname.com, without spaces.',
         'domain.unique' => 'Another hotel already uses this web address.',
@@ -43,7 +44,10 @@ class PmsHotelController extends Controller
         $locked = $request->query('state') === 'locked';
         $state  = in_array($request->query('state'), [PmsHotel::DRAFT, PmsHotel::OPEN, PmsHotel::CLOSED], true) ? $request->query('state') : null;
 
+        $deleted = $request->query('state') === 'deleted';
+
         $hotels = PmsHotel::with('property:id,name', 'documents')
+            ->when($deleted, fn ($q) => $q->onlyTrashed())
             ->withCount(['bookings as unsent_count' => fn ($q) => $q->whereIn('state', [PmsBooking::DUE, PmsBooking::REFUSED])])
             ->when($state, fn ($q) => $q->where('state', $state))
             ->when($ending, fn ($q) => $q->open()->where('expires_on', '<=', site_today(7)))
@@ -58,6 +62,7 @@ class PmsHotelController extends Controller
             'state'      => $state,
             'ending'     => $ending,
             'locked'     => $locked,
+            'deleted'    => $deleted,
             'configured' => $this->client->isConfigured(),
             'totals'     => [
                 'open'    => PmsHotel::open()->count(),
@@ -187,6 +192,31 @@ class PmsHotelController extends Controller
         });
     }
 
+    /** Out of the lists and locked in the PMS. Nothing is erased, so it can be put back. */
+    public function destroy(Request $request, PmsHotel $hotel): RedirectResponse
+    {
+        $request->validate(['code' => ['required', Rule::in([$hotel->code])]], ['code.*' => "Write {$hotel->code} to delete this account."]);
+
+        return $this->attempt($hotel, function () use ($hotel) {
+            if ($hotel->state === PmsHotel::OPEN) {
+                $this->accounts->close($hotel);
+            }
+            $hotel->delete();
+            $this->log('pms_hotel_deleted', $hotel, "PMS account {$hotel->code} of {$hotel->name} deleted");
+
+            return "{$hotel->name} is deleted. You find it under Deleted and can put it back.";
+        }, to: route('admin.pms.index'));
+    }
+
+    public function restore(int $id): RedirectResponse
+    {
+        $hotel = PmsHotel::onlyTrashed()->findOrFail($id);
+        $hotel->restore();
+        $this->log('pms_hotel_restored', $hotel, "PMS account {$hotel->code} of {$hotel->name} put back");
+
+        return redirect()->route('admin.pms.show', $hotel)->with('success', $hotel->state === PmsHotel::CLOSED ? 'The account is back. Press "Open again" to let its staff work.' : 'The account is back.');
+    }
+
     public function payment(Request $request, PmsHotel $hotel): RedirectResponse
     {
         abort_unless($hotel->state === PmsHotel::OPEN, 404);
@@ -229,7 +259,7 @@ class PmsHotelController extends Controller
             $this->log('pms_password_link', $hotel, "New owner password link made for {$hotel->code}");
 
             return "A new link was sent to {$hotel->owner_email}.";
-        });
+        }, to: route('admin.pms.show', $hotel));
     }
 
     /** Opens the hotel's PMS in this browser. The PMS records who came in and why. */
@@ -320,20 +350,6 @@ class PmsHotelController extends Controller
 
             return "The account is open. The password link was sent to {$hotel->owner_email}.";
         }, back: false);
-    }
-
-    /** Run a change that needs the PMS and show its answer. */
-    private function attempt(PmsHotel $hotel, Closure $change, bool $back = true): RedirectResponse
-    {
-        try {
-            $message = $change();
-        } catch (PmsRefused | PmsUnreachable $e) {
-            $to = $back || $hotel->state === PmsHotel::DRAFT ? redirect()->route('admin.pms.show', $hotel) : back()->withInput();
-
-            return $to->with('error', $e->getMessage());
-        }
-
-        return redirect()->route('admin.pms.show', $hotel)->with('success', $message);
     }
 
     private function storeDocument(PmsHotel $hotel, string $type, UploadedFile $file, array $data, Request $request): void
@@ -435,25 +451,12 @@ class PmsHotelController extends Controller
 
     private function freeProperties()
     {
-        return Property::whereNotIn('id', PmsHotel::whereNotNull('property_id')->select('property_id'));
+        return Property::whereNotIn('id', PmsHotel::withTrashed()->whereNotNull('property_id')->select('property_id'));
     }
 
     /** @return list<string> */
     private function suggestedModules(int $stars): array
     {
         return collect(config('pms.modules_by_stars'))->filter(fn ($m, int $from) => $from <= $stars)->last();
-    }
-
-    private function log(string $action, PmsHotel $hotel, string $description): void
-    {
-        ActivityLog::create([
-            'user_id'     => auth()->id(),
-            'user_name'   => auth()->user()?->name,
-            'action'      => $action,
-            'model_type'  => 'PmsHotel',
-            'model_id'    => $hotel->id,
-            'description' => mb_substr($description, 0, 250),
-            'ip_address'  => request()->ip(),
-        ]);
     }
 }

@@ -8,6 +8,7 @@
         <h1 class="page-title m-0">{{ $hotel->name }} @include('admin.pms._status', ['hotel' => $hotel])</h1>
         <div class="d-flex gap-2 flex-wrap align-items-center">
             <a href="{{ route('admin.pms.edit', $hotel) }}" class="btn-table-action"><i class="fa-solid fa-pen"></i> Edit</a>
+            <a href="{{ route('admin.pms.control.show', $hotel) }}" class="btn-table-action"><i class="fa-solid fa-user-shield"></i> Menus, roles &amp; users</a>
             @if($hotel->state === 'draft')
                 <form action="{{ route('admin.pms.open', $hotel) }}" method="POST" class="m-0">@csrf
                     <button class="btn-table-action primary"><i class="fa-solid fa-rotate-right"></i> Open in the PMS now</button>
@@ -237,6 +238,7 @@
 @include('admin.pms._add_time')
 @include('admin.pms._extend')
 <script>
+    if (new URLSearchParams(location.search).get('do') === 'payment') window.addEventListener('load', () => { const m = document.getElementById('paymentModal'); if (m) bootstrap.Modal.getOrCreateInstance(m).show(); });
     document.getElementById('rejectModal').addEventListener('show.bs.modal', function (event) {
         this.querySelector('form').action = event.relatedTarget.dataset.action;
         this.querySelector('.modal-title').textContent = 'Reject: ' + event.relatedTarget.dataset.label;

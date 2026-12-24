@@ -24,7 +24,7 @@ class PmsDocument extends Model
 
     public function hotel(): BelongsTo
     {
-        return $this->belongsTo(PmsHotel::class, 'pms_hotel_id');
+        return $this->belongsTo(PmsHotel::class, 'pms_hotel_id')->withTrashed();
     }
 
     public function reviewer(): BelongsTo

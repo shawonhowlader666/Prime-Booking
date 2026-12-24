@@ -712,4 +712,37 @@
     // Reports and reviews: ticks of the tab that was left do not count.
     document.querySelectorAll('[data-pane]').forEach((t) => t.addEventListener('click', () => setTimeout(countTicks)));
     countTicks();
+
+    /* ── The whole text of a cut cell, on hover ──────────────────────── */
+
+    let hint = null;
+    const hideHint = () => {
+        if (!hint) return;
+        if (hint.title) hint.from.title = hint.title;
+        hint.el.remove();
+        hint = null;
+    };
+    root.addEventListener('mouseover', (e) => {
+        const from = e.target.closest('.tba-clip, .tba-table > tbody > tr > td');
+        if (hint && hint.from === from) return;
+        hideHint();
+        if (!from || from.matches('.tba-ax, .tba-tk, .tba-sl, [colspan]')) return;
+        const cut = [from, ...from.querySelectorAll('.tba-cut, .tba-clip')].some((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX === 'hidden');
+        const own = text(from);
+        const title = from.title;
+        const words = title && title !== own ? title : (cut ? own : '');
+        if (!words) return;
+        from.removeAttribute('title'); // the browser would show its own as well
+        const el = make('div', 'tba-hint');
+        el.setAttribute('role', 'tooltip');
+        el.textContent = words;
+        document.body.append(el);
+        const at = from.getBoundingClientRect();
+        el.style.left = Math.max(8, Math.min(at.left, innerWidth - el.offsetWidth - 8)) + 'px';
+        el.style.top = (at.top > el.offsetHeight + 12 ? at.top - el.offsetHeight - 6 : at.bottom + 6) + 'px';
+        hint = { from, el, title };
+    });
+    root.addEventListener('mouseleave', hideHint);
+    document.addEventListener('click', hideHint, true);
+    window.addEventListener('scroll', hideHint, true);
 })();

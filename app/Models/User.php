@@ -104,6 +104,28 @@ class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVer
         $this->save();
     }
 
+    // ─── Vendor list ─────────────────────────────────────────────────────
+
+    protected static function booted(): void
+    {
+        static::saved(function (self $user): void {
+            if ($user->role === 'vendor' && ! $user->trashed() && ($user->wasRecentlyCreated || $user->wasChanged(['role', 'email', 'deleted_at']))) {
+                Tenant::linkTo($user);
+            }
+        });
+    }
+
+    public function tenant(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Tenant::class);
+    }
+
+    /** @return list<string> keys of config/vendor-menus.php an admin switched off for this vendor */
+    public function vendorMenusOff(): array
+    {
+        return $this->isVendor() ? ($this->tenant?->menus_off ?? []) : [];
+    }
+
     // ─── Role Helpers ────────────────────────────────────────────────────
 
     public function isAdmin(): bool

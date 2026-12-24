@@ -417,4 +417,62 @@ class PmsAdminTest extends TestCase
         $this->assertSame('draft', $this->open()->state);
         $this->artisan('pms:deliver')->assertSuccessful();
     }
+
+    public function test_a_deleted_account_leaves_the_list_and_can_be_put_back(): void
+    {
+        $hotel = $this->open();
+        $this->delete(route('admin.pms.destroy', $hotel), ['code' => 'WRONG'])->assertSessionHasErrors('code');
+        $this->down = true;
+        $this->delete(route('admin.pms.destroy', $hotel), ['code' => $hotel->code])->assertSessionHas('error');
+        $this->assertNotSoftDeleted($hotel);
+        $this->down = false;
+
+        $this->delete(route('admin.pms.destroy', $hotel), ['code' => $hotel->code])->assertRedirect(route('admin.pms.index'))->assertSessionHas('success');
+        Http::assertSent(fn (Sent $r) => str_ends_with($r->url(), "/hotels/{$hotel->code}/archive"));
+        $this->assertSoftDeleted($hotel);
+        $this->get(route('admin.pms.index'))->assertOk()->assertDontSee('Padma Guest House</a>', false);
+        $this->get(route('admin.pms.show', $hotel))->assertNotFound();
+        $this->get(route('admin.pms.index', ['state' => 'deleted']))->assertOk()->assertSee('Padma Guest House')->assertSee('Put back');
+
+        $this->post(route('admin.pms.restore', $hotel->id))->assertRedirect(route('admin.pms.show', $hotel));
+        $this->assertSame(PmsHotel::CLOSED, $hotel->fresh()->state);
+    }
+
+    public function test_menus_roles_and_staff_of_a_hotel_are_controlled(): void
+    {
+        $hotel = $this->open();
+        $url   = fn (string $name, array $more = []) => route("admin.pms.control.{$name}", [$hotel, ...$more]);
+        $this->answers['GET hotels/{code}/access'] = [200, ['success' => true, 'data' => [
+            'permissions' => [['key' => 'dashboard.view', 'module' => 'core', 'label' => 'See the dashboard']],
+            'roles' => [
+                ['key' => 'HOTEL_OWNER', 'name' => 'Hotel Owner', 'permissions' => ['dashboard.view'], 'builtin' => true, 'staff' => 1, 'changed' => false],
+                ['key' => 'MANAGER', 'name' => 'Manager', 'permissions' => ['dashboard.view'], 'builtin' => true, 'staff' => 0, 'changed' => true]],
+            'users' => [['id' => 5, 'name' => 'Rahima Begum', 'email' => 'rahima@example.com', 'phone' => null, 'role' => 'HOTEL_OWNER', 'is_active' => true, 'last_seen_at' => null]],
+        ]]];
+
+        $this->get($url('show'))->assertOk()->assertSee('Save menus');
+        $this->get($url('show', ['tab' => 'roles']))->assertOk()->assertSee('See the dashboard')->assertSee('Back to the standard permissions');
+        $this->get($url('show', ['tab' => 'staff']))->assertOk()->assertSee('rahima@example.com')->assertSee('Ban user');
+
+        $this->put($url('menus'), ['modules' => ['core'], 'menus' => ['desk']])->assertSessionHas('success');
+        $this->assertSame(['core'], $hotel->fresh()->modules);
+        $this->assertContains('guests', $hotel->fresh()->menus_off);
+
+        $this->put($url('roles.save'), ['key' => 'MANAGER', 'permissions' => ['dashboard.view']])->assertSessionHas('success');
+        Http::assertSent(fn (Sent $r) => $r->method() === 'PUT' && $r['key'] === 'MANAGER' && $r['permissions'] === ['dashboard.view']);
+        $this->delete($url('roles.destroy', ['MANAGER']))->assertSessionHas('success');
+
+        $person = ['name' => 'Nadia', 'email' => 'nadia@example.com', 'role' => 'MANAGER'];
+        $this->post($url('staff.store'), $person)->assertSessionHasErrorsIn('staff', 'password');
+        $this->post($url('staff.store'), $person + ['password' => 'Secret-Pass-9'])->assertSessionHas('success');
+        $this->patch($url('staff.update', [5]), $person + ['password' => ''])->assertSessionHas('success');
+        Http::assertSent(fn (Sent $r) => $r->method() === 'PATCH' && str_ends_with($r->url(), '/users/5') && ! isset($r['password']) && $r['name'] === 'Nadia');
+        $this->patch($url('staff.update', [5]), $person + ['password' => 'Other-Pass-9'])->assertSessionHas('success');
+        $this->patch($url('staff.update', [5]), ['is_active' => 0])->assertSessionHas('success');
+        Http::assertSent(fn (Sent $r) => str_ends_with($r->url(), '/users/5') && $r->data() === ['is_active' => false]);
+        $this->assertStringNotContainsString('-Pass-9', ActivityLog::all()->toJson());
+
+        $this->actingAs($this->user('admin'))->get($url('show'))->assertNotFound();
+        $this->patch($url('staff.update', [5]), ['is_active' => 1])->assertNotFound();
+    }
 }

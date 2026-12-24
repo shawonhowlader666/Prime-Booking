@@ -137,6 +137,41 @@ class HotelAccounts
         return (string) $answer['password_link'];
     }
 
+    /** @return array{permissions: list<array>, roles: list<array>, users: list<array>} */
+    public function access(PmsHotel $hotel): array
+    {
+        return $this->client->send('GET', "hotels/{$hotel->code}/access")['data'];
+    }
+
+    /** @param array{key?: string, name?: string, permissions: list<string>} $role without a key a new role is made */
+    public function saveRole(PmsHotel $hotel, array $role): void
+    {
+        $this->client->send('PUT', "hotels/{$hotel->code}/roles", $role);
+    }
+
+    public function deleteRole(PmsHotel $hotel, string $key): void
+    {
+        $this->client->send('DELETE', "hotels/{$hotel->code}/roles/" . rawurlencode($key));
+    }
+
+    /** @param array{name: string, email: string, phone?: ?string, role: string, password: string} $person */
+    public function addStaff(PmsHotel $hotel, array $person): void
+    {
+        $this->client->send('POST', "hotels/{$hotel->code}/users", $person);
+    }
+
+    /** @param array{name?: string, email?: string, phone?: ?string, role?: string, password?: string, is_active?: bool} $change */
+    public function updateStaff(PmsHotel $hotel, int $userId, array $change): void
+    {
+        $this->client->send('PATCH', "hotels/{$hotel->code}/users/{$userId}", $change);
+    }
+
+    /** @return array{email: string, password_link: string} */
+    public function staffPasswordLink(PmsHotel $hotel, int $userId): array
+    {
+        return $this->client->send('POST', "hotels/{$hotel->code}/users/{$userId}/password-link");
+    }
+
     /** Room types changed on Prime Booking: send them soon, and until they arrive. */
     public function roomsChanged(PmsHotel $hotel): void
     {
@@ -261,7 +296,7 @@ class HotelAccounts
             for ($i = 0; $i < 6; $i++) {
                 $code .= self::CODE_ALPHABET[random_int(0, strlen(self::CODE_ALPHABET) - 1)];
             }
-        } while (PmsHotel::where('code', $code)->exists());
+        } while (PmsHotel::withTrashed()->where('code', $code)->exists());
 
         return $code;
     }

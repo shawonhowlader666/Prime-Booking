@@ -324,6 +324,9 @@
         }
         readCells(table, ths, rows);
         table.classList.add('tba-table', 'tba-auto');
+        // Vendor panel: one line per row, except where a row holds fields to fill in.
+        const fills = (c) => [...c.querySelectorAll('input:not([type=hidden], [type=checkbox]), select, textarea')].some((f) => !f.closest('.modal, form'));
+        if (document.body.hasAttribute('data-tba-one') && !rows.some((r) => [...r.cells].some(fills))) table.classList.add('tba-one');
         table.style.removeProperty('min-width');
         table.querySelectorAll('tbody td[colspan]').forEach((td) => { if (td.parentNode.cells.length === 1) td.colSpan = headRow.cells.length; });
         return true;

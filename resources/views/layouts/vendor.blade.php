@@ -1272,7 +1272,7 @@
     <link rel="stylesheet" href="{{ asset('css/pb-table-standard.css') }}?v={{ @filemtime(public_path('css/pb-table-standard.css')) }}">
     @include('partials.panel-list-assets')
     @yield('head')
-<body>
+<body data-tba-one>
 @include('partials.impersonation-banner')
     @include('partials.brand-preloader')
     <div id="sbBackdrop" onclick="toggleSidebar()"></div>
@@ -1298,6 +1298,9 @@
             @php 
                 \App\Services\SidebarBadgeService::autoMarkCurrentRoute();
                 $vendorBadgeCounts = \App\Services\SidebarBadgeService::getVendorCounts(); 
+                // Menus an admin switched off for this vendor (config/vendor-menus.php)
+                $vOff = auth()->user()?->vendorMenusOff() ?? [];
+                $vMay = fn (string ...$menus) => array_diff($menus, $vOff) !== [];
             @endphp
 
             {{-- OVERVIEW --}}
@@ -1306,12 +1309,15 @@
                 <i class="fa-solid fa-chart-pie"></i> <span>Dashboard</span>
             </a>
             @php $vTotalAlerts = $vendorBadgeCounts['total_alerts'] ?? 0; @endphp
+            @if($vMay('notifications'))
             <a href="{{ route('vendor.notifications') }}" data-badge-key="notifications" class="sb-nav-item {{ request()->routeIs('vendor.notifications') ? 'active' : '' }}">
                 <i class="fa-solid fa-bell"></i> <span>Notifications</span>
                 <span class="sb-menu-badge sb-badge-warning ms-auto {{ $vTotalAlerts > 0 ? '' : 'd-none' }}" id="badgeVendorNotifications" data-count="{{ $vTotalAlerts }}" style="{{ $vTotalAlerts > 0 ? '' : 'display: none !important;' }}">{{ $vTotalAlerts > 0 ? $vTotalAlerts : '' }}</span>
             </a>
+            @endif
 
             {{-- PROPERTY MANAGEMENT --}}
+            @if($vMay('properties', 'properties-add', 'availability', 'rooms'))
             <div class="sb-section-header">Property Management</div>
             @php 
                 $isPropActive = request()->routeIs('vendor.properties.*', 'vendor.property.*', 'vendor.availability.*', 'vendor.rooms.*'); 
@@ -1328,28 +1334,37 @@
                 </button>
                 <div class="collapse {{ $isPropActive ? 'show' : '' }}" id="menuVendorProps">
                     <div class="sb-sub-menu">
+                        @if($vMay('properties'))
                         <a href="{{ route('vendor.properties.index') }}" data-badge-key="properties" class="sb-sub-item {{ request()->routeIs('vendor.properties.index') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Property List
                             @if($vendorPropsCount > 0)
                                 <span class="sb-menu-badge sb-badge-primary ms-auto" id="badgeVendorProps" data-count="{{ $vendorPropsCount }}">{{ $vendorPropsCount }}</span>
                             @endif
                         </a>
+                        @endif
+                        @if($vMay('properties-add'))
                         <a href="{{ route('vendor.properties.create') }}" class="sb-sub-item {{ request()->routeIs('vendor.properties.create','vendor.property.create') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Add Property
                         </a>
-                        @if($firstVendorProp)
+                        @endif
+                        @if($firstVendorProp && $vMay('rooms'))
                         <a href="{{ route('vendor.rooms.index', $firstVendorProp->id) }}" class="sb-sub-item {{ request()->routeIs('vendor.rooms.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Room Categories
                         </a>
                         @endif
+                        @if($vMay('availability'))
                         <a href="{{ route('vendor.availability.index') }}" class="sb-sub-item {{ request()->routeIs('vendor.availability.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Rates &amp; Availability
                         </a>
+                        @endif
                     </div>
                 </div>
             </div>
 
+            @endif
+
             {{-- BOOKINGS & GUESTS --}}
+            @if($vMay('bookings', 'inquiries'))
             <div class="sb-section-header">Bookings & Guests</div>
             @php 
                 $isBookActive = request()->routeIs('vendor.bookings.*', 'vendor.inquiries'); 
@@ -1365,21 +1380,28 @@
                 </button>
                 <div class="collapse {{ $isBookActive ? 'show' : '' }}" id="menuVendorBook">
                     <div class="sb-sub-menu">
+                        @if($vMay('bookings'))
                         <a href="{{ route('vendor.bookings.index') }}" data-badge-key="bookings" data-parent-badge-id="badgeVendorResTotal" class="sb-sub-item {{ request()->routeIs('vendor.bookings.index') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> All Bookings
                             @php $vBkCount = $vendorBadgeCounts['bookings'] ?? 0; @endphp
                             <span class="sb-menu-badge sb-badge-primary ms-auto {{ $vBkCount > 0 ? '' : 'd-none' }}" id="badgeVendorBookings" data-count="{{ $vBkCount }}" style="{{ $vBkCount > 0 ? '' : 'display: none !important;' }}">{{ $vBkCount > 0 ? $vBkCount : '' }}</span>
                         </a>
+                        @endif
+                        @if($vMay('inquiries'))
                         <a href="{{ route('vendor.inquiries') }}" data-badge-key="inquiries" data-parent-badge-id="badgeVendorResTotal" class="sb-sub-item {{ request()->routeIs('vendor.inquiries') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Guest Inquiries
                             @php $vInqCount = $vendorBadgeCounts['inquiries'] ?? 0; @endphp
                             <span class="sb-menu-badge sb-badge-warning ms-auto {{ $vInqCount > 0 ? '' : 'd-none' }}" id="badgeVendorInquiries" data-count="{{ $vInqCount }}" style="{{ $vInqCount > 0 ? '' : 'display: none !important;' }}">{{ $vInqCount > 0 ? $vInqCount : '' }}</span>
                         </a>
+                        @endif
                     </div>
                 </div>
             </div>
 
+            @endif
+
             {{-- MARKETING --}}
+            @if($vMay('packages', 'promotions', 'messages', 'reviews'))
             <div class="sb-section-header">Marketing & Reviews</div>
             @php 
                 $isMktActive = request()->routeIs('vendor.packages.*', 'vendor.promotions.*', 'vendor.reviews.*', 'vendor.messages.*'); 
@@ -1395,24 +1417,35 @@
                 </button>
                 <div class="collapse {{ $isMktActive ? 'show' : '' }}" id="menuVendorMkt">
                     <div class="sb-sub-menu">
+                        @if($vMay('packages'))
                         <a href="{{ route('vendor.packages.index') }}" class="sb-sub-item {{ request()->routeIs('vendor.packages.*') ? 'active' : '' }}"><i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Tour Packages</a>
+                        @endif
+                        @if($vMay('promotions'))
                         <a href="{{ route('vendor.promotions.index') }}" class="sb-sub-item {{ request()->routeIs('vendor.promotions.*') ? 'active' : '' }}"><i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Promo Codes</a>
+                        @endif
+                        @if($vMay('messages'))
                         <a href="{{ route('vendor.messages.index') }}" class="sb-sub-item {{ request()->routeIs('vendor.messages.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Guest Messages
                             {{-- Unanswered guest messages: the badge clears when the vendor replies, not on a visit. --}}
                             @php $vMsgCount = $vendorBadgeCounts['messages'] ?? 0; @endphp
                             <span class="sb-menu-badge sb-badge-danger ms-auto {{ $vMsgCount > 0 ? '' : 'd-none' }}" id="badgeVendorMessages" data-count="{{ $vMsgCount }}" style="{{ $vMsgCount > 0 ? '' : 'display: none !important;' }}">{{ $vMsgCount > 0 ? $vMsgCount : '' }}</span>
                         </a>
+                        @endif
+                        @if($vMay('reviews'))
                         <a href="{{ route('vendor.reviews.index') }}" data-badge-key="reviews" data-parent-badge-id="badgeVendorMktTotal" class="sb-sub-item {{ request()->routeIs('vendor.reviews.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Guest Reviews
                             @php $vRevCount = $vendorBadgeCounts['reviews'] ?? 0; @endphp
                             <span class="sb-menu-badge sb-badge-info ms-auto {{ $vRevCount > 0 ? '' : 'd-none' }}" id="badgeVendorReviews" data-count="{{ $vRevCount }}" style="{{ $vRevCount > 0 ? '' : 'display: none !important;' }}">{{ $vRevCount > 0 ? $vRevCount : '' }}</span>
                         </a>
+                        @endif
                     </div>
                 </div>
             </div>
 
+            @endif
+
             {{-- FINANCE --}}
+            @if($vMay('accounts', 'earnings', 'payouts', 'reports', 'plans'))
             <div class="sb-section-header">Finance & Billing</div>
             @php 
                 $isFinActive = request()->routeIs('vendor.accounts.*', 'vendor.payouts.*', 'vendor.earnings', 'vendor.reports', 'vendor.plans.*'); 
@@ -1428,31 +1461,45 @@
                 </button>
                 <div class="collapse {{ $isFinActive ? 'show' : '' }}" id="menuVendorFin">
                     <div class="sb-sub-menu">
+                        @if($vMay('accounts'))
                         <a href="{{ route('vendor.accounts.index') }}" class="sb-sub-item {{ request()->routeIs('vendor.accounts.*') ? 'active' : '' }}"><i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Accounts &amp; Statements</a>
+                        @endif
+                        @if($vMay('earnings'))
                         <a href="{{ route('vendor.earnings') }}" class="sb-sub-item {{ request()->routeIs('vendor.earnings') ? 'active' : '' }}"><i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Earnings Overview</a>
+                        @endif
+                        @if($vMay('payouts'))
                         <a href="{{ route('vendor.payouts.index') }}" data-badge-key="payouts" data-parent-badge-id="badgeVendorFinTotal" class="sb-sub-item {{ request()->routeIs('vendor.payouts.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Payouts
                             @php $vPayCount = $vendorBadgeCounts['pending_payouts'] ?? 0; @endphp
                             <span class="sb-menu-badge sb-badge-danger ms-auto {{ $vPayCount > 0 ? '' : 'd-none' }}" id="badgeVendorPayouts" data-count="{{ $vPayCount }}" style="{{ $vPayCount > 0 ? '' : 'display: none !important;' }}">{{ $vPayCount > 0 ? $vPayCount : '' }}</span>
                         </a>
+                        @endif
+                        @if($vMay('reports'))
                         <a href="{{ route('vendor.reports') }}" class="sb-sub-item {{ request()->routeIs('vendor.reports') ? 'active' : '' }}"><i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> Financial Reports</a>
+                        @endif
+                        @if($vMay('plans'))
                         <a href="{{ route('vendor.plans.index') }}" class="sb-sub-item {{ request()->routeIs('vendor.plans.*') ? 'active' : '' }}"><i class="fa-solid fa-circle-dot me-1" style="font-size:8px;"></i> SaaS Plans & Billing</a>
+                        @endif
                     </div>
                 </div>
             </div>
+
+            @endif
 
             {{-- ACCOUNT --}}
             <div class="sb-section-header">My Account</div>
             <a href="{{ route('vendor.profile') }}" class="sb-nav-item {{ request()->routeIs('vendor.profile') ? 'active' : '' }}">
                 <i class="fa-solid fa-user-circle"></i> <span>My Profile</span>
             </a>
+            @if($vMay('support'))
             <a href="{{ route('vendor.support') }}" data-badge-key="tickets" class="sb-nav-item {{ request()->routeIs('vendor.support') ? 'active' : '' }}">
                 <i class="fa-solid fa-headset"></i> <span>Support & Help</span>
                 @php $vTickCount = $vendorBadgeCounts['open_tickets'] ?? 0; @endphp
                 <span class="sb-menu-badge sb-badge-danger ms-auto {{ $vTickCount > 0 ? '' : 'd-none' }}" id="badgeVendorTickets" data-count="{{ $vTickCount }}" style="{{ $vTickCount > 0 ? '' : 'display: none !important;' }}">{{ $vTickCount > 0 ? $vTickCount : '' }}</span>
             </a>
+            @endif
 
-            @if(config('pms.url') !== '' && \App\Models\PmsHotel::open()->whereIn('property_id', \App\Models\Property::where('vendor_id', auth()->id())->select('id'))->exists())
+            @if($vMay('pms') && config('pms.url') !== '' && \App\Models\PmsHotel::open()->whereIn('property_id', \App\Models\Property::where('vendor_id', auth()->id())->select('id'))->exists())
             <a href="{{ config('pms.url') }}/login" target="_blank" rel="noopener" class="sb-nav-item">
                 <i class="fa-solid fa-desktop"></i> <span>Hotel PMS</span>
             </a>
@@ -1467,6 +1514,9 @@
     </aside>
 
 
+    @if($vOff)
+        <style>@foreach(config('vendor-menus') as $key => $menu) @continue(! in_array($key, $vOff, true)) @foreach((array) $menu['entry'] as $entry) #vendorContent a[href="{{ route($entry) }}"], #vendorContent a[href^="{{ route($entry) }}?"] { display:none !important; } @endforeach @endforeach</style>
+    @endif
     <!-- ===================== MAIN CONTENT ===================== -->
     <div id="vendorContent">
         <!-- Top Bar -->

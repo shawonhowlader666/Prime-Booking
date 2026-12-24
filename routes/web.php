@@ -841,6 +841,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
     Route::put('/tenants/{id}', [TenantManagementController::class, 'update'])->name('tenants.update');
     Route::post('/tenants/{id}/toggle', [TenantManagementController::class, 'toggleStatus'])->name('tenants.toggle');
     Route::delete('/tenants/{id}', [TenantManagementController::class, 'destroy'])->name('tenants.destroy');
+    Route::post('/tenants/{id}/restore', [TenantManagementController::class, 'restore'])->name('tenants.restore');
+    Route::put('/tenants/{id}/password', [TenantManagementController::class, 'password'])->middleware('role:super_admin')->name('tenants.password');
+    Route::get('/tenants/{id}/menus', [TenantManagementController::class, 'menus'])->name('tenants.menus');
+    Route::put('/tenants/{id}/menus', [TenantManagementController::class, 'saveMenus'])->name('tenants.menus.save');
 
     // Hotel PMS accounts (super admin only)
     Route::prefix('pms')->name('pms.')->middleware('role:super_admin')->controller(App\Http\Controllers\Admin\PmsHotelController::class)->group(function () {
@@ -862,6 +866,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
         Route::post('/refresh', 'refresh')->middleware('throttle:10,1,pms-refresh')->name('refresh');
         Route::get('/documents/{document}', 'document')->whereNumber('document')->name('documents.show');
         Route::post('/documents/{document}/review', 'reviewDocument')->whereNumber('document')->name('documents.review');
+        Route::post('/{id}/restore', 'restore')->whereNumber('id')->name('restore');
         Route::prefix('{hotel}')->whereNumber('hotel')->group(function () {
             Route::get('/', 'show')->name('show');
             Route::put('/', 'update')->name('update');
@@ -876,6 +881,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
             Route::post('/support-login', 'supportLogin')->middleware('throttle:20,1,pms-support-login')->name('support-login');
             Route::post('/resend', 'resend')->middleware('throttle:10,1,pms-resend')->name('resend');
             Route::post('/documents', 'storeDocumentFor')->name('documents.store');
+            Route::delete('/', 'destroy')->name('destroy');
+            Route::controller(App\Http\Controllers\Admin\PmsControlController::class)->prefix('control')->name('control.')->group(function () {
+                Route::get('/', 'show')->name('show');
+                Route::put('/menus', 'saveMenus')->name('menus');
+                Route::put('/roles', 'saveRole')->name('roles.save');
+                Route::delete('/roles/{key}', 'deleteRole')->where('key', '[A-Z0-9_]{1,30}')->name('roles.destroy');
+                Route::post('/staff', 'addStaff')->name('staff.store');
+                Route::patch('/staff/{user}', 'updateStaff')->whereNumber('user')->name('staff.update');
+                Route::post('/staff/{user}/password-link', 'staffPasswordLink')->whereNumber('user')->middleware('throttle:10,1,pms-staff-link')->name('staff.link');
+            });
         });
     });
 
@@ -1163,7 +1178,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
 // ============================================================
 // VENDOR PORTAL — Complete A-to-Z Routes
 // ============================================================
-Route::prefix('vendor')->name('vendor.')->middleware(['auth', 'role:vendor,admin', 'admin.section:vendor-panel'])->group(function () {
+Route::prefix('vendor')->name('vendor.')->middleware(['auth', 'role:vendor,admin', 'admin.section:vendor-panel', 'vendor.menus'])->group(function () {
 
     // ── Dashboard ─────────────────────────────────────────────
     Route::get('/dashboard', [VendorDashboardController::class, 'index'])->name('dashboard');

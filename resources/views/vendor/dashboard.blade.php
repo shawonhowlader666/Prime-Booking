@@ -37,7 +37,7 @@
 ]" />
 
 <div class="tba-card"><h3><i class="fa-solid fa-calendar-check"></i> Recent Guest Bookings <a class="tba-more-link" href="{{ route('vendor.bookings.index') }}">All bookings →</a></h3><div class="table-responsive">
-    <table class="tba-table" id="vendorDashboardBookingsTable" data-tba-list data-title="Recent Guest Bookings" data-total="{{ $recentBookings->count() }}"><thead><tr><th data-k="ref">Reference</th><th data-k="booked">Booked On</th><th data-k="guest">Guest</th><th data-k="phone">Phone</th><th data-k="property">Property</th><th data-k="in">Check-in</th><th data-k="out">Check-out</th><th data-k="amount" data-num="money" data-sum>Amount</th><th data-k="status">Status</th><th data-k="action">Action</th></tr></thead><tbody>
+    <table class="tba-table tba-one" id="vendorDashboardBookingsTable" data-tba-list data-title="Recent Guest Bookings" data-total="{{ $recentBookings->count() }}"><thead><tr><th data-k="ref">Reference</th><th data-k="booked">Booked On</th><th data-k="guest">Guest</th><th data-k="phone">Phone</th><th data-k="property">Property</th><th data-k="in">Check-in</th><th data-k="out">Check-out</th><th data-k="amount" data-num="money" data-sum>Amount</th><th data-k="status">Status</th><th data-k="action">Action</th></tr></thead><tbody>
     @forelse($recentBookings as $b)
         <tr data-id="{{ $b->id }}">
             <td><a href="{{ route('vendor.bookings.show', $b->booking_reference) }}">{{ $b->booking_reference }}</a></td>

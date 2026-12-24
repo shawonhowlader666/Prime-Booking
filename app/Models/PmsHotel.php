@@ -8,10 +8,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** A hotel's account in Prime PMS, opened and controlled by a super admin. */
 class PmsHotel extends Model
 {
+    use SoftDeletes;
+
     public const DRAFT  = 'draft';
     public const OPEN   = 'open';
     public const CLOSED = 'closed';

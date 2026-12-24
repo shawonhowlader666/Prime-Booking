@@ -60,6 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role'     => \App\Http\Middleware\RoleMiddleware::class,
             'pms' => \App\Http\Middleware\VerifyPmsRequest::class,
             'admin.section' => \App\Http\Middleware\AdminSectionAccess::class,
+            'vendor.menus' => \App\Http\Middleware\VendorMenuAccess::class,
             'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         ]);
 

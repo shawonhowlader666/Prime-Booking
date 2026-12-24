@@ -54,51 +54,49 @@
                     @endforeach
                     <option value="ending" @selected($ending)>Ending in 7 days or locked</option>
                     <option value="locked" @selected($locked)>Locked or suspended</option>
+                    <option value="deleted" @selected($deleted)>Deleted</option>
                 </select>
                 <input type="search" name="search" value="{{ $search }}" class="form-control form-control-sm" aria-label="Search hotels" placeholder="Name, code, city, phone, owner" style="width:240px; font-size:12.5px; border-radius:4px; height:34px; padding:0 12px;">
             </div>
         </form>
 
         <div class="table-responsive pb-table-scroll">
-            <table class="table table-stockifly mb-0 align-middle" id="pmsHotelsTable">
+            <table class="table table-stockifly tba-one mb-0 align-middle" id="pmsHotelsTable">
                 <thead>
                     <tr>
-                        <th data-split="Hotel|Details">Hotel</th><th data-split="Owner|Phone">Owner</th><th data-split="Package|Fee &amp; Period">Package</th><th data-split="Status|Papers">Status</th><th>Use</th><th style="text-align:right;">Actions</th>
+                        <th>Hotel</th><th>Code</th><th>Star</th><th>City</th><th>Owner</th><th>Phone</th><th>Package</th><th>Monthly Fee</th><th>Valid Until</th><th>Time Left</th><th>Status</th><th>Papers</th><th>Rooms in Use</th><th>Users</th><th>Bookings</th><th>Last Used</th><th style="text-align:right;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                 @forelse($hotels as $hotel)
-                    @php $missing = $hotel->missingDocuments(); $pending = $hotel->documents->where('status', 'pending')->count(); @endphp
+                    @php
+                        $missing = $hotel->missingDocuments();
+                        $pending = $hotel->documents->where('status', 'pending')->count();
+                        $seen    = $hotel->usage('last_seen_at');
+                        $known   = $hotel->usage('users') !== null;
+                    @endphp
                     <tr>
-                        <td>
-                            <a href="{{ route('admin.pms.show', $hotel) }}" style="font-size:13.5px; color:#0f172a; font-weight:700; text-decoration:none;">{{ $hotel->name }}</a>
-                            <span style="font-size:11px; color:#64748b; display:block;">{{ $hotel->code }} · {{ $hotel->star_rating }}★ · {{ $hotel->city ?: '—' }}{{ $hotel->property ? ' · on Prime Booking' : '' }}</span>
-                        </td>
-                        <td>
-                            <span style="font-size:13px; color:#334155; display:block;">{{ $hotel->owner_name }}</span>
-                            <span style="font-size:11.5px; color:#64748b;">{{ $hotel->owner_phone ?: '—' }}</span>
-                        </td>
-                        <td>
-                            <span style="font-size:13px; display:block;">{{ $hotel->plan }}</span>
-                            <span style="font-size:11.5px; color:#64748b;">৳{{ number_format((float) $hotel->monthly_fee) }}/month{{ $hotel->expires_on ? ' · until ' . $hotel->expires_on->format('d M Y') : '' }}</span>
-                        </td>
-                        <td>
-                            @include('admin.pms._status', ['hotel' => $hotel])
-                            @if($hotel->state === 'open')<div class="mt-1">@include('admin.pms._days')</div>@endif
-                            @if($pending)<span style="font-size:11.5px; color:#d97706; display:block; margin-top:3px;">{{ $pending }} {{ Str::plural('paper', $pending) }} to check</span>
-                            @elseif($missing)<span style="font-size:11.5px; color:#ea5455; display:block; margin-top:3px;" title="{{ implode(', ', $missing) }}">{{ count($missing) }} {{ Str::plural('paper', count($missing)) }} missing</span>@endif
-                            @if($hotel->unsent_count)<span style="font-size:11px; color:#ea5455; display:block; margin-top:3px;">{{ $hotel->unsent_count }} booking(s) not sent</span>@endif
-                        </td>
-                        <td>@include('admin.pms._use')</td>
-                        <td style="text-align:right; white-space:nowrap;">
-                            @include('admin.pms._support_button')
-                            @include('admin.pms._extend_button')
-                            <a href="{{ route('admin.pms.show', $hotel) }}" class="btn-table-action primary"><i class="fa-solid fa-sliders"></i> Manage</a>
-                        </td>
+                        <td>@if($deleted){{ $hotel->name }}@else<a href="{{ route('admin.pms.show', $hotel) }}">{{ $hotel->name }}</a>@endif</td>
+                        <td>{{ $hotel->code }}</td>
+                        <td>{{ $hotel->star_rating }}★</td>
+                        <td>{{ $hotel->city ?: '—' }}</td>
+                        <td title="{{ $hotel->owner_name }} · {{ $hotel->owner_email }}">{{ $hotel->owner_name }}</td>
+                        <td>{{ $hotel->owner_phone ?: ($hotel->phone ?: '—') }}</td>
+                        <td>{{ $hotel->plan }}</td>
+                        <td>৳{{ number_format((float) $hotel->monthly_fee) }}</td>
+                        <td>{{ $hotel->expires_on?->format('d M Y') ?? '—' }}</td>
+                        <td>@include('admin.pms._days')</td>
+                        <td title="{{ $hotel->unsent_count ? $hotel->unsent_count . ' booking(s) not sent' : '' }}">@include('admin.pms._status', ['hotel' => $hotel])</td>
+                        <td title="{{ $missing ? 'Missing: ' . implode(', ', $missing) : '' }}">@if($pending){{ $pending }} {{ Str::plural('paper', $pending) }} to check @elseif($missing){{ count($missing) }} missing @else Complete @endif</td>
+                        <td>{{ $hotel->remote ? $hotel->remote['rooms']['occupied'] . ' / ' . $hotel->remote['rooms']['total'] : '—' }}</td>
+                        <td>{{ $known ? number_format($hotel->usage('users_active')) . ' users' : '—' }}</td>
+                        <td title="{{ $known ? number_format($hotel->usage('records')) . ' records kept' : '' }}">{{ $known ? number_format($hotel->usage('bookings_this_month')) . ' this month' : '—' }}</td>
+                        <td>{{ $seen ? \Illuminate\Support\Carbon::parse($seen)->diffForHumans(short: true) : ($known ? 'Not yet' : '—') }}</td>
+                        <td style="text-align:right; white-space:nowrap;">@include('admin.pms._actions')</td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="text-center py-5" style="font-size:13px; color:#64748b;">
-                        {{ $search !== '' || $state || $ending || $locked ? 'No hotel matches this search.' : 'No hotel has a PMS account yet.' }}
+                    <tr><td colspan="17" class="text-center py-5" style="font-size:13px; color:#64748b;">
+                        {{ $search !== '' || $state || $ending || $locked || $deleted ? 'No hotel matches this search.' : 'No hotel has a PMS account yet.' }}
                     </td></tr>
                 @endforelse
                 </tbody>
@@ -110,4 +108,5 @@
 @include('admin.pms._add_time')
 @include('admin.pms._extend')
 @include('admin.pms._support')
+@include('admin.pms._delete')
 @endsection

@@ -188,6 +188,14 @@ class BookingLifecycleService
             }
         }
 
+        if ($done && $deposit && ! $refund) {
+            try {
+                AccountingService::recordKeptDepositLedger($booking->fresh(['property']));
+            } catch (\Throwable $e) {
+                Log::error("Kept deposit ledger failed for {$booking->booking_reference}: " . $e->getMessage());
+            }
+        }
+
         if ($done) {
             $bookingId = $booking->id;
             \Illuminate\Support\defer(function () use ($bookingId) {

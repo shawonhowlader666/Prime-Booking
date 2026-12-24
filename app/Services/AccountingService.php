@@ -101,6 +101,8 @@ class AccountingService
 
             $commission = self::SQL_COMMISSION;
             $vendorNet  = self::SQL_VENDOR_NET;
+            $sale       = self::SQL_SALE;
+            $saleValue  = self::SQL_SALE_VALUE;
 
             $stats = DB::selectOne("
                 SELECT
@@ -108,11 +110,11 @@ class AccountingService
                     COUNT(CASE WHEN b.status NOT IN ('cancelled','refunded') THEN 1 END)            AS confirmed_orders,
                     COUNT(CASE WHEN b.status = 'cancelled' THEN 1 END)                             AS cancelled_orders,
                     COUNT(CASE WHEN b.status = 'refunded'  THEN 1 END)                             AS refunded_orders,
-                    ROUND(SUM(CASE WHEN b.status NOT IN ('cancelled','refunded') THEN b.total_price ELSE 0 END), 2)
+                    ROUND(SUM(CASE WHEN {$sale} THEN {$saleValue} ELSE 0 END), 2)
                                                                                                     AS gross_booking_value,
-                    ROUND(SUM(CASE WHEN b.status NOT IN ('cancelled','refunded')
+                    ROUND(SUM(CASE WHEN {$sale}
                               THEN {$commission} ELSE 0 END), 2)                                    AS platform_commission,
-                    ROUND(SUM(CASE WHEN b.status NOT IN ('cancelled','refunded')
+                    ROUND(SUM(CASE WHEN {$sale}
                               THEN {$vendorNet} ELSE 0 END), 2)                                     AS vendor_payable,
                     ROUND(SUM(CASE
                               WHEN b.status NOT IN ('cancelled','refunded')
@@ -197,8 +199,8 @@ class AccountingService
 
             $bRows = DB::select("
                 SELECT {$monthExpr} AS month_num,
-                    ROUND(SUM(CASE WHEN b.status NOT IN ('cancelled','refunded') THEN b.total_price ELSE 0 END), 2) AS gross,
-                    ROUND(SUM(CASE WHEN b.status NOT IN ('cancelled','refunded')
+                    ROUND(SUM(CASE WHEN " . self::SQL_SALE . " THEN " . self::SQL_SALE_VALUE . " ELSE 0 END), 2) AS gross,
+                    ROUND(SUM(CASE WHEN " . self::SQL_SALE . "
                               THEN " . self::SQL_COMMISSION . " ELSE 0 END), 2) AS commission
                 FROM bookings b
                 WHERE {$yearExpr} = :year
@@ -301,23 +303,30 @@ class AccountingService
      *            platform that total less its own payout: the commission, less any
      *            platform-paid promotion on the booking.
      *
-     * Unpaid, pending, failed or cancelled bookings never create a balance.
+     * KEPT:      the guest paid a deposit and then did not arrive, or cancelled a non-refundable
+     *            rate. The platform keeps its commission out of the deposit; the rest is the hotel's.
+     *
+     * Any other unpaid, pending, failed or cancelled booking never creates a balance.
      *
      * The amounts are the split stored on each booking by Booking\VendorSettlement.
      * VENDOR_GROSS is the hotel's sale including its taxes (payout + commission), so
      * gross - commission = net on every statement.
      */
-    private const SQL_COMMISSION   = 'COALESCE(b.commission_amount, 0)';
-    private const SQL_VENDOR_NET   = 'COALESCE(b.vendor_payout_amount, 0)';
-    private const SQL_VENDOR_GROSS = '(COALESCE(b.vendor_payout_amount, 0) + COALESCE(b.commission_amount, 0))';
+    private const SQL_KEPT         = "(b.status = 'cancelled' AND b.deposit_paid_at IS NOT NULL AND b.payment_status = 'unpaid')";
+    private const SQL_COMMISSION   = '(CASE WHEN ' . self::SQL_KEPT . ' AND b.commission_amount > b.deposit_amount THEN b.deposit_amount ELSE COALESCE(b.commission_amount, 0) END)';
+    private const SQL_VENDOR_NET   = '(CASE WHEN ' . self::SQL_KEPT . ' THEN b.deposit_amount - ' . self::SQL_COMMISSION . ' ELSE COALESCE(b.vendor_payout_amount, 0) END)';
+    private const SQL_VENDOR_GROSS = '(' . self::SQL_VENDOR_NET . ' + ' . self::SQL_COMMISSION . ')';
+    // Bookings that are a sale: all but cancelled ones, plus those whose deposit was kept.
+    private const SQL_SALE         = "(b.status NOT IN ('cancelled','refunded') OR " . self::SQL_KEPT . ')';
+    private const SQL_SALE_VALUE   = '(CASE WHEN ' . self::SQL_KEPT . ' THEN b.deposit_amount ELSE b.total_price END)';
     // A deposit the platform holds is taken off what the hotel owes. What the deposit exceeds
     // the platform's share by is the hotel's money (SQL_DEPOSIT_OVER).
     private const SQL_DESK_BALANCE = '(COALESCE(b.total_price, 0) - COALESCE(b.vendor_payout_amount, 0) - CASE WHEN b.deposit_paid_at IS NOT NULL THEN COALESCE(b.deposit_amount, 0) ELSE 0 END)';
     private const SQL_HOTEL_OWES   = '(CASE WHEN b.deposit_paid_at IS NOT NULL AND ' . self::SQL_DESK_BALANCE . ' < 0 THEN 0 ELSE ' . self::SQL_DESK_BALANCE . ' END)';
     private const SQL_DEPOSIT_OVER = '(CASE WHEN b.deposit_paid_at IS NOT NULL AND ' . self::SQL_DESK_BALANCE . ' < 0 THEN 0 - ' . self::SQL_DESK_BALANCE . ' ELSE 0 END)';
 
-    private const SQL_COLLECTED = "b.payment_status = 'paid' AND b.status IN ('confirmed','completed')
-                                   AND COALESCE(b.payment_method, '') NOT IN ('cash','pay_at_hotel')";
+    private const SQL_COLLECTED = "((b.payment_status = 'paid' AND b.status IN ('confirmed','completed')
+                                   AND COALESCE(b.payment_method, '') NOT IN ('cash','pay_at_hotel')) OR " . self::SQL_KEPT . ')';
     private const SQL_AT_HOTEL  = "b.payment_method IN ('cash','pay_at_hotel') AND b.status IN ('confirmed','completed')";
 
     public function getSingleVendorAccounting(int $vendorId): array
@@ -417,7 +426,8 @@ class AccountingService
             ->when($from, fn ($q) => $q->where('b.created_at', '>=', Carbon::parse($from)->startOfDay()))
             ->when($to, fn ($q) => $q->where('b.created_at', '<=', $end))
             ->orderBy('b.id')
-            ->select(['b.created_at', 'b.commission_amount', 'b.vendor_payout_amount'])
+            ->select('b.created_at')
+            ->selectRaw(self::SQL_COMMISSION . ' AS commission_amount, ' . self::SQL_VENDOR_NET . ' AS vendor_payout_amount')
             ->cursor();
 
         $gross = $commission = 0.0;
@@ -600,6 +610,39 @@ class AccountingService
             'currency'          => 'BDT',
             'status'            => 'completed',
             'description'       => "Deposit for booking #{$b->booking_reference} — {$b->property?->name} (rest is paid at the hotel)",
+        ]);
+    }
+
+    /**
+     * A deposit that is not returned (no-show, non-refundable cancellation): how it is shared.
+     * The money itself is already in the deposit's own entry, so gross is zero here.
+     */
+    public static function recordKeptDepositLedger(Booking $b): ?AccountingLedger
+    {
+        $existing = AccountingLedger::where('booking_id', $b->id)->where('category', 'deposit_kept')->first();
+        if ($existing) { return $existing; }
+
+        $deposit  = round((float) $b->deposit_amount, 2);
+        $platform = round(min((float) $b->commission_amount, $deposit), 2);
+        Cache::forget('finance_kpis_all_all');
+        Cache::forget('finance_pnl_chart_' . date('Y'));
+
+        return AccountingLedger::create([
+            'txn_reference'     => 'TXN-DK-' . strtoupper(Str::random(8)),
+            'type'              => 'credit',
+            'category'          => 'deposit_kept',
+            'booking_id'        => $b->id,
+            'vendor_id'         => $b->property?->vendor_id,
+            'property_id'       => $b->property_id,
+            'user_id'           => $b->user_id,
+            'gross_amount'      => 0,
+            'commission_amount' => $platform,
+            'gateway_fee'       => 0,
+            'net_amount'        => round($deposit - $platform, 2),
+            'payment_method'    => $b->payment_method,
+            'currency'          => 'BDT',
+            'status'            => 'completed',
+            'description'       => "Deposit kept for booking #{$b->booking_reference} — {$b->property?->name} (commission to the platform, rest to the hotel)",
         ]);
     }
 
@@ -914,8 +957,8 @@ class AccountingService
         $stats = DB::selectOne("
             SELECT
                 COUNT(b.id) AS total_orders,
-                ROUND(SUM(CASE WHEN b.status NOT IN ('cancelled','refunded') THEN " . self::SQL_VENDOR_GROSS . " ELSE 0 END), 2) AS monthly_gross,
-                ROUND(SUM(CASE WHEN b.status NOT IN ('cancelled','refunded') THEN " . self::SQL_COMMISSION . " ELSE 0 END), 2) AS commission_earned
+                ROUND(SUM(CASE WHEN " . self::SQL_SALE . " THEN " . self::SQL_VENDOR_GROSS . " ELSE 0 END), 2) AS monthly_gross,
+                ROUND(SUM(CASE WHEN " . self::SQL_SALE . " THEN " . self::SQL_COMMISSION . " ELSE 0 END), 2) AS commission_earned
             FROM properties p
             LEFT JOIN bookings b ON b.property_id = p.id AND b.created_at BETWEEN :start AND :end
             WHERE p.vendor_id = :vendor_id

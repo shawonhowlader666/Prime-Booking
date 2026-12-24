@@ -223,6 +223,33 @@ class PayAtHotelDepositTest extends TestCase
         $this->assertSame([0.0, 600.0], [$acc()['withdrawable_balance'], $acc()['commission_due_at_hotel']]);
     }
 
+    public function test_a_kept_deposit_pays_the_commission_and_the_rest_goes_to_the_hotel(): void
+    {
+        $booking = $this->paidBooking();
+        $this->travelTo(now()->addDays(20)->setTime(20, 0));
+        $this->assertTrue($this->life()->markNoShow($booking)['ok']);
+
+        $service = app(AccountingService::class);
+        $acc = fn () => $service->getSingleVendorAccounting($this->vendor->id);
+        // Deposit 2,200, commission 1,000: the hotel gets 1,200, once the booked stay is over.
+        $this->assertSame([1200.0, 0.0, 0.0], [$acc()['escrow_future_balance'], $acc()['withdrawable_balance'], $acc()['commission_due_at_hotel']]);
+        $this->travelTo(now()->addDays(3));
+        $this->assertSame([0.0, 1200.0, 1000.0, 2200.0], [$acc()['escrow_future_balance'], $acc()['withdrawable_balance'], $acc()['commission_paid'], $acc()['gross_revenue']]);
+        $this->assertSame(1200.0, $service->getVendorStatements($this->vendor->id)->first()->finance_stats->available_balance);
+        $earned = $service->vendorEarnings($this->vendor->id);
+        $this->assertSame([2200.0, 1000.0, 1200.0], [$earned['gross'], $earned['commission'], $earned['net']]);
+
+        Cache::flush();
+        $kpi = $service->getOverviewKPIs();
+        $this->assertSame([2200.0, 1000.0, 1200.0, 0.0], [$kpi['gross_booking_value'], $kpi['platform_commission'], $kpi['vendor_payable'], $kpi['platform_promo_cost']]);
+        $this->assertTrue($service->auditTrialBalanceIntegrity()['is_balanced']);
+        $this->assertSame([2200.0, 1000.0, 1200.0], array_map(fn ($c) => (float) AccountingLedger::sum($c), ['gross_amount', 'commission_amount', 'net_amount']));
+
+        // Returned after all: nobody keeps a share.
+        DB::table('bookings')->update(['payment_status' => 'refunded']);
+        $this->assertSame([0.0, 0.0], [$acc()['withdrawable_balance'], $acc()['commission_paid']]);
+    }
+
     public function test_every_page_that_shows_the_booking_tells_the_deposit_and_the_rest(): void
     {
         $guest = User::create(['name' => 'G', 'email' => 'guest@example.com', 'password' => bcrypt('Secret123!'), 'role' => 'customer', 'status' => 'active']);

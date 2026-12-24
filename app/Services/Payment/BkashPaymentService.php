@@ -107,7 +107,7 @@ class BkashPaymentService
     {
         return $this->createCharge([
             'reference' => (string) $booking->booking_reference,
-            'amount'    => (float) ($booking->total_price ?? $booking->total_amount ?? 0),
+            'amount'    => $booking->onlineAmount(),
             'phone'     => $booking->guest_phone,
         ], $callbackUrl);
     }

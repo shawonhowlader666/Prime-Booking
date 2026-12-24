@@ -64,11 +64,12 @@ class BookingLifecycleService
             /** @var Booking $locked */
             $locked = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
 
-            if ($locked->payment_status === 'paid') {
+            if ($locked->payment_status === 'paid' || $locked->deposit_paid_at) {
                 return self::ALREADY_PAID;
             }
 
-            $expected = round((float) ($locked->total_price ?? $locked->total_amount ?? 0), 2);
+            $expected = round($locked->onlineAmount(), 2);
+            $deposit  = $locked->hasDeposit();
             if ($paidAmount !== null && abs($paidAmount - $expected) > 1.0) {
                 Log::warning("Payment amount mismatch for booking {$locked->booking_reference}", [
                     'expected' => $expected, 'paid' => $paidAmount, 'gateway' => $gateway,
@@ -89,7 +90,8 @@ class BookingLifecycleService
                 )['is_available'];
 
                 if (!$roomsFree) {
-                    $locked->update(['payment_status' => 'refund_pending', 'transaction_id' => $txnId]);
+                    $locked->update(['payment_status' => 'refund_pending', 'transaction_id' => $txnId]
+                        + ($deposit ? ['deposit_paid_at' => now()] : []));
                     $this->recordTransaction($locked, $gateway, $txnId, $paidAmount ?? $expected, 'verified', $raw + ['note' => 'paid_after_release']);
                     Log::critical("Payment received for released booking {$locked->booking_reference}; rooms no longer available. Refund required.");
                     return self::NEEDS_REVIEW;
@@ -102,8 +104,10 @@ class BookingLifecycleService
             }
 
             $locked->update([
-                'payment_status'     => 'paid',
-                'payment_method'     => $gateway,
+                // A deposit confirms the booking; the hotel records the rest as paid at the desk.
+                'payment_status'     => $deposit ? 'unpaid' : 'paid',
+                'payment_method'     => $deposit ? $locked->payment_method : $gateway,
+                'deposit_paid_at'    => $deposit ? now() : null,
                 'transaction_id'     => $txnId,
                 'status'             => 'confirmed',
                 'payment_expires_at' => null,
@@ -164,15 +168,21 @@ class BookingLifecycleService
     public function cancel(Booking $booking, string $reason, ?bool $refund = null): bool
     {
         $refund ??= $this->cancellationTerms($booking)['refundable'];
-        $wasPaid = $booking->payment_status === 'paid';
+        $deposit = $booking->holdsDeposit();
+        $wasPaid = $booking->payment_status === 'paid' || $deposit;
 
-        $paymentStatus = $wasPaid ? ($refund ? 'refund_pending' : 'paid') : ($booking->isOfflinePayment() ? $booking->payment_status : 'cancelled');
+        $paymentStatus = match (true) {
+            $wasPaid && $refund                                                => 'refund_pending',
+            $wasPaid                                                           => $booking->payment_status,
+            $booking->isOfflinePayment() && ! $booking->isAwaitingPayment()    => $booking->payment_status,
+            default                                                            => 'cancelled',
+        };
 
         $done = $this->release($booking, 'cancelled', $paymentStatus, $reason, requireAwaitingPayment: false);
 
         if ($done && $wasPaid && $refund) {
             try {
-                AccountingService::recordRefundLedger($booking->fresh(['property']), null, $reason);
+                AccountingService::recordRefundLedger($booking->fresh(['property']), $deposit ? (float) $booking->deposit_amount : null, $reason, $deposit);
             } catch (\Throwable $e) {
                 Log::error("Refund ledger failed for {$booking->booking_reference}: " . $e->getMessage());
             }
@@ -261,7 +271,8 @@ class BookingLifecycleService
 
         Booking::where('status', 'pending')
             ->where('payment_status', 'pending')
-            ->whereNotIn('payment_method', Booking::OFFLINE_PAYMENT_METHODS)
+            ->where(fn ($q) => $q->whereNotIn('payment_method', Booking::OFFLINE_PAYMENT_METHODS)
+                ->orWhere(fn ($d) => $d->where('deposit_amount', '>', 0)->whereNull('deposit_paid_at')))
             ->where(function ($q) {
                 $q->where('payment_expires_at', '<=', now())
                   ->orWhere(function ($legacy) {
@@ -334,7 +345,9 @@ class BookingLifecycleService
         $booking->loadMissing(['property', 'room']);
 
         try {
-            AccountingService::recordBookingLedger($booking, $gateway);
+            $booking->holdsDeposit()
+                ? AccountingService::recordDepositLedger($booking, $gateway)
+                : AccountingService::recordBookingLedger($booking, $gateway);
         } catch (\Throwable $e) {
             Log::error("Ledger write failed for booking {$booking->booking_reference}: " . $e->getMessage());
         }

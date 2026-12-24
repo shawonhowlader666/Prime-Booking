@@ -407,9 +407,9 @@ class PropertyRepository
         if (!empty($params['free_cancel'])) {
             $query->where('free_cancellation', 1);
         }
-        // "Pay at the hotel" is a site-wide checkout option: every hotel offers it or none does.
-        if (!empty($params['pay_at_hotel']) && (string) \App\Models\SiteSetting::get('allow_pay_at_hotel', '1') === '0') {
-            $query->whereRaw('1 = 0');
+        // "Pay at the hotel" is chosen hotel by hotel; the site-wide switch turns it off everywhere.
+        if (!empty($params['pay_at_hotel'])) {
+            \App\Services\Booking\HotelPayment::allowedOnSite() ? $query->where('pay_at_hotel', 1) : $query->whereRaw('1 = 0');
         }
 
         // ── Sidebar text search (hotel name, area, address) ─────────────

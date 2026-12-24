@@ -43,6 +43,7 @@ class PmsConnectionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->payAtHotelWithoutDeposit();
         Cache::flush();
         Mail::fake();
         config(['pms.url' => 'http://pms.test/base', 'pms.secret' => self::SECRET]);

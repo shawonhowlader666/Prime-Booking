@@ -494,7 +494,7 @@
     <div class="f73 bold lbl-departure">Departure :</div>
     <div class="pill-departure">{{ $booking->check_out ? \Carbon\Carbon::parse($booking->check_out)->format('F j, Y') : ($booking->check_out_date ?: '—') }}</div>
 
-    <div class="pill-payment">Payment Method : {{ $booking->payment_method ? strtoupper(str_replace('_', ' ', $booking->payment_method)) : '—' }}</div>
+    <div class="pill-payment">Payment Method : {{ $booking->payment_method ? strtoupper(str_replace('_', ' ', $booking->payment_method)) : '—' }}{{ $booking->balanceAtHotel() > 0 ? ' (due ' . number_format($booking->balanceAtHotel()) . ' BDT)' : '' }}</div>
     <div class="pill-card">Card No : {{ $booking->card_number ?: '—' }}</div>
 
     <div class="lbl-booked-through">Booked And Payable Through :</div>

@@ -77,7 +77,7 @@ class Property extends Model
         'primary_image', 'featured_image', 'image', 'video_url', 'commission_rate',
         'images', 'amenities', 'is_featured', 'status',
         'rooms_left', 'no_credit_card_required', 'location_score',
-        'nearest_landmark', 'nearby_places', 'free_cancellation',
+        'nearest_landmark', 'nearby_places', 'free_cancellation', 'pay_at_hotel',
         'latitude', 'longitude', 'map_embed_url', 'postal_code',
         'checkin_time', 'checkout_time', 'contact_phone', 'contact_email', 'house_rules',
         'total_floors', 'total_rooms_count', 'year_built', 'languages_spoken', 'pets_policy',
@@ -147,6 +147,7 @@ class Property extends Model
         'no_credit_card_required' => 'boolean',
         'location_score'          => 'decimal:1',
         'free_cancellation'       => 'boolean',
+        'pay_at_hotel'            => 'boolean',
         'approved_at'             => 'datetime',
         'rejected_at'             => 'datetime',
         'admin_suspended_at'      => 'datetime',
@@ -734,14 +735,24 @@ class Property extends Model
         ],
     ];
 
+    /** "14:00" from any stored form: "14:00:00", "2:00 PM" (also with the narrow space some sources use). */
+    public static function clock(?string $time): string
+    {
+        if (preg_match('/^(\d{1,2}):(\d{2}).*?([ap])m$/iu', trim((string) $time), $m)) {
+            return sprintf('%02d:%s', $m[1] % 12 + (strtolower($m[3]) === 'p' ? 12 : 0), $m[2]);
+        }
+
+        return mb_substr((string) $time, 0, 5);
+    }
+
     /**
      * The check-in window as the listing states it ("from 14:00 until 23:00"), or null when not stated.
      * Used by the hotel page, checkout, confirmations and e-mails, so every page shows the same times.
      */
     public function checkInText(): ?string
     {
-        $from  = $this->checkin_time ? substr((string) $this->checkin_time, 0, 5) : null;
-        $until = $this->checkin_until ? substr((string) $this->checkin_until, 0, 5) : null;
+        $from  = $this->checkin_time ? self::clock($this->checkin_time) : null;
+        $until = $this->checkin_until ? self::clock($this->checkin_until) : null;
 
         return match (true) {
             $from !== null && $until !== null => "from {$from} until {$until}",
@@ -754,8 +765,8 @@ class Property extends Model
     /** The check-out window as the listing states it ("from 06:00 until 12:00"), or null when not stated. */
     public function checkOutText(): ?string
     {
-        $from  = $this->checkout_from ? substr((string) $this->checkout_from, 0, 5) : null;
-        $until = $this->checkout_time ? substr((string) $this->checkout_time, 0, 5) : null;
+        $from  = $this->checkout_from ? self::clock($this->checkout_from) : null;
+        $until = $this->checkout_time ? self::clock($this->checkout_time) : null;
 
         return match (true) {
             $from !== null && $until !== null => "from {$from} until {$until}",

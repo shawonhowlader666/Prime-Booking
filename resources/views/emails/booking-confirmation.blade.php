@@ -101,7 +101,7 @@
                 </div>
                 <div class="detail-item">
                     <div class="label">📱 Payment</div>
-                    <div class="value">{{ ucfirst($booking->payment_method ?? 'Online') }}</div>
+                    <div class="value">{{ ucfirst(str_replace('_', ' ', $booking->payment_method ?? 'Online')) }}</div>
                 </div>
                 <div class="detail-item">
                     <div class="label">🟢 Status</div>
@@ -122,9 +122,19 @@
                 </div>
                 @endif
                 <div class="price-row total">
-                    <span>Total Charged</span>
+                    <span>{{ $booking->balanceAtHotel() > 0 ? 'Total' : 'Total Charged' }}</span>
                     <span class="amount">BDT {{ number_format($booking->amount) }}</span>
                 </div>
+                @if($booking->balanceAtHotel() > 0)
+                <div class="price-row">
+                    <span>Deposit paid</span>
+                    <span>BDT {{ number_format($booking->deposit_amount) }}</span>
+                </div>
+                <div class="price-row">
+                    <span>Pay at the hotel</span>
+                    <span>BDT {{ number_format($booking->balanceAtHotel()) }}</span>
+                </div>
+                @endif
             </div>
 
             {{-- Special Requests --}}

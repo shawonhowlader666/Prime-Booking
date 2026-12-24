@@ -465,10 +465,10 @@
                             <div class="p-2.5 border rounded d-flex align-items-center justify-content-between bg-light">
                                 <div>
                                     <strong class="d-block text-dark" style="font-size:12px;">Pay at Hotel</strong>
-                                    <small class="text-muted" style="font-size:10.5px;">Allows guest payment upon arrival</small>
+                                    <small class="text-muted" style="font-size:10.5px;">Deposit online, rest at check-in</small>
                                 </div>
                                 <div class="form-check form-switch m-0">
-                                    <input class="form-check-input" type="checkbox" name="no_credit_card_required" value="1" style="cursor:pointer; width:34px; height:18px;">
+                                    <input class="form-check-input" type="checkbox" name="pay_at_hotel" value="1" style="cursor:pointer; width:34px; height:18px;">
                                 </div>
                             </div>
                         </div>

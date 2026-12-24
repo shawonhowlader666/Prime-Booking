@@ -24,6 +24,7 @@ class Booking extends Model
         'vip_discount_amount', 'points_redeemed', 'points_discount_amount', 'addons_total',
         'payment_expires_at', 'cancelled_at', 'refund_reference', 'refunded_at', 'checked_in_at', 'no_show_at',
         'rate_plan_id', 'rate_plan_name', 'is_refundable', 'service_charge_amount',
+        'deposit_amount', 'deposit_paid_at',
         'created_at', 'updated_at',
     ];
 
@@ -42,6 +43,8 @@ class Booking extends Model
         'checked_in_at'  => 'datetime',
         'no_show_at'     => 'datetime',
         'is_refundable'  => 'boolean',
+        'deposit_amount' => 'decimal:2',
+        'deposit_paid_at' => 'datetime',
     ];
 
     /** Payment methods settled at the property, not through an online gateway. */
@@ -55,7 +58,41 @@ class Booking extends Model
     /** True while the booking is waiting for an online payment that can still arrive. */
     public function isAwaitingPayment(): bool
     {
-        return $this->status === 'pending' && $this->payment_status === 'pending' && !$this->isOfflinePayment();
+        return $this->status === 'pending' && $this->payment_status === 'pending'
+            && (!$this->isOfflinePayment() || ($this->hasDeposit() && !$this->deposit_paid_at));
+    }
+
+    /** "Pay at the hotel" secured with a deposit: part is paid online, the rest at the desk. */
+    public function hasDeposit(): bool
+    {
+        return (float) $this->deposit_amount > 0;
+    }
+
+    /** The platform holds the guest's deposit and the hotel has not recorded the rest yet. */
+    public function holdsDeposit(): bool
+    {
+        return $this->hasDeposit() && $this->deposit_paid_at !== null && $this->payment_status === 'unpaid';
+    }
+
+    /** What the payment gateway has to collect: the deposit, or the whole total. */
+    public function onlineAmount(): float
+    {
+        return $this->hasDeposit() ? (float) $this->deposit_amount : (float) ($this->total_price ?? $this->total_amount ?? 0);
+    }
+
+    /** Still to be paid at the hotel on a deposit booking. */
+    public function balanceAtHotel(): float
+    {
+        return $this->hasDeposit() && $this->payment_status !== 'paid'
+            ? round(max(0.0, (float) ($this->total_price ?? $this->total_amount ?? 0) - (float) $this->deposit_amount), 2)
+            : 0.0;
+    }
+
+    /** The online part is settled and the booking stands, so there is nothing left to pay here. */
+    public function isSettledOnline(): bool
+    {
+        return $this->payment_status === 'paid'
+            || ($this->deposit_paid_at !== null && in_array($this->status, ['confirmed', 'completed'], true));
     }
 
     // ─── Relationships ───────────────────────────────────────────────────

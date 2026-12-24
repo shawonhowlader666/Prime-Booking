@@ -11,6 +11,7 @@ use App\Models\SiteSetting;
 use App\Services\Booking\BookingLifecycleService;
 use App\Services\Booking\BookingPriceCalculator;
 use App\Services\CouponService;
+use App\Services\Booking\HotelPayment;
 use App\Services\InventoryService;
 use App\Services\NotificationService;
 use Carbon\Carbon;
@@ -118,7 +119,8 @@ class BookingFlowController extends Controller
             'holdToken'         => $holdToken,
             'holdSeconds'       => $this->inventory->holdSecondsRemaining($holdToken),
             'idempotencyToken'  => $idempotencyToken,
-            'paymentMethods'    => $this->enabledPaymentMethods(),
+            'paymentMethods'    => $this->enabledPaymentMethods($property),
+            'hotelDeposit'      => HotelPayment::offeredBy($property) ? HotelPayment::deposit((float) $quote['total'], (float) $quote['commission_amount']) : null,
             'maxGuests'         => $this->roomGuestLimit($room, $rooms),
         ]);
     }
@@ -200,7 +202,7 @@ class BookingFlowController extends Controller
             'guests'            => 'required|integer|min:1|max:40',
             'rooms'             => 'nullable|integer|min:1|max:' . BookingPriceCalculator::MAX_ROOMS_PER_BOOKING,
             'room_id'           => 'nullable|integer',
-            'payment_method'    => ['required', 'string', Rule::in($this->acceptedPaymentMethods())],
+            'payment_method'    => ['required', 'string', Rule::in($this->acceptedPaymentMethods(Property::active()->find((int) $propertyId)))],
             'coupon_code'       => 'nullable|string|max:50',
             'special_requests'  => 'nullable|string|max:500',
             'addons'            => 'nullable|array|max:10',
@@ -305,7 +307,9 @@ class BookingFlowController extends Controller
             return $this->fail($request, 'Unable to process your request at this time. Please contact customer support for assistance.');
         }
 
-        $isOffline     = in_array($request->payment_method, Booking::OFFLINE_PAYMENT_METHODS, true);
+        // "Pay at the hotel" is secured with a deposit: until that is paid it is an unpaid online booking.
+        $deposit       = $request->payment_method === 'pay_at_hotel' ? HotelPayment::deposit((float) $quote['total'], (float) $quote['commission_amount']) : 0.0;
+        $isOffline     = $deposit <= 0 && in_array($request->payment_method, Booking::OFFLINE_PAYMENT_METHODS, true);
         $paymentStatus = $isOffline ? 'unpaid' : 'pending';
         $bookingStatus = $isOffline ? 'confirmed' : 'pending';
 
@@ -315,7 +319,7 @@ class BookingFlowController extends Controller
 
         try {
             $pmsHold = $room ? $guard->hold($room, $checkIn, $checkOut, $rooms) : null;
-            $booking = DB::transaction(function () use ($request, $property, $room, $rooms, $guests, $checkIn, $checkOut, $quote, $user, $isOffline, $paymentStatus, $bookingStatus, $holdToken, $pmsHold) {
+            $booking = DB::transaction(function () use ($request, $property, $room, $rooms, $guests, $checkIn, $checkOut, $quote, $user, $isOffline, $deposit, $paymentStatus, $bookingStatus, $holdToken, $pmsHold) {
                 if ($room) {
                     // Serialise all checkouts for this room type; availability is re-read under the lock.
                     Room::whereKey($room->id)->lockForUpdate()->first();
@@ -350,6 +354,7 @@ class BookingFlowController extends Controller
                     'currency'               => 'BDT',
                     'payment_method'         => $request->payment_method,
                     'payment_status'         => $paymentStatus,
+                    'deposit_amount'         => $deposit,
                     'payment_expires_at'     => $isOffline ? null : now()->addMinutes(InventoryService::PAYMENT_WINDOW_MINUTES),
                     'status'                 => $bookingStatus,
                     'booking_status'         => $bookingStatus,
@@ -554,7 +559,7 @@ class BookingFlowController extends Controller
             return back()->with('error', $terms['reason']);
         }
 
-        $wasPaid = $booking->payment_status === 'paid';
+        $wasPaid = $booking->payment_status === 'paid' || $booking->holdsDeposit();
 
         if (!$this->lifecycle->cancel($booking, 'Cancelled by guest')) {
             return back()->with('error', 'This reservation cannot be cancelled in its current state.');
@@ -655,9 +660,9 @@ class BookingFlowController extends Controller
     }
 
     /** Payment options offered on the checkout page. */
-    private function enabledPaymentMethods(): array
+    private function enabledPaymentMethods(Property $property): array
     {
-        return \App\Services\Payment\CheckoutPaymentMethods::enabled();
+        return \App\Services\Payment\CheckoutPaymentMethods::enabled($property);
     }
 
     /**
@@ -666,16 +671,16 @@ class BookingFlowController extends Controller
      * Every online method ends on a gateway that confirms the money server-to-server
      * (bKash direct, or SSLCommerz hosted checkout for cards, Nagad and Rocket), so the
      * booking stays pending until then. An offline method confirms the booking with no
-     * money taken, so only the one the admin offers is accepted: "cash" and
+     * money taken, so only pay at hotel is accepted, where this hotel offers it: "cash" and
      * "bank_transfer" are never offered to guests and are refused.
      *
      * @return list<string>
      */
-    private function acceptedPaymentMethods(): array
+    private function acceptedPaymentMethods(?Property $property): array
     {
         $online = ['sslcommerz', 'card', 'bkash', 'nagad', 'rocket'];
 
-        return (string) SiteSetting::get('allow_pay_at_hotel', '1') !== '0'
+        return HotelPayment::offeredBy($property)
             ? [...$online, 'pay_at_hotel']
             : $online;
     }
@@ -694,7 +699,7 @@ class BookingFlowController extends Controller
 
     private function paymentUrl(Booking $booking): string
     {
-        return match ($booking->payment_method) {
+        return match ($booking->isAwaitingPayment() && $booking->hasDeposit() ? 'sslcommerz' : $booking->payment_method) {
             'bkash'  => route('payment.bkash.sandbox-redirect', $booking->booking_reference),
             'cash', 'pay_at_hotel', 'bank_transfer' => route('booking.confirmation', $booking->booking_reference),
             default  => route('payment.ssl.sandbox-redirect', $booking->booking_reference),
@@ -717,7 +722,7 @@ class BookingFlowController extends Controller
 
         $redirect = redirect()->to($url);
 
-        return $booking->isOfflinePayment()
+        return $booking->isOfflinePayment() && !$booking->isAwaitingPayment()
             ? $redirect->with('success', 'Booking reserved successfully! Reference: ' . $booking->booking_reference)
             : $redirect;
     }

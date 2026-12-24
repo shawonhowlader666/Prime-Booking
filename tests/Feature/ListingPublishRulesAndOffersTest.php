@@ -31,6 +31,7 @@ class ListingPublishRulesAndOffersTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->payAtHotelWithoutDeposit();
         Cache::flush();
         SiteSetting::set('dynamic_weekend_pricing_enabled', '0');
         SiteSetting::set('tax_rate', '10');

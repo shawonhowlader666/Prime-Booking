@@ -227,6 +227,7 @@
                     <div class="col-md-6">
                         <label class="form-label">Total Amount Paid / Payable</label>
                         <p style="font-size:20px; font-weight:800; color:var(--primary); margin:0;">BDT {{ number_format($booking->total_amount ?? $booking->total_price ?? 0) }}</p>
+                        @if($booking->hasDeposit())<small class="text-muted d-block" style="font-size:11.5px;">Deposit {{ number_format($booking->deposit_amount) }} BDT {{ $booking->deposit_paid_at ? 'paid online' : 'not paid yet' }}@if($booking->balanceAtHotel() > 0), {{ number_format($booking->balanceAtHotel()) }} BDT at the hotel @endif</small>@endif
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Payment Gateway Used</label>
@@ -339,14 +340,14 @@
                             Update Payment <i class="fa-solid fa-credit-card ms-1"></i>
                         </button>
                     </form>
-                    @if($booking->payment_method === 'sslcommerz' && in_array($booking->payment_status, ['paid', 'refund_pending'], true))
+                    @if(($booking->payment_method === 'sslcommerz' || $booking->deposit_paid_at) && in_array($booking->payment_status, ['paid', 'refund_pending'], true))
                         <form action="{{ route('admin.bookings.gateway-refund', $booking->id) }}" method="POST" class="mt-2 m-0"
-                              onsubmit="return confirm('Send ৳{{ number_format((float) ($booking->total_price ?? $booking->total_amount ?? 0), 2) }} back to the guest through SSLCommerz now? This cannot be undone.')">
+                              onsubmit="return confirm('Send ৳{{ number_format($booking->onlineAmount(), 2) }} back to the guest through SSLCommerz now? This cannot be undone.')">
                             @csrf
                             <button type="submit" class="btn btn-light border btn-sm w-100 fw-bold text-danger" style="padding:7px;">
                                 <i class="fa-solid fa-rotate-left me-1"></i> Refund through SSLCommerz
                             </button>
-                            <div class="mt-1" style="font-size:11px; color:#8c8c8c;">Sends the full amount back to the guest and records the gateway's refund reference.</div>
+                            <div class="mt-1" style="font-size:11px; color:#8c8c8c;">{{ $booking->hasDeposit() ? 'Sends the deposit back' : 'Sends the full amount back' }} to the guest and records the gateway's refund reference.</div>
                         </form>
                     @endif
                 </div>

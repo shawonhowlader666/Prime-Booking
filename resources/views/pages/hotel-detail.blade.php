@@ -147,7 +147,6 @@
     // Always 5 rows so the offer card keeps its height; unused rows are invisible.
     $offerPerks = array_values(array_filter(\App\Services\Property\HotelPageData::amenityNames($property), fn ($a) => (bool) preg_match('/parking|express check|wi-?fi|internet/i', $a)));
     $offerPerks[] = 'Instant confirmation';
-    if ((string) \App\Models\SiteSetting::get('allow_pay_at_hotel', '1') === '1') { $offerPerks[] = 'Pay at the hotel'; }
     $offerPerks = array_pad(array_slice($offerPerks, 0, 5), 5, null);
     // An offer's own "Included with this rate" list (room form) replaces the generic perks; at least 5 rows keep the card height.
     $perksFor = fn ($inclusions) => $inclusions ? array_pad(array_values((array) $inclusions), 5, null) : $offerPerks;
@@ -2200,12 +2199,13 @@
                     $minPropertyPrice = $property->rooms->min('price_per_night');
                     $isLowestInProperty = ($room->price_per_night <= $minPropertyPrice);
 
-                    // Second offer: the same room and price paid at the hotel, offered when the site allows pay-at-hotel.
+                    // Second offer: the same room and price paid at the hotel, offered when this hotel accepts pay-at-hotel.
                     // It sits on the rooms where the design shows two offers (alternate rooms).
-                    $payAtHotelAllowed = (string) \App\Models\SiteSetting::get('allow_pay_at_hotel', '1') === '1';
+                    $payAtHotelAllowed = \App\Services\Booking\HotelPayment::offeredBy($property);
+                    $hotelPayDeposit = \App\Services\Booking\HotelPayment::depositPercent() > 0;
                     // Extra offer cards under the room's own rate: the room's real offers (rate plans)
                     // when it has any, otherwise the pay-at-hotel offer of the same price, which every
-                    // room has whenever the site accepts pay-at-hotel (never chosen by card position).
+                    // room has whenever the hotel accepts pay-at-hotel (never chosen by card position).
                     $extraOffers = [];
                     foreach ($room->relationLoaded('activeRatePlans') ? $room->activeRatePlans : $room->activeRatePlans()->get() as $plan) {
                         $extraOffers[] = [
@@ -3064,7 +3064,7 @@
                                                         class="flex-shrink-0">
                                                         <polyline points="20 6 9 17 4 12" />
                                                     </svg>
-                                                    <span>@if($xo['pay_at_hotel'])Pay at the hotel on
+                                                    <span>@if($xo['pay_at_hotel']){{ $hotelPayDeposit ? 'Deposit now, rest at the hotel on' : 'Pay at the hotel on' }}
                                                         {{ \Carbon\Carbon::parse($checkIn)->format('M d, Y') }}@else{{ $xo['name'] }}@endif</span>
                                                 </div>
                                                 {{-- Perks from the listing's amenities (parking, express check-in, Wi-Fi). --}}
@@ -3175,11 +3175,11 @@
                                                         <i class="{{ $isWishlisted ? 'fa-solid text-danger' : 'fa-regular' }} fa-heart fs-6"
                                                             style="color: {{ $isWishlisted ? '#dc2626' : '#475569' }};"></i>
                                                     </button>
-                                                    <a href="{{ route('booking.form', $property->id) }}?room_id={{ $room->id }}&{!! $stayQuery !!}{{ $xo['plan_id'] ? '&rate_plan_id=' . $xo['plan_id'] : '' }}"
+                                                    <a href="{{ route('booking.form', $property->id) }}?room_id={{ $room->id }}&{!! $stayQuery !!}{{ $xo['plan_id'] ? '&rate_plan_id=' . $xo['plan_id'] : '' }}{{ $xo['pay_at_hotel'] ? '&pay=hotel' : '' }}"
                                                         class="btn flex-grow-1 text-white d-flex flex-column align-items-center justify-content-center pb-book-btn"
                                                         style="background: #1765c7; border-radius: 20px; height: 42px; text-decoration: none; padding: 2px 10px; line-height: 1.15;">
                                                         <span style="font-size: 15px; font-weight: 700;">Book</span>
-                                                        <span style="font-size: 11px; font-weight: 600; opacity: 0.95;">{{ $xo['pay_at_hotel'] ? 'Pay later' : 'Pay now' }}</span>
+                                                        <span style="font-size: 11px; font-weight: 600; opacity: 0.95;">{{ $xo['pay_at_hotel'] ? ($hotelPayDeposit ? 'Pay deposit' : 'Pay later') : 'Pay now' }}</span>
                                                     </a>
                                                 </div>
                                                 <div
@@ -3642,7 +3642,7 @@
             $amenityLower = array_map('mb_strtolower', \App\Services\Property\HotelPageData::amenityNames($property));
             $hasAmenity = fn (string ...$words) => (bool) array_filter($amenityLower, fn ($a) => (bool) array_filter($words, fn ($w) => str_contains($a, $w)));
             $roomFacilities = $property->rooms->where('status', 'active')->flatMap(fn ($r) => array_map('mb_strtolower', (array) $r->facilities));
-            $onlineMethods = \App\Services\Payment\CheckoutPaymentMethods::labels();
+            $onlineMethods = \App\Services\Payment\CheckoutPaymentMethods::labels($property);
             $faqItems = [];
             $faqItems[] = ['q' => "What are the check-in and check-out times at {$property->name}?",
                 'a' => 'Check-in: ' . ($facts['check_in'] ?? '—') . '. Check-out: ' . ($facts['check_out'] ?? '—') . '.' . (!empty($facts['deposit']) ? ' Deposit: ' . $facts['deposit'] . '.' : '')];
@@ -4032,7 +4032,7 @@
                                 style="font-size: 11px; text-transform: uppercase;">Payment</small>
                         </div>
                         <strong class="text-dark d-block" style="font-size: 13px;">
-                            {{ $property->no_credit_card_required ? 'Pay at Hotel' : 'Online Prepaid' }}
+                            {{ \App\Services\Booking\HotelPayment::offeredBy($property) ? 'Pay at Hotel' : 'Online Prepaid' }}
                         </strong>
                         <small class="text-muted" style="font-size: 11px;{{ $facts['payment_methods'] ? '' : ' visibility: hidden;' }}">{{ $facts['payment_methods'] ?: '—' }}</small>
                     </div>

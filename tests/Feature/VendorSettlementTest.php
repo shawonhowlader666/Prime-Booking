@@ -37,6 +37,7 @@ class VendorSettlementTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->payAtHotelWithoutDeposit();
         Cache::flush();
 
         $this->vendor = User::create([

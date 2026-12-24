@@ -2,7 +2,7 @@
 
 @php
     use App\Services\CurrencyService;
-    $amount = (float) ($booking->total_price ?? $booking->total_amount ?? 0);
+    $amount = $booking->onlineAmount();
     $messages = [
         'failed'        => ['danger',  'Payment was not completed', 'Your payment did not go through. No money was taken for this attempt. You can try again below.'],
         'cancelled'     => ['warning', 'Payment cancelled', 'You cancelled the payment. Your room is still held for a short time — you can pay again below.'],
@@ -34,7 +34,7 @@
                     <div class="fw-bold fs-5">{{ $booking->booking_reference }}</div>
                 </div>
                 <div class="text-end">
-                    <div class="text-muted small text-uppercase fw-bold">Amount due</div>
+                    <div class="text-muted small text-uppercase fw-bold">{{ $booking->hasDeposit() ? 'Deposit due' : 'Amount due' }}</div>
                     <div class="fw-bold fs-5">{{ CurrencyService::format($amount) }}</div>
                 </div>
             </div>

@@ -485,7 +485,7 @@ class HotelPageData
     public function facts(Property $property): array
     {
         $money = fn ($v) => $v === null ? null : \App\Services\CurrencyService::format((float) $v);
-        $time  = fn (?string $t) => $t ? substr($t, 0, 5) : null;
+        $time  = fn (?string $t) => $t ? Property::clock($t) : null;
         $join  = function (array $parts, string $sep = ' · '): ?string {
             $parts = array_values(array_filter($parts, fn ($x) => $x !== null && $x !== ''));
             return $parts === [] ? null : implode($sep, $parts);

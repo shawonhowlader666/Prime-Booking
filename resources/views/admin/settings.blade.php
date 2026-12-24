@@ -345,6 +345,9 @@
                                         <input class="form-check-input" type="checkbox" name="allow_pay_at_hotel" id="checkPayAtHotel" {{ $siteSettings['allow_pay_at_hotel'] == '1' ? 'checked' : '' }}>
                                         <label class="form-check-label fw-bold ms-1" style="font-size:12px;" for="checkPayAtHotel">Allow "Pay at the hotel" option</label>
                                     </div>
+                                    <label class="form-label mt-2" style="font-size:12px;" for="payAtHotelDeposit">Deposit paid online (%)</label>
+                                    <input type="number" name="pay_at_hotel_deposit_percent" id="payAtHotelDeposit" min="10" max="100" step="1" class="form-control saas-input" value="{{ old('pay_at_hotel_deposit_percent', $siteSettings['pay_at_hotel_deposit_percent'] ?: 20) }}">
+                                    <small class="text-muted" style="font-size:11px;">Only hotels with their own "Pay at the hotel" switch on offer it. The deposit is never less than your commission.</small>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-check form-switch pt-2">

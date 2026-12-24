@@ -37,6 +37,7 @@ class CheckoutIntegrityTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->payAtHotelWithoutDeposit();
         Cache::flush();
 
         $vendor = User::create([

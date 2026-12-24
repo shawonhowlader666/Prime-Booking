@@ -27,7 +27,7 @@
             </div>
             <div class="text-end">
                 <div style="font-size: 11px; opacity: 0.85;">PAYABLE AMOUNT</div>
-                <div style="font-size: 20px; font-weight: 800;">{{ CurrencyService::format($booking->total_amount ?? $booking->total_price ?? $booking->amount ?? 0) }}</div>
+                <div style="font-size: 20px; font-weight: 800;">{{ CurrencyService::format($booking->onlineAmount()) }}</div>
             </div>
         </div>
 
@@ -70,7 +70,7 @@
                 </div>
 
                 <button type="submit" class="ssl-btn">
-                    PAY {{ CurrencyService::format($booking->total_amount ?? $booking->total_price ?? $booking->amount ?? 0) }} NOW
+                    PAY {{ CurrencyService::format($booking->onlineAmount()) }} NOW
                 </button>
             </form>
 

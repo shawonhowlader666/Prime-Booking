@@ -78,7 +78,7 @@ class SSLCommerzPaymentService
             return ['status' => 'unconfigured', 'message' => 'SSLCommerz is not configured.'];
         }
 
-        $amount = (float) ($booking->total_price ?? $booking->total_amount ?? 0);
+        $amount = $booking->onlineAmount();
         if ($amount <= 0) {
             return ['status' => 'error', 'message' => 'Invalid payable amount.'];
         }

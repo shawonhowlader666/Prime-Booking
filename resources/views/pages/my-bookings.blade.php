@@ -122,7 +122,7 @@
                             </div>
 
                             <div class="col-md-5 text-md-end">
-                                <div class="text-muted" style="font-size:11px;">Total Paid</div>
+                                <div class="text-muted" style="font-size:11px;">{{ $booking->balanceAtHotel() > 0 ? 'Total, pay ' . CurrencyService::format($booking->balanceAtHotel()) . ' at the hotel' : 'Total Paid' }}</div>
                                 <div class="fw-bold text-primary mb-2" style="font-size:20px;">
                                     {{ CurrencyService::format($booking->amount) }}
                                 </div>

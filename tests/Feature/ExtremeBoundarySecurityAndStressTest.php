@@ -38,6 +38,12 @@ class ExtremeBoundarySecurityAndStressTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->payAtHotelWithoutDeposit();
+    }
+
     /**
      * Helper to create test hotel with rooms.
      */

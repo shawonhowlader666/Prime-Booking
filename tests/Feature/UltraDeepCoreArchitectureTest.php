@@ -40,6 +40,12 @@ class UltraDeepCoreArchitectureTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->payAtHotelWithoutDeposit();
+    }
+
     /**
      * Helper to seed standard Property and Room in test database.
      */

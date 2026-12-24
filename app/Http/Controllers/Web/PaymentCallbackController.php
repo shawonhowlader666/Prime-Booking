@@ -44,7 +44,7 @@ class PaymentCallbackController extends Controller
     {
         $booking = Booking::where('booking_reference', $reference)->with(['property', 'room'])->firstOrFail();
 
-        if ($booking->payment_status === 'paid') {
+        if ($booking->isSettledOnline()) {
             return redirect()->to($this->signedConfirmationUrl($booking));
         }
 
@@ -75,7 +75,7 @@ class PaymentCallbackController extends Controller
                     ['booking_id' => $booking->id, 'txn_id' => $created['paymentID']],
                     [
                         'gateway_code' => 'bkash',
-                        'amount'       => (float) $booking->total_price,
+                        'amount'       => $booking->onlineAmount(),
                         'currency'     => 'BDT',
                         'status'       => 'initiated',
                         'ip_address'   => request()->ip(),
@@ -125,7 +125,7 @@ class PaymentCallbackController extends Controller
             return redirect()->route('home')->with('error', 'We could not match this bKash payment to a booking.');
         }
 
-        if ($booking->payment_status === 'paid') {
+        if ($booking->isSettledOnline()) {
             return redirect()->to($this->signedConfirmationUrl($booking));
         }
 
@@ -238,7 +238,7 @@ class PaymentCallbackController extends Controller
     /** Validate with SSLCommerz, then confirm. Returns a BookingLifecycleService outcome or 'unverified'. */
     private function settleSsl(Request $request, Booking $booking): string
     {
-        if ($booking->payment_status === 'paid') {
+        if ($booking->isSettledOnline()) {
             return BookingLifecycleService::ALREADY_PAID;
         }
 
@@ -271,7 +271,7 @@ class PaymentCallbackController extends Controller
     {
         $booking = Booking::where('booking_reference', $reference)->with(['property', 'room'])->firstOrFail();
 
-        if ($booking->payment_status === 'paid') {
+        if ($booking->isSettledOnline()) {
             return redirect()->to($this->signedConfirmationUrl($booking));
         }
 

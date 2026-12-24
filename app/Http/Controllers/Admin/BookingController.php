@@ -30,7 +30,7 @@ class BookingController extends Controller
             return false;
         }
 
-        $wasPaid = $booking->payment_status === 'paid';
+        $wasPaid = $booking->payment_status === 'paid' || $booking->holdsDeposit();
         $done = app(\App\Services\Booking\BookingLifecycleService::class)->cancel($booking, $reason, true);
 
         return $done && $wasPaid;
@@ -344,7 +344,7 @@ class BookingController extends Controller
         try {
             $booking = Booking::with('property')->findOrFail($id);
 
-            if ($booking->payment_method !== 'sslcommerz') {
+            if ($booking->payment_method !== 'sslcommerz' && ! $booking->deposit_paid_at) {
                 return back()->with('error', 'Automatic refunds are available for SSLCommerz payments. Refund this payment in its own gateway or bank, then record the reference below.');
             }
             if (! in_array($booking->payment_status, ['paid', 'refund_pending'], true)) {
@@ -359,7 +359,8 @@ class BookingController extends Controller
                 return back()->with('error', 'This payment has no bank transaction id on record, so it cannot be refunded automatically. Refund it in the SSLCommerz merchant panel, then record the reference below.');
             }
 
-            $amount = round((float) ($booking->total_price ?? $booking->total_amount ?? 0), 2);
+            // Of a pay-at-hotel booking the gateway holds only the deposit.
+            $amount = round($booking->onlineAmount(), 2);
             $result = app(\App\Services\Payment\SSLCommerzPaymentService::class)->refund(
                 $bankTranId,
                 $amount,

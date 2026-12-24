@@ -99,7 +99,7 @@
 
                             {{-- Price & Actions --}}
                             <div class="col-md-3 text-md-end border-start-md">
-                                <small class="text-muted d-block" style="font-size: 10.5px;">{{ $b->payment_status === 'paid' ? 'Total Paid Amount' : 'Total Amount' }}</small>
+                                <small class="text-muted d-block" style="font-size: 10.5px;">{{ $b->payment_status === 'paid' ? 'Total Paid Amount' : ($b->balanceAtHotel() > 0 ? 'Total, pay ' . \App\Services\CurrencyService::format($b->balanceAtHotel()) . ' at the hotel' : 'Total Amount') }}</small>
                                 <div class="fw-bold text-primary mb-2" style="font-size: 18px; color: #2067e1 !important;">
                                     {{ \App\Services\CurrencyService::format($b->amount) }}
                                 </div>

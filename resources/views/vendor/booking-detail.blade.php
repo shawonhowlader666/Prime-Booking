@@ -151,6 +151,7 @@
                             {{ CurrencyService::format($booking->amount ?? $booking->total_price ?? $booking->total_amount ?? 0) }}
                         </div>
                         <small class="text-muted">All inclusive of taxes &amp; service charges</small>
+                        @if($booking->hasDeposit())<small class="text-muted d-block" style="font-size:11.5px;">Deposit {{ number_format($booking->deposit_amount) }} BDT {{ $booking->deposit_paid_at ? 'paid online' : 'not paid yet' }}@if($booking->balanceAtHotel() > 0), {{ number_format($booking->balanceAtHotel()) }} BDT at the hotel @endif</small>@endif
                     </div>
                     <div class="col-md-6">
                         <label class="form-label text-muted small text-uppercase mb-1">Payment Method &amp; Status</label>

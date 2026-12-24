@@ -260,6 +260,14 @@
                         </div>
                     </div>
                     <div class="col-md-6">
+                        <div class="lf-switch">
+                            <span class="lf-switch-icon"><i class="fa-solid fa-hotel"></i></span>
+                            <input type="hidden" name="pay_at_hotel" value="0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="f_pah" name="pay_at_hotel" value="1" @checked(old('pay_at_hotel', $property->pay_at_hotel))>
+                            <label for="f_pah"><strong>Pay at the hotel</strong><small>Deposit online, rest at check-in.</small></label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
                         <label class="form-label" for="f_cxl">Cancellation policy<span class="opt">optional</span></label>
                         <textarea id="f_cxl" name="cancellation_policy" rows="2" maxlength="10000" class="form-control" placeholder="e.g. Free cancellation until 48 hours before check-in.">{{ $v('cancellation_policy') }}</textarea>
                     </div>

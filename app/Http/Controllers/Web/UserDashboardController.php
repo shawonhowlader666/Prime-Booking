@@ -75,7 +75,7 @@ class UserDashboardController extends Controller
             return back()->with('error', $terms['reason']);
         }
 
-        $wasPaid = $booking->payment_status === 'paid';
+        $wasPaid = $booking->payment_status === 'paid' || $booking->holdsDeposit();
         $reason  = trim(strip_tags((string) $request->input('cancellation_reason')));
 
         if (! $this->lifecycle->cancel($booking, $reason !== '' ? "Cancelled by guest: {$reason}" : 'Cancelled by guest')) {

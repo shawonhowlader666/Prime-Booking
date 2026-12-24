@@ -124,7 +124,7 @@ class BookingSync
     {
         $status = $this->status($booking);
         $total  = round((float) ($booking->total_price ?? $booking->total_amount ?? 0), 2);
-        $paid   = in_array($booking->payment_status, self::PAID, true) ? $total : 0.0;
+        $paid   = in_array($booking->payment_status, self::PAID, true) ? $total : ($booking->holdsDeposit() ? round((float) $booking->deposit_amount, 2) : 0.0);
 
         return [
             'version'          => $row->version,

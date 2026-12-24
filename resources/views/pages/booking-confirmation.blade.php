@@ -393,7 +393,7 @@ body {
             </div>
             <div class="detail-row">
                 <span class="detail-label">Payment Method:</span>
-                <span class="detail-val">{{ strtoupper($booking->payment_method ?? 'bKash') }}</span>
+                <span class="detail-val">{{ strtoupper(str_replace('_', ' ', $booking->payment_method ?? 'bKash')) }}</span>
             </div>
             <div class="detail-row">
                 <span class="detail-label">Total Amount:</span>
@@ -401,9 +401,19 @@ body {
                     {{ CurrencyService::format($booking->total_price ?? $booking->total_amount ?? 10508) }}
                 </span>
             </div>
+            @if($booking->hasDeposit())
+            <div class="detail-row">
+                <span class="detail-label">Deposit paid:</span>
+                <span class="detail-val">{{ CurrencyService::format($booking->deposit_amount) }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Pay at the hotel:</span>
+                <span class="detail-val">{{ CurrencyService::format($booking->balanceAtHotel()) }}</span>
+            </div>
+            @endif
             <div class="detail-row">
                 <span class="detail-label">Cancellation:</span>
-                <span class="detail-val" style="color:var(--ag-text-muted);">Non-refundable deal</span>
+                <span class="detail-val" style="color:var(--ag-text-muted);">{{ $booking->is_refundable ? 'Free cancellation before the check-in date' : 'Non-refundable deal' }}</span>
             </div>
         </div>
 

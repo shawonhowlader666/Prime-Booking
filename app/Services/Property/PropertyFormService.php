@@ -449,7 +449,7 @@ class PropertyFormService
         $attrs['amenities'] = $this->catalog->resolveMany(CatalogOption::PROPERTY_AMENITY, (array) $request->input('amenities', []));
 
         // Checkboxes: forms post a hidden "0" next to each box, so "present" means "the form has this control".
-        foreach (['free_cancellation' => true, 'no_credit_card_required' => false, 'is_sold_out' => false] as $flag => $default) {
+        foreach (['free_cancellation' => true, 'no_credit_card_required' => false, 'pay_at_hotel' => false, 'is_sold_out' => false] as $flag => $default) {
             if ($request->has($flag)) {
                 $attrs[$flag] = $request->boolean($flag);
             } elseif ($creating) {

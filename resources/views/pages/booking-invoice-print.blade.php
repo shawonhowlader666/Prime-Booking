@@ -157,9 +157,19 @@
                     </div>
                     @endif
                     <div class="d-flex justify-content-between py-2 border-top border-2 mt-2 align-items-center">
-                        <strong class="text-dark fs-6">Grand Total Paid:</strong>
+                        <strong class="text-dark fs-6">{{ $booking->balanceAtHotel() > 0 ? 'Grand Total:' : 'Grand Total Paid:' }}</strong>
                         <strong class="text-primary fs-5 mono">{{ \App\Services\CurrencyService::format($booking->total_amount) }}</strong>
                     </div>
+                    @if($booking->balanceAtHotel() > 0)
+                    <div class="d-flex justify-content-between py-1 text-secondary small">
+                        <span>Deposit paid:</span>
+                        <span class="mono fw-bold text-dark">{{ \App\Services\CurrencyService::format($booking->deposit_amount) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1 text-secondary small">
+                        <span>Pay at the hotel:</span>
+                        <span class="mono fw-bold text-dark">{{ \App\Services\CurrencyService::format($booking->balanceAtHotel()) }}</span>
+                    </div>
+                    @endif
                 </div>
             </div>
         </div>

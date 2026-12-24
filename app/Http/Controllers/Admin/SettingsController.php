@@ -48,6 +48,7 @@ class SettingsController extends Controller
             'max_guests_per_booking'    => SiteSetting::get('max_guests_per_booking', '8'),
             'cancellation_free_hours'   => SiteSetting::get('cancellation_free_hours', '24'),
             'allow_pay_at_hotel'        => SiteSetting::get('allow_pay_at_hotel', '1'),
+            'pay_at_hotel_deposit_percent' => \App\Services\Booking\HotelPayment::depositPercent(),
             'price_guarantee_enabled'   => SiteSetting::get('price_guarantee_enabled', '0'),
             'search_banner_coupon_code' => SiteSetting::get('search_banner_coupon_code', ''),
 
@@ -172,6 +173,7 @@ class SettingsController extends Controller
             'platform_commission' => 'nullable|numeric|min:0|max:100',
             'tax_rate'            => 'nullable|numeric|min:0|max:100',
             'weekend_surge_percent'  => 'nullable|numeric|min:0|max:200',
+            'pay_at_hotel_deposit_percent' => 'nullable|numeric|min:10|max:100',
             'timezone'               => 'nullable|timezone',
             // These go into a <script> on every public page: only the real ID formats are accepted.
             'google_analytics_id'    => ['nullable', 'string', 'regex:/^G-[A-Z0-9]{4,20}$/'],
@@ -188,7 +190,7 @@ class SettingsController extends Controller
             'mail_from_address'      => 'nullable|email|max:150',
             'mail_port'              => 'nullable|integer|min:1|max:65535',
         ], [], [
-            'platform_commission' => 'platform commission', 'tax_rate' => 'tax rate', 'weekend_surge_percent' => 'weekend increase',
+            'platform_commission' => 'platform commission', 'tax_rate' => 'tax rate', 'weekend_surge_percent' => 'weekend increase', 'pay_at_hotel_deposit_percent' => 'pay-at-hotel deposit',
             'google_analytics_id' => 'Google Analytics ID', 'google_tag_manager_id' => 'Google Tag Manager ID', 'facebook_pixel_id' => 'Facebook Pixel ID',
             'min_booking_nights' => 'minimum nights', 'max_booking_nights' => 'maximum nights', 'max_guests_per_booking' => 'maximum guests',
         ]);
@@ -271,6 +273,9 @@ class SettingsController extends Controller
         SiteSetting::set('maintenance_mode', $request->has('maintenance_mode') ? '1' : '0');
         SiteSetting::set('new_registrations', $request->has('new_registrations') ? '1' : '0');
         SiteSetting::set('allow_pay_at_hotel', $request->has('allow_pay_at_hotel') ? '1' : '0');
+        if ($request->filled('pay_at_hotel_deposit_percent')) {
+            SiteSetting::set('pay_at_hotel_deposit_percent', (string) (float) $request->input('pay_at_hotel_deposit_percent'));
+        }
         SiteSetting::set('price_guarantee_enabled', $request->has('price_guarantee_enabled') ? '1' : '0');
         SiteSetting::set('payment_bkash_enabled', $request->has('enable_bkash') ? '1' : '0');
         SiteSetting::set('payment_nagad_enabled', $request->has('enable_nagad') ? '1' : '0');

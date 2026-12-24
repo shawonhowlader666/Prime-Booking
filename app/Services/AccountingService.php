@@ -242,20 +242,21 @@ class AccountingService
         $commission = self::SQL_COMMISSION;
         $vendorNet  = self::SQL_VENDOR_NET;
         $hotelOwes  = self::SQL_HOTEL_OWES;
+        $overDeposit = self::SQL_DEPOSIT_OVER;
 
         $bStats = DB::select("
             SELECT p.vendor_id,
                 COUNT(b.id) AS total_bookings,
                 ROUND(SUM(CASE WHEN {$collected} THEN {$gross} ELSE 0 END), 2) AS gross_sales,
                 ROUND(SUM(CASE WHEN {$collected} THEN {$commission} ELSE 0 END), 2) AS commission_deducted,
-                ROUND(SUM(CASE WHEN {$collected} AND b.check_out <= :today THEN {$vendorNet} ELSE 0 END), 2) AS matured_net,
+                ROUND(SUM(CASE WHEN {$collected} AND b.check_out <= :today THEN {$vendorNet} WHEN {$atHotel} AND b.check_out <= :today3 THEN {$overDeposit} ELSE 0 END), 2) AS matured_net,
                 ROUND(SUM(CASE WHEN {$atHotel} AND b.check_out <= :today2 THEN {$hotelOwes} ELSE 0 END), 2) AS due_at_hotel
             FROM properties p
             LEFT JOIN bookings b ON b.property_id = p.id
             WHERE p.vendor_id IN ({$idList})
             GROUP BY p.vendor_id
         ", [
-            'today' => now()->toDateString(), 'today2' => now()->toDateString(),
+            'today' => now()->toDateString(), 'today2' => now()->toDateString(), 'today3' => now()->toDateString(),
         ]);
 
         $poStats = DB::table('payouts')->whereIn('vendor_id', $vendorIds)
@@ -309,7 +310,11 @@ class AccountingService
     private const SQL_COMMISSION   = 'COALESCE(b.commission_amount, 0)';
     private const SQL_VENDOR_NET   = 'COALESCE(b.vendor_payout_amount, 0)';
     private const SQL_VENDOR_GROSS = '(COALESCE(b.vendor_payout_amount, 0) + COALESCE(b.commission_amount, 0))';
-    private const SQL_HOTEL_OWES   = '(COALESCE(b.total_price, 0) - COALESCE(b.vendor_payout_amount, 0))';
+    // A deposit the platform holds is taken off what the hotel owes. What the deposit exceeds
+    // the platform's share by is the hotel's money (SQL_DEPOSIT_OVER).
+    private const SQL_DESK_BALANCE = '(COALESCE(b.total_price, 0) - COALESCE(b.vendor_payout_amount, 0) - CASE WHEN b.deposit_paid_at IS NOT NULL THEN COALESCE(b.deposit_amount, 0) ELSE 0 END)';
+    private const SQL_HOTEL_OWES   = '(CASE WHEN b.deposit_paid_at IS NOT NULL AND ' . self::SQL_DESK_BALANCE . ' < 0 THEN 0 ELSE ' . self::SQL_DESK_BALANCE . ' END)';
+    private const SQL_DEPOSIT_OVER = '(CASE WHEN b.deposit_paid_at IS NOT NULL AND ' . self::SQL_DESK_BALANCE . ' < 0 THEN 0 - ' . self::SQL_DESK_BALANCE . ' ELSE 0 END)';
 
     private const SQL_COLLECTED = "b.payment_status = 'paid' AND b.status IN ('confirmed','completed')
                                    AND COALESCE(b.payment_method, '') NOT IN ('cash','pay_at_hotel')";
@@ -324,15 +329,16 @@ class AccountingService
         $commission = self::SQL_COMMISSION;
         $vendorNet  = self::SQL_VENDOR_NET;
         $hotelOwes  = self::SQL_HOTEL_OWES;
+        $overDeposit = self::SQL_DEPOSIT_OVER;
 
         $s = DB::selectOne("
             SELECT COUNT(b.id) AS total_bookings,
                 COUNT(CASE WHEN b.status = 'cancelled' THEN 1 END) AS cancelled_bookings,
                 ROUND(SUM(CASE WHEN ({$collected}) OR ({$atHotel}) THEN {$gross} ELSE 0 END), 2) AS gross_revenue,
                 ROUND(SUM(CASE WHEN ({$collected}) OR ({$atHotel}) THEN {$commission} ELSE 0 END), 2) AS commission_paid,
-                ROUND(SUM(CASE WHEN {$collected} THEN {$vendorNet} ELSE 0 END), 2) AS net_earnings,
-                ROUND(SUM(CASE WHEN {$collected} AND b.check_out <= :today THEN {$vendorNet} ELSE 0 END), 2) AS matured_earnings,
-                ROUND(SUM(CASE WHEN {$collected} AND b.check_out > :today2 THEN {$vendorNet} ELSE 0 END), 2) AS escrow_earnings,
+                ROUND(SUM(CASE WHEN {$collected} THEN {$vendorNet} WHEN {$atHotel} THEN {$overDeposit} ELSE 0 END), 2) AS net_earnings,
+                ROUND(SUM(CASE WHEN {$collected} AND b.check_out <= :today THEN {$vendorNet} WHEN {$atHotel} AND b.check_out <= :today4 THEN {$overDeposit} ELSE 0 END), 2) AS matured_earnings,
+                ROUND(SUM(CASE WHEN {$collected} AND b.check_out > :today2 THEN {$vendorNet} WHEN {$atHotel} AND b.check_out > :today5 THEN {$overDeposit} ELSE 0 END), 2) AS escrow_earnings,
                 ROUND(SUM(CASE WHEN {$atHotel} AND b.check_out <= :today3 THEN {$hotelOwes} ELSE 0 END), 2) AS commission_due_at_hotel,
                 ROUND(SUM(CASE WHEN b.status = 'cancelled' THEN b.total_price ELSE 0 END), 2) AS cancelled_value
             FROM properties p
@@ -343,6 +349,8 @@ class AccountingService
             'today'     => $today,
             'today2'    => $today,
             'today3'    => $today,
+            'today4'    => $today,
+            'today5'    => $today,
         ]);
 
         $po = DB::table('payouts')->where('vendor_id', $vendorId)
@@ -533,7 +541,8 @@ class AccountingService
 
         // Gross is what the guest paid; commission and net are the booking's own stored split.
         // The gateway fee is the platform's cost and is never taken from the hotel.
-        $gross       = round((float) ($b->total_price ?? $b->total_amount ?? 0), 2);
+        // A deposit already has its own entry (recordDepositLedger): only the rest is new here.
+        $gross       = round((float) ($b->total_price ?? $b->total_amount ?? 0) - ($b->deposit_paid_at ? (float) $b->deposit_amount : 0), 2);
         $ratePercent = (float) ($b->commission_rate ?? $b->property->commission_rate ?? self::defaultCommissionRate());
         $comm        = round((float) $b->commission_amount, 2);
         $fee         = self::gatewayFee($gross, $paymentMethod);
@@ -564,14 +573,45 @@ class AccountingService
         ]);
     }
 
-    public static function recordRefundLedger(Booking $b, ?float $amount = null, string $reason = 'Booking Cancelled / Refunded'): AccountingLedger
+    /** The deposit of a pay-at-hotel booking. Commission and hotel share are booked with the rest of the payment. */
+    public static function recordDepositLedger(Booking $b, string $gateway): ?AccountingLedger
+    {
+        $existing = AccountingLedger::where('booking_id', $b->id)
+            ->where('type', 'credit')->where('category', 'booking_deposit')->first();
+        if ($existing) { return $existing; }
+
+        $deposit = round((float) $b->deposit_amount, 2);
+        Cache::forget('finance_kpis_all_all');
+        Cache::forget('ledger_is_populated');
+
+        return AccountingLedger::create([
+            'txn_reference'     => 'TXN-DP-' . strtoupper(Str::random(8)),
+            'type'              => 'credit',
+            'category'          => 'booking_deposit',
+            'booking_id'        => $b->id,
+            'vendor_id'         => $b->property?->vendor_id,
+            'property_id'       => $b->property_id,
+            'user_id'           => $b->user_id,
+            'gross_amount'      => $deposit,
+            'commission_amount' => 0,
+            'gateway_fee'       => self::gatewayFee($deposit, $gateway),
+            'net_amount'        => 0,
+            'payment_method'    => $gateway,
+            'currency'          => 'BDT',
+            'status'            => 'completed',
+            'description'       => "Deposit for booking #{$b->booking_reference} — {$b->property?->name} (rest is paid at the hotel)",
+        ]);
+    }
+
+    public static function recordRefundLedger(Booking $b, ?float $amount = null, string $reason = 'Booking Cancelled / Refunded', bool $deposit = false): AccountingLedger
     {
         $refundAmount = $amount !== null ? round($amount, 2) : round((float) ($b->total_price ?? 0), 2);
-        $isPartial    = $amount !== null && $amount < (float) ($b->total_price ?? 0);
+        $isPartial    = ! $deposit && $amount !== null && $amount < (float) ($b->total_price ?? 0);
         $ratePercent  = (float) ($b->commission_rate ?? $b->property->commission_rate ?? self::defaultCommissionRate());
         $vendorId     = $b->property?->vendor_id;
         // The refund reverses the booking's own split, in proportion to the amount returned.
-        $share        = (float) ($b->total_price ?? 0) > 0 ? min(1.0, $refundAmount / (float) $b->total_price) : 1.0;
+        // A deposit entry carried no commission or hotel share, so its refund takes none back.
+        $share        = $deposit ? 0.0 : ((float) ($b->total_price ?? 0) > 0 ? min(1.0, $refundAmount / (float) $b->total_price) : 1.0);
         $comm         = round((float) $b->commission_amount * $share, 2);
         $net          = round((float) $b->vendor_payout_amount * $share, 2);
 
@@ -581,7 +621,7 @@ class AccountingService
         return AccountingLedger::create([
             'txn_reference'     => 'TXN-RF-' . strtoupper(Str::random(8)),
             'type'              => 'refund',
-            'category'          => $isPartial ? 'partial_refund' : 'booking_refund',
+            'category'          => $deposit ? 'deposit_refund' : ($isPartial ? 'partial_refund' : 'booking_refund'),
             'booking_id'        => $b->id,
             'vendor_id'         => $vendorId,
             'property_id'       => $b->property_id,
@@ -593,7 +633,7 @@ class AccountingService
             'payment_method'    => $b->payment_method ?? 'bkash',
             'currency'          => 'BDT',
             'status'            => 'completed',
-            'description'       => ($isPartial ? 'Partial Refund' : 'Full Refund') . ": {$reason} (Ref #{$b->booking_reference})",
+            'description'       => ($deposit ? 'Deposit Refund' : ($isPartial ? 'Partial Refund' : 'Full Refund')) . ": {$reason} (Ref #{$b->booking_reference})",
             'metadata'          => [
                 'refund_reason'   => $reason,
                 'refund_type'     => $isPartial ? 'partial' : 'full',

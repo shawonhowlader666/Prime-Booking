@@ -561,7 +561,7 @@
         .pb-ticker--strip { display: none !important; }
         @media (max-width: 1499.98px) {
             .admin-topbar .pb-ticker { display: none !important; }
-            .pb-ticker--strip.has-items { display: block !important; margin: 0; background: #002140; padding: 6px 10px; position: sticky; top: 56px; z-index: 99; }
+            .pb-ticker--strip.has-items { display: block !important; flex: 0 0 auto; margin: 0; background: #002140; padding: 6px 10px; position: sticky; top: 56px; z-index: 99; }
         }
         @media (max-width: 575.98px) {
             .pb-ticker-line .pb-tk-detail { display: none; }

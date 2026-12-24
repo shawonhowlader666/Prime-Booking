@@ -47,6 +47,7 @@ class TripPost extends Model
         'inclusions'                => 'array',
         'hidden_by_admin'           => 'boolean',
         'is_demo'                   => 'boolean',
+        'reminded_at'               => 'datetime',
         'seats_total'               => 'integer',
         'seats_booked'              => 'integer',
         'price_per_seat'            => 'float',
@@ -60,6 +61,13 @@ class TripPost extends Model
         static::creating(function (self $trip) {
             $trip->code ??= 'TRP-' . Str::upper(Str::random(7));
             $trip->slug ??= (Str::slug($trip->title) ?: 'trip') . '-' . Str::lower(Str::random(6));
+        });
+        // A new departure time needs a new reminder.
+        static::updating(function (self $trip) {
+            if ($trip->isDirty('departs_at')) {
+                $trip->reminded_at = null;
+                $trip->bookings()->update(['reminded_at' => null]);
+            }
         });
     }
 

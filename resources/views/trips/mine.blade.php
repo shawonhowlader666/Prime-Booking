@@ -25,7 +25,7 @@
                 @if($trip->admin_note)<div class="tb-note bad" style="margin:14px 0 0;">{{ $trip->admin_note }}</div>@endif
                 <div class="tb-manage">
                     <a class="tb-btn tb-btn-line tb-btn-sm" href="{{ route('trip-board.create', ['copy' => $trip->id]) }}"><i class="fa-regular fa-copy"></i> {{ __('Post again') }}</a>
-                    @if($trip->seats_booked > 0)<a class="tb-btn tb-btn-line tb-btn-sm" href="{{ route('trip-board.passengers', $trip->id) }}"><i class="fa-solid fa-file-csv"></i> {{ __('Passenger list') }}</a>@endif
+                    @if($trip->seats_booked > 0)<a class="tb-btn tb-btn-line tb-btn-sm" href="{{ route('trip-board.passengers', $trip->id) }}"><i class="fa-solid fa-file-csv"></i> {{ __('Passenger list') }}</a><a class="tb-btn tb-btn-line tb-btn-sm" href="{{ route('trip-board.checkin', $trip->id) }}"><i class="fa-solid fa-qrcode"></i> {{ __('Check tickets') }}</a>@endif
                     @if(in_array($trip->status, ['approved', 'hidden'], true) && ! $trip->hasDeparted() && ! $trip->hidden_by_admin)
                         <form method="post" action="{{ route('trip-board.visibility', $trip->id) }}">@csrf<button class="tb-btn tb-btn-line tb-btn-sm"><i class="fa-solid {{ $trip->status === 'hidden' ? 'fa-eye' : 'fa-eye-slash' }}"></i> {{ $trip->status === 'hidden' ? __('Show on board') : __('Hide from board') }}</button></form>
                     @endif
@@ -65,7 +65,7 @@
             @forelse($rows as $b)
                 <div class="tb-row">
                     <div>
-                        <strong>{{ $b->passenger_name }}</strong> <x-trips.status :status="$b->status" /> <span class="tb-tag gray">{{ $b->payment_method === 'online' ? __('Paid online') : __('Pays you') }}</span>
+                        <strong>{{ $b->passenger_name }}</strong> <x-trips.status :status="$b->status" /> <span class="tb-tag gray">{{ $b->payment_method === 'online' ? __('Paid online') : __('Pays you') }}</span>@if($b->checked_in_at) <span class="tb-tag blue">{{ __('On board') }}</span>@endif
                         <p>{{ $b->trip->title }}, {{ $b->trip->departs_at->timezone(site_tz())->format('d M Y') }}</p>
                         <p>{{ __(':count seats', ['count' => $b->seats]) }}, ৳{{ number_format($b->total_amount, 2) }} ({{ __('you keep') }} ৳{{ number_format($b->organizer_amount, 2) }}) · {{ $b->reference }}@if($b->isConfirmed()) · <a href="{{ tel_href($b->passenger_phone) }}" style="color:#047857;">{{ $b->passenger_phone }}</a>@endif</p>
                         @if($b->note)<p>{{ __('Note') }}: {{ $b->note }}</p>@endif
@@ -92,6 +92,7 @@
                     <div><strong>{{ $b->trip->title }}</strong> <x-trips.status :status="$b->status" /> @if(in_array($b->payment_status, ['refund_due', 'refunded'], true))<x-trips.status :status="$b->payment_status" />@endif
                         <p>{{ $b->trip->from_place }} → {{ $b->trip->destination }}, {{ $b->trip->departs_at->timezone(site_tz())->format('d M Y, h:i A') }}</p>
                         <p>{{ __(':count seats', ['count' => $b->seats]) }}, ৳{{ number_format($b->total_amount, 2) }} · {{ $b->reference }}</p></div>
+                    @if($b->status === 'confirmed')<a class="tb-btn tb-btn-main tb-btn-sm" href="{{ $b->ticketUrl() }}"><i class="fa-solid fa-qrcode"></i> {{ __('Ticket') }}</a>@endif
                     <a class="tb-btn tb-btn-line tb-btn-sm" href="{{ route('trip-board.booking', $b->reference) }}">{{ $b->status === 'awaiting_payment' ? __('Pay now') : __('Open') }}</a>
                 </div>
             @empty

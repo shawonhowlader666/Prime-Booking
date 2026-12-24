@@ -1,11 +1,11 @@
-/* Voice clips: coloured clip buttons and one player. The browser's own audio bar shrinks to nothing in some
+/* Voice clips: one slim player, with numbers when there are several clips. The browser's own audio bar shrinks to nothing in some
    layouts, so the bar is ours. window.voiceClips(box) starts a box that was added later (the recorder does). */
 (function () {
     const clock = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
     function start(box) {
         const audio = box.querySelector('audio'), play = box.querySelector('.vc-play'), bar = box.querySelector('.vc-bar'), time = box.querySelector('.vc-time');
-        const pills = [...box.querySelectorAll('button.vc-pill')];
+        const pills = [...box.querySelectorAll('.vc-num')];
         let probing = false, wanted = false, dragging = false;
         const length = () => (isFinite(audio.duration) ? audio.duration : 0);
         const paint = () => {
@@ -17,10 +17,6 @@
             const on = !audio.paused;
             play.firstElementChild.className = 'fa-solid fa-' + (on ? 'pause' : 'play');
             play.setAttribute('aria-label', on ? play.dataset.pause : play.dataset.play);
-            pills.forEach((p) => {
-                const mine = p.getAttribute('aria-pressed') === 'true';
-                p.firstElementChild.className = 'fa-solid fa-' + (mine && on ? 'pause' : 'play');
-            });
         };
         const go = () => {
             document.querySelectorAll('audio').forEach((a) => { if (a !== audio) a.pause(); });

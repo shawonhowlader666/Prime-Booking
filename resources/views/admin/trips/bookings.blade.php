@@ -15,7 +15,7 @@
             <td>{{ $b->passenger_name }}<small>{{ $b->passenger_phone }}</small></td><td>{{ $b->seats }}</td>
             <td>৳{{ number_format($b->total_amount, 2) }}<small>{{ $b->payment_method === 'online' ? 'Online' : 'Pays organizer' }}</small></td>
             <td style="white-space:nowrap;">৳{{ number_format($b->commission_amount, 2) }} us ({{ $b->commission_rate }}%)<small>৳{{ number_format($b->organizer_amount, 2) }} organizer</small></td>
-            <td><x-trips.admin-tag :status="$b->status" /> <x-trips.admin-tag :status="$b->payment_status" />@if($b->cancel_reason)<small>{{ $b->cancel_reason }}</small>@endif</td>
+            <td><x-trips.admin-tag :status="$b->status" /> <x-trips.admin-tag :status="$b->payment_status" />@if($b->isConfirmed())<small><a href="{{ $b->ticketUrl() }}">Ticket</a>{{ $b->checked_in_at ? ', on board ' . $b->checked_in_at->timezone(site_tz())->format('d M, h:i A') : '' }}</small>@endif @if($b->cancel_reason)<small>{{ $b->cancel_reason }}</small>@endif</td>
             <td>@if($b->isCancellable())<details class="tba-more"><summary>Cancel</summary><form method="post" action="{{ route('admin.trips.bookings.cancel', $b->id) }}">@csrf<input class="form-control form-control-sm" name="reason" placeholder="Reason" aria-label="Cancel reason" minlength="3" maxlength="200" required><button class="btn btn-outline-danger btn-sm w-100 mt-1">Cancel these seats</button></form></details>@endif</td>
         </tr>@empty<tr><td colspan="8" class="text-center text-muted py-5">No bookings.</td></tr>@endforelse</tbody>
     </table></div>

@@ -119,6 +119,14 @@
                                 <small class="opacity-75" style="font-size:10.5px;">Booking SMS notifications</small>
                             </div>
                         </button>
+
+                        <button class="nav-link" id="tab-mail-tab" data-bs-toggle="pill" data-bs-target="#tab-mail" type="button" role="tab">
+                            <i class="fa-solid fa-envelope" style="font-size:14px; width:20px;"></i>
+                            <div class="text-start ms-2">
+                                <strong class="d-block" style="font-size:12.5px; line-height:1.2;">E-mail</strong>
+                                <small class="opacity-75" style="font-size:10.5px;">Mailbox that sends for the site</small>
+                            </div>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -570,6 +578,25 @@
                         </div>
                     </div>
 
+                    {{-- TAB 11: E-MAIL (used by App\Services\System\MailSettings) --}}
+                    <div class="tab-pane fade" id="tab-mail" role="tabpanel">
+                        <div class="stockifly-card p-3 mb-3">
+                            <div class="saas-section-title mb-3 pb-2 border-bottom"><i class="fa-solid fa-envelope me-1 text-primary"></i> Mailbox that sends booking, ticket and password e-mails</div>
+                            <p class="text-muted" style="font-size:12.5px;">Make the mailbox in Hostinger first (Emails), then enter it here. Until the mailbox and its password are saved, the server's own mail setting is used.</p>
+                            <div class="row g-3">
+                                @foreach([['mail_username', 'Mailbox', 'booking@primebooking.com.bd'], ['mail_host', 'Mail server', 'smtp.hostinger.com'], ['mail_port', 'Port', '465'], ['mail_from_name', 'Sender name', 'Prime Booking']] as [$key, $label, $hint])
+                                    <div class="col-md-6"><label class="saas-label" for="{{ $key }}">{{ $label }}</label><input type="text" id="{{ $key }}" name="{{ $key }}" class="form-control saas-input" autocomplete="off" value="{{ old($key, $siteSettings[$key] ?? '') }}" placeholder="{{ $hint }}"></div>
+                                @endforeach
+                                <div class="col-md-6"><label class="saas-label" for="mail_password">Password of the mailbox</label><input type="password" id="mail_password" name="mail_password" class="form-control saas-input" value="" autocomplete="new-password" placeholder="{{ filled($siteSettings['mail_password'] ?? '') ? 'Saved, leave blank to keep' : 'Not set' }}"></div>
+                                <div class="col-12"><div class="p-3 rounded-3" style="background:#f8fafc; border:1px dashed #cbd5e1;">
+                                    <label class="saas-label" for="test_email">Send a test to (save first)</label>
+                                    <div class="d-flex gap-2 flex-wrap"><input type="email" id="test_email" class="form-control form-control-sm" style="max-width:300px;" value="{{ $user?->email }}"><button type="button" id="btnTestMail" class="btn btn-primary btn-sm fw-bold">Send test</button></div>
+                                    <div id="testMailResult" class="mt-2" role="status" style="font-size:12.5px;"></div>
+                                </div></div>
+                            </div>
+                        </div>
+                    </div>
+
                     {{-- TAB 10: SMS GATEWAY --}}
                     <div class="tab-pane fade" id="tab-sms" role="tabpanel">
                         <div class="stockifly-card p-3 mb-3">
@@ -593,7 +620,7 @@
                                 <div class="col-md-6">
                                     <label class="saas-label">SMS Gateway API Endpoint URL</label>
                                     <input type="text" name="sms_api_url" class="form-control saas-input" value="{{ old('sms_api_url', $siteSettings['sms_api_url'] ?? 'http://bulksmsbd.net/api/smsapi') }}" placeholder="e.g. http://bulksmsbd.net/api/smsapi">
-                                    <small class="text-muted" style="font-size:10.5px;">API endpoint URL where HTTP requests are dispatched.</small>
+                                    <small class="text-muted" style="font-size:10.5px;">Leave empty to use the provider's normal address. Twilio needs the full Messages.json address.</small>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="saas-label">SMS Sender ID / Masking</label>
@@ -646,7 +673,7 @@
                                         <div class="row g-2 align-items-end">
                                             <div class="col-md-4">
                                                 <label class="saas-label">Test Mobile Number</label>
-                                                <input type="text" id="test_sms_phone" class="form-control form-control-sm" placeholder="01XXXXXXXXX" value="01770887733">
+                                                <input type="text" id="test_sms_phone" class="form-control form-control-sm" placeholder="01XXXXXXXXX" value="">
                                             </div>
                                             <div class="col-md-6">
                                                 <label class="saas-label">Test Message</label>
@@ -783,6 +810,16 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     });
 
+    const btnTestMail = document.getElementById('btnTestMail'), testMailResult = document.getElementById('testMailResult');
+    btnTestMail.addEventListener('click', function () {
+        btnTestMail.disabled = true;
+        testMailResult.style.color = ''; testMailResult.textContent = 'Sending...';
+        fetch('{{ route("admin.settings.test-mail") }}', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json'}, body: JSON.stringify({test_email: document.getElementById('test_email').value.trim()})})
+            .then((r) => r.json()).then((d) => { testMailResult.style.color = d.success ? '#15803d' : '#b91c1c'; testMailResult.textContent = d.message; })
+            .catch(() => { testMailResult.style.color = '#b91c1c'; testMailResult.textContent = 'No answer from the site.'; })
+            .finally(() => { btnTestMail.disabled = false; });
+    });
+
     // Live Test SMS Dispatcher
     const btnSendTestSms = document.getElementById('btnSendTestSms');
     const testSmsResult = document.getElementById('testSmsResult');
@@ -815,10 +852,10 @@ document.addEventListener("DOMContentLoaded", function() {
                 testSmsResult.style.display = 'block';
                 if (data.success) {
                     testSmsResult.style.color = '#16a34a';
-                    testSmsResult.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> ' + data.message;
+                    testSmsResult.textContent = data.message;
                 } else {
                     testSmsResult.style.color = '#dc2626';
-                    testSmsResult.innerHTML = '<i class="fa-solid fa-circle-xmark me-1"></i> ' + (data.message || 'Failed to dispatch test SMS.');
+                    testSmsResult.textContent = data.message || 'Failed to dispatch test SMS.';
                 }
             })
             .catch(err => {

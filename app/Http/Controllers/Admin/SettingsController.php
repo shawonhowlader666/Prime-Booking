@@ -87,13 +87,13 @@ class SettingsController extends Controller
             'paypal_secret'             => SiteSetting::get('paypal_secret', ''),
 
             // SMTP Mail Server
-            'mail_host'                 => SiteSetting::get('mail_host', 'smtp.mailtrap.io'),
-            'mail_port'                 => SiteSetting::get('mail_port', '2525'),
+            'mail_host'                 => SiteSetting::get('mail_host', 'smtp.hostinger.com'),
+            'mail_port'                 => SiteSetting::get('mail_port', '465'),
             'mail_username'             => SiteSetting::get('mail_username', ''),
             'mail_password'             => SiteSetting::get('mail_password', ''),
             'mail_encryption'           => SiteSetting::get('mail_encryption', 'tls'),
             'mail_from_name'            => SiteSetting::get('mail_from_name', 'Prime Booking'),
-            'mail_from_address'         => SiteSetting::get('mail_from_address', 'noreply@primebooking.com.bd'),
+            'mail_from_address'         => SiteSetting::get('mail_from_address', ''),
 
             // SEO & Analytics
             'seo_meta_title'            => SiteSetting::get('seo_meta_title', ''),
@@ -284,18 +284,35 @@ class SettingsController extends Controller
     }
 
     /** Send live test SMS from Admin settings */
-    public function sendTestSms(Request $request, \App\Services\NotificationService $notificationService)
+    public function sendTestSms(Request $request, \App\Services\Sms\SmsGateway $gateway)
     {
         $request->validate([
             'test_phone' => 'required|string|min:11',
             'test_msg'   => 'required|string|max:160',
         ]);
 
-        $sent = $notificationService->sendSms($request->test_phone, $request->test_msg);
+        $result = $gateway->send($request->test_phone, $request->test_msg);
 
-        if ($sent) {
-            return response()->json(['success' => true, 'message' => "Test SMS dispatched to {$request->test_phone} successfully."]);
+        return response()->json(
+            ['success' => $result['ok'], 'message' => ($result['ok'] ? 'The gateway took the message. ' : 'Not sent. ') . $result['answer']],
+            $result['ok'] ? 200 : 422
+        );
+    }
+
+    /** One e-mail through the saved mailbox, with the mail server's own words when it refuses. */
+    public function sendTestMail(Request $request)
+    {
+        $data = $request->validate(['test_email' => 'required|email|max:150']);
+        if (! SiteSetting::get('mail_username') || ! SiteSetting::get('mail_password')) {
+            return response()->json(['success' => false, 'message' => 'Save the mailbox and its password first, then send the test.'], 422);
         }
-        return response()->json(['success' => false, 'message' => "Could not send SMS. Please check API Key and Gateway URL in settings."], 422);
+
+        try {
+            \Illuminate\Support\Facades\Mail::raw('This is a test from Prime Booking. E-mail works.', fn ($mail) => $mail->to($data['test_email'])->subject('Prime Booking test e-mail'));
+        } catch (\Throwable $e) {
+            return response()->json(['success' => false, 'message' => 'Not sent. ' . \Illuminate\Support\Str::limit($e->getMessage(), 250)], 422);
+        }
+
+        return response()->json(['success' => true, 'message' => "The mail server took the message. Look in the inbox and the spam folder of {$data['test_email']}."]);
     }
 }

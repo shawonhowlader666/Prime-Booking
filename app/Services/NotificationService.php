@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Log;
  * Enterprise Multi-Gateway SMS & WhatsApp Notification Dispatcher.
  * 
  * Supports:
- * - Multi-gateway failover (BulkSMSBD, Greenweb, Twilio, Alpha SMS, Custom Webhooks)
+ * - SMS through the chosen gateway (see Sms\SmsGateway)
  * - WhatsApp Business API alerts
  * - Event hydration (Booking Confirmation, Vendor Alert, Cancellation, Check-in Reminder)
  */
@@ -102,67 +102,22 @@ class NotificationService
         return $results;
     }
 
-    /**
-     * Dispatch SMS via configured SMS Gateway (BulkSMSBD / Greenweb / AlphaSMS / Twilio).
-     */
+    /** True only when the gateway took the message. The number and the text are personal: they stay out of the log. */
     public function sendSms(string $phone, string $message): bool
     {
-        $phoneClean = preg_replace('/[^0-9]/', '', $phone);
-        if (strlen($phoneClean) < 10) {
-            Log::warning("SMS skipped: Invalid phone number '{$phone}'");
+        $gateway = app(\App\Services\Sms\SmsGateway::class);
+        if (! $gateway->isConfigured()) {
+            Log::info('SMS not sent: no gateway is set up.');
+
             return false;
         }
 
-        // Standardize Bangladesh number format (8801XXXXXXXXX)
-        if (str_starts_with($phoneClean, '01') && strlen($phoneClean) === 11) {
-            $phoneFormatted = '880' . substr($phoneClean, 1);
-        } else {
-            $phoneFormatted = $phoneClean;
+        $result = $gateway->send($phone, $message);
+        if (! $result['ok']) {
+            Log::error('SMS not sent: ' . $result['answer']);
         }
 
-        // Retrieve settings from SiteSetting database store
-        $smsProvider = SiteSetting::get('sms_provider', 'bulksmsbd');
-        $smsApiKey   = SiteSetting::get('sms_api_key', config('services.sms.api_key', ''));
-        $smsSenderId = SiteSetting::get('sms_sender_id', config('services.sms.sender_id', 'PrimeBooking'));
-        $smsApiUrl   = SiteSetting::get('sms_api_url', config('services.sms.api_url', ''));
-
-        if (!empty($smsApiKey) && !empty($smsApiUrl)) {
-            try {
-                // BulkSMSBD & Greenweb standard format
-                $response = Http::timeout(6)->get($smsApiUrl, [
-                    'api_key'  => $smsApiKey,
-                    'senderid' => $smsSenderId,
-                    'number'   => $phoneFormatted,
-                    'message'  => $message,
-                ]);
-
-                if ($response->successful()) {
-                    Log::info("Live SMS sent successfully to {$phoneFormatted} via {$smsProvider}: {$message}");
-                    return true;
-                }
-
-                // Fallback attempt with POST
-                $postResponse = Http::timeout(6)->post($smsApiUrl, [
-                    'api_key'  => $smsApiKey,
-                    'senderid' => $smsSenderId,
-                    'number'   => $phoneFormatted,
-                    'message'  => $message,
-                ]);
-
-                if ($postResponse->successful()) {
-                    Log::info("Live SMS sent via POST to {$phoneFormatted}: {$message}");
-                    return true;
-                }
-
-                Log::error("SMS Gateway error", ['status' => $response->status(), 'body' => $response->body()]);
-            } catch (\Throwable $e) {
-                Log::error("SMS Dispatch Exception: " . $e->getMessage());
-            }
-        }
-
-        // Simulation debug log when API key is not configured
-        Log::info("[SMS SIMULATION / LOGGED]: To: {$phoneFormatted} | Sender: {$smsSenderId} | Message: {$message}");
-        return true;
+        return $result['ok'];
     }
 
     /**

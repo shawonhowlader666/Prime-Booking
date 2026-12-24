@@ -284,6 +284,15 @@ Route::prefix('trip-board')->name('trip-board.')->middleware(App\Http\Middleware
     Route::get('/{slug}', [App\Http\Controllers\Trips\TripBoardController::class, 'show'])->name('show');
 });
 
+// Tickets already sold keep working while the board is closed.
+Route::prefix('trip-board')->name('trip-board.')->controller(App\Http\Controllers\Trips\TripTicketController::class)->group(function () {
+    Route::get('/ticket/{code}', 'show')->where('code', '[A-Za-z0-9]{10,24}')->middleware('throttle:60,1,trip-ticket')->name('ticket');
+    Route::middleware('auth')->group(function () {
+        Route::get('/post/{id}/check-in', 'list')->whereNumber('id')->name('checkin');
+        Route::post('/post/{id}/check-in', 'check')->whereNumber('id')->middleware('throttle:240,1,trip-checkin')->name('checkin.save');
+    });
+});
+
 // Gateway returns stay open even while the board is closed: money already on its way must be recorded.
 Route::prefix('trip-board/pay')->name('trip-board.pay.')->controller(App\Http\Controllers\Trips\TripPaymentController::class)->group(function () {
     Route::get('/bkash', 'bkash')->middleware('throttle:60,1,trip-pay-bkash')->name('bkash');
@@ -904,6 +913,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
         Route::post('/bookings/{id}/cancel', 'cancelBooking')->whereNumber('id')->name('bookings.cancel');
         Route::get('/payments', 'payments')->name('payments');
         Route::post('/payments/{id}/refunded', 'refunded')->whereNumber('id')->name('payments.refunded');
+        Route::post('/payments/{id}/refund', 'gatewayRefund')->whereNumber('id')->name('payments.refund');
         Route::get('/payouts', 'payouts')->name('payouts');
         Route::post('/payouts/{id}', 'settlePayout')->whereNumber('id')->name('payouts.settle');
         Route::get('/feedback', 'feedback')->name('feedback');
@@ -1020,6 +1030,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin,super_ad
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::post('/settings/send-test-sms', [SettingsController::class, 'sendTestSms'])->name('settings.test-sms');
+    Route::post('/settings/send-test-mail', [SettingsController::class, 'sendTestMail'])->middleware('throttle:10,1,test-mail')->name('settings.test-mail');
 
     // Email Templates Management (Automated Transactional Emails)
     Route::get('/email-templates',                  [\App\Http\Controllers\Admin\Settings\AdminEmailTemplateController::class, 'index'])->name('email-templates.index');

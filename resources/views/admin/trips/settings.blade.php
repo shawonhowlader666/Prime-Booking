@@ -21,6 +21,11 @@
                 'selects'  => [],
                 'numbers'  => [['trips_boost_price', 'Price per day (৳)', '1'], ['trips_boost_max_days', 'Most days in one purchase', '1']],
             ],
+            'Messages' => [
+                'switches' => [$switch('trips_sms', 'Text messages', $smsReady ? 'Confirmed, cancelled, changed and refunded bookings, and new requests for the organizer.' : 'The SMS gateway is not set up yet (Settings, SMS Gateway). Messages start by themselves once its API key is saved.'), $switch('trips_reminder', 'Reminder before the trip', 'In the last 24 hours before departure, between 9 am and 9 pm: passengers get their ticket again, the organizer gets the check-in list.')],
+                'selects'  => [],
+                'numbers'  => [],
+            ],
         ];
     @endphp
     @foreach($groups as $title => $group)
@@ -32,4 +37,11 @@
     @endforeach
     <button class="btn btn-primary">Save settings</button>
 </form>
+@if($messages->isNotEmpty())
+<div class="tba-card" style="max-width:900px; margin-top:24px;"><h3>Last text messages</h3><div class="table-responsive"><table class="tba-table">
+    <thead><tr><th>Time</th><th>To</th><th>Message</th><th>Status</th></tr></thead>
+    <tbody>@foreach($messages as $m)<tr><td style="white-space:nowrap;">{{ $m->created_at->timezone(site_tz())->format('d M, h:i A') }}</td><td>{{ $m->phone }}</td><td style="overflow-wrap:anywhere;">{{ $m->message }}</td>
+        <td>{{ ucfirst($m->status) }}@if($m->status !== 'sent' && $m->answer)<small>{{ $m->answer }}</small>@endif</td></tr>@endforeach</tbody>
+</table></div></div>
+@endif
 @endsection

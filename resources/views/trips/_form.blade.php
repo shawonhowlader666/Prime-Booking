@@ -56,7 +56,7 @@
                         </div>
                         <div id="tbClips" data-max="{{ \App\Http\Controllers\Trips\TripPostController::MAX_VOICES }}" data-kept="{{ $other->where('kind', 'voice')->count() }}" aria-live="polite"></div>
                         <template id="tbClip">
-                            <div class="tb-clip"><span class="vc-pill"></span>
+                            <div class="tb-clip"><span class="vc-num"></span>
                                 <div class="vc-player">
                                     <button type="button" class="vc-play" data-play="{{ __('Play') }}" data-pause="{{ __('Pause') }}"><i class="fa-solid fa-play" aria-hidden="true"></i></button>
                                     <input type="range" class="vc-bar" min="0" max="100" step="0.1" value="0" aria-label="{{ __('Position in the clip') }}">
@@ -96,7 +96,7 @@
 
     // Voice clips: each recording or chosen file joins the list; the list is what the file input sends.
     const button = document.getElementById('tbRec'), input = document.getElementById('voices'), list = document.getElementById('tbClips'), msg = document.getElementById('tbRecMsg'), time = document.getElementById('tbRecTime');
-    const clipName = @json(__('Clip :n')), full = @json(__('A trip can have at most :count voice clips.', ['count' => \App\Http\Controllers\Trips\TripPostController::MAX_VOICES]));
+    const full = @json(__('A trip can have at most :count voice clips.', ['count' => \App\Http\Controllers\Trips\TripPostController::MAX_VOICES]));
     const pick = document.getElementById('tbPick');
     pick.addEventListener('click', () => input.click());
     if (!window.DataTransfer) return;
@@ -110,8 +110,7 @@
         clips.forEach((file, i) => {
             files.items.add(file);
             const row = document.getElementById('tbClip').content.cloneNode(true).firstElementChild;
-            row.querySelector('.vc-pill').textContent = clipName.replace(':n', i + 1);
-            row.querySelector('.vc-pill').classList.add('c' + i % 5);
+            row.querySelector('.vc-num').textContent = i + 1;
             row.querySelector('audio').src = URL.createObjectURL(file);
             row.querySelector('.tb-clip-del').addEventListener('click', () => { clips.splice(i, 1); draw(); button.focus(); });
             list.append(row);

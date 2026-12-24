@@ -92,25 +92,24 @@ textarea.tb-input { min-height:110px; }
 .tb-pill i { margin-right:5px; }
 .tb-opt input[type=radio] { margin-right:9px; }
 .tb-pill { padding:4px 11px; border-radius:99px; border:1px solid #d1d5db; background:#fff; font-size:12.5px; color:#374151; }
-.tb-voice { margin-top:14px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; padding:10px 12px; }
-.tb-voice strong { display:block; font-size:13px; color:var(--tb-green); margin-bottom:6px; }
-.vc-pills { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:9px; }
-.vc-pill { display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:5px 14px; border:0; border-radius:20px; background:#475569; color:#fff; font-size:12.5px; font-weight:700; white-space:nowrap; }
-button.vc-pill { cursor:pointer; opacity:.82; }
-button.vc-pill:hover, button.vc-pill[aria-pressed=true] { opacity:1; }
-button.vc-pill[aria-pressed=true] { box-shadow:0 0 0 2px #fff, 0 0 0 4px currentColor; }
-.vc-pill i { font-size:10px; }
-.vc-pill.c0 { background:#15803d; } .vc-pill.c1 { background:#b45309; } .vc-pill.c2 { background:#1d4ed8; } .vc-pill.c3 { background:#7c3aed; } .vc-pill.c4 { background:#be123c; }
-.vc-player { display:flex; align-items:center; gap:11px; min-width:0; flex:1 1 auto; padding:5px 14px 5px 5px; background:#fff; border:1px solid #a7f3d0; border-radius:30px; }
-.vc-play { flex:none; width:38px; height:38px; border:0; border-radius:50%; background:#047857; color:#fff; font-size:13px; display:grid; place-items:center; cursor:pointer; }
+.tb-voice { margin-top:14px; max-width:460px; }
+.vc-player { display:flex; align-items:center; gap:10px; min-width:0; flex:1 1 auto; padding:4px 12px 4px 4px; background:#fff; border:1px solid var(--tb-rule); border-radius:30px; }
+.vc-play { flex:none; width:34px; height:34px; border:0; border-radius:50%; background:#047857; color:#fff; font-size:12px; display:grid; place-items:center; cursor:pointer; }
+.vc-play .fa-play { transform:translateX(1px); }
 .vc-play:hover { background:#064e3b; }
-.vc-play:focus-visible, .vc-pill:focus-visible, .tb-clip-del:focus-visible { outline:3px solid #f59e0b; outline-offset:2px; }
+.vc-play:focus-visible, .vc-num:focus-visible, .tb-clip-del:focus-visible { outline:3px solid #f59e0b; outline-offset:2px; }
+.vc-mic { flex:none; color:#059669; font-size:14px; }
+.vc-nums { flex:none; display:flex; gap:4px; }
+.vc-num { width:26px; height:26px; padding:0; border:0; border-radius:50%; background:#f1f5f9; color:#475569; font-size:12px; font-weight:700; line-height:26px; text-align:center; cursor:pointer; }
+.vc-num:hover { background:#d1fae5; color:#065f46; }
+.vc-num[aria-pressed=true], span.vc-num { background:#d1fae5; color:#065f46; }
+span.vc-num { flex:none; cursor:default; }
 .vc-bar { --at:0%; flex:1 1 60px; min-width:0; height:24px; margin:0; background:none; appearance:none; -webkit-appearance:none; cursor:pointer; }
-.vc-bar::-webkit-slider-runnable-track { height:6px; border-radius:6px; background:linear-gradient(90deg,#059669 var(--at),#d1d5db var(--at)); }
-.vc-bar::-moz-range-track { height:6px; border-radius:6px; background:linear-gradient(90deg,#059669 var(--at),#d1d5db var(--at)); }
-.vc-bar::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:14px; margin-top:-4px; border-radius:50%; background:#047857; }
-.vc-bar::-moz-range-thumb { width:14px; height:14px; border:0; border-radius:50%; background:#047857; }
-.vc-time { flex:none; font-size:12.5px; font-weight:600; color:#374151; font-variant-numeric:tabular-nums; }
+.vc-bar::-webkit-slider-runnable-track { height:4px; border-radius:6px; background:linear-gradient(90deg,#059669 var(--at),#d1d5db var(--at)); }
+.vc-bar::-moz-range-track { height:4px; border-radius:6px; background:linear-gradient(90deg,#059669 var(--at),#d1d5db var(--at)); }
+.vc-bar::-webkit-slider-thumb { -webkit-appearance:none; width:12px; height:12px; margin-top:-4px; border-radius:50%; background:#047857; }
+.vc-bar::-moz-range-thumb { width:12px; height:12px; border:0; border-radius:50%; background:#047857; }
+.vc-time { flex:none; font-size:12px; font-weight:600; color:#374151; font-variant-numeric:tabular-nums; }
 .tb-price { font-size:26px; font-weight:700; line-height:1.1; color:var(--tb-green); font-variant-numeric:tabular-nums; }
 .tb-price small { font-size:13px; color:var(--tb-muted); font-weight:500; }
 .tb-price del { display:block; font-size:14px; color:#6b7280; font-weight:500; margin-bottom:2px; }
@@ -258,3 +257,47 @@ button.vc-pill[aria-pressed=true] { box-shadow:0 0 0 2px #fff, 0 0 0 4px current
 .tb-ways { list-style:none; margin:14px 0 0; padding:12px 0 0; border-top:1px solid var(--tb-rule); display:grid; gap:7px; font-size:13.5px; color:#374151; }
 .tb-ways i { width:18px; color:var(--tb-em); }
 .tb-ways span { font-size:11.5px; font-weight:700; color:#1d4ed8; background:#eff6ff; border-radius:6px; padding:2px 7px; }
+
+/* Ticket */
+.tk-page { max-width:520px; margin:0 auto; padding-top:26px; }
+.tk { background:#fff; border:1px solid var(--tb-rule); border-radius:18px; box-shadow:0 14px 34px -22px rgba(15,23,42,.4); overflow:hidden; }
+.tk header { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; background:var(--tb-green); color:#fff; padding:18px 20px; }
+.tk header small { color:#a7f3d0; font-size:12.5px; }
+.tk h1 { font-size:19px; line-height:1.3; margin:2px 0 0; color:#fff; overflow-wrap:anywhere; }
+.tk-state { flex:none; background:#fff; color:#065f46; font-size:13px; font-weight:700; border-radius:20px; padding:4px 12px; }
+.tk-state.used { background:#dbeafe; color:#1e40af; } .tk-state.bad { background:#fee2e2; color:#991b1b; }
+.tk.off header { background:#475569; } .tk.off header small { color:#e2e8f0; }
+.tk-route { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:16px 20px; border-bottom:1px solid var(--tb-rule); }
+.tk-route > i { color:var(--tb-em); font-size:19px; }
+.tk-route div { flex:1 1 0; min-width:0; } .tk-route div:last-child { text-align:right; }
+.tk small, .tk dt { color:var(--tb-muted); font-size:12.5px; font-weight:400; }
+.tk-route strong { display:block; font-size:16.5px; line-height:1.3; overflow-wrap:anywhere; }
+.tk dl { display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; margin:0; padding:16px 20px; }
+.tk dl .wide { grid-column:1/-1; }
+.tk dd { margin:0; font-size:15px; font-weight:600; overflow-wrap:anywhere; } .tk dd a { color:#047857; }
+.tk-code { border-top:2px dashed #cbd5e1; padding:20px; text-align:center; }
+#tkQr { width:min(210px,62vw); margin:0 auto 12px; } #tkQr svg { display:block; width:100%; height:auto; }
+.tk-code strong { font-size:17px; letter-spacing:.06em; } .tk-code p { margin:4px 0 0; color:var(--tb-muted); font-size:14px; }
+.tk-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; } .tk-actions > * { flex:1 1 200px; }
+
+/* Checking tickets at the ghat */
+.ck { max-width:640px; margin:0 auto; padding-top:26px; }
+.ck h1 { font-size:25px; margin:0; } .ck-trip { color:var(--tb-muted); margin:4px 0 16px; }
+.ck-count { font-size:15px; margin-bottom:8px; } .ck-count strong { font-size:22px; font-variant-numeric:tabular-nums; }
+#ckScan { margin-top:16px; min-height:52px; }
+#ckCam { position:relative; margin-top:16px; border-radius:14px; overflow:hidden; background:#000; }
+#ckCam video { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; }
+#ckCam span { position:absolute; inset:14% 21%; border:3px solid #fff; border-radius:16px; box-shadow:0 0 0 999px rgba(0,0,0,.35); }
+#ckForm { display:flex; gap:9px; margin-top:12px; } #ckForm input { min-width:0; flex:1; }
+#ckMsg.tb-note { margin:14px 0 0; font-weight:700; font-size:16px; }
+.ck .tb-row > .tb-tag { align-self:flex-start; justify-self:start; flex:none; }
+.ck-undo { border:0; background:none; color:#b91c1c; text-decoration:underline; font-size:13px; min-height:36px; }
+
+@media print {
+  body * { visibility:hidden; }
+  .tk, .tk * { visibility:visible; }
+  .tk { position:absolute; left:0; right:0; top:0; margin:0 auto; max-width:520px; box-shadow:none; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+}
+
+/* Nothing may lie over the code at the ghat. */
+body:has(.tk-page) #pwaInstallBanner, body:has(.ck) #pwaInstallBanner { display:none !important; }

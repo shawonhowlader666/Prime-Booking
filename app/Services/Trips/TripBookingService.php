@@ -73,6 +73,7 @@ class TripBookingService
 
         if ($booking->status === TripBooking::REQUESTED) {
             $this->tell($booking->organizer, 'New seat request', "{$booking->passenger_name} asked for {$booking->seats} seat(s) on \"{$booking->trip->title}\". Please accept or decline within " . self::REQUEST_HOURS . ' hours.', route('trip-board.mine', ['tab' => 'passengers']));
+            TripSms::requested($booking, self::REQUEST_HOURS);
         }
 
         return $booking;
@@ -88,7 +89,8 @@ class TripBookingService
             $booking->update(['status' => TripBooking::CONFIRMED, 'confirmed_at' => now(), 'hold_expires_at' => null]);
         });
 
-        $this->tell($booking->user, 'Your seats are confirmed', "\"{$booking->trip->title}\": {$booking->seats} seat(s) confirmed. Pay ৳" . number_format($booking->total_amount, 2) . ' to the organizer. Phone: ' . $booking->trip->contact_phone . '.', route('trip-board.booking', $booking->reference));
+        $this->tell($booking->user, 'Your seats are confirmed', "\"{$booking->trip->title}\": {$booking->seats} seat(s) confirmed. Pay ৳" . number_format($booking->total_amount, 2) . ' to the organizer. Phone: ' . $booking->trip->contact_phone . '. Your ticket: ' . $booking->ticketUrl(), route('trip-board.booking', $booking->reference));
+        TripSms::confirmed($booking);
     }
 
     /** Cancel by the passenger, the organizer or an admin. Money already paid is queued for refund. */
@@ -99,6 +101,9 @@ class TripBookingService
             if (! $booking->isCancellable()) {
                 throw new TripActionException(__('This booking can no longer be cancelled.'));
             }
+            if ($byPassenger && $booking->checked_in_at) {
+                throw new TripActionException(__('You are already checked in. Please talk to the organizer.'));
+            }
             if ($byPassenger && $booking->payment_status === 'paid' && now()->addHours(TripSettings::freeCancelHours())->gt($trip->departs_at)) {
                 throw new TripActionException(__('A paid seat can be cancelled up to :hours hours before departure. Please contact support.', ['hours' => TripSettings::freeCancelHours()]));
             }
@@ -108,6 +113,7 @@ class TripBookingService
         $booking->refresh();
         $refund = $booking->payment_status === 'refund_due' ? ' The payment will be refunded.' : '';
         $this->tell($byPassenger ? $booking->organizer : $booking->user, 'Trip booking cancelled', "Booking {$booking->reference} on \"{$booking->trip->title}\" was cancelled. Reason: {$reason}." . $refund, route('trip-board.mine', ['tab' => $byPassenger ? 'passengers' : 'bookings']));
+        TripSms::cancelled($booking, $byPassenger);
     }
 
     /** The organizer or an admin calls the whole trip off. */
@@ -127,6 +133,27 @@ class TripBookingService
         }, 3);
 
         $cancelled->each(fn (TripBooking $b) => $this->tell($b->user, 'Trip cancelled', "\"{$trip->title}\" was cancelled. Reason: {$reason}." . ($b->payment_status === 'refund_due' ? ' Your payment will be refunded.' : ''), route('trip-board.booking', $b->reference)));
+        $cancelled->each(fn (TripBooking $b) => TripSms::cancelled($b));
+    }
+
+    /**
+     * At the ghat: the ticket is used once. Undo is for a wrong tap.
+     * Open from a day before departure until a day after the trip.
+     */
+    public function checkIn(TripBooking $booking, User $by, bool $undo = false): void
+    {
+        $this->locked($booking, function (TripPost $trip, TripBooking $booking) use ($by, $undo) {
+            if (! $booking->isConfirmed()) {
+                throw new TripActionException(__('This ticket is not valid: the booking is not confirmed.'));
+            }
+            if (now()->lt($trip->departs_at->copy()->subDay()) || now()->gt(($trip->returns_at ?? $trip->departs_at)->copy()->addDay())) {
+                throw new TripActionException(__('Tickets can be checked from 24 hours before departure.'));
+            }
+            if (! $undo && $booking->checked_in_at) {
+                throw new TripActionException(__('Already used: :name was checked in at :time.', ['name' => $booking->passenger_name, 'time' => $booking->checked_in_at->timezone(site_tz())->format('d M, h:i A')]));
+            }
+            $booking->update($undo ? ['checked_in_at' => null, 'checked_in_by' => null] : ['checked_in_at' => now(), 'checked_in_by' => $by->id]);
+        });
     }
 
     /**
@@ -162,12 +189,14 @@ class TripBookingService
         });
 
         if ($confirmed) {
-            $this->tell($booking->user, 'Your seats are confirmed', "\"{$booking->trip->title}\": {$booking->seats} seat(s) paid and confirmed. Organizer phone: {$booking->trip->contact_phone}.", route('trip-board.booking', $booking->reference));
+            $this->tell($booking->user, 'Your seats are confirmed', "\"{$booking->trip->title}\": {$booking->seats} seat(s) paid and confirmed. Organizer phone: {$booking->trip->contact_phone}. Your ticket: {$booking->ticketUrl()}", route('trip-board.booking', $booking->reference));
             $this->tell($booking->organizer, 'New paid booking', "{$booking->passenger_name} ({$booking->passenger_phone}) booked and paid for {$booking->seats} seat(s) on \"{$booking->trip->title}\".", route('trip-board.mine', ['tab' => 'passengers']));
+            TripSms::confirmed($booking);
+            TripSms::paid($booking);
         }
     }
 
-    /** Scheduled: free unpaid seats, close departed trips. @return array{released:int, closed:int} */
+    /** Scheduled: free unpaid seats, close departed trips, remind travellers. @return array{released:int, closed:int, reminded:int} */
     public function process(): array
     {
         $released = 0;
@@ -188,7 +217,47 @@ class TripBookingService
                 $closed++;
             });
 
-        return ['released' => $released, 'closed' => $closed];
+        return ['released' => $released, 'closed' => $closed, 'reminded' => TripSettings::reminder() ? $this->remind() : 0];
+    }
+
+    /** Once per booking, in the last 24 hours before departure and only between 9 in the morning and 9 at night. */
+    private function remind(): int
+    {
+        $hour = now()->timezone(site_tz())->hour;
+        if ($hour < 9 || $hour >= 21) {
+            return 0;
+        }
+
+        $sent = 0;
+        TripPost::whereIn('status', [TripPost::APPROVED, TripPost::HIDDEN])->where('departs_at', '>', now())->where('departs_at', '<=', now()->addDay())
+            ->whereHas('bookings', fn ($q) => $q->where('status', TripBooking::CONFIRMED))->with('user')->get()
+            ->each(function (TripPost $trip) use (&$sent) {
+                $bookings = $trip->bookings()->where('status', TripBooking::CONFIRMED)->with('user')->get();
+                $when     = $trip->departs_at->timezone(site_tz())->format('d M Y, h:i A');
+
+                foreach ($bookings->whereNull('reminded_at') as $booking) {
+                    // Marked first: a second run at the same moment finds nothing to send.
+                    if (! TripBooking::whereKey($booking->id)->whereNull('reminded_at')->update(['reminded_at' => now()])) {
+                        continue;
+                    }
+                    // Someone who booked in the last hours has just been told all this.
+                    if ($booking->confirmed_at?->gt(now()->subHours(6))) {
+                        continue;
+                    }
+                    $booking->setRelation('trip', $trip);
+                    $this->tell($booking->user, 'Your trip is coming up', "\"{$trip->title}\" leaves on {$when}." . ($trip->meeting_point ? " Meet at: {$trip->meeting_point}." : '') . " Organizer phone: {$trip->contact_phone}. Show this ticket: {$booking->ticketUrl()}", route('trip-board.booking', $booking->reference));
+                    TripSms::reminder($booking);
+                    $sent++;
+                }
+
+                if (TripPost::whereKey($trip->id)->whereNull('reminded_at')->toBase()->update(['reminded_at' => now()])) {
+                    $seats = (int) $bookings->sum('seats');
+                    $this->tell($trip->user, 'Your trip leaves soon', "\"{$trip->title}\" leaves on {$when} with {$bookings->count()} booking(s), {$seats} seat(s). Check the tickets here: " . route('trip-board.checkin', $trip->id), route('trip-board.checkin', $trip->id));
+                    TripSms::organizerReminder($trip, $seats);
+                }
+            });
+
+        return $sent;
     }
 
     public function reference(string $prefix): string

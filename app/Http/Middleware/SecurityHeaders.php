@@ -28,7 +28,9 @@ class SecurityHeaders
             $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
             // Only the Trip Board form records sound (the organizer's voice message).
             $microphone = $request->routeIs('trip-board.create', 'trip-board.edit', 'admin.trips.edit') ? '(self)' : '()';
-            $response->headers->set('Permissions-Policy', "camera=(), microphone={$microphone}, geolocation=(self)");
+            // Only the check-in page reads tickets with the camera.
+            $camera = $request->routeIs('trip-board.checkin') ? '(self)' : '()';
+            $response->headers->set('Permissions-Policy', "camera={$camera}, microphone={$microphone}, geolocation=(self)");
             if ($request->isSecure() || app()->environment('production')) {
                 $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
             }

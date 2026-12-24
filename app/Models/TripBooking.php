@@ -37,7 +37,20 @@ class TripBooking extends Model
         'organizer_amount'         => 'float',
         'hold_expires_at'          => 'datetime',
         'confirmed_at'             => 'datetime',
+        'checked_in_at'            => 'datetime',
+        'reminded_at'              => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(fn (self $booking) => $booking->ticket_code ??= \Illuminate\Support\Str::random(14));
+    }
+
+    /** Whoever holds this link holds the ticket. */
+    public function ticketUrl(): string
+    {
+        return route('trip-board.ticket', $this->ticket_code);
+    }
 
     public function trip(): BelongsTo
     {

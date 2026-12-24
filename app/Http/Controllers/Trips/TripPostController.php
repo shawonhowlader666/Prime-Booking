@@ -153,9 +153,9 @@ class TripPostController extends Controller
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // lets Excel read Bangla names
-            fputcsv($out, ['Booking', 'Passenger', 'Phone', 'Seats', 'Total BDT', 'Payment', 'Note']);
+            fputcsv($out, ['Booking', 'Passenger', 'Phone', 'Seats', 'Total BDT', 'Payment', 'On board', 'Note']);
             foreach ($rows as $b) {
-                fputcsv($out, csv_row([$b->reference, $b->passenger_name, $b->passenger_phone, $b->seats, $b->total_amount, $b->payment_method === TripBooking::ONLINE ? 'Paid online' : 'Collect from passenger', (string) $b->note]));
+                fputcsv($out, csv_row([$b->reference, $b->passenger_name, $b->passenger_phone, $b->seats, $b->total_amount, $b->payment_method === TripBooking::ONLINE ? 'Paid online' : 'Collect from passenger', $b->checked_in_at ? 'Yes' : '', (string) $b->note]));
             }
             fclose($out);
         }, "passengers-{$trip->code}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);

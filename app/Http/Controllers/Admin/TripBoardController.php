@@ -18,12 +18,15 @@ use App\Models\TripReview;
 use App\Models\User;
 use App\Services\Media\MediaService;
 use App\Notifications\TripBoardUpdate;
+use App\Services\Payment\SSLCommerzPaymentService;
+use App\Services\Trips\TripSms;
 use App\Services\Trips\TripActionException;
 use App\Services\Trips\TripBookingService;
 use App\Services\Trips\TripSettings;
 use App\Services\Trips\TripWallet;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -119,7 +122,12 @@ class TripBoardController extends Controller
         if ($moved) {
             $line = "\"{$trip->title}\" now leaves {$trip->from_place} for {$trip->destination} on " . $trip->departs_at->timezone(site_tz())->format('d M Y, h:i A') . '.';
             $trip->bookings()->whereIn('status', TripBooking::HOLDS_SEATS)->with('user')->get()
-                ->each(fn (TripBooking $b) => TripBoardUpdate::send($b->user, 'Your trip has changed', $line, route('trip-board.booking', $b->reference)));
+                ->each(function (TripBooking $b) use ($line, $trip) {
+                    TripBoardUpdate::send($b->user, 'Your trip has changed', $line, route('trip-board.booking', $b->reference));
+                    if ($b->isConfirmed()) {
+                        TripSms::moved($b->setRelation('trip', $trip));
+                    }
+                });
         }
 
         return redirect()->route('admin.trips.show', $id)->with('success', $moved ? 'Trip saved. Passengers were told about the new route or time.' : 'Trip saved.');
@@ -270,16 +278,61 @@ class TripBoardController extends Controller
     {
         $data = $request->validate(['refund_reference' => 'required|string|min:4|max:100']);
 
-        return $this->attempt(fn () => DB::transaction(function () use ($id, $data) {
+        return $this->attempt(fn () => $this->markRefunded($id, $data['refund_reference']), 'Refund recorded.');
+    }
+
+    /** Send the money back through SSLCommerz, which took it, and record its reference. */
+    public function gatewayRefund(SSLCommerzPaymentService $ssl, int $id): RedirectResponse
+    {
+        // A double click must not ask the gateway twice.
+        $lock = Cache::lock("trip_gateway_refund_{$id}", 60);
+        if (! $lock->get()) {
+            return back()->with('error', 'This refund is already being sent. Please wait a moment.');
+        }
+
+        try {
+            return $this->attempt(function () use ($ssl, $id) {
+                $payment = TripPayment::findOrFail($id);
+                if ($payment->status !== TripPayment::REFUND_DUE || $payment->gateway !== 'sslcommerz') {
+                    throw new TripActionException('Only an SSLCommerz payment that waits for its refund can be sent back here.');
+                }
+                $bankId = (string) (($payment->gateway_response ?? [])['bank_tran_id'] ?? '');
+                if ($bankId === '') {
+                    throw new TripActionException('This payment has no bank transaction id on record. Refund it in the SSLCommerz panel, then write the reference here.');
+                }
+
+                // The same id on every try, so the gateway can see a repeat.
+                $result = $ssl->refund($bankId, $payment->amount, "Trip payment {$payment->reference}", 'RF' . $payment->reference);
+                $this->log('gateway_refund_' . $result['state'], $payment, "{$payment->reference} ৳{$payment->amount}: {$result['message']}");
+                if (! $result['ok']) {
+                    $payment->update(['note' => \Illuminate\Support\Str::limit($result['message'], 290)]);
+                    throw new TripActionException($result['message']);
+                }
+                $this->markRefunded($id, (string) $result['reference']);
+            }, 'Refund sent through SSLCommerz.');
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function markRefunded(int $id, string $reference): void
+    {
+        $payment = DB::transaction(function () use ($id, $reference) {
             $payment = TripPayment::whereKey($id)->lockForUpdate()->firstOrFail();
             if (! in_array($payment->status, [TripPayment::REFUND_DUE, TripPayment::REVIEW], true)) {
                 throw new TripActionException('This payment is not waiting for a refund.');
             }
-            $payment->update(['status' => TripPayment::REFUNDED, 'refund_reference' => $data['refund_reference'], 'refunded_at' => now()]);
+            $payment->update(['status' => TripPayment::REFUNDED, 'refund_reference' => $reference, 'refunded_at' => now()]);
             $payment->booking()->where('payment_status', 'refund_due')->update(['payment_status' => 'refunded']);
-            $this->log('refunded', $payment, "{$payment->reference} ৳{$payment->amount}, ref {$data['refund_reference']}");
-            TripBoardUpdate::send($payment->user, 'Refund sent', "৳" . number_format($payment->amount, 2) . " for {$payment->reference} was refunded. Reference: {$data['refund_reference']}.", route('trip-board.mine', ['tab' => 'bookings']));
-        }), 'Refund recorded.');
+            $this->log('refunded', $payment, "{$payment->reference} ৳{$payment->amount}, ref {$reference}");
+
+            return $payment;
+        });
+
+        TripBoardUpdate::send($payment->user, 'Refund sent', "৳" . number_format($payment->amount, 2) . " for {$payment->reference} was refunded. Reference: {$reference}.", route('trip-board.mine', ['tab' => 'bookings']));
+        if ($payment->booking) {
+            TripSms::refunded($payment->booking, $payment->amount);
+        }
     }
 
     public function payouts(): View
@@ -387,7 +440,7 @@ class TripBoardController extends Controller
 
     public function settings(): View
     {
-        return view('admin.trips.settings', ['s' => TripSettings::all()]);
+        return view('admin.trips.settings', ['s' => TripSettings::all(), 'smsReady' => app(\App\Services\Sms\SmsGateway::class)->isConfigured(), 'messages' => \App\Models\SmsMessage::latest('id')->limit(15)->get()]);
     }
 
     public function saveSettings(Request $request): RedirectResponse
@@ -403,7 +456,7 @@ class TripBoardController extends Controller
             'trips_boost_price'       => 'required|numeric|min:0|max:100000',
             'trips_boost_max_days'    => 'required|integer|min:1|max:365',
         ]);
-        foreach (['trips_enabled', 'trips_require_approval', 'trips_allow_pay_organizer', 'trips_boost_enabled'] as $switch) {
+        foreach (['trips_enabled', 'trips_require_approval', 'trips_allow_pay_organizer', 'trips_boost_enabled', 'trips_sms', 'trips_reminder'] as $switch) {
             $data[$switch] = $request->boolean($switch) ? '1' : '0';
         }
         foreach ($data as $key => $value) {

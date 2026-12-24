@@ -19,6 +19,7 @@
             @if($trip->meeting_point)<li class="wide"><b><i class="fa-solid fa-location-dot"></i> {{ __('Meet at') }}</b>:<span>{{ $trip->meeting_point }}</span></li>@endif
             @if($booking->isConfirmed())<li class="wide"><b><i class="fa-solid fa-phone"></i> {{ $mine ? __('Organizer') : __('Phone') }}</b>:<span>@if($mine){{ $trip->user->name }}, <a href="{{ tel_href($trip->contact_phone) }}" style="color:#047857;">{{ $trip->contact_phone }}</a>@else<a href="{{ tel_href($booking->passenger_phone) }}" style="color:#047857;">{{ $booking->passenger_phone }}</a>@endif</span></li>@endif
         </ul>
+        @if($booking->isConfirmed())<a class="tb-btn tb-btn-main" style="margin-top:16px;" href="{{ $booking->ticketUrl() }}"><i class="fa-solid fa-qrcode"></i> {{ __('Open ticket') }}</a>@endif
     </section>
     <section class="tb-panel">
         <div class="tb-sum"><span>{{ __(':count seats', ['count' => $booking->seats]) }} × ৳{{ number_format($booking->price_per_seat, 2) }}</span><span>৳{{ number_format($booking->price_per_seat * $booking->seats, 2) }}</span></div>

@@ -97,7 +97,7 @@ return [
             ],
             'trip-bookings' => ['label' => 'Seat Bookings', 'entry' => 'admin.trips.bookings', 'routes' => ['admin.trips.bookings', 'admin.trips.bookings.*'], 'abilities' => ['view' => 'View', 'edit' => 'Cancel seats']],
             'trip-payments' => ['label' => 'Payments & Refunds', 'entry' => 'admin.trips.payments', 'routes' => ['admin.trips.payments', 'admin.trips.payments.*'], 'abilities' => ['view' => 'View', 'money' => 'Record refund'],
-                'rules' => ['admin.trips.payments.refunded' => 'money']],
+                'rules' => ['admin.trips.payments.refunded' => 'money', 'admin.trips.payments.refund' => 'money']],
             'trip-payouts' => ['label' => 'Organizer Payouts', 'entry' => 'admin.trips.payouts', 'routes' => ['admin.trips.payouts', 'admin.trips.payouts.*'], 'abilities' => ['view' => 'View', 'approve' => 'Approve / pay'],
                 'rules' => ['admin.trips.payouts.settle' => 'approve']],
             'trip-organizers' => ['label' => 'Organizers & Commission', 'entry' => 'admin.trips.organizers', 'routes' => ['admin.trips.organizers', 'admin.trips.organizers.*'], 'abilities' => ['view' => 'View', 'edit' => 'Edit']],

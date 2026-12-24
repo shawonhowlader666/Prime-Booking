@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\SiteSetting;
+use App\Models\SmsMessage;
 use App\Models\StaffMember;
 use App\Models\StaffRole;
 use App\Models\TripBooking;
@@ -17,6 +18,8 @@ use App\Models\TripSlide;
 use App\Models\User;
 use App\Notifications\TripBoardUpdate;
 use App\Services\Payment\SSLCommerzPaymentService;
+use App\Services\Sms\SmsGateway;
+use App\Services\System\MailSettings;
 use App\Services\Trips\TripBookingService;
 use App\Services\Trips\TripPaymentService;
 use App\Services\Trips\TripPricing;
@@ -565,8 +568,170 @@ class TripBoardTest extends TestCase
         Storage::disk('public')->assertMissing(substr($first[0]->path, 9));
 
         $trip->update(['status' => 'approved', 'approved_at' => now()]);
-        $this->get('/trip-board')->assertSee('Clip 5')->assertDontSee('Clip 6');
+        $this->get('/trip-board')->assertSee('aria-label="Clip 5"', false)->assertDontSee('Clip 6');
         $this->get("/trip-board/{$trip->slug}")->assertSee('Clip 5');
         $this->get("/trip-board/organizer/{$trip->user_id}")->assertOk()->assertSee('Trip organizer');
+    }
+
+    public function test_ticket_is_shown_and_used_once_at_the_ghat(): void
+    {
+        $owner = $this->member();
+        $trip  = $this->trip($owner, ['departs_at' => now()->addHours(5), 'meeting_point' => 'Sadarghat 5']);
+        $buyer = $this->member();
+        $b     = $this->book($trip, $buyer, 3);
+        $url   = "/trip-board/post/{$trip->id}/check-in";
+
+        // Before payment there is no code to show and nothing to check in.
+        $this->get("/trip-board/ticket/{$b->ticket_code}")->assertOk()->assertSee('Not valid')->assertDontSee('id="tkQr"', false)->assertDontSee('01799999999');
+        $this->actingAs($owner)->postJson($url, ['code' => $b->reference])->assertJson(['ok' => false]);
+
+        $this->pay($b);
+        auth()->logout();
+        $this->get("/trip-board/ticket/{$b->ticket_code}")->assertSee('id="tkQr"', false)->assertSee('Sadarghat 5')->assertSee('noindex')->assertDontSee('Check in 3');
+        $this->get('/trip-board/ticket/AAAAAAAAAAAAAA')->assertNotFound();
+        $this->get($url)->assertRedirect();
+
+        $this->actingAs($buyer)->get($url)->assertNotFound();
+        $this->postJson($url, ['code' => $b->ticket_code])->assertNotFound();
+        $this->get("/trip-board/booking/{$b->reference}")->assertSee($b->ticketUrl());
+
+        $this->actingAs($owner)->get($url)->assertOk()->assertHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(self)');
+        $this->get('/trip-board')->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+        $this->get("/trip-board/ticket/{$b->ticket_code}")->assertSee('Check in 3');
+        $this->postJson($url, ['code' => $b->ticketUrl()])->assertJson(['ok' => true, 'id' => $b->id]);
+        $this->postJson($url, ['code' => $b->ticketUrl()])->assertJson(['ok' => false]);
+        $this->assertSame($owner->id, (int) $b->refresh()->checked_in_by);
+
+        // A passenger on board cannot take the money back; another trip's ticket is refused.
+        SiteSetting::set('trips_free_cancel_hours', '0');
+        $this->actingAs($buyer)->post("/trip-board/booking/{$b->reference}/cancel")->assertSessionHas('error');
+        $this->assertSame('confirmed', $b->refresh()->status);
+        $other = $this->trip($owner, ['departs_at' => now()->addHours(5)]);
+        $this->actingAs($owner)->postJson("/trip-board/post/{$other->id}/check-in", ['code' => $b->reference])->assertJson(['ok' => false, 'message' => 'This ticket is for another trip.']);
+
+        $this->post($url, ['code' => $b->ticket_code, 'undo' => 1])->assertSessionHas('success');
+        $this->assertNull($b->refresh()->checked_in_at);
+        $trip->update(['departs_at' => now()->addDays(4)]);
+        $this->postJson($url, ['code' => $b->ticket_code])->assertJson(['ok' => false]);
+    }
+
+    public function test_travellers_and_organizer_are_reminded_once_by_day(): void
+    {
+        Notification::fake();
+        $trip  = $this->trip(null, ['departs_at' => now(site_tz())->addDays(3)->setTime(7, 0)->utc()]);
+        $b     = $this->book($trip, $this->member());
+        $this->pay($b);
+        $late  = $this->book($trip, $this->member(), 1);
+        $run   = fn () => app(TripBookingService::class)->process()['reminded'];
+
+        $this->assertSame(0, $run());
+        $this->travelTo($trip->departs_at->copy()->subHours(23)); // 8 in the morning: too early
+        $this->assertSame(0, $run());
+        $this->travelTo($trip->departs_at->copy()->subHours(20));
+        $late->update(['status' => 'confirmed', 'confirmed_at' => now()->subHour()]);
+        $this->assertSame(1, $run());
+        $this->assertSame(0, $run());
+        $is = fn (string $subject) => fn (TripBoardUpdate $n) => $n->subject === $subject;
+        Notification::assertSentToTimes($b->user, TripBoardUpdate::class, 2); // confirmed, reminder
+        Notification::assertSentTo($b->user, TripBoardUpdate::class, $is('Your trip is coming up'));
+        Notification::assertSentTo($trip->user, TripBoardUpdate::class, $is('Your trip leaves soon'));
+
+        // A new time asks for a new reminder.
+        $trip->refresh()->update(['departs_at' => $trip->departs_at->copy()->addDay()]);
+        $this->assertNull($b->refresh()->reminded_at);
+        $this->travelTo($trip->departs_at->copy()->subHours(20));
+        $this->assertSame(2, $run());
+    }
+
+    public function test_text_messages_wait_for_a_gateway_and_tell_the_truth(): void
+    {
+        Http::preventStrayRequests();
+        $first = $this->book($this->trip(), $this->member());
+        $this->pay($first);
+        $this->assertSame(0, SmsMessage::count()); // no gateway: nothing piles up
+
+        SiteSetting::set('sms_api_key', 'SECRETKEY');
+        $answer = ['response_code' => 1007, 'error_message' => 'Balance Insufficient SECRETKEY'];
+        Http::fake(['bulksmsbd.net/*' => function () use (&$answer) { return Http::response($answer); }]);
+        $trip = $this->trip();
+        $this->pay($this->book($trip, $this->member()));
+        $this->assertSame(2, SmsMessage::count());
+        $text = SmsMessage::firstOrFail()->message;
+        $this->assertStringContainsString('/trip-board/ticket/', $text);
+        $this->assertLessThanOrEqual(160, strlen(str_replace(url('/'), 'https://primebooking.com.bd', $text)));
+        $this->assertSame(1, preg_match('/^[\x20-\x7E]+$/', $text));
+
+        // HTTP 200 with a refusal inside is not "sent".
+        $this->assertSame(0, SmsMessage::deliverWaiting());
+        $this->assertSame('queued', SmsMessage::first()->status);
+        $this->assertStringNotContainsString('SECRETKEY', (string) SmsMessage::first()->answer);
+        $answer = ['response_code' => 202, 'success_message' => 'SMS Submitted Successfully'];
+        $this->assertSame(2, SmsMessage::deliverWaiting());
+        $this->assertSame(0, SmsMessage::deliverWaiting());
+        Http::assertSent(fn ($r) => str_starts_with((string) $r['number'], '8801') && $r['api_key'] === 'SECRETKEY');
+
+        // Old news is dropped.
+        SmsMessage::create(['phone' => '8801711111111', 'message' => 'x'])->forceFill(['created_at' => now()->subHours(3)])->save();
+        $this->assertSame(0, SmsMessage::deliverWaiting());
+
+        $admin = $this->member('admin');
+        $this->actingAs($admin)->get('/admin/trip-board/settings')->assertOk()->assertSee('Last text messages');
+        $this->postJson('/admin/settings/send-test-sms', ['test_phone' => '01711111111', 'test_msg' => 'Hi'])->assertOk()->assertJson(['success' => true]);
+        $answer = ['response_code' => 1002];
+        $this->postJson('/admin/settings/send-test-sms', ['test_phone' => '01711111111', 'test_msg' => 'Hi'])->assertStatus(422);
+        $this->assertFalse(app(\App\Services\NotificationService::class)->sendSms('01711111111', 'Hi'));
+    }
+
+    public function test_every_sms_provider_answer_is_read_in_its_own_way(): void
+    {
+        SiteSetting::set('sms_api_key', 'K');
+        foreach (['greenweb' => ['Ok: SMS Sent', 'Error: Invalid Token'], 'alphanet' => [['error' => 0], ['error' => 405]], 'sslcommerz_sms' => [['status' => 'SUCCESS'], ['status' => 'FAILED']]] as $provider => [$good, $bad]) {
+            SiteSetting::set('sms_provider', $provider);
+            SiteSetting::set('sms_api_url', 'http://bulksmsbd.net/api/smsapi'); // left over from the first provider
+            Http::swap(new \Illuminate\Http\Client\Factory());
+            Http::fake([SmsGateway::URLS[$provider] => Http::sequence()->push($good)->push($bad)]);
+            $this->assertTrue(app(SmsGateway::class)->send('01711111111', 'Hi')['ok'], $provider);
+            $this->assertFalse(app(SmsGateway::class)->send('+880 1711-111111', 'Hi')['ok'], $provider);
+        }
+        $this->assertNull(SmsGateway::number('123'));
+        $this->assertSame('8801711111111', SmsGateway::number('01711-111111'));
+        $this->assertSame('8801711111111', SmsGateway::number('+8801711111111'));
+    }
+
+    public function test_admin_sends_a_refund_through_sslcommerz(): void
+    {
+        $b = $this->book($this->trip(), $this->member());
+        $p = $this->pay($b);
+        app(TripBookingService::class)->cancel($b->refresh(), 'Test');
+        $p->refresh()->update(['gateway_response' => ['bank_tran_id' => 'BANK1']]);
+
+        $ssl = $this->mock(SSLCommerzPaymentService::class);
+        $ssl->shouldReceive('isConfigured')->andReturn(true);
+        $ssl->shouldReceive('refund')->twice()->with('BANK1', 2000.0, \Mockery::any(), 'RF' . $p->reference)->andReturn(
+            ['ok' => false, 'state' => 'refused', 'reference' => null, 'message' => 'Refused.'], ['ok' => true, 'state' => 'success', 'reference' => 'REF123', 'message' => 'Sent.']
+        );
+        $this->actingAs($this->member('admin'))->get('/admin/trip-board/payments')->assertSee('Refund via SSLCommerz');
+        $this->post("/admin/trip-board/payments/{$p->id}/refund")->assertSessionHas('error');
+        $this->assertSame('refund_due', $p->refresh()->status);
+        $this->post("/admin/trip-board/payments/{$p->id}/refund")->assertSessionHas('success');
+        $this->assertSame(['refunded', 'REF123'], [$p->refresh()->status, $p->refund_reference]);
+        $this->assertSame('refunded', $b->refresh()->payment_status);
+        $this->post("/admin/trip-board/payments/{$p->id}/refund")->assertSessionHas('error');
+    }
+
+    public function test_the_mailbox_saved_in_admin_is_used(): void
+    {
+        $this->actingAs($this->member('admin'));
+        $this->postJson('/admin/settings/send-test-mail', ['test_email' => 'a@trip.test'])->assertStatus(422);
+        MailSettings::apply();
+        $this->assertNotSame('smtp.hostinger.com', config('mail.mailers.smtp.host'));
+
+        foreach (['mail_host' => 'smtp.hostinger.com', 'mail_port' => '465', 'mail_username' => 'booking@trip.test', 'mail_password' => 'p'] as $k => $v) {
+            SiteSetting::set($k, $v);
+        }
+        $this->app->forgetInstance('mail.manager');
+        app('mail.manager');
+        $this->assertSame(['smtp', 'smtps', 'booking@trip.test'], [config('mail.default'), config('mail.mailers.smtp.scheme'), config('mail.from.address')]);
+        $this->get('/admin/settings')->assertOk()->assertSee('id="tab-mail"', false);
     }
 }

@@ -29,6 +29,9 @@ class AppServiceProvider extends ServiceProvider
         // Option lists are read once per request (or queued job) and shared by every form and view.
         $this->app->scoped(\App\Services\Catalog\CatalogService::class);
 
+        // Read when the first e-mail is about to be sent, so pages without mail pay nothing for it.
+        $this->app->beforeResolving('mail.manager', fn () => rescue(fn () => \App\Services\System\MailSettings::apply()));
+
         // Every page link keeps the current filters and search (?status=…&search=…&page=2).
         // Query builders create paginators through the container, so this covers all lists,
         // including ones that forgot ->withQueryString().

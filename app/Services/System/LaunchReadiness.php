@@ -149,9 +149,10 @@ class LaunchReadiness
 
     private function mail(): array
     {
+        MailSettings::apply();
         $mailer = (string) config('mail.default');
         if (in_array($mailer, ['log', 'array'], true)) {
-            return [$this->row('E-mail', 'Outgoing mail', $this->live() ? 'fail' : 'warn', "MAIL_MAILER = {$mailer}: no e-mail leaves the server. Guests get no booking confirmation, vouchers or password resets.", 'Set MAIL_MAILER=smtp with MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD and MAIL_FROM_ADDRESS in .env.')];
+            return [$this->row('E-mail', 'Outgoing mail', $this->live() ? 'fail' : 'warn', "MAIL_MAILER = {$mailer}: no e-mail leaves the server. Guests get no booking confirmation, vouchers or password resets.", 'Admin > Settings > E-mail: enter the mailbox and send a test.')];
         }
 
         $from = (string) config('mail.from.address');

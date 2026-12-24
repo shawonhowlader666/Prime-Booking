@@ -23,6 +23,8 @@ class TripSettings
         'trips_boost_enabled'       => '1',
         'trips_boost_price'         => '100',
         'trips_boost_max_days'      => '30',
+        'trips_sms'                 => '1',
+        'trips_reminder'            => '1',
     ];
 
     public const ORDERS = ['newest' => 'Newest first', 'departure' => 'Leaving soonest first', 'price' => 'Lowest price first'];
@@ -55,6 +57,16 @@ class TripSettings
     public static function allowPayOrganizer(): bool
     {
         return self::raw('trips_allow_pay_organizer') === '1';
+    }
+
+    public static function sms(): bool
+    {
+        return self::raw('trips_sms') === '1';
+    }
+
+    public static function reminder(): bool
+    {
+        return self::raw('trips_reminder') === '1';
     }
 
     public static function boostEnabled(): bool

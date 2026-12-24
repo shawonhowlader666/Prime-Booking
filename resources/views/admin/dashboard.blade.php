@@ -396,7 +396,7 @@
                         </td>
                         <td>
                             <span style="font-size:13px; color:#334155;">{{ \Illuminate\Support\Str::limit($propName ?? 'N/A', 30) }}</span>
-                            <span class="order-date">{{ $checkIn }} to {{ $checkOut }}</span>
+                            <span class="order-date">{{ $checkIn ? \Carbon\Carbon::parse($checkIn)->format('d M Y') : '—' }} to {{ $checkOut ? \Carbon\Carbon::parse($checkOut)->format('d M Y') : '—' }}</span>
                         </td>
                         <td>
                             <strong style="color:var(--primary); font-size:13px;">BDT {{ number_format($amount) }}</strong>

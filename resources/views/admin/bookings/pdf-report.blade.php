@@ -58,7 +58,7 @@
                         <small style="color: #64748b;">{{ $b->guest_phone }}</small>
                     </td>
                     <td>{{ $b->property?->name ?? 'Hotel Stay' }}</td>
-                    <td>{{ $b->check_in }} → {{ $b->check_out }}</td>
+                    <td>{{ $b->check_in ? \Carbon\Carbon::parse($b->check_in)->format('d M Y') : '—' }} → {{ $b->check_out ? \Carbon\Carbon::parse($b->check_out)->format('d M Y') : '—' }}</td>
                     <td><strong>BDT {{ number_format($b->total_amount, 0) }}</strong></td>
                     <td>{{ ucfirst($b->payment_status) }}</td>
                     <td>

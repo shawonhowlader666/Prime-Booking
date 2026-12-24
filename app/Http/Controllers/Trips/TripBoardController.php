@@ -13,6 +13,7 @@ use App\Models\TripReview;
 use App\Models\TripSlide;
 use App\Models\User;
 use App\Services\Geo\BangladeshPlaceSearch;
+use App\Services\Trips\TripGuides;
 use App\Services\Trips\TripPaymentService;
 use App\Services\Trips\TripPricing;
 use App\Services\Trips\TripSettings;
@@ -62,6 +63,20 @@ class TripBoardController extends Controller
         };
 
         return view('trips.index', ['trips' => $query->paginate(10)->withQueryString(), 'filters' => $filters, 'slides' => TripSlide::where('is_active', true)->inOrder()->get()]);
+    }
+
+    /** GET /trip-board/to/{place} and /bn/trip-board/to/{place} — one destination: its open trips and what to know. */
+    public function guide(string $place): View
+    {
+        $guide = TripGuides::all()[$place] ?? abort(404);
+        $trips = TripGuides::trips($place)->with(['user', 'organizer', 'media'])->boardOrder()->limit(20)->get();
+
+        return view('trips.guide', [
+            'slug'  => $place,
+            'guide' => $guide[app()->getLocale() === 'bn' ? 'bn' : 'en'],
+            'other' => $guide[app()->getLocale() === 'bn' ? 'en' : 'bn'],
+            'trips' => $trips,
+        ]);
     }
 
     /** GET /trip-board/{slug} — sold-out and past trips stay readable by link; unapproved ones only for their owner and admins. */

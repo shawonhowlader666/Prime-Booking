@@ -11,12 +11,29 @@
     $off    = $quote['discount_amount'] + $quote['platform_discount_amount'];
 @endphp
 
-@section('title', $trip->title . ' | ' . __('Trip Board') . ' | Prime Booking')
+@section('title', $trip->title . ': ' . $trip->from_place . ' → ' . $trip->destination . ', ' . $trip->departs_at->timezone(site_tz())->format('d M Y') . ' | Prime Booking')
 @section('meta_description', \Illuminate\Support\Str::limit("{$trip->from_place} to {$trip->destination}, " . $trip->departs_at->timezone(site_tz())->format('d M Y') . ". {$trip->description}", 155))
 @section('og_title', $trip->title)
 @if($trip->bannerUrl()) @section('og_image', $trip->bannerUrl()) @endif
 
+@section('og_description', \Illuminate\Support\Str::limit("{$trip->from_place} to {$trip->destination}. {$trip->description}", 155))
+
 @if($trip->is_demo) @section('robots', 'noindex, follow') @endif
+@if($open && ! $trip->is_demo)
+@section('schema')
+<script type="application/ld+json">
+{!! json_encode([['@context' => 'https://schema.org', '@type' => 'TouristTrip', 'name' => $trip->title, 'description' => \Illuminate\Support\Str::limit($trip->description, 300), 'image' => $trip->bannerUrl(),
+    'itinerary' => [['@type' => 'Place', 'name' => $trip->from_place], ['@type' => 'Place', 'name' => $trip->destination]],
+    'offers' => ['@type' => 'Offer', 'price' => number_format($quote['total_amount'], 2, '.', ''), 'priceCurrency' => 'BDT', 'availability' => 'https://schema.org/InStock', 'url' => route('trip-board.show', $trip->slug), 'validThrough' => $trip->departs_at->toIso8601String()],
+    'provider' => ['@type' => 'Organization', 'name' => 'Prime Booking', 'url' => url('/')],
+], ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => [
+    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Prime Booking', 'item' => url('/')],
+    ['@type' => 'ListItem', 'position' => 2, 'name' => __('Trip Board'), 'item' => route('trip-board.index')],
+    ['@type' => 'ListItem', 'position' => 3, 'name' => $trip->title, 'item' => route('trip-board.show', $trip->slug)],
+]]], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}
+</script>
+@endsection
+@endif
 
 @section('trip')
 <div style="padding-top:22px;">

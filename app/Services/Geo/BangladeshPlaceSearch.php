@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Geo;
 
+use Illuminate\Support\Facades\Cache;
+
 /**
  * "As you type" search over every village, union, upazila, ghat, island and haor of Bangladesh
  * (about 51,000 places in resources/data/places, built by build.py there).
@@ -27,6 +29,12 @@ class BangladeshPlaceSearch
         'ত' => 't', 'থ' => 'th', 'দ' => 'd', 'ধ' => 'dh', 'ন' => 'n', 'প' => 'p', 'ফ' => 'f', 'ব' => 'b', 'ভ' => 'bh', 'ম' => 'm', 'য' => 'j', 'র' => 'r', 'ল' => 'l', 'শ' => 's', 'ষ' => 's', 'স' => 's', 'হ' => 'h',
         'অ' => 'a', 'আ' => 'a', 'ই' => 'i', 'ঈ' => 'i', 'উ' => 'u', 'ঊ' => 'u', 'ঋ' => 'ri', 'এ' => 'e', 'ঐ' => 'oi', 'ও' => 'o', 'ঔ' => 'ou',
         'া' => 'a', 'ি' => 'i', 'ী' => 'i', 'ু' => 'u', 'ূ' => 'u', 'ৃ' => 'ri', 'ে' => 'e', 'ৈ' => 'oi', 'ো' => 'o', 'ৌ' => 'ou',
+    ];
+
+    /** Shown before anything is typed: where boats go, and where they leave from. */
+    private const POPULAR = [
+        'to'   => ['Sundarbans', "Saint Martin's Island", 'Tanguar Haor', 'Kuakata', 'Kaptai Lake', 'Nijhum Dwip', 'Maheshkhali', 'Lalakhal'],
+        'from' => ['Sadarghat, Dhaka', 'Khulna', "Cox's Bazar", 'Teknaf', 'Mongla', 'Barishal', 'Chandpur', 'Sunamganj'],
     ];
 
     private static ?string $places = null;
@@ -67,6 +75,12 @@ class BangladeshPlaceSearch
         $this->collect($found, self::sounds($whole), [], $limit);
 
         return array_values($found);
+    }
+
+    /** @return list<array<string, string>> the same rows as search() */
+    public function popular(string $side): array
+    {
+        return Cache::remember("places_popular_v1_{$side}", 86400, fn () => array_values(array_filter(array_map(fn (string $name) => $this->search($name, 1)[0] ?? null, self::POPULAR[$side] ?? []))));
     }
 
     /** Spelling differences that do not matter are taken out. The same as place_key() in build.py. */

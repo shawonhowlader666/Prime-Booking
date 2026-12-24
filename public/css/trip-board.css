@@ -301,3 +301,9 @@ span.vc-num { flex:none; cursor:default; }
 
 /* Nothing may lie over the code at the ghat. */
 body:has(.tk-page) #pwaInstallBanner, body:has(.ck) #pwaInstallBanner { display:none !important; }
+
+/* Destination pages */
+.tb-guide-h1 { font-size:clamp(23px,3.4vw,32px); line-height:1.25; margin:0 0 8px; text-wrap:balance; }
+.tb-guide-intro { font-size:16px; max-width:70ch; color:var(--tb-muted); margin:0 0 6px; }
+.tb-guide { margin-top:10px; } .tb-guide h2 { margin:0 0 4px; } .tb-guide p { max-width:70ch; margin:0 0 18px; } .tb-guide p:last-child { margin:0; }
+.tb-guides { margin-top:36px; } .tb-guides h2 { font-size:18px; margin:0 0 12px; } .tb-guides .tb-chips { flex-wrap:wrap; }

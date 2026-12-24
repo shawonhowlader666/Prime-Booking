@@ -135,6 +135,12 @@ Route::get('/lang/switch/{lang}', function ($lang) {
         session()->put('locale', $lang);
         cookie()->queue('locale', $lang, 60 * 24 * 365);
     }
+    // A /bn/ address is always Bangla: another language means its plain address.
+    $from = url()->previous('/');
+    if ($lang !== 'bn' && str_starts_with($from, url('/bn') . '/')) {
+        return redirect()->to(url('/') . \Illuminate\Support\Str::after($from, url('/bn')));
+    }
+
     return redirect()->back();
 })->name('lang.switch');
 // Dynamic robots.txt (blocks admin/vendor from indexing, guides Googlebot)
@@ -247,9 +253,16 @@ Route::get('/packages/{slug}', [App\Http\Controllers\Web\TourPackageController::
 Route::post('/packages/book', [App\Http\Controllers\Web\TourPackageController::class, 'book'])->middleware('throttle:15,1,web-l244')->name('packages.book');
 Route::get('/packages/voucher/{reference}', [App\Http\Controllers\Web\TourPackageController::class, 'voucher'])->name('packages.voucher');
 
+// The Trip Board in Bangla at its own addresses, so that Google can list it for Bangla searches (see SetLocale).
+Route::prefix('bn/trip-board')->name('trip-board.bn.')->middleware(App\Http\Middleware\TripBoardEnabled::class)->controller(App\Http\Controllers\Trips\TripBoardController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('/to/{place}', 'guide')->name('to');
+});
+
 // ── Trip Board: members post trips, others book the seats ──
 Route::prefix('trip-board')->name('trip-board.')->middleware(App\Http\Middleware\TripBoardEnabled::class)->group(function () {
     Route::get('/', [App\Http\Controllers\Trips\TripBoardController::class, 'index'])->name('index');
+    Route::get('/to/{place}', [App\Http\Controllers\Trips\TripBoardController::class, 'guide'])->name('to');
     Route::get('/organizer/{id}', [App\Http\Controllers\Trips\TripBoardController::class, 'organizer'])->whereNumber('id')->name('organizer');
 
     Route::middleware('auth')->group(function () {

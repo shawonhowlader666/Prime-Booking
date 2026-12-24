@@ -25,6 +25,15 @@ class SetLocale
             $locale = 'en';
         }
 
+        // Bangla at its own address. A visitor who comes from a Bangla search and has not chosen a
+        // language keeps Bangla on the next pages.
+        if ($request->routeIs('trip-board.bn.*')) {
+            $locale = 'bn';
+            if (! session()->has('locale') && ! $request->cookie('locale')) {
+                session()->put('locale', 'bn');
+            }
+        }
+
         App::setLocale($locale);
 
         return $next($request);

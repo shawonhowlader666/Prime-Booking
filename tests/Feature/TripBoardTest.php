@@ -21,6 +21,7 @@ use App\Services\Payment\SSLCommerzPaymentService;
 use App\Services\Sms\SmsGateway;
 use App\Services\System\MailSettings;
 use App\Services\Trips\TripBookingService;
+use App\Services\Trips\TripGuides;
 use App\Services\Trips\TripPaymentService;
 use App\Services\Trips\TripPricing;
 use App\Services\Trips\TripWallet;
@@ -529,6 +530,19 @@ class TripBoardTest extends TestCase
         $this->getJson('/api/geo/places?q[]=x')->assertOk()->assertExactJson(['data' => []]);
         $this->getJson('/api/geo/places?q=%ff%fe%fd')->assertOk();
 
+        // An empty box offers popular places, those with an open trip first.
+        $popular = fn (string $side) => $this->getJson("/api/geo/places?popular={$side}")->assertOk()->json('data');
+        $this->assertCount(8, $popular('to'));
+        $this->assertSame('Sundarbans', $popular('to')[0]['value']);
+        $this->assertCount(8, $popular('from'));
+        $this->assertSame([], $popular('x'));
+        $this->trip(null, ['destination' => 'Kuakata, Patuakhali']);
+        $this->trip(null, ['destination' => 'Secret Island', 'status' => 'pending']);
+        $names = array_column($popular('to'), 'value');
+        $this->assertSame('Kuakata, Patuakhali', $names[0]);
+        $this->assertNotContains('Kuakata', $names);
+        $this->assertNotContains('Secret Island', $names);
+
         $village = $this->trip(null, ['destination' => 'Gobindapur, Kalmakanda, Netrokona']);
         $plain   = $this->trip(null, ['destination' => 'Tahirpur']);
         $this->get('/trip-board?q=' . urlencode('Kalmakanda, Netrokona'))->assertSee($village->title)->assertDontSee($plain->title);
@@ -733,5 +747,35 @@ class TripBoardTest extends TestCase
         app('mail.manager');
         $this->assertSame(['smtp', 'smtps', 'booking@trip.test'], [config('mail.default'), config('mail.mailers.smtp.scheme'), config('mail.from.address')]);
         $this->get('/admin/settings')->assertOk()->assertSee('id="tab-mail"', false);
+    }
+
+    public function test_search_engines_find_the_board_in_both_languages(): void
+    {
+        $trip  = $this->trip(null, ['title' => 'Sundorbon three days', 'destination' => 'Mongla']);
+        $other = $this->trip(null, ['destination' => 'Kuakata']);
+        $demo  = $this->trip(null, ['destination' => 'Sundarbans', 'is_demo' => true]);
+
+        foreach (array_keys(TripGuides::all()) as $slug) {
+            foreach (['en', 'bn'] as $lang) {
+                $this->flushSession();
+                $url = TripGuides::url($slug, $lang);
+                $this->get($url)->assertOk()->assertSee('<html lang="' . $lang . '"', false)->assertSee(e(TripGuides::all()[$slug][$lang]['title']), false)
+                    ->assertSee('rel="canonical" href="' . $url . '"', false)
+                    ->assertSee('hreflang="bn" href="' . TripGuides::url($slug, 'bn') . '"', false)->assertSee('hreflang="en" href="' . TripGuides::url($slug, 'en') . '"', false);
+            }
+        }
+        $this->get('/trip-board/to/sundarbans')->assertSee($trip->title)->assertDontSee($other->title);
+        $this->get('/trip-board/to/nowhere')->assertNotFound();
+
+        // Bangla stays for the next page, and the language menu leads out of the /bn/ address.
+        $this->flushSession();
+        $this->get('/bn/trip-board')->assertSee('rel="canonical" href="' . url('/bn/trip-board') . '"', false)->assertSee('ট্রিপ বোর্ড');
+        $this->get('/trip-board')->assertSee('<html lang="bn"', false)->assertSee('rel="canonical" href="' . url('/trip-board') . '"', false);
+        $this->from('/bn/trip-board/to/kuakata')->get('/lang/switch/en')->assertRedirect(url('/trip-board/to/kuakata'));
+        $this->get('/trip-board/to/kuakata')->assertSee('<html lang="en"', false);
+
+        $this->get("/trip-board/{$trip->slug}")->assertSee('TouristTrip')->assertSee('"priceCurrency":"BDT"', false);
+        $this->get("/trip-board/{$demo->slug}")->assertDontSee('TouristTrip');
+        $this->get('/sitemap.xml')->assertOk()->assertSee('/bn/trip-board/to/sundarbans')->assertSee($trip->slug)->assertDontSee($demo->slug);
     }
 }

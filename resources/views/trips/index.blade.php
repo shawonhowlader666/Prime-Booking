@@ -1,8 +1,14 @@
 @extends('trips.layout')
 
-@section('title', __('Trip Board: boat trips with seats left') . ' | Prime Booking')
+@section('title', __('Boat trips in Bangladesh: book seats on a launch, ship or houseboat') . ' | Prime Booking')
 @section('meta_description', __('Boat trips across Bangladesh with seats left: nouka, trawler, speedboat, houseboat, launch and ship. Book a seat or post your own trip.'))
-@section('canonical_url', route('trip-board.index'))
+@section('canonical_url', \App\Services\Trips\TripGuides::boardUrl(request()->routeIs('trip-board.bn.*') ? 'bn' : 'en'))
+@section('og_title', __('Boat trips in Bangladesh: book seats on a launch, ship or houseboat'))
+@section('og_description', __('Boat trips across Bangladesh with seats left: nouka, trawler, speedboat, houseboat, launch and ship. Book a seat or post your own trip.'))
+@if($slides->isNotEmpty()) @section('og_image', $slides->first()->url) @endif
+@section('extra_meta')
+<x-trips.languages :en="\App\Services\Trips\TripGuides::boardUrl('en')" :bn="\App\Services\Trips\TripGuides::boardUrl('bn')" />
+@endsection
 
 @section('trip_hero')
 <header class="tb-hero {{ $slides->isNotEmpty() ? 'has-slides' : '' }}" @if($slides->count() > 1) id="tbSlides" @endif>
@@ -63,8 +69,8 @@
 </header>
 <div class="tb-wrap">
     <form class="tb-filter" method="get" action="{{ route('trip-board.index') }}">
-        <div><label for="q">{{ __('Going to') }}</label><input class="tb-input" id="q" name="q" maxlength="100" data-places="{{ route('geo.places') }}" value="{{ $filters['q'] }}" placeholder="{{ __('Sundarbans, Tanguar Haor...') }}"></div>
-        <div><label for="from">{{ __('Leaving from') }}</label><input class="tb-input" id="from" name="from" maxlength="100" data-places="{{ route('geo.places') }}" value="{{ $filters['from'] }}" placeholder="{{ __('Dhaka') }}"></div>
+        <div><label for="q">{{ __('Going to') }}</label><input class="tb-input" id="q" name="q" maxlength="100" data-places="{{ route('geo.places') }}" data-popular="to" value="{{ $filters['q'] }}" placeholder="{{ __('Sundarbans, Tanguar Haor...') }}"></div>
+        <div><label for="from">{{ __('Leaving from') }}</label><input class="tb-input" id="from" name="from" maxlength="100" data-places="{{ route('geo.places') }}" data-popular="from" value="{{ $filters['from'] }}" placeholder="{{ __('Dhaka') }}"></div>
         <div><label for="date">{{ __('Date') }}</label><input class="tb-input" id="date" type="date" name="date" value="{{ $filters['date'] }}"></div>
         <div class="f-sort"><label for="sort">{{ __('Sort by') }}</label>
             <select class="tb-input" id="sort" name="sort">
@@ -104,4 +110,5 @@
         </div>
     @endforelse
     <div class="d-flex justify-content-center mt-4">{{ $trips->links('pagination::bootstrap-5') }}</div>
+    <x-trips.guides />
 @endsection

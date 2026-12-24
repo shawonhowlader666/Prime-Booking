@@ -403,5 +403,14 @@
     "This ticket is for another trip.": "এই টিকিট অন্য ট্রিপের।",
     "No ticket found with this code.": "এই কোডে কোনো টিকিট নেই।",
     ":name is on board, :count seat(s).": ":name উঠেছেন, :countটি সিট।",
-    "Check-in of :name was undone.": ":name-এর চেক-ইন ফেরত নেওয়া হয়েছে।"
+    "Check-in of :name was undone.": ":name-এর চেক-ইন ফেরত নেওয়া হয়েছে।",
+    "Trip open": "ট্রিপ আছে",
+    "Boat trips in Bangladesh: book seats on a launch, ship or houseboat": "নৌকা, লঞ্চ, জাহাজ ও হাউসবোট ট্রিপ: অনলাইনে সিট বুকিং",
+    "Popular boat trips": "জনপ্রিয় নৌ ট্রিপ",
+    "Open trips to :place": ":place যাওয়ার খোলা ট্রিপ",
+    "No open trip to :place right now": "এখন :place যাওয়ার কোনো খোলা ট্রিপ নেই",
+    "New trips are added by boat owners and tour groups. Going there yourself? Post your boat and fill the empty seats.": "বোট মালিক ও ট্যুর গ্রুপ নতুন ট্রিপ যোগ করেন। নিজে যাচ্ছেন? আপনার বোট পোস্ট করে খালি সিট পূরণ করুন।",
+    "Where the boats leave from": "কোথা থেকে ছাড়ে",
+    "Best time to go": "যাওয়ার ভালো সময়",
+    "Before you book": "বুক করার আগে"
 }

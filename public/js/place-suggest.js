@@ -1,7 +1,7 @@
 /* Place suggestions while typing: district, upazila, union, village, ghat, island, haor.
-   Any <input data-places="/api/geo/places"> gets it. Same look and keys as the Nexus Tutor location box. */
+   Any <input data-places="/api/geo/places"> gets it; with data-popular="to" or "from" an empty box offers popular places. Same look and keys as the Nexus Tutor location box. */
 (function () {
-    const icons = {ghat: 'fa-anchor', island: 'fa-umbrella-beach', haor: 'fa-water', spot: 'fa-star', bazar: 'fa-store'};
+    const icons = {ghat: 'fa-anchor', island: 'fa-umbrella-beach', haor: 'fa-water', spot: 'fa-star', bazar: 'fa-store', trip: 'fa-ship'};
     const cache = new Map();
     let count = 0;
 
@@ -35,12 +35,12 @@
                 const li = document.createElement('li'), pin = document.createElement('i'), text = part('pl-text', ''), name = part('pl-name', '');
                 li.id = id + '-' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
                 pin.className = 'pl-pin fa-solid ' + (icons[p.kind] || 'fa-location-dot'); pin.setAttribute('aria-hidden', 'true');
-                const from = p.name.toLowerCase().indexOf(typed.toLowerCase());
+                const from = typed ? p.name.toLowerCase().indexOf(typed.toLowerCase()) : -1;
                 if (from < 0) name.textContent = p.name;
                 else name.append(p.name.slice(0, from), part('pl-hit', p.name.slice(from, from + typed.length)), p.name.slice(from + typed.length));
                 if (p.bn_name) name.append(part('pl-bn', p.bn_name));
                 const where = [p.union, p.upazila, p.district].filter((w, k, all) => w && w !== p.name && all.indexOf(w) === k);
-                text.append(name, part('pl-where', where.concat(p.division).join(' · ')));
+                text.append(name, part('pl-where', where.concat(p.division || []).join(' · ')));
                 li.append(pin, text, part('pl-kind', p.label));
                 li.addEventListener('mousedown', (e) => e.preventDefault()); // keep the focus in the box
                 li.addEventListener('click', () => pick(i));
@@ -52,10 +52,24 @@
             input.setAttribute('aria-expanded', found.length ? 'true' : 'false');
         }
 
+        // Nothing typed yet, or one letter: the popular places, or those of them that begin with it.
+        async function popular(typed, key) {
+            const side = input.dataset.popular;
+            if (!side) { close(); return; }
+            try {
+                if (!cache.has('popular ' + side)) {
+                    cache.set('popular ' + side, fetch(input.dataset.places + '?popular=' + side, {headers: {Accept: 'application/json'}}).then((r) => r.json()).then((d) => d.data));
+                }
+                const places = await cache.get('popular ' + side);
+                if (document.activeElement !== input || input.value.trim() !== typed) return;
+                draw(places.filter((p) => !key || p.name.toLowerCase().startsWith(key) || (p.bn_name || '').startsWith(key)), typed);
+            } catch (e) { cache.delete('popular ' + side); /* offline: typing still works */ }
+        }
+
         async function ask() {
             const typed = input.value.trim(), key = typed.toLowerCase();
-            if (typed.length < 2) { close(); return; }
             if (asking) asking.abort();
+            if (typed.length < 2) { popular(typed, key); return; }
             if (cache.has(key)) { draw(cache.get(key), typed); return; }
             asking = new AbortController();
             try {
@@ -68,6 +82,8 @@
         }
 
         input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(ask, 160); });
+        // Focus covers the keyboard; a click opens the list again after it was closed.
+        ['focus', 'click'].forEach((name) => input.addEventListener(name, () => { if (list.hidden && !input.value.trim()) ask(); }));
         input.addEventListener('blur', close);
         input.addEventListener('keydown', (e) => {
             if (list.hidden) { if (e.key === 'ArrowDown') ask(); return; }

@@ -107,7 +107,35 @@ class AutocompleteController extends Controller
             'island' => __('Island'), 'haor' => __('Haor / lake'), 'bazar' => __('Bazar'), 'spot' => __('Tourist spot'),
         ];
 
+        // Nothing typed yet: places that have a trip now, then the popular ones.
+        $side = $request->query('popular');
+        if ($text === '' && in_array($side, ['to', 'from'], true)) {
+            $rows = array_map(fn (array $p) => $p + ['label' => $labels[$p['kind']]], $places->popular($side));
+
+            return response()->json(['data' => $this->withOpenTrips($rows, $side === 'to' ? 'destination' : 'from_place')])
+                ->header('Cache-Control', 'private, max-age=300');
+        }
+
         return response()->json(['data' => array_map(fn (array $p) => $p + ['label' => $labels[$p['kind']]], $places->search($text))])
             ->header('Cache-Control', 'private, max-age=3600');
+    }
+
+    /** @param list<array<string, string>> $rows */
+    private function withOpenTrips(array $rows, string $column): array
+    {
+        if (! \App\Services\Trips\TripSettings::enabled()) {
+            return $rows;
+        }
+        $key   = fn (string $name) => \App\Services\Geo\BangladeshPlaceSearch::key(explode(',', $name)[0]);
+        $known = collect($rows)->keyBy(fn (array $row) => $key($row['name']));
+
+        $trips = \App\Models\TripPost::open()->orderBy('departs_at')->limit(40)->pluck($column)->filter()->unique($key)->take(5)
+            ->map(function (string $place) use ($known, $key) {
+                [$name, $rest] = array_map('trim', explode(',', $place, 2)) + [1 => ''];
+
+                return ['name' => $name, 'bn_name' => $known[$key($place)]['bn_name'] ?? '', 'kind' => 'trip', 'union' => '', 'upazila' => '', 'district' => $rest, 'division' => '', 'value' => $place, 'label' => __('Trip open')];
+            });
+
+        return $trips->concat($known->except($trips->pluck('value')->map($key)->all()))->take(8)->values()->all();
     }
 }

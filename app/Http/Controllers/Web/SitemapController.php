@@ -182,6 +182,19 @@ class SitemapController extends Controller
                 ],
             ];
 
+            // Trip Board: Bangla and English pages of each boat destination, then the open trips. Demo trips stay out.
+            if (\App\Services\Trips\TripSettings::enabled()) {
+                $urls[] = ['loc' => "{$baseUrl}/bn/trip-board", 'lastmod' => $now, 'changefreq' => 'daily', 'priority' => '0.8'];
+                foreach (array_keys(\App\Services\Trips\TripGuides::all()) as $slug) {
+                    foreach (['', '/bn'] as $lang) {
+                        $urls[] = ['loc' => "{$baseUrl}{$lang}/trip-board/to/{$slug}", 'lastmod' => $now, 'changefreq' => 'daily', 'priority' => '0.8'];
+                    }
+                }
+                foreach (\App\Models\TripPost::open()->where('is_demo', false)->latest('id')->limit(2000)->get(['slug', 'updated_at']) as $trip) {
+                    $urls[] = ['loc' => "{$baseUrl}/trip-board/{$trip->slug}", 'lastmod' => $trip->updated_at?->toIso8601String() ?? $now, 'changefreq' => 'daily', 'priority' => '0.7'];
+                }
+            }
+
             // High Volume Destination Pages (Pb & GoZayaan Search Ranking Top Landing Pages)
             // High Volume Destination Pages (Full Bangladesh Nationwide Coverage)
             $topDestinations = [
